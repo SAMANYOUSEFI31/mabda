@@ -124,7 +124,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     if (opts.seen !== undefined && opts.seen !== copiesMark(repo, s, o)) throw new RepoError('conflict', 'از وقتی این فهرست را دیدی، چیزی در آن عوض شده و هیچ چیزی پاک نشد. فهرست تازه است؛ یک بار دیگر نگاه کن.');
     const w = s.workspaceId, u = s.userId;
     repo.db.prepare('DELETE FROM context_object_versions WHERE object_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
-    repo.db.prepare('DELETE FROM context_changes WHERE object_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
+    repo.rewriteChanges('DELETE FROM context_changes WHERE object_id = ? AND workspace_id = ? AND user_id = ?', id, w, u);
     // a monitor that once watched THIS truth (by id: it moved on when the truth was replaced, or was left unlinked) still says
     // this truth's title and id in the history written while it watched it. Related by id only, never by an equal title: another
     // truth or a free number that happens to share the name is someone else's and stays as it is.
@@ -147,7 +147,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
       for (const c of touched) {
         const fix = (v: string | null) => (v === null ? v : JSON.stringify(scrubValue(JSON.parse(v))));
         const b = fix(c.before), a = fix(c.after);
-        if (b !== c.before || a !== c.after) repo.db.prepare('UPDATE context_changes SET before = ?, after = ? WHERE id = ? AND user_id = ?').run(b, a, c.id, u);
+        if (b !== c.before || a !== c.after) repo.rewriteChanges('UPDATE context_changes SET before = ?, after = ? WHERE id = ? AND user_id = ?', b, a, c.id, u);
       }
       // a monitor left without a truth kept this truth's title as its name; one that moved on carries its new truth's title
       repo.db.prepare("UPDATE metrics SET name = 'عدد بی‌نام' WHERE id = ? AND workspace_id = ? AND user_id = ? AND name = ? AND object_id IS NULL").run(ref.slice('metric:'.length), w, u, o.title);
@@ -155,7 +155,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     // its monitor (live or stopped): the monitor's name was this truth's title and its Change rows carry it; the numbers belong to it
     for (const m of rows<{ id: string }>(repo, 'SELECT id FROM metrics WHERE object_id = ? AND workspace_id = ? AND user_id = ?', id, s.workspaceId, s.userId)) {
       repo.db.prepare('DELETE FROM measurements WHERE metric_id = ? AND workspace_id = ? AND user_id = ?').run(m.id, w, u);
-      repo.db.prepare('DELETE FROM context_changes WHERE object_id = ? AND workspace_id = ? AND user_id = ?').run(`metric:${m.id}`, w, u);
+      repo.rewriteChanges('DELETE FROM context_changes WHERE object_id = ? AND workspace_id = ? AND user_id = ?', `metric:${m.id}`, w, u);
       repo.db.prepare('DELETE FROM metrics WHERE id = ? AND workspace_id = ? AND user_id = ?').run(m.id, w, u);
     }
     repo.db.prepare('DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND (source_id = ? OR target_id = ?)').run(w, u, id, id);

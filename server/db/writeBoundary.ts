@@ -10,9 +10,14 @@
  * (`wrapAsync`) and stores what came of it through the `store` it is given: one transaction too. server/db/writeBoundary.test.ts lists those.
  *
  * Both ways keep the act's key in that same transaction (server/db/doneActs.ts), so an act that is stored cannot be stored again.
+ *
+ * And both say what the act did to the space's change log (`changed`), read back in that same transaction: no route lists it, so none can
+ * forget it (docs/decisions §۱۴۰; the page's half: src/core/changeLogView.ts).
  */
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { Repo } from './repo.ts';
+import { CHANGED_HEADER } from '../../src/core/changeLogView.ts';
+import { newJournal, type LogJournal } from './repo/changes.ts';
 import { refuseDone, rememberDone, type Act } from './doneActs.ts';
 
 type Handler = (req: Request, res: Response) => unknown;
@@ -28,6 +33,14 @@ export type Boundary = 'one-write' | 'waits-outside';
 const mark = (h: RequestHandler, kind: Boundary): RequestHandler => Object.assign(h, { [BOUNDARY]: kind });
 
 export function writeBoundary(repo: Repo) {
+  /** run the writes of an act with its journal open; an act inside another keeps the outer one's */
+  const noting = <T>(j: LogJournal, fn: () => T): T => { const was = repo.journal; repo.journal = j; try { return fn(); } finally { repo.journal = was; } };
+  const changedIn = (req: Request, j: LogJournal) => (req.params.wid ? { workspaceId: req.params.wid, log: repo.changesOf(req.params.wid, j) } : undefined);
+  const withChanged = (req: Request, body: unknown, changed: ReturnType<typeof changedIn>) => {
+    if (!changed || !body || typeof body !== 'object' || Array.isArray(body)) return body;
+    const { changes, ...rest } = body as { changes?: unknown };
+    return { ...rest, ...(changes !== undefined && !req.get(CHANGED_HEADER) ? { changes } : {}), changed };
+  };
   const wrap = (fn: Handler): RequestHandler => {
     if (isAsync(fn)) throw new Error('an async route cannot be one transaction: use wrapAsync and put what it stores through `store`');
     return mark((req: Request, res: Response, next: NextFunction) => {
@@ -39,7 +52,9 @@ export function writeBoundary(repo: Repo) {
         repo.transaction(() => {
           const act = actOf(res);
           if (act) refuseDone(repo.db, act);
-          fn(req, res);
+          const j = newJournal();
+          noting(j, () => fn(req, res));
+          if (answer && res.statusCode < 400) answer.body = withChanged(req, answer.body, changedIn(req, j));
           if (act && res.statusCode < 400) rememberDone(repo.db, act);
         });
       } catch (e) { res.json = json; return next(e); }
@@ -50,13 +65,19 @@ export function writeBoundary(repo: Repo) {
   const wrapAsync = (fn: (req: Request, res: Response, store: Store) => Promise<unknown>): RequestHandler => mark(async (req, res, next) => {
     const act = actOf(res);
     let kept = false;
+    const j = newJournal();
+    let changed: ReturnType<typeof changedIn>;
     const store: Store = (write) => repo.transaction(() => {
       if (act && !kept) refuseDone(repo.db, act); // another server may have stored it during the wait
-      const out = write();
+      const out = noting(j, write);
+      changed = changedIn(req, j);
       if (act && !kept) rememberDone(repo.db, act);
       return out;
     });
     const once: Store = (write) => { const out = store(write); kept = true; return out; };
+    const json = res.json;
+    // an answer after the wait that stored nothing says so too: its log is as it was
+    res.json = (body?: unknown) => { res.json = json; return res.json(res.statusCode < 400 ? withChanged(req, body, changed ?? changedIn(req, j)) : body); };
     // asked before the wait too: no model is called, and no file read, for something that is already stored
     try { if (act) refuseDone(repo.db, act); await fn(req, res, once); } catch (e) { next(e); }
   }, 'waits-outside');

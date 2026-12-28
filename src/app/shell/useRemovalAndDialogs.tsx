@@ -159,7 +159,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
       const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
       if (!r) return;
-      patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+      patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, stale: r.stale }));
       showImpact(r.impact);
       toast.show({ intent: 'success', message: `«${o.title}» جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.` });
       return true;
@@ -264,12 +264,12 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onConnect={handleCanvasConnect}
               onOverride={async (byId, targetId, reason) => {
                 const r = await attempt(() => dataApi.setOverride(wid, byId, targetId, reason ?? ''));
-                if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+                if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
                 return !!r;
               }}
               onRemoveOverride={async (byId, targetId) => {
                 const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));
-                if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+                if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
                 return !!r;
               }}
               onOpenNote={openNoteRow}

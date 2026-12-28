@@ -23,6 +23,7 @@ import { errText } from '../shared';
 import type { WaitingGroup } from '../../core/homeActions';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { rowsOnce } from '../../core/requestOutcome';
+import { LogView, type Asked } from '../../core/changeLogView';
 
 export type AppCoreScope = ReturnType<typeof useAppCore>;
 
@@ -30,6 +31,9 @@ export type AppCoreScope = ReturnType<typeof useAppCore>;
 const LAST_SPACE_KEY = 'mabda.space';
 const readLastSpace = () => { try { return localStorage.getItem(LAST_SPACE_KEY); } catch { return null; } };
 const rememberLastSpace = (id: string) => { try { localStorage.setItem(LAST_SPACE_KEY, id); } catch { /* private mode: the newest own space opens */ } };
+
+/** what a handler may set on the page: everything but the change log, which has one owner (decisions §۱۴۰). Setting it does not compile */
+type Patched = Omit<WorkspaceState, 'changes'> & { changes?: never };
 
 export function useAppCore() {
   /** for what is about the spaces themselves (made, restored, deleted); everything else speaks through `toast`, which knows its space */
@@ -49,11 +53,12 @@ export function useAppCore() {
 
   // the last space's state is asked for at the same time as the list of spaces (one round trip less before the first page);
   // a failure here is silent: the ordinary load after the list answers decides what is shown
-  const early = useRef<{ id: string; p: Promise<WorkspaceState | null> } | null>(null);
+  const log = useRef(new LogView()).current;
+  const early = useRef<{ id: string; asked: Asked; p: Promise<WorkspaceState | null> } | null>(null);
   const startup = useCallback(async () => {
     setBoot({ status: 'loading' });
     const last = readLastSpace();
-    if (last) early.current = { id: last, p: dataApi.state(last).catch(() => null) };
+    if (last) early.current = { id: last, asked: log.asking(last), p: dataApi.state(last).catch(() => null) };
     try {
       const list = await dataApi.bootstrap();
       setWs(list);
@@ -62,14 +67,13 @@ export function useAppCore() {
     } catch (e) {
       setBoot({ status: 'error', message: errText(e) });
     }
-  }, [setWs]);
+  }, [setWs, log]);
   useEffect(() => { void startup(); }, [startup]);
 
   // the last space asked for: an answer for a space she has already left is dropped
   const wanted = useRef('');
   /** how many acts of each space were answered: a state that was on its way meanwhile is older than what they put on the page */
   const answered = useRef(new Map<string, number>()).current;
-  useEffect(() => listenToStored((id) => { answered.set(id, (answered.get(id) ?? 0) + 1); }), [answered]);
   /** the read whose state is on the page: reads are numbered as they are asked, so of two that cross, the one asked last stays */
   const shown = useRef({ id: '', read: 0 });
   const reads = useRef(0);
@@ -79,14 +83,14 @@ export function useAppCore() {
    */
   const readState = useCallback(async (id: string): Promise<WorkspaceState> => {
     for (;;) {
-      const acts = answered.get(id), read = ++reads.current;
+      const acts = answered.get(id), read = ++reads.current, asked = log.asking(id);
       const st = await dataApi.state(id);
       if (wanted.current !== id) return st; // she is in another space by now, so the caller drops it
       if (acts !== answered.get(id) || (shown.current.id === id && shown.current.read > read)) continue;
       shown.current = { id, read };
-      return st;
+      return { ...st, changes: log.read(asked, st.changes) };
     }
-  }, [answered]);
+  }, [answered, log]);
   const load = useCallback(async (id: string) => {
     wanted.current = id;
     setLoadError(null);
@@ -94,7 +98,7 @@ export function useAppCore() {
       const pre = early.current?.id === id ? early.current : null;
       early.current = null;
       const first = pre && (await pre.p);
-      const st = first || (await readState(id));
+      const st = first ? { ...first, changes: log.read(pre.asked, first.changes) } : await readState(id);
       if (wanted.current !== id) return;
       if (first) shown.current = { id, read: ++reads.current };
       setData(st);
@@ -106,9 +110,19 @@ export function useAppCore() {
       if (shown.current.id === id) appToast.show({ intent: 'warning', message: 'صفحه تازه نشد؛ شاید آخرین تغییر را نشان ندهد. نوشته‌هایت سر جایشان‌اند.', action: { label: 'دوباره', onClick: () => void loadAgain.current(id) } });
       else setLoadError(errText(e));
     }
-  }, [appToast, setWs, readState]);
+  }, [appToast, setWs, log, readState]);
   const loadAgain = useRef(load);
   loadAgain.current = load;
+  // the change log has one owner: the server says what each act added, and it is put in here for every act alike. No handler sets it (`patch`).
+  useEffect(() => listenToStored((id, changed) => {
+    answered.set(id, (answered.get(id) ?? 0) + 1);
+    const show = () => setData((d) => (d && d.workspace.id === id && d.changes !== log.now ? { ...d, changes: log.now } : d));
+    if (changed && changed.log !== 'reread') { log.add(id, changed.log); if (wanted.current === id) show(); return; }
+    // older rows changed (an erase for good), or an older server that does not say: the whole log is read again
+    if (wanted.current !== id) return;
+    const asked = log.asking(id);
+    dataApi.changeLog(id).then((r) => { if (wanted.current === id) { log.read(asked, r.changes); show(); } }).catch(() => { /* review hints are optional */ });
+  }), [answered, log]);
   /** the stored state read again in the background: a failure keeps what is on screen and says nothing, since she did not ask for it */
   const refresh = useCallback(async (id: string): Promise<WorkspaceState | undefined> => {
     try {
@@ -151,7 +165,8 @@ export function useAppCore() {
   /** is she still in the space this render's acts belong to? */
   const here = useCallback(() => selectedWorkspaceRef.current === wid, [wid]);
   // each row once: after a lost answer the state is read again, and the answer that comes to the second press brings the same new row
-  const patch = (fn: (d: WorkspaceState) => WorkspaceState) => setData((d) => (d && d.workspace.id === wid ? rowsOnce(fn(d), d) : d));
+  // the change log is not hers to set: it is put in from every stored act, in one place (`listenToStored` above)
+  const patch = (fn: (d: Patched) => Patched) => setData((d) => (d && d.workspace.id === wid ? rowsOnce({ ...fn(d as unknown as Patched), changes: d.changes }, d) : d));
   /** `reload(wid)` after an act would otherwise pull the space she left back over the one she is in */
   const reload = async (id: string) => { if (id !== wid || here()) await load(id); };
   const setQuota = (q: FileQuotaInfo | null) => { if (here()) setAnyQuota(q); };

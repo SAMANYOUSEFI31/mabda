@@ -13,7 +13,6 @@ import { track } from '../../services/usage';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
-import { mergeChanges } from '../../core/mergeChanges';
 import { impactMessage } from '../../core/impactEngine';
 
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
@@ -66,7 +65,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
 
   // her own act on one thought or note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
   const sayWentToTruth = (made: ContextObject, linked?: string[]) => {
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id, linked)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, changes: u.changes, deliverables: u.deliverables, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id, linked)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, deliverables: u.deliverables, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
   };
 
   const toldNewer = useRef(new Set<string>());
@@ -79,7 +78,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       const seen = opts?.shownAt && !toldNewer.current.has(opened) ? opts.shownAt : existing.updatedAt;
       const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, ...(draft.alsoIn !== undefined ? { alsoIn: draft.alsoIn.length ? draft.alsoIn : null } : {}), examples: draft.examples ?? null, ...(draft.type === 'Observation' ? { observedOn: draft.observedOn ?? null } : {}), expectedUpdatedAt: seen, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }), () => { toldNewer.current.add(opened); });
       if (!r) return undefined;
-      patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, r.object.id, r.changes) }));
+      patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale,  }));
       // one line that says what the save DID (decisions §۶۰): a draft kept aside, the text replaced, or just saved. The button
       // named the choice before the press; this names the result after it, with the outputs it touched in the same line
       const sameDraft = !!existing.draft && !!r.object.draft && r.object.draft.content === existing.draft.content && r.object.draft.title === existing.draft.title;
@@ -131,7 +130,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
   const handlePatchObject = async (id: string, p: Parameters<typeof dataApi.updateObject>[2]) => {
     const r = await attempt(() => dataApi.updateObject(wid, id, p));
     if (!r) return undefined;
-    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, id, r.changes) }));
+    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale,  }));
     showImpact(r.impact);
     return r.object;
   };
@@ -142,7 +141,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       const res = await attempt(() => dataApi.arrangeObjects(wid, list));
       if (!res) return undefined;
       const now = new Map(res.objects.map((o) => [o.id, o]));
-      patch((d) => (d.workspace.id === wid ? { ...d, objects: d.objects.map((o) => now.get(o.id) ?? o), changes: res.changes, stale: res.stale } : d));
+      patch((d) => (d.workspace.id === wid ? { ...d, objects: d.objects.map((o) => now.get(o.id) ?? o), stale: res.stale } : d));
       return res.objects;
     };
     const made = await send(items);

@@ -3,7 +3,7 @@ import { asSql } from '../sql/sqlite.ts';
 import { workspacesMethods } from './workspaces.ts';
 import { nodesMethods } from './nodes.ts';
 import { objectsMethods } from './objects.ts';
-import { changesMethods } from './changes.ts';
+import { changesMethods, type LogJournal } from './changes.ts';
 import { canvasMethods } from './canvas.ts';
 import { relationsMethods } from './relations.ts';
 import { thoughtsMethods } from './thoughts.ts';
@@ -36,6 +36,8 @@ export class Repo {
   impactDepth = 0;
 
   /** run several writes as one unit (all or none) */
+  /** set while an act is being written (server/db/writeBoundary.ts): what it does to the change log */
+  journal?: LogJournal;
   transaction<T>(fn: () => T): T { return this.db.transaction(fn)(); }
 }
 

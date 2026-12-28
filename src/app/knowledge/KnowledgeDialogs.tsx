@@ -132,13 +132,13 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
       onClose={() => { const back = effectAside; setEffectNodeId(null); setEffectAside(null); if (back) openContext(workspaceContexts.find((x) => x.id === back.id) ?? back); }}
       onOverride={async (byId, targetId, reason) => {
         const r = await dataApi.setOverride(wid, byId, targetId, reason);
-        patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+        patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
         toast.show({ intent: 'success', message: `کنار گذاشته شد؛ در «${labelOf(nodes, effectNodeId ?? '', '')}» و زیربخش‌هایش دیگر به کار نمی‌رود.` });
         return true;
       }}
       onRemoveOverride={async (byId, targetId) => {
         const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));
-        if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+        if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
       }}
       onAddToNode={(nodeId) => { setEffectNodeId(null); openContext(null, nodeId, () => setEffectNodeId(nodeId)); }}
       onOpenObject={(o) => { const from = effectNodeId; setEffectNodeId(null); openContext(o, undefined, () => setEffectNodeId(from)); }}
