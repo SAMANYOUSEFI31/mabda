@@ -11,7 +11,7 @@ import {  ContextObject,
   TreeNode,
   WorkstreamSpec,
 } from '../types';
-import { foldList, persianFold } from './persianFold';
+import { foldList, latinDigits, persianFold, persianKeys } from './persianFold';
 import { isExpired, isValidKnowledge } from './validity';
 import { isActiveContext, isStale } from './contextStatus';
 import { governanceOf } from './coGoverning';
@@ -249,7 +249,6 @@ export function calculateReadinessAndGaps(
 
 const STOP = new Set(foldList(['و', 'در', 'به', 'از', 'برای', 'با', 'را', 'یا', 'که', 'این', 'آن', 'هر', 'یک']));
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
-const toLatin = (t: string) => t.replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d))).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
 /** Latin digits written as Persian ones (a quantity is quoted as she wrote it, only its digits made Persian) */
 const toFa = (s: string | number) => String(s).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
 export const titleTokens = (t: string) => new Set(normalizeFa(t).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w.length >= 2 && !STOP.has(w)));
@@ -281,7 +280,7 @@ export const sameQuantity = (x: Pick<Quantity, 'cls' | 'value' | 'unit'>, y: Pic
 export interface QuantitySpan { cls: string; value: number; index: number; length: number }
 
 /** one character for one character, so a position in it is a position in the text: digits Latin, ي/ى/ك Persian, ۀ/ة «ه», a half-space a space */
-const fold1 = (t: string) => toLatin(t).replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه').replace(/[\u200c\u200f\u200e]/g, ' ');
+const fold1 = (t: string) => latinDigits(persianKeys(t)).replace(/ى/g, 'ی').replace(/[ۀة]/g, 'ه').replace(/[\u200c\u200f\u200e]/g, ' ');
 /**
  * A number: «۲٬۵۰۰٬۰۰۰» / «2,500,000» (thousands), «۱٫۵» (the Persian decimal sign, what formatNumber writes), «1.5» and «۱/۵» (the
  * decimal point and the slash Persian handwriting uses). A «.» or «/» before EXACTLY three digits («10.000»، «1/500») may be a

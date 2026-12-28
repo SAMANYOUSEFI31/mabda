@@ -23,12 +23,9 @@ export const isIsoDate = (s: unknown): s is string => {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; // 2026-02-30 is not a date
 };
 
-const DIGITS = '۰۱۲۳۴۵۶۷۸۹';
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /** Persian / Arabic digits and separators → ASCII (so a number pasted from a Persian spreadsheet parses) */
 export function normalizeNumeric(s: string): string {
-  return s.replace(/[۰-۹]/g, (d) => String(DIGITS.indexOf(d))).replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)))
-    .replace(/[٫]/g, '.').replace(/[٬،]/g, ',').replace(/٪/g, '%');
+  return toLatinDigits(s).replace(/٪/g, '%');
 }
 
 /** a number from user text: «۱٬۲۰۰», «12.5», «35%» (the % sign is dropped; the unit lives on the Metric) */

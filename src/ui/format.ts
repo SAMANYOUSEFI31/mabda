@@ -4,6 +4,8 @@
  * Stored / imported data: Latin digits and ISO dates. Normalize input with `toLatinDigits`.
  */
 
+import { latinDigits } from '../core/persianFold';
+
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 export const THOUSANDS_SEPARATOR = '٬';
 export const DECIMAL_SEPARATOR = '٫';
@@ -16,9 +18,7 @@ export function toFaDigits(value: string | number): string {
 
 /** Persian (۰-۹) and Arabic-Indic (٠-٩) digits -> Latin digits. Also normalizes ٫ ٬ ، separators. */
 export function toLatinDigits(value: string | number): string {
-  return String(value)
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  return latinDigits(String(value))
     .replace(/٫/g, '.')
     .replace(/[٬،]/g, ',');
 }

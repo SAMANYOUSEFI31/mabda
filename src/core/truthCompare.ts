@@ -134,8 +134,7 @@ export interface TruthComparison {
   counts: Record<ChangeKind, number> & { total: number };
 }
 
-/** the same words with the same meaning: Persian/Arabic digits, ی/ك, half-spaces and spacing do not count as a change (Postel) */
-const norm = (s: string) => normalizeFa(s.replace(/[‌‏]/g, ' ')).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\s+/g, ' ').trim();
+/** what is compared, through `normalizeFa`: Persian/Arabic digits, ی/ك, half-spaces and spacing do not count as a change (Postel) */
 const text = (i: TruthItem) => `${i.title}\n${i.content}`;
 
 /** old id → the object that replaced it (a rewrite of confirmed knowledge is a replacement; to a person it is ONE item that changed) */
@@ -168,7 +167,7 @@ export function compareTruth(a: TruthSet, b: TruthSet, opts: { nodes?: TreeNode[
     if (!x || !y) continue;
     const kinds: ChangeKind[] = [];
     let diff: DiffSegment[] | undefined;
-    if (replaced || norm(text(x)) !== norm(text(y)) || x.type !== y.type) { diff = diffWords(text(x), text(y)); if (!isSame(diff) || x.type !== y.type) kinds.push('changed'); else diff = undefined; }
+    if (replaced || normalizeFa(text(x)) !== normalizeFa(text(y)) || x.type !== y.type) { diff = diffWords(text(x), text(y)); if (!isSame(diff) || x.type !== y.type) kinds.push('changed'); else diff = undefined; }
     if (x.nodeId !== y.nodeId) kinds.push('moved');
     if (x.reach !== y.reach) kinds.push('reach');
     if (kinds.length) deltas.push({ id: replaced ? y.id : id, kinds, before: x, after: y, ...(diff ? { diff } : {}), nodeId: y.nodeId });
