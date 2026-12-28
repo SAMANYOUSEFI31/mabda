@@ -1095,7 +1095,9 @@ try {
         const at = await top(); await tick.click(); await box.getByLabel('متن یادداشت').waitFor(); assert.equal(await top(), at, 'the tick moved');
         await tick.click(); assert.equal(await box.getByTestId('split-choice').getByRole('radio', { name: 'هر خط یک فکر' }).getAttribute('aria-checked'), 'true', 'the split was lost'); assert.equal(await rows(), some, 'a row taken out came back'); assert.equal(await box.locator('textarea').inputValue(), long);
         // to «مبنا» and back: the words and the tick
-        await tick.click(); await radio(page, 'مبنا'); await box.locator('#context-content').waitFor(); await radio(page, 'فکر'); await box.getByLabel('متن یادداشت').waitFor();
+        await tick.click(); await radio(page, 'مبنا'); await box.locator('#context-content').waitFor();
+        // on a slow device the mark that holds the motion still is gone before the box is asked for: the tick does not hang on it
+        await box.getByRole('radio', { name: 'فکر', exact: true }).evaluate((r) => { r.click(); document.documentElement.removeAttribute('data-add-switch'); }); await box.getByLabel('متن یادداشت').waitFor();
         assert.equal(await tick.isChecked(), true, 'the tick did not come back with the words');
         // a refresh: minutes do not become a thought
         await page.waitForTimeout(200); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر'); await add(); await box.waitFor();

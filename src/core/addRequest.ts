@@ -14,7 +14,7 @@
 export type AddKind = 'thought' | 'note' | 'truth' | 'file' | 'answer';
 export const ADD_KINDS: Array<{ id: Exclude<AddKind, 'note'>; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'مبنا' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'وارد کردن' }];
 /** `scoped`: opened from a place that already says what is added (no kind switch in the dialog) */
-export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean; /** she asked for a thought by name: the view she is in does not tick «یادداشت» */ named?: boolean }
+export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean; /** she asked for a thought by name: the view she is in does not tick «یادداشت» */ named?: boolean; /** she comes here from another kind of the same «افزودن»: what she had answered about the words comes back with them */ switched?: boolean }
 export const ADD_EVENT = 'mabda:add';
 
 /** the global «افزودن» opens on the lightest kind, «فکر», on EVERY page: the same button does the same thing everywhere

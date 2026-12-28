@@ -72,12 +72,12 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
   const left = useRef<boolean | null>(null);
 
   /** opening picks the place from where she is NOW; an unsent draft is kept (Esc never loses it) */
-  const show = (prefill?: string, isScoped = false, asked?: 'note' | 'thought') => {
+  const show = (prefill?: string, isScoped = false, asked?: 'note' | 'thought', switched = false) => {
     setNode(here);
     setScoped(isScoped);
     const old = text.trim() ? '' : readDraft('noteDraft', wid);
     if (old.trim()) { setText(old); writeDraft('noteDraft', wid, ''); }
-    const back = 'addSwitch' in document.documentElement.dataset ? left.current : null;
+    const back = switched ? left.current : null; // said by the request, not read from the mark on <html>: that one is for the motion, and its own timer takes it away
     left.current = null;
     setNote(opensAsNote({ asked, draft: back ?? (old.trim() ? true : text.trim() ? note : undefined), notesInView: inThinking && thinkingView === 'notes' }));
     if (prefill?.trim()) setText((t) => (t.trim() ? `${t}\n${prefill}` : prefill));
@@ -90,7 +90,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
     const onAdd = (e: Event) => {
       if (dialogOpen()) return;
       const r = (e as CustomEvent<AddRequest>).detail;
-      if (r.kind === 'thought' || r.kind === 'note') { show(r.text, !!r.scoped, r.kind === 'note' ? 'note' : r.named ? 'thought' : undefined); if (r.nodeId) setNode(r.nodeId); }
+      if (r.kind === 'thought' || r.kind === 'note') { show(r.text, !!r.scoped, r.kind === 'note' ? 'note' : r.named ? 'thought' : undefined, !!r.switched); if (r.nodeId) setNode(r.nodeId); }
       else if (r.kind === 'truth') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); openContext(null, r.nodeId || undefined); }
       else if (r.kind === 'answer') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); setIsImportOpen(true); }
       else setFileOpen({ nodeId: r.nodeId || here || nodes[0]?.id || '', scoped: !!r.scoped });

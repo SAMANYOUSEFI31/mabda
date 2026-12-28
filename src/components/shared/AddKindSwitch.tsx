@@ -32,5 +32,5 @@ export function switchAdd(from: AddKind, to: AddKind, text: string | undefined, 
   const words = carryAddText(from, to, text);
   onLeave(to);
   // after this dialog has closed, so the next one is not refused as «a dialog is open»
-  setTimeout(() => requestAdd({ kind: to, ...(words.trim() ? { text: words } : {}), ...(nodeId ? { nodeId } : {}) }), 0);
+  setTimeout(() => requestAdd({ kind: to, switched: true, ...(words.trim() ? { text: words } : {}), ...(nodeId ? { nodeId } : {}) }), 0);
 }
