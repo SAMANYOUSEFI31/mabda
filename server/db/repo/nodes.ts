@@ -63,7 +63,7 @@ export const nodesMethods = {
         }
         moved += 1;
       }
-      for (const id of objects) if (this.getObject(s, id)) { this.updateObject(s, id, { nodeId: node.id }, { actor: 'user', reason: `در بخش تازهٔ «${node.label}» گذاشته شد` }); moved += 1; }
+      this.withImpact(s, () => { for (const id of objects) if (this.getObject(s, id)) { this.updateObject(s, id, { nodeId: node.id }, { actor: 'user', reason: `در بخش تازهٔ «${node.label}» گذاشته شد` }); moved += 1; } });
       return { node, moved };
     })();
   },

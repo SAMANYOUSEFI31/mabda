@@ -7,19 +7,16 @@ import { FileService } from '../../files/service.ts';
 import { Repo, RepoError } from '../repo.ts';
 import type { ChangeMeta, Scope } from '../repo.ts';
 import express from 'express';
-import type { NextFunction, Request, Response, Router } from 'express';
+import type { Request, Router } from 'express';
 
 import { LOCAL_USER, userIdOf } from '../../auth/http.ts';
+import { onceOnly } from '../onceOnly.ts';
+import { writeBoundary } from '../writeBoundary.ts';
 import { downgradeKinds, knowsKinds } from '../kindsCompat.ts';
 /** the one user of the local mode (server/auth/http.ts); in the invite mode every request carries its own signed-in user */
 export { LOCAL_USER };
 /** the words that must be typed to delete every piece of data (nothing is half-confirmed) */
 export const ACCOUNT_WIPE_WORDS = 'حذف همهٔ داده‌ها';
-
-const wrap = (fn: (req: Request, res: Response) => unknown | Promise<unknown>) => async (req: Request, res: Response, next: NextFunction) => {
-  try { await fn(req, res); } catch (e) { next(e); }
-};
-
 
 export interface DataRouterDeps { repo: Repo; ai: AiService; files?: FileService; /** builds the AI context from the database for one person (thread: only the node + its parents) */ sourceFor?: (userId: string) => ContextSource; admin?: boolean; clock?: () => Date; /** an unexpected fault in a route (reported to the owner, server/diagnostics.ts) */ onServerError?: (req: Request, err: unknown) => void }
 
@@ -29,6 +26,9 @@ export function makeRouteContext(deps: DataRouterDeps) {
   const clock = deps.clock ?? currentDate;
   const files = deps.files ?? new FileService(repo, (aiUser, req) => ai.extract(aiUser, req));
   const router = express.Router();
+  const { wrap, wrapAsync } = writeBoundary(repo);
+  // the same act sent again after a lost answer gets the answer it had (before the line below: what is kept is what was sent)
+  router.use(onceOnly(userIdOf));
   // a client that does not say it knows «اصل» and «مشاهده» (an older build still open) reads them as «تصمیم» and «واقعیت»
   // (server/db/kindsCompat.ts); a backup always carries the real kind, since a server reads it, not a screen
   router.use((req, res, next) => {
@@ -62,7 +62,7 @@ export function makeRouteContext(deps: DataRouterDeps) {
   // daily allowances and «today» follow the Tehran day (src/core/tehranDate.ts), not the UTC one
   const today = () => tehranDay(clock());
 
-  return { repo, ai, clock, files, router, scopeOf, body, ACTORS, metaOf, wrap, deps, userOf: userIdOf, ACCOUNT_WIPE_WORDS, stale, today };
+  return { repo, ai, clock, files, router, scopeOf, body, ACTORS, metaOf, wrap, wrapAsync, deps, userOf: userIdOf, ACCOUNT_WIPE_WORDS, stale, today };
 }
 
 export type RouteContext = ReturnType<typeof makeRouteContext>;

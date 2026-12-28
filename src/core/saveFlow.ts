@@ -17,3 +17,15 @@ export async function saveThenClose<T>(save: () => Promise<T | undefined | void>
   close();
   return { ok: true, value: value as T };
 }
+
+/**
+ * The one way a box lets go of what she typed: `clear` (empty the field, close the box) runs only when `save` answered `true`.
+ * `save` must say whether it was stored, so a handler that hides a failure (`Promise<void>`) does not compile here, and a box
+ * cannot empty itself on a failure by mistake. An error that is thrown goes on to the caller, with her text still in the box.
+ * `saveFlow.test.ts` keeps every box on this path. docs/decisions §۱۳۵.
+ */
+export async function clearOnceSaved(save: () => Promise<boolean>, clear: () => void): Promise<boolean> {
+  if ((await save()) !== true) return false;
+  clear();
+  return true;
+}

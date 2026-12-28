@@ -5,12 +5,13 @@
 
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { withoutMarkers } from '../../core/thinkingMarkers';
-import { dataApi, DataApiError } from '../../services/dataApi';
+import { dataApi, DataApiError, isNewerElsewhere } from '../../services/dataApi';
 import { clipWords } from '../../core/said';
 import { formatNumber } from '../../ui';
 import { optionsOf, recordOfChoice } from '../../core/decisionOptions';
 import { sectionNameFromThought } from '../../core/thoughts';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { Group } from '../../core/requestOutcome';
 import { labelsOf } from '../../core/labels';
 import type { ThoughtActs } from '../../components/thinking/useThoughtMenu';
 import type { ContextObject, Note } from '../../types';
@@ -57,8 +58,9 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));
     return true;
   };
+  const group = useRef(new Group<{ nodeId: string; content: string }>());
   const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
-    for (const n of notes) if (!(await addRow(n.nodeId, n.content))) return false;
+    if (!(await group.current.save(notes, (n) => addRow(n.nodeId, n.content), (id) => !!data?.notes.some((n) => n.id === id)))) return false;
     if (quiet) return true;
     toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد.`, ...seeThoughts() });
     return true;
@@ -80,27 +82,28 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     setOptionsItemKey(item.key);
   };
   const handleChooseOption = async (p: { question: string; chosen: { title: string; text: string }; others: Array<{ title: string; reason: string }> }) => {
-    if (!optionsItem?.id) return;
+    if (!optionsItem?.id) return false;
     const r = await attempt(() => dataApi.createObject(wid, {
       type: 'Decision', status: 'Proposed', provenance: 'User Input', title: clipWords(p.chosen.title, 80), content: p.chosen.text, nodeId: optionsItem.nodeId,
       record: recordOfChoice(p.question, p.chosen.title, p.others),
       source: { kind: 'note', thoughtId: optionsItem.id, noteId: optionsItem.noteId, lineKey: optionsItem.sourceLineKey ?? optionsItem.hash, quote: optionsItem.text, at: new Date().toISOString() },
     }));
-    if (!r) throw new Error('create failed');
+    if (!r) return false;
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     toast.show({ intent: 'success', message: `تصمیم ثبت شد؛ ${formatNumber(p.others.length)} گزینهٔ دیگر با دلیل ماندند. در «خانه» منتظر تأیید توست.`, ...(activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(optionsItem.nodeId, ['waiting']) } } : {}) });
+    return true;
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
    * returns false, so the writer keeps her text (NodeNotes puts it back in the field) */
-  const handleAddNote = (nodeId: string, content: string): Promise<boolean> => addRow(nodeId, content, 'note');
+  const handleAddNote = (nodeId: string, content: string): Promise<boolean> => addRow(nodeId, content, 'note').then(Boolean);
   /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
   const handleSaveNote = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
     if (!(await handleAddNote(nodeId, content))) return false;
     if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', action: { label: 'دیدن', onClick: () => openNotes(nodeId) } });
     return true;
   };
-  /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰) */
-  const addRow = async (nodeId: string, content: string, as?: 'note'): Promise<boolean> => {
+  /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰). Gives the id it was stored under, or nothing */
+  const addRow = async (nodeId: string, content: string, as?: 'note'): Promise<string | undefined> => {
     const now = new Date().toISOString();
     const temp: Note = { id: `${PENDING_NOTE}${now}-${Math.random().toString(36).slice(2, 8)}`, workspaceId: wid, nodeId, content, ...(as ? { asThought: false } : {}), createdAt: now, updatedAt: now };
     const here = (d: { workspace: { id: string } }) => d.workspace.id === wid;
@@ -108,7 +111,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     const r = await attempt(() => dataApi.createNote(wid, nodeId, content, as));
     if (r) patch((d) => (here(d) ? { ...d, notes: [r.note, ...d.notes.filter((n) => n.id !== temp.id)], thoughts: r.thoughts } : d));
     else patch((d) => (here(d) ? { ...d, notes: d.notes.filter((n) => n.id !== temp.id) } : d));
-    return !!r;
+    return r?.note.id;
   };
   /** «تبدیل به فکر»: the whole note is one thought; «واگرد» brings the note back as it was (§۱۱۰) */
   const handleNoteToThought = async (id: string) => {
@@ -125,9 +128,10 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return !!r;
   };
   const handleMoveNote = async (note: Note, nodeId: string) => {
-    if (!(await putNoteIn(note.id, nodeId))) return;
+    if (!(await putNoteIn(note.id, nodeId))) return false;
     const name = nodes.find((n) => n.id === nodeId)?.label;
     toast.show({ intent: 'success', message: `یادداشت به ${name ? `«${name}»` : 'بخش تازه'} رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void putNoteIn(note.id, note.nodeId).then((ok) => { if (ok) toast.show({ intent: 'success', message: 'برگشت.' }); }); } } });
+    return true;
   };
   /**
    * `base` = the note's `updatedAt` as it was when she began editing (the edit is of THAT text). If the stored note changed since
@@ -138,14 +142,14 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     const cur = data?.notes.find((n) => n.id === id);
     let r: Awaited<ReturnType<typeof dataApi.updateNote>> | undefined;
     try { r = await dataApi.updateNote(wid, id, content, base ?? cur?.updatedAt); } catch (e) {
-      if (e instanceof DataApiError && e.status === 409 && cur) {
+      if (isNewerElsewhere(e) && cur) {
         const kept = await handleAddNote(cur.nodeId, content);
         await reload(wid);
         if (kept) toast.show({ intent: 'warning', message: 'این یادداشت جای دیگری هم عوض شده بود؛ هر دو متن ماندند و متن تو کنارش آمد.', duration: 10000 });
         return kept;
       }
       await attempt(() => Promise.reject(e));
-      return false;
+      return e instanceof DataApiError && e.outcome === 'stored'; // her text is there, saved the first time
     }
     const put = (x: NonNullable<typeof r>) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? x.note : n)), thoughts: x.thoughts }));
     put(r);

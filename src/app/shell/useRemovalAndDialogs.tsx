@@ -21,6 +21,8 @@ import { pathTo } from '../../core/nodeFocus';
 import { labelOf } from '../../core/nodeTree';
 import { track } from '../../services/usage';
 import { useRef, useState } from 'react';
+import { Group } from '../../core/requestOutcome';
+import type { BatchProposal } from '../../components/knowledge/KnowledgeBatchDialog';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
 import type { SearchAndFocusScope } from './useSearchAndFocus';
@@ -42,22 +44,24 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   const handleArchiveWorkspace = async () => {
     const ws0 = currentWorkspace;
     const r = await attempt(() => dataApi.archiveWorkspace(wid, true));
-    if (!r || !ws0) return;
+    if (!r || !ws0) return false;
     setWs(r.workspaces);
-    toast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همه‌چیزش سر جایش است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void dataApi.archiveWorkspace(ws0.id, false).then((x) => { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); }); } } });
+    toast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همه‌چیزش سر جایش است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.archiveWorkspace(ws0.id, false)).then((x) => { if (x) { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); } }); } } });
+    return true;
   };
   const handleDeleteWorkspace = async () => {
     const ws0 = currentWorkspace;
-    if (!ws0) return;
+    if (!ws0) return false;
     const r = await attempt(() => dataApi.deleteWorkspace(ws0.id, ws0.name));
-    if (!r) return;
+    if (!r) return false;
     setWs(r.workspaces);
     toast.show({ intent: 'success', message: `فضای «${ws0.name}» برای همیشه حذف شد.` });
+    return true;
   };
   /** «حذف همهٔ داده‌ها»: the server empties every table of this user; the browser forgets its local preferences too. */
   const handleDeleteEverything = async () => {
     const r = await attempt(() => dataApi.deleteAccountData(WIPE_WORDS));
-    if (!r) return;
+    if (!r) return false;
     setData(null); setWs(r.workspaces); setCurrentWorkspaceId('');
     try {
       forgetDeviceData(true);
@@ -65,6 +69,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     } catch (e) {
       toast.show({ intent: 'danger', message: `داده‌های سرور حذف شد، اما پاک‌سازی مرورگر انجام نشد. ${e instanceof Error ? e.message : 'دوباره تلاش کن.'}` });
     }
+    return true;
   };
   /** an output: «بایگانی» comes back; «حذف» is for the throwaway — the page keeps a copy and offers «واگرد» */
   const handleArchiveDeliverable = async (d: GeneratedDeliverable) => {
@@ -119,7 +124,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     try {
       track('action.accept-proposal');
       const aside = waitingExceptions(o, workspaceContexts, nodes, data?.relationships ?? []);
-      const impact = await setStatus(o.id, 'Confirmed', reason);
+      const impact = await setStatus(o.id, 'Confirmed', reason, o.updatedAt);
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
       if (!impact) return;
@@ -137,7 +142,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       // the server reopens the thought only when this suggestion is what closed it (server/db/repo/objects.ts): the message says so then only
       const th = o.source?.thoughtId ? data?.thoughts?.find((t) => t.id === o.source!.thoughtId) : undefined;
       const reopens = !!th && th.status === 'resolved' && th.resolvedObjectId === o.id && !th.refutedAt;
-      if ((await setStatus(o.id, 'Archived', reason)) === undefined) return;
+      if ((await setStatus(o.id, 'Archived', reason, o.updatedAt)) === undefined) return;
       toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
       return true;
     } finally {
@@ -170,18 +175,19 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     return true;
   };
-  const handleProposeBatch = async (items: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string; observedOn?: string }>) => {
-    let done = 0;
-    const usedNodes = new Set<string>();
-    for (const it of items) {
+  const batch = useRef(new Group<BatchProposal>());
+  /** false: one of them was not stored. The box stays open with her text, and the next press goes on from there (`Group`) */
+  const handleProposeBatch = async (items: BatchProposal[]): Promise<boolean> => {
+    const usedNodes = new Set(items.map((it) => it.nodeId).filter(Boolean));
+    const done = items.length;
+    const all = await batch.current.save(items, async (it) => {
       const r = await attempt(() => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: new Date().toISOString() }, ...(it.observedOn ? { observedOn: it.observedOn } : {}) }));
-      if (r) {
-        patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
-        if (r.object.nodeId) usedNodes.add(r.object.nodeId);
-        done += 1;
-      }
-    }
-    if (done) {
+      if (!r) return undefined;
+      patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
+      if (r.object.nodeId) usedNodes.add(r.object.nodeId);
+      return r.object.id;
+    }, (id) => workspaceContexts.some((o) => o.id === id));
+    if (all && done) {
       const onlyNode = usedNodes.size === 1 ? [...usedNodes][0] : undefined;
       const nodeName = onlyNode ? labelOf(nodes, onlyNode, '') : '';
       toast.show({
@@ -193,6 +199,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
         ...(activeTab !== 'home' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode, ['waiting']) } } : {}),
       });
     }
+    return all;
   };
   /** an AI answer that UPDATES existing knowledge: a draft on it (asDraft) — the text she approved stays until she approves this */
   const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason: string }) => {
@@ -258,13 +265,15 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onOverride={async (byId, targetId, reason) => {
                 const r = await attempt(() => dataApi.setOverride(wid, byId, targetId, reason ?? ''));
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+                return !!r;
               }}
               onRemoveOverride={async (byId, targetId) => {
                 const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+                return !!r;
               }}
               onOpenNote={openNoteRow}
-              onMoveNoteNode={async (noteId, nodeId) => { await putNoteIn(noteId, nodeId); }}
+              onMoveNoteNode={putNoteIn}
               onSetDependencies={handleSetDependencies}
               onCreateNote={handleFreeNoteCreate}
               onMoveNote={handleFreeNoteMove}

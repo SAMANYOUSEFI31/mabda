@@ -11,6 +11,7 @@ import { canSetAside } from '../../core/validity';
 import type { EffectiveItem } from '../../core/effectiveContext';
 import { formatJalaliDate } from '../../ui';
 import { Alert, Button, Dialog, EmptyState, OriginBadge, ReachBadge, Select, StatusBadge, Textarea, TypeBadge } from '../../ui';
+import { clearOnceSaved } from '../../core/saveFlow';
 
 interface Props {
   nodeId: string | null;
@@ -21,7 +22,7 @@ interface Props {
   asideId?: string;
   onClose: () => void;
   /** `byId` (an object of THIS node) sets `targetId` (an object above) aside for this node and its sub-nodes */
-  onOverride: (byId: string, targetId: string, reason: string) => Promise<void>;
+  onOverride: (byId: string, targetId: string, reason: string) => Promise<boolean>;
   onRemoveOverride: (byId: string, targetId: string) => Promise<void>;
   onAddToNode: (nodeId: string) => void;
   onOpenObject: (o: ContextObject) => void;
@@ -54,7 +55,7 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, asideId, nodes, ob
   const submit = async () => {
     if (!setAside || !by || !reason.trim()) return;
     setBusy(true); setError('');
-    try { await onOverride(by, setAside.object.id, reason.trim()); setSetAside(null); setReason(''); }
+    try { await clearOnceSaved(() => onOverride(by, setAside.object.id, reason.trim()), () => { setSetAside(null); setReason(''); }); }
     catch (e) { setError(e instanceof Error ? e.message : 'انجام نشد؛ دوباره.'); }
     finally { setBusy(false); }
   };

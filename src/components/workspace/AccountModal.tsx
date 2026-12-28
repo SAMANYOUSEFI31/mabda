@@ -10,6 +10,7 @@ import { DangerDialog } from '../shared/Removal';
 import { WIPE_WORDS } from './wipeWords';
 import { useSession } from '../../app/shell/SessionGate';
 import { SignInSection } from './SignInSection';
+import { clearOnceSaved } from '../../core/saveFlow';
 export { WIPE_WORDS };
 
 interface AccountModalProps {
@@ -22,11 +23,12 @@ interface AccountModalProps {
   onRestoreBackup: (file: File) => Promise<boolean>;
   /** «بایگانی»: everything that is out of the way, with «برگرداندن» and «حذف دائمی» */
   onOpenArchive: () => void;
-  onArchiveWorkspace: () => Promise<void>;
+  /** false: not archived (said in a message); the menu stays open */
+  onArchiveWorkspace: () => Promise<boolean>;
   /** the name was typed (the showcase needs no typing) */
-  onDeleteWorkspace: () => Promise<void>;
+  onDeleteWorkspace: () => Promise<boolean>;
   /** every piece of data of this install, for good */
-  onDeleteEverything: () => Promise<void>;
+  onDeleteEverything: () => Promise<boolean>;
 }
 
 /**
@@ -84,7 +86,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
               <p className="body-sm text-text-subtle">بایگانی برمی‌گردد؛ «حذف دائمی» نه.</p>
             </div>
             <Button variant="secondary" iconStart="Archive" fullWidth onClick={() => { onClose(); onOpenArchive(); }}>بایگانی و حذف‌های اخیر</Button>
-            <Button variant="secondary" iconStart="Archive" fullWidth onClick={async () => { await onArchiveWorkspace(); closeAll(); }}>بایگانی فضا «{currentWorkspace.name}»</Button>
+            <Button variant="secondary" iconStart="Archive" fullWidth onClick={() => clearOnceSaved(onArchiveWorkspace, closeAll)}>بایگانی فضا «{currentWorkspace.name}»</Button>
           </div>
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
@@ -99,13 +101,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
         open={isOpen && confirm === 'workspace'} onClose={() => setConfirm(null)} title={`حذف دائمی «${currentWorkspace.name}»`}
         description="همه‌چیز این فضا پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. فضاهای دیگرت دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن." madeUp={currentWorkspace.isDemo}
         confirmLabel="حذف دائمی فضا" typed={currentWorkspace.isDemo ? undefined : { phrase: currentWorkspace.name, label: 'نام فضا' }} ack="می‌دانم که این کار برنمی‌گردد"
-        onConfirm={async () => { await onDeleteWorkspace(); closeAll(); }}
+        onConfirm={() => clearOnceSaved(onDeleteWorkspace, closeAll)}
       />
       <DangerDialog
         open={isOpen && confirm === 'everything'} onClose={() => setConfirm(null)} title="حذف همهٔ داده‌ها"
         description={`همهٔ فضاهایت و هرچه در آن‌هاست پاک می‌شود و تو دیگر نمی‌توانی برشان گردانی؛ بعد از آن برنامه خالی شروع می‌شود.${session?.mode === 'invite' ? ' خود حسابت (نام، شماره و رمز) می‌ماند و از این دستگاه خارج نمی‌شوی.' : ''} اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر.`}
         confirmLabel="حذف همهٔ داده‌ها" typed={{ phrase: WIPE_WORDS, label: 'عبارت تأیید' }}
-        onConfirm={async () => { await onDeleteEverything(); closeAll(); }}
+        onConfirm={() => clearOnceSaved(onDeleteEverything, closeAll)}
       />
     </>
   );

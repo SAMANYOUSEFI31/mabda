@@ -15,8 +15,8 @@ import { pairsToJudge } from '../../../src/core/contradictionCandidates.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerContradictionsRoutes(ctx: RouteContext): void {
-  const { repo, ai, router, scopeOf, body, metaOf, wrap, userOf, stale, today } = ctx;
-  router.post('/workspaces/:wid/contradictions/judge', wrap(async (req, res) => {
+  const { repo, ai, router, scopeOf, body, metaOf, wrap, wrapAsync, userOf, stale, today } = ctx;
+  router.post('/workspaces/:wid/contradictions/judge', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const objects = repo.engineObjects(s);
     // optional scope: only pairs that involve these objects (the client sends the ones changed in this session)
@@ -25,15 +25,19 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const left = Math.max(0, LIMITS.decisionJudgmentsPerDay - repo.dailyUsage(s, today(), 'judge'));
     const limited = todo.length > left;
     if (limited) todo.length = left;
+    const answer = () => ({ pairJudgments: repo.listPairJudgments(s), ledger: repo.listLedger(s), judged: todo.length, limited });
     if (todo.length) {
       const ctl = new AbortController();
       res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });
       const r = await ai.judgeContradictions(aiUserOf(req), todo.map((p) => ({ key: p.key, a: p.a, b: p.b })), ctl.signal);
-      for (const p of todo) { const j = r.results[p.key]; if (j) repo.savePairJudgment(s, p.a, p.b, j); }
-      repo.addDailyUsage(s, today(), 'judge', todo.length);
-      if (r.usage) repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'تشخیص تناقض معنایی', mode: 'contradiction', usage: r.usage, id: newId('led') }));
+      return void res.json(store(() => {
+        for (const p of todo) { const j = r.results[p.key]; if (j) repo.savePairJudgment(s, p.a, p.b, j); }
+        repo.addDailyUsage(s, today(), 'judge', todo.length);
+        if (r.usage) repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'تشخیص تناقض معنایی', mode: 'contradiction', usage: r.usage, id: newId('led') }));
+        return answer();
+      }));
     }
-    res.json({ pairJudgments: repo.listPairJudgments(s), ledger: repo.listLedger(s), judged: todo.length, limited });
+    res.json(answer());
   }));
 
   /** the user's decision on a pair: keep one (the other becomes Superseded) or keep both and move one to another node */
@@ -127,7 +131,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     return { used, limit, remaining: Math.max(0, limit - used) };
   };
   router.get('/workspaces/:wid/coach/quota', wrap((req, res) => { res.json(coachQuota(scopeOf(req))); }));
-  router.post('/workspaces/:wid/coach', wrap(async (req, res) => {
+  router.post('/workspaces/:wid/coach', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const b = body(req);
     const text = String(b.text ?? '').trim();
@@ -145,9 +149,11 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
       nodes: nodes.map((n) => ({ id: n.id, label: n.label })), existing,
       history: Array.isArray(b.history) ? (b.history as Array<{ role: 'user' | 'coach'; content: string }>).slice(-6) : undefined,
     }, ctl.signal);
-    repo.addDailyUsage(s, today(), 'coach'); // counted only after a successful answer
-    repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'Context Coach', mode: 'coach', usage: r.usage, id: newId('led') }));
-    const { usage: _u, ...result } = r;
-    res.json({ result, quota: coachQuota(s), ledger: repo.listLedger(s) });
+    res.json(store(() => {
+      repo.addDailyUsage(s, today(), 'coach'); // counted only after a successful answer
+      repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'Context Coach', mode: 'coach', usage: r.usage, id: newId('led') }));
+      const { usage: _u, ...result } = r;
+      return { result, quota: coachQuota(s), ledger: repo.listLedger(s) };
+    }));
   }));
 }

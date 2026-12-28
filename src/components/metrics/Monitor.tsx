@@ -18,6 +18,7 @@ import { CADENCE_FA, DIRECTION_FA, MX, afterSentence, expectationSentence, oldNu
 import { tehranDay } from '../../core/tehranDate';
 import { Button, Select, SegmentedControl, TextField, formatJalaliDate, formatNumber } from '../../ui';
 import { MetricChart } from './MetricChart';
+import { clearOnceSaved } from '../../core/saveFlow';
 
 /** «وصل کردن» from Home: the number made earlier that the next NEW truth dialog should carry. Read on mount (StrictMode reads an
  *  initializer twice, so reading does not clear it); the dialog clears it when it closes (the same rule as addRequest's text) */
@@ -91,7 +92,7 @@ interface PanelProps {
   /** every object (decisions that expect something of this number are named) and the change log (when each decision was made) */
   objects: ContextObject[];
   changes: Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'>[];
-  onRecord: (metricId: string, value: number) => Promise<void>;
+  onRecord: (metricId: string, value: number) => Promise<boolean>;
   onConfirm: (measurementId: string) => Promise<void>;
   onRemove: (measurementId: string) => Promise<void>;
   /** the truth's text as it stands in the editor: when it writes an amount that differs from the last number, a calm line says so */
@@ -112,8 +113,8 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
   const rows = useMemo(() => expectationRows(objects, [metric], measurements, changes, new Date()).filter((r) => r.expectation.metricId === metric.id), [objects, metric, measurements, changes]);
   const unit = metric.unit ? ` ${metric.unit}` : '';
   const mismatch = content !== undefined ? textNumberMismatch(content, metric, last, series.slice(0, -1)) : null;
-  const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } finally { setBusy(''); } };
-  const record = () => { if (n !== null) void run('rec', async () => { await onRecord(metric.id, n); setRaw(''); }); };
+  const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(''); } };
+  const record = () => { if (n !== null) void run('rec', () => clearOnceSaved(() => onRecord(metric.id, n), () => setRaw(''))); };
   return (
     <section className="flex flex-col gap-stack-md border-b border-border-subtle pb-inset-lg" aria-label={MX.monitorTitle} data-testid="monitor-panel">
       <div className="flex flex-col gap-stack-xs">

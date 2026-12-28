@@ -42,6 +42,8 @@ import type { UsageSummary } from '../types/ai';
 import { getUserId } from './apiClient';
 import { SIGNED_OUT_EVENT } from './session';
 import { deadline } from './deadline';
+import { ACT_DONE_CODE, ACT_HEADER, OpenActs, actSignature, unknownOutcomeOf } from '../core/requestOutcome';
+import { clientId } from '../core/ids';
 import { noteAction, visitHeader } from './activity';
 
 /**
@@ -49,12 +51,15 @@ import { noteAction, visitHeader } from './activity';
  * and no offline fallback: a failure is a DataApiError the UI shows with a retry.
  */
 export class DataApiError extends Error {
-  constructor(message: string, public readonly status: number, public readonly retryable: boolean, public readonly code?: string) {
+  constructor(message: string, public readonly status: number, public readonly retryable: boolean, public readonly code?: string,
+    /** a write whose answer never came: it may have been stored (src/core/requestOutcome.ts); `stored`: it was, the first time, and its answer is gone */ public readonly outcome?: 'unknown' | 'stored') {
     super(message);
     this.name = 'DataApiError';
   }
 }
 
+/** the stored one is newer than the one she acted on (a 409 that is not «already stored») */
+export const isNewerElsewhere = (e: unknown): e is DataApiError => e instanceof DataApiError && e.status === 409 && e.outcome !== 'stored';
 /** «there is no such record», told apart from «it could not be read»: any other failure stays a failure (decisions §۱۳۴) */
 export const noRecord = (e: unknown): undefined => { if (e instanceof DataApiError && e.status === 404) return undefined; throw e; };
 
@@ -67,39 +72,88 @@ const base = '/api';
 export const REQUEST_TIMEOUT_MS = { normal: 20_000, document: 120_000 } as const;
 const DOCUMENT_PATH = /\/(files|memory\/document|imports)(\/|$)/;
 
-async function call<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}, opts: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
+/** a second try after a lost answer: soon, and shorter, so what she waits for in the end is not much longer */
+const AGAIN_AFTER_MS = 800;
+const AGAIN_WITHIN_MS = 10_000;
+const acts = new OpenActs(() => clientId('act'));
+/** a proxy's own page in place of the server's answer: the request may have reached the server or not */
+const FROM_PROXY = new Set([502, 503, 504]);
+const SERVER_UNSURE = 'unknown_outcome';
+const TOO_LATE = 'جواب سرور دیر رسید. دوباره امتحان کن.';
+const NOT_REACHED = 'به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.';
+
+type CallOptions = { signal?: AbortSignal; timeoutMs?: number };
+/**
+ * Every request. A write whose answer did not come is sent once more under the same key (the server does one act once,
+ * src/core/requestOutcome.ts); if that answer is lost too, it is said as unknown, and the same press later goes under that key again.
+ */
+async function call<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}, opts: CallOptions = {}): Promise<T> {
+  if (method === 'GET') return send<T>(method, path, body, extraHeaders, opts);
+  const act = actSignature(method, path, body);
+  const key = acts.keyFor(act);
+  const headers = { ...extraHeaders, [ACT_HEADER]: key };
+  // with no connection at all it does not leave this device, so it is certain that nothing was stored
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const lost = (e: unknown) => e instanceof DataApiError && e.outcome === 'unknown';
+  try {
+    const r = await send<T>(method, path, body, headers, opts).catch(async (e) => {
+      // a file is not pushed up a weak line twice unasked, and the owner's tools are outside the server's memory of acts
+      if (!lost(e) || offline || body instanceof FormData || path.startsWith('/owner')) throw e;
+      await new Promise((go) => setTimeout(go, AGAIN_AFTER_MS));
+      if (opts.signal?.aborted) throw e;
+      return send<T>(method, path, body, headers, { ...opts, timeoutMs: Math.min(opts.timeoutMs ?? AGAIN_WITHIN_MS, AGAIN_WITHIN_MS) });
+    });
+    acts.settled(act, path);
+    return r;
+  } catch (e) {
+    // «already stored» keeps the key: the same press again must hear the same, not store it a second time
+    if (e instanceof DataApiError && e.outcome === 'stored') { acts.unknown(act, key, path); throw e; }
+    if (!lost(e)) { acts.settled(act); throw e; }
+    if (offline) throw new DataApiError(NOT_REACHED, 0, true);
+    acts.unknown(act, key, path);
+    throw e;
+  }
+}
+
+async function send<T>(method: string, path: string, body: unknown, extraHeaders: Record<string, string>, opts: CallOptions): Promise<T> {
   const ms = opts.timeoutMs ?? (body instanceof FormData || DOCUMENT_PATH.test(path) ? REQUEST_TIMEOUT_MS.document : REQUEST_TIMEOUT_MS.normal);
   const g = deadline(ms, opts.signal);
   const signal = g.signal;
+  const write = method !== 'GET';
+  /** no answer: a read is simply not there; a write may have been stored */
+  const noAnswer = (status: number, read: string) => (write ? new DataApiError(unknownOutcomeOf(path, body), status, true, undefined, 'unknown') : new DataApiError(read, status, true));
   let res: Response;
+  let answer: unknown;
+  let readable = true;
   try {
     res = await fetch(base + path, {
       method, signal,
       headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'x-mabda-user': getUserId(), 'x-mabda-kinds': String(KINDS_VERSION), ...visitHeader(), ...extraHeaders },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
+    // the line can also drop in the middle of the answer: the status alone is not the answer
+    const text = await res.text();
+    try { answer = JSON.parse(text); } catch { readable = false; }
   } catch {
     g.done();
     if (opts.signal?.aborted) throw new DataApiError('درخواست لغو شد.', 0, true);
     noteAction(method, path, 0);
-    if (g.timedOut()) throw new DataApiError('جواب سرور دیر رسید. چیزی از دست نرفته؛ دوباره امتحان کن.', 0, true);
-    throw new DataApiError('به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.', 0, true);
+    throw noAnswer(0, g.timedOut() ? TOO_LATE : NOT_REACHED);
   }
   g.done();
   noteAction(method, path, res.status, body instanceof FormData ? undefined : body);
+  if (!readable && (res.ok || FROM_PROXY.has(res.status))) throw noAnswer(res.status, NOT_REACHED);
   if (!res.ok) {
-    let message = res.status === 413 ? 'حجم فایل یا متن از سقف مجاز سرور بیشتر است.' : `خطای سرور (${res.status}). دوباره امتحان کن.`;
-    let code: string | undefined;
-    try {
-      const j = await res.json();
-      if (typeof j?.error?.message === 'string') message = j.error.message;
-      if (typeof j?.error?.code === 'string') code = j.error.code;
-    } catch { /* not JSON */ }
+    const error = (answer as { error?: { message?: unknown; code?: unknown } } | null | undefined)?.error;
+    const message = typeof error?.message === 'string' ? error.message
+      : res.status === 413 ? 'حجم فایل یا متن از سقف مجاز سرور بیشتر است.' : `خطای سرور (${res.status}). دوباره امتحان کن.`;
     // not signed in (any more): the sign-in screen takes over (src/app/shell/SessionGate.tsx)
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-    throw new DataApiError(message, res.status, res.status >= 500, code);
+    // the server itself could not tell (its link to the database died on the commit): unknown too, and safe to ask again under the same key
+    if (error?.code === SERVER_UNSURE) throw noAnswer(res.status, NOT_REACHED);
+    throw new DataApiError(message, res.status, res.status >= 500, typeof error?.code === 'string' ? error.code : undefined, error?.code === ACT_DONE_CODE ? 'stored' : undefined);
   }
-  return (await res.json()) as T;
+  return answer as T;
 }
 
 const ws = (id: string) => `/workspaces/${encodeURIComponent(id)}`;
@@ -212,8 +266,9 @@ export const dataApi = {
     call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[]; changes?: ContextChange[]; relationships?: ContextRelationship[]; thoughts?: import('../types').Thought[] }>('PATCH', `${ws(id)}/objects/${objectId}`, patch),
   /** several items labelled or moved together: all or none (decisions §۱۱۳) */
   arrangeObjects: (id: string, items: ArrangeItem[]) => call<{ objects: ContextObject[]; stale: StaleAsset[]; changes: ContextChange[] }>('POST', `${ws(id)}/objects/arrange`, { items }),
-  approveDraft: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/draft/approve`, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
-  rejectDraft: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ object: ContextObject }>('DELETE', `${ws(id)}/objects/${objectId}/draft`, expectedUpdatedAt ? { expectedUpdatedAt } : undefined),
+  /** `expectedUpdatedAt`: the version whose draft she read; the server refuses without it */
+  approveDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/draft/approve`, { expectedUpdatedAt }),
+  rejectDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject }>('DELETE', `${ws(id)}/objects/${objectId}/draft`, { expectedUpdatedAt }),
   supersedeObject: (id: string, objectId: string, input: { type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; reason?: string; expectedUpdatedAt?: string } & Partial<Pick<ContextObject, 'reach' | 'validUntil' | 'facets' | 'examples' | 'assumption' | 'reviewBy' | 'record'>>) =>
     call<{ object: ContextObject; previous: ContextObject; impact: ImpactInfo; relationships: ContextRelationship[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/supersede`, input),
 
@@ -303,7 +358,7 @@ export const dataApi = {
   applyStartTemplate: (id: string, templateId: string, parentId: string | undefined, withSamples: boolean) => call<{ nodes: TreeNode[]; samples: ContextObject[]; added: number; rootId?: string }>('POST', `${ws(id)}/start-templates/${templateId}/apply`, { parentId, withSamples }),
   deleteTemplate: (templateId: string) => call<{ ok: boolean; template?: { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string } }>('DELETE', `/templates/${templateId}`),
   setDependencies: (id: string, objectId: string, dependsOn: string[], expectedDependsOn?: string[]) => call<{ relationships: ContextRelationship[]; changes: import('../types').ContextChange[]; stale: StaleAsset[] }>('PUT', `${ws(id)}/objects/${objectId}/dependencies`, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
-  acceptReview: (id: string, objectId: string) => call<{ change: import('../types').ContextChange; changes: import('../types').ContextChange[]; stale: StaleAsset[]; object?: ContextObject }>('POST', `${ws(id)}/objects/${objectId}/review-accept`, {}),
+  acceptReview: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ change: import('../types').ContextChange; changes: import('../types').ContextChange[]; stale: StaleAsset[]; object?: ContextObject }>('POST', `${ws(id)}/objects/${objectId}/review-accept`, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
   importMemory: (id: string, input: { text: string; sourceLabel: string; mode?: 'text' | 'memory' }) => call<{ created: ContextObject[]; found: number; skipped: number; truncated: boolean; ledger: LedgerEntry[] }>('POST', `${ws(id)}/memory/import`, input),
   threadTurn: (id: string, nodeId: string, input: { message: string; history: Array<{ role: string; content: string }> }) =>
     call<{ blocks: import('../types/ai').ContentBlock[]; markdown: string; created: ContextObject[]; ledger: LedgerEntry[] }>('POST', `${ws(id)}/threads/${encodeURIComponent(nodeId)}/turn`, input),

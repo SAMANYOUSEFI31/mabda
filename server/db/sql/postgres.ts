@@ -12,13 +12,19 @@
  */
 import { MessageChannel, Worker, receiveMessageOnPort, type MessagePort } from 'node:worker_threads';
 import { translateDdl, translateQuery, type SchemaLookup, type TableShape } from './translate.ts';
+import { EraseRetry } from './eraseRetry.ts';
 import type { Column, RunResult, SqlDatabase, SqlStatement, Transaction } from './types.ts';
 
 export class PostgresError extends Error {
   constructor(message: string, readonly code?: string, readonly sql?: string) { super(message); }
 }
 
-type Reply = ({ ok: true; rows: Array<Record<string, unknown>>; changes: number } | { ok: false; message: string; code?: string }) & { id?: number };
+/** the link was lost while COMMIT was on its way: stored or not, nobody can say from here */
+export const COMMIT_UNKNOWN = 'MABDA_COMMIT_UNKNOWN';
+/** another server held the one-writer lock too long: nothing was begun, so nothing was stored */
+export const LOCK_BUSY = 'MABDA_LOCK_BUSY';
+
+type Reply = ({ ok: true; rows: Array<Record<string, unknown>>; changes: number; command?: string } | { ok: false; message: string; code?: string }) & { id?: number };
 
 /** the synchronous bridge to the worker: one request at a time, a timeout so a lost database never hangs the process forever */
 class SyncBridge {
@@ -90,6 +96,9 @@ export class PostgresDatabase implements SqlDatabase {
   private readonly cache = new Map<string, string>();
   private shapes = new Map<string, TableShape>();
   private depth = 0;
+  onEraseDelayed?: (err: unknown) => void;
+  private flushWanted = false;
+  private readonly retry = new EraseRetry(() => this.flushErased());
   /** tables with deleted or overwritten rows since the last flushErased */
   private readonly erased = new Set<string>();
   readonly schema: string;
@@ -167,16 +176,23 @@ export class PostgresDatabase implements SqlDatabase {
     this.shapes.clear(); this.cache.clear(); // a table may have changed shape
   }
 
+  /**
+   * All or none, and one at a time: the outermost transaction takes a lock that is let go with its COMMIT or ROLLBACK, so a check made
+   * inside it («is this still the version she saw?») still holds when it writes. In one process nothing can come in between anyway
+   * (above); the lock is for two servers on the same data, which is what every deploy is for a moment. It gives Postgres the one-writer
+   * rule SQLite has, so a rule that is right on one is right on the other.
+   */
   transaction<F extends (...params: any[]) => unknown>(fn: F): Transaction<F> {
     return ((...args: Parameters<F>) => {
       const sp = `sp_${this.depth}`;
-      this.query(this.depth === 0 ? 'BEGIN' : `SAVEPOINT ${sp}`);
       const outer = this.depth === 0;
+      if (outer) this.begin(); else this.query(`SAVEPOINT ${sp}`);
+      if (outer) this.flushWanted = false;
       this.depth++;
       let out: ReturnType<F>;
       try {
         out = fn(...args) as ReturnType<F>;
-        this.query(outer ? 'COMMIT' : `RELEASE SAVEPOINT ${sp}`);
+        if (outer) this.commit(); else this.query(`RELEASE SAVEPOINT ${sp}`);
       } catch (e) {
         // a failed COMMIT lands here too: the transaction is rolled back, never left open on the connection
         try { this.query(outer ? 'ROLLBACK' : `ROLLBACK TO SAVEPOINT ${sp}`); } catch { /* the original error matters more */ }
@@ -184,8 +200,33 @@ export class PostgresDatabase implements SqlDatabase {
       } finally {
         this.depth--;
       }
+      if (outer && this.flushWanted) this.flushErased();
       return out;
     }) as unknown as Transaction<F>;
+  }
+
+  /** the one-writer lock, waited for less than a statement may take: a refusal then comes from Postgres itself and the connection stays.
+   *  Only another SERVER can hold it (a deploy's overlap); inside one server the acts already come one after another */
+  private begin() {
+    const wait = Math.floor(this.timeoutMs * 2 / 3);
+    try { this.query(`BEGIN; SET LOCAL lock_timeout = ${wait}; SELECT pg_advisory_xact_lock(hashtext('mabda ' || current_schema())); SET LOCAL lock_timeout = 0`); } catch (e) {
+      // the lock was refused after BEGIN: a transaction left open here would swallow every later write
+      try { this.query('ROLLBACK'); } catch { /* the original error matters more */ }
+      if ((e as { code?: string }).code === '55P03') throw new PostgresError('another server is writing', LOCK_BUSY, 'BEGIN');
+      throw e;
+    }
+  }
+
+  private commit() {
+    let r: Reply;
+    try { r = this.bridge.call({ sql: 'COMMIT' }); } catch (e) { throw new PostgresError((e as Error).message, COMMIT_UNKNOWN, 'COMMIT'); }
+    // a statement failed inside and someone swallowed its error: Postgres answers COMMIT with a quiet ROLLBACK. Nothing was stored
+    if (r.ok && r.command === 'ROLLBACK') throw new PostgresError('a statement had failed inside the transaction; nothing of it was saved', 'MABDA_ROLLED_BACK', 'COMMIT');
+    if (r.ok) return;
+    // Postgres itself refused (an SQLSTATE), or the link was gone before COMMIT was sent (MABDA_LOST): nothing was stored. Any other
+    // end — the link died while COMMIT was on its way — leaves it unknown, and it is said as unknown
+    const refused = r.code === 'MABDA_LOST' || (/^[0-9A-Z]{5}$/.test(r.code ?? '') && !/^(08|57P)/.test(r.code!));
+    throw new PostgresError(r.message, refused ? r.code : COMMIT_UNKNOWN, 'COMMIT');
   }
 
   /** REPEATABLE READ: every statement inside sees the data as it was at the first one */
@@ -240,15 +281,24 @@ export class PostgresDatabase implements SqlDatabase {
    * app's reach (as with the daily backups on the disk); docs/current/operations/backup-restore.md says so.
    */
   flushErased(tables?: string[]) {
-    if (this.depth > 0) return; // VACUUM cannot run inside a transaction; the caller flushes after it
-    for (const t of tables ?? [...this.erased]) this.query(`VACUUM (FULL) "${t.replace(/"/g, '')}"`);
-    this.erased.clear();
+    for (const t of tables ?? []) this.erased.add(t);
+    if (this.depth > 0) { this.flushWanted = true; return; } // VACUUM cannot run inside a transaction: after its commit
+    this.flushWanted = false;
+    for (const t of [...this.erased]) {
+      try { this.query(`VACUUM (FULL) "${t.replace(/"/g, '')}"`); this.erased.delete(t); } catch (e) {
+        if ((e as PostgresError).code === '42P01') { this.erased.delete(t); continue; } // the table itself is gone
+        this.onEraseDelayed?.(e);
+        return this.retry.later(); // the tables left are kept for the next try
+      }
+    }
+    this.retry.done();
   }
 
   /** the forgotten caches of table shapes (after the schema changed under this adapter) */
   forgetShapes() { this.shapes.clear(); this.cache.clear(); }
 
   close() {
+    this.retry.done();
     if (--this.bridge.users > 0) return;
     try { this.bridge.call({ op: 'end' }); } catch { /* already gone */ }
     this.bridge.terminate();

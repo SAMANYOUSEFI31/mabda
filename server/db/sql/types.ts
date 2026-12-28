@@ -50,8 +50,14 @@ export interface SqlDatabase extends SqlLike {
   readSnapshot<T>(fn: () => T): T;
   /** the tables a row of `table` points to (foreign keys): those are filled first when data is copied in */
   parents(table: string): string[];
-  /** after a permanent delete: make the removed rows unreadable in the storage itself (best the engine allows) */
+  /**
+   * After a permanent delete: make the removed rows unreadable in the storage itself (best the engine allows). It is cleaning, not part
+   * of the delete: asked for inside a transaction it waits for the commit (and is forgotten with a rollback), and a failure never reaches
+   * the caller, because the delete has already happened. It is told to `onEraseDelayed` and tried again by itself.
+   */
   flushErased(tables?: string[]): void;
+  /** told each time that cleaning could not run yet (server/app.ts reports it to the owner) */
+  onEraseDelayed?: (err: unknown) => void;
   /** a complete, consistent copy of the database in one file (SQLite: a database file; Postgres: a portable dump, sql/dump.ts) */
   readonly backupExt: string;
   backupTo(file: string): Promise<void>;
