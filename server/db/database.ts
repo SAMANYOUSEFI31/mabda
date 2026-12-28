@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { keepLinks } from './links.ts';
 import { migrate } from './migrations.ts';
 import { SqliteDatabase } from './sql/sqlite.ts';
 import { PostgresDatabase } from './sql/postgres.ts';
@@ -28,4 +29,4 @@ export function openDatabase(file: string = DEFAULT_DB_PATH, env: NodeJS.Process
   return migrated(SqliteDatabase.open(file));
 }
 
-function migrated<T extends SqlDatabase>(db: T): T { migrate(db); return db; }
+function migrated<T extends SqlDatabase>(db: T): T { migrate(db); return process.env.MABDA_CHECK_LINKS === '1' ? keepLinks(db) : db; }

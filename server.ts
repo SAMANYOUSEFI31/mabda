@@ -19,6 +19,7 @@ import { rescueAtStart } from './server/rescueCutNotes.ts';
 import { backupDirFor, scheduleDailyBackups } from './server/backup.ts';
 import { restoreIfAsked, restoreIntoIfAsked, restoreNote, restoresIntoOpenDatabase } from './server/restore.ts';
 import { isDevelopment, missingBuild } from './server/runMode.ts';
+import { readBuildInfo } from './server/buildInfo.ts';
 import { decommissionLegacyByok } from './server/ai/decommission.ts';
 
 
@@ -66,7 +67,7 @@ let stopBackups = () => {};
 let stopping = false;
 if (!isDev || process.env.MABDA_BACKUP_DIR) void rescueAtStart(db, backupDir).then(() => { if (!stopping) stopBackups = scheduleDailyBackups(db, backupDir); });
 const publicOrigin = process.env.MABDA_PUBLIC_URL?.trim() || undefined;
-const { app, aiSessions, errors } = createApp(db, { auth, backupDir, publicOrigin, proxyHops: proxyHopsFrom(process.env.MABDA_PROXY_HOPS), signIn: signInOptionsFromEnv(process.env, smsFromEnv(process.env)) });
+const { app, aiSessions, errors } = createApp(db, { auth, build: isDev ? {} : readBuildInfo(distPath), backupDir, publicOrigin, proxyHops: proxyHopsFrom(process.env.MABDA_PROXY_HOPS), signIn: signInOptionsFromEnv(process.env, smsFromEnv(process.env)) });
 console.log(`[auth] ${auth.mode === 'invite' ? `sign-in on: invite links + phone and password (sign-up ${signInOptionsFromEnv(process.env).signup ? 'open' : 'closed'}, SMS ${smsFromEnv(process.env) ? 'on' : 'off'})` : 'local mode: one person on this computer'}`);
 
 /** At start-up, verify the configured model ids against the managed key's model list. Never guesses. */

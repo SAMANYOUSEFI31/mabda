@@ -4,6 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { LEDGER, withIndex } from './decisionsIndex';
 
 /** every doc that says what is true today is under this folder, and nothing else is */
 export const LIVE = 'docs/current/';
@@ -11,7 +12,8 @@ export const MAPS = [`${LIVE}README.md`, 'docs/README.md'];
 /** three folders keep their own map, one row per file */
 export const FOLDER_MAPS = [`${LIVE}flows/README.md`, `${LIVE}design/system/README.md`, 'docs/decisions/README.md'];
 
-const read = (f: string) => readFileSync(f, 'utf8');
+/** a doc's text; the index of the decisions is always the fresh one, not the copy on this branch */
+export const read = (f: string): string => { const text = readFileSync(f, 'utf8'); return f === LEDGER ? withIndex(text) : text; };
 export const linksOf = (f: string): string[] => [...read(f).matchAll(/\]\((?![a-z]+:|#)([^)#\s]+\.[a-z]+)(?:#[^)]*)?\)/g)].map((m) => normalize(join(dirname(f), m[1])));
 
 export interface DocRow { file: string; status: string }

@@ -6,7 +6,7 @@ name: docs-pack
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'scripts/docs-pack.ts', 'scripts/docsMap.ts', '.github/workflows/docs-pack.yml']
+    paths: ['docs/**', 'scripts/docs-pack.ts', 'scripts/docsMap.ts', 'scripts/decisionsIndex.ts', '.github/workflows/docs-pack.yml']
   workflow_dispatch:
 
 concurrency:
