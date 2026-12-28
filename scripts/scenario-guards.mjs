@@ -2829,6 +2829,76 @@ try {
         await page.locator('main').getByText('دفتر سبز').first().waitFor();
         assert.equal(await page.locator('main').getByText('چراغ راهرو').count(), 0);
       });
+      const news = page.getByRole('region', { name: 'اعلان‌ها' });
+      // ── the space is read again while she works: an older read never puts back what was there before (docs/current/flows/saving-and-offline.md) ──
+      /** back to the tab after a minute: the page asks for the space again */
+      const comeBack = () => page.evaluate(() => {
+        const real = Date.now; const as = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+        as('hidden'); Date.now = () => real() + 60_000; as('visible'); Date.now = real;
+      });
+      /** the next read of the space is answered by the server now, and reaches the page only at `release()` (or fails then) */
+      const holdRead = async (fails = false) => {
+        let go; const gate = new Promise((r) => { go = r; }); let came; const asked = new Promise((r) => { came = r; }); let end; const done = new Promise((r) => { end = r; });
+        await page.route('**/ws_late_a/state', async (route) => { const response = await route.fetch(); came(); await gate; await (fails ? route.abort('connectionreset') : route.fulfill({ response })); end(); }, { times: 1 });
+        return { asked, release: async () => { go(); await done; await page.waitForLoadState('networkidle'); await settled(page); } };
+      };
+      const hours = (await api(A.id, 'POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'ساعت کار', content: 'از نه تا پنج', nodeId: root[A.id] })).object;
+      const openHours = async () => {
+        await page.keyboard.press('Control+KeyK');
+        const box = page.getByRole('dialog'); await box.locator('input').first().fill(hours.title);
+        await box.getByRole('option').filter({ hasText: hours.title }).first().waitFor(); await page.keyboard.press('Enter');
+        await page.locator('#context-content').waitFor();
+        return box;
+      };
+      const saveNow = async (box) => { await box.getByText('همین حالا جایگزین شود').click(); await page.locator('.mb-dialog__foot .mb-btn--primary').last().click(); await box.waitFor({ state: 'detached' }); };
+      const shows = async (text, not) => { await nav(page, 'مبنا'); await page.locator('main').getByText(text).first().waitFor(); assert.equal(await page.locator('main').getByText(not).count(), 0, `«${not}» came back`); };
+      await go(B); await go(A); await page.waitForLoadState('networkidle');
+      await guard('a save while the space is being read again: the older text does not come back', async () => {
+        const read = await holdRead(); await comeBack(); await read.asked;
+        const box = await openHours(); await page.locator('#context-content').fill('از نه تا شش'); await saveNow(box);
+        await read.release();
+        await shows('از نه تا شش', 'از نه تا پنج');
+      });
+      await guard('two reads that cross: the one asked last stays on the page', async () => {
+        const read = await holdRead(); await comeBack(); await read.asked;
+        await api(A.id, 'PATCH', `/objects/${hours.id}`, { content: 'از نه تا هفت' }); // the other device
+        await comeBack();
+        await shows('از نه تا هفت', 'از نه تا شش');
+        await read.release();
+        await shows('از نه تا هفت', 'از نه تا شش');
+      });
+      await guard('a read that fails after a save leaves the page as the save made it', async () => {
+        const read = await holdRead(true); await comeBack(); await read.asked;
+        const box = await openHours(); await page.locator('#context-content').fill('از نه تا هشت'); await saveNow(box);
+        await read.release();
+        await shows('از نه تا هشت', 'از نه تا هفت');
+      });
+      await guard('a save whose own reading again fails: the page stays, and says it may be behind', async () => {
+        await api(A.id, 'PATCH', `/objects/${hours.id}`, { content: 'از نه تا هشت و نیم', asDraft: true });
+        await comeBack(); await page.waitForLoadState('networkidle');
+        await openHours();
+        const read = await holdRead(true);
+        await page.getByRole('dialog').getByRole('button', { name: /^جایگزینی/ }).first().click();
+        await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: /جایگزین/ }).last().click();
+        await read.asked; await read.release();
+        await news.getByText('صفحه تازه نشد').first().waitFor();
+        assert.equal(await page.getByText('این فضا باز نشد').count(), 0, 'the whole page gave way to an error after a save that was stored');
+        await news.getByRole('button', { name: 'دوباره' }).first().click(); await page.waitForLoadState('networkidle');
+        await page.keyboard.press('Escape');
+        await shows('از نه تا هشت و نیم', 'از نه تا هفت');
+      });
+      await guard('an open form is not filled again by a read that comes meanwhile, older or newer', async () => {
+        const read = await holdRead(); await comeBack(); await read.asked;
+        const box = await openHours(); const text = page.locator('#context-content');
+        await text.fill('جملهٔ نیمه‌کاره');
+        await read.release();
+        assert.equal(await text.inputValue(), 'جملهٔ نیمه‌کاره');
+        await comeBack(); await page.waitForLoadState('networkidle'); await settled(page);
+        assert.equal(await text.inputValue(), 'جملهٔ نیمه‌کاره');
+        await saveNow(box);
+        await shows('جملهٔ نیمه‌کاره', 'از نه تا هشت و نیم');
+      });
+      await nav(page, 'فکر');
       /** a thought of the first space set aside, answered only after she is in the second */
       const lateSetAside = async (title) => {
         await go(A); await nav(page, 'فکر');
@@ -2839,7 +2909,6 @@ try {
         await page.getByText('در «فضای اول»: کنار گذاشته شد').first().waitFor();
         await page.unroute('**/set-aside');
       };
-      const news = page.getByRole('region', { name: 'اعلان‌ها' });
       await guard('«واگرد» of the space she left never takes her away from what she is writing', async () => {
         await lateSetAside('دفتر سبز');
         await page.keyboard.press('n');

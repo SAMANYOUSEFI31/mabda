@@ -82,6 +82,11 @@ const SERVER_UNSURE = 'unknown_outcome';
 const TOO_LATE = 'جواب سرور دیر رسید. دوباره امتحان کن.';
 const NOT_REACHED = 'به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.';
 
+/** the page hears of every stored act of a space in one place (src/app/shell/useAppCore.tsx: a state that was on its way meanwhile is older) */
+let onStored: ((workspaceId: string) => void) | undefined;
+export const listenToStored = (fn: typeof onStored): (() => void) => { onStored = fn; return () => { if (onStored === fn) onStored = undefined; }; };
+const SPACE_OF = /^\/workspaces\/([^/?]+)/;
+
 type CallOptions = { signal?: AbortSignal; timeoutMs?: number };
 /**
  * Every request. A write whose answer did not come is sent once more under the same key (the server does one act once,
@@ -104,6 +109,8 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
       return send<T>(method, path, body, headers, { ...opts, timeoutMs: Math.min(opts.timeoutMs ?? AGAIN_WITHIN_MS, AGAIN_WITHIN_MS) });
     });
     acts.settled(act, path);
+    const space = SPACE_OF.exec(path)?.[1];
+    if (space) onStored?.(decodeURIComponent(space));
     return r;
   } catch (e) {
     // «already stored» keeps the key: the same press again must hear the same, not store it a second time

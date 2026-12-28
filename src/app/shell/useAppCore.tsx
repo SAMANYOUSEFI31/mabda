@@ -10,7 +10,7 @@ import type { NodeDialogState } from '../../components/structure/NodeDialogs';
 import type { PackTarget } from '../../components/context/ContextPackDialog';
 import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, WorkstreamSpec } from '../../types';
 import { approvalsOf } from '../../core/versionHistory';
-import { dataApi, DataApiError, isNewerElsewhere } from '../../services/dataApi';
+import { dataApi, DataApiError, isNewerElsewhere, listenToStored } from '../../services/dataApi';
 import { defaultNodeId } from '../../core/nodeTree';
 import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
@@ -67,31 +67,58 @@ export function useAppCore() {
 
   // the last space asked for: an answer for a space she has already left is dropped
   const wanted = useRef('');
+  /** how many acts of each space were answered: a state that was on its way meanwhile is older than what they put on the page */
+  const answered = useRef(new Map<string, number>()).current;
+  useEffect(() => listenToStored((id) => { answered.set(id, (answered.get(id) ?? 0) + 1); }), [answered]);
+  /** the read whose state is on the page: reads are numbered as they are asked, so of two that cross, the one asked last stays */
+  const shown = useRef({ id: '', read: 0 });
+  const reads = useRef(0);
+  /**
+   * The space as it is stored. An older state never replaces a newer page: when an act was answered, or a read asked later came, while this
+   * one was on its way, it is asked again. It ends as soon as nothing happened in between.
+   */
+  const readState = useCallback(async (id: string): Promise<WorkspaceState> => {
+    for (;;) {
+      const acts = answered.get(id), read = ++reads.current;
+      const st = await dataApi.state(id);
+      if (wanted.current !== id) return st; // she is in another space by now, so the caller drops it
+      if (acts !== answered.get(id) || (shown.current.id === id && shown.current.read > read)) continue;
+      shown.current = { id, read };
+      return st;
+    }
+  }, [answered]);
   const load = useCallback(async (id: string) => {
     wanted.current = id;
     setLoadError(null);
     try {
       const pre = early.current?.id === id ? early.current : null;
       early.current = null;
-      const st = (pre && (await pre.p)) || (await dataApi.state(id));
+      const first = pre && (await pre.p);
+      const st = first || (await readState(id));
       if (wanted.current !== id) return;
+      if (first) shown.current = { id, read: ++reads.current };
       setData(st);
       setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w)));
       dataApi.fileQuota(id).catch(() => null).then((q) => { if (wanted.current === id) setAnyQuota(q); });
     } catch (e) {
-      if (wanted.current === id) setLoadError(errText(e));
+      if (wanted.current !== id) return;
+      // the space is on the page already (read again after a save): the page stays, and it is said that it may be behind
+      if (shown.current.id === id) appToast.show({ intent: 'warning', message: 'صفحه تازه نشد؛ شاید آخرین تغییر را نشان ندهد. نوشته‌هایت سر جایشان‌اند.', action: { label: 'دوباره', onClick: () => void loadAgain.current(id) } });
+      else setLoadError(errText(e));
     }
-  }, [setWs]);
+  }, [appToast, setWs, readState]);
+  const loadAgain = useRef(load);
+  loadAgain.current = load;
   /** the stored state read again in the background: a failure keeps what is on screen and says nothing, since she did not ask for it */
   const refresh = useCallback(async (id: string): Promise<WorkspaceState | undefined> => {
     try {
-      const st = await dataApi.state(id);
+      const st = await readState(id);
       if (wanted.current !== id) return undefined;
       setData(st);
       setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w)));
       return st;
     } catch { return undefined; }
-  }, [setWs]);
+  }, [setWs, readState]);
   // switching spaces keeps the page she was on until the new one arrives (patterns.md §5: nothing jumps, no full-screen wait)
   useEffect(() => { if (currentWorkspaceId) { void load(currentWorkspaceId); rememberLastSpace(currentWorkspaceId); } }, [currentWorkspaceId, load]);
   // back to a tab that was hidden for a while (the laptop after the phone, the phone after a call): the space is read again,
