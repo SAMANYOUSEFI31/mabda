@@ -4,6 +4,7 @@
  */
 
 import { Names, SaidText } from '../shared/Names';
+import { WaitingAside } from './WaitingAside';
 import { MoveEffectNote } from '../shared/MoveEffectNote';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import type { Contradiction } from '../../types';
@@ -665,6 +666,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <div className="flex flex-col gap-stack-sm">
                 <p className="body-sm text-text-default">{replaces ? `اگر بپذیری، جای «${replaces.title}» را می‌گیرد.` : 'تا تأیید نکنی، به مبنا نمی‌رود.'}</p>
                 {replaces && <BeforeAfter before={replaces.content} after={object.content} />}
+                <WaitingAside item={object} replaces={replaces ?? undefined} objects={allObjects} nodes={nodes} relationships={relationships ?? []} />
                 <div className="flex flex-wrap gap-inline-sm">
                   <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async () => { if (await (replaces ? onDecideProposal.replace(object, replaces.id) : onDecideProposal.accept(object))) onClose(); })}>{replaces ? 'جایگزینی' : 'تأیید'}</Button>
                   <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async () => { if (await onDecideProposal.reject(object)) onClose(); })}>رد کردن</Button>
@@ -895,7 +897,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: parentNodeId ?? 'global', reason: '' }))}>جابه‌جایی</Button></div>
             {!reachShown && asideControl}
             {promote && (() => {
-              const eff = scopeEffect(nodes, relationships ?? [], object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, new Date());
+              const eff = scopeEffect(nodes, relationships ?? [], allObjects, object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, new Date());
               const unchanged = promote.to === 'global' ? object.reach === 'global' : promote.to === object.nodeId && object.reach !== 'global';
               // a reason is asked only when the REACH changes (to or from «همه‌جا»); a plain move to another branch is tidying, like «در: …» above
               const reachChanges = promote.to === 'global' || object.reach === 'global';

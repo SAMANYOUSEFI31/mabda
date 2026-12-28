@@ -3,6 +3,7 @@ import { AiError } from '../ai/errors.ts';
 import type { ContextObjectLite } from '../ai/context.ts';
 import type { ChatRequest } from '../ai/service.ts';
 import { subtreeIds, treeOrder } from '../../src/core/nodeTree.ts';
+import { SCOPE_LOST_FA } from '../../src/core/packScope.ts';
 import { effectiveObjects, isExpired, reachOf } from '../../src/core/effectiveContext.ts';
 import { examplesOf } from '../../src/core/redlineExamples.ts';
 import type { ContextObject } from '../../src/types/index.ts';
@@ -69,7 +70,8 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
         const contextList = new Map<string, ContextObjectLite>();
         for (const id of ids) for (const item of effective(s, id)) contextList.set(item.id, item);
         context = { contextList: [...contextList.values()], nodeLabels, focusNodeIds: ids, excerpts };
-      } else if (scopeNodeId && nodes.some((n) => n.id === scopeNodeId)) {
+      } else if (scopeNodeId) {
+        if (!nodes.some((n) => n.id === scopeNodeId)) throw new AiError('bad_request', { message: SCOPE_LOST_FA, retryable: false });
         const sub = threadOnly ? [scopeNodeId] : subtreeIds(nodes, scopeNodeId);
         context = { contextList: effective(s, scopeNodeId, !threadOnly), nodeLabels, scopeNodeId, allowedNodeIds: sub, focusNodeIds: [scopeNodeId], excerpts };
       } else {
@@ -94,9 +96,10 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
     forGenerate(workspaceId, { targetNodeId, title, criteria, dependencyAssetIds }) {
       const s = scopeOf(workspaceId);
       const nodes = repo.listNodes(s);
-      // '*' (or no / an unknown node) = the whole workspace; no node of the tree is special to the code. A given node → what is in force there.
+      // '*' (or none) = the whole workspace, a node that is gone is not (§۱۳۶); no node of the tree is special to the code. A given node → what is in force there.
       // The list IN FORCE is both what the model reads and where the guardrails come from
-      const inForce = targetNodeId && targetNodeId !== '*' && nodes.some((n) => n.id === targetNodeId) ? effective(s, targetNodeId) : whole(s);
+      if (targetNodeId && targetNodeId !== '*' && !nodes.some((n) => n.id === targetNodeId)) throw new AiError('bad_request', { message: SCOPE_LOST_FA, retryable: false });
+      const inForce = targetNodeId && targetNodeId !== '*' ? effective(s, targetNodeId) : whole(s);
       return {
         contextObjects: inForce, contextList: inForce, nodeLabels: Object.fromEntries(nodes.map((n) => [n.id, n.label])),
         excerpts: files.excerpts(s, `${title}\n${criteria.join('\n')}`),

@@ -22,7 +22,7 @@ import { inForceOf } from '../../core/outputParts';
 import { BasisOffer } from '../knowledge/BasisOffer';
 import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
-import { PACK_MARKER_RE } from '../../core/contextPack';
+import { withVersion } from '../../core/outputText';
 import { NodePickerField } from '../structure/NodePicker';
 import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
@@ -278,9 +278,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     if (text.trim().length > LIMITS.importTextChars) { logUi('validation_error', { form: 'import_answer', field: 'text_limit' }); setParseError(importTextLimitMessage()); return; }
     setBusy(true); setParseError(null); setBlockErrors({});
     try {
-      // the marker the pack wrote into the request is the exact pack (it wins over the manual selection)
-      const marked = text.match(PACK_MARKER_RE)?.[1];
-      const r = await dataApi.parseImport(workspaceId, { text, packId: marked ?? (packId || undefined) });
+      // the mark the request left in the text names the exact copy and wins; the server reads it, her own pick is for a text without one
+      const r = await dataApi.parseImport(workspaceId, { text, packId: packId || undefined });
       const marks = thoughtsOfMarker(text);
       setFromThoughts(marks); setThoughtsAtParse(thoughts);
       setRes(r);
@@ -301,7 +300,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   const target = !replaced && res?.packReplaces ? deliverables.find((d) => d.id === res.packReplaces && !d.archivedAt) : undefined;
   const saveAsAsset = async (b: ParsedBlock): Promise<boolean> => {
     if (target) {
-      const updated: GeneratedDeliverable = { ...target, content: b.markdown, usedContext: res?.usedContext ?? [], rebuildCount: (target.rebuildCount ?? 0) + 1, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() }, ...(res?.packId ? { sourcePackId: res.packId } : {}) };
+      // another text on the same output: nothing said or cut from the text before it comes along (core/outputText.ts)
+      const updated: GeneratedDeliverable = { ...withVersion(target, { content: b.markdown, output: { usedContext: res?.usedContext ?? [], createdAt: target.createdAt, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() }, ...(res?.packId ? { sourcePackId: res.packId } : {}) } }), rebuildCount: (target.rebuildCount ?? 0) + 1 };
       const ok = await onSaveAsset(updated);
       if (ok) { setReplaced(true); mark(b.id, `خروجی «${clip(target.title, 40)}» به‌روز شد`, 'output'); }
       return ok;
@@ -508,6 +508,11 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => setEditingSource(true)}>ویرایش متن</Button>
             </div>
             {res.warning && <Alert intent="warning">{res.warning}</Alert>}
+            {res.packUnknown && (
+              <Alert intent="info" action={packs.length > 0 ? <Button size="sm" variant="secondary" onClick={() => setEditingSource(true)}>انتخاب درخواست</Button> : undefined}>
+                درخواست این جواب در این فضا پیدا نشد؛ پس معلوم نیست از کدام موردها ساخته شده.
+              </Alert>
+            )}
             {mergeFrom && (
               <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-selected p-inset-md" data-testid="merge-pick">
                 <p className="body-sm text-text-default">«{clip(blocks.find((x) => x.id === mergeFrom)?.title ?? '', 40)}» به کدام مورد اضافه شود؟</p>

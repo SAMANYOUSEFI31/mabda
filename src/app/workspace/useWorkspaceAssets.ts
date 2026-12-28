@@ -14,7 +14,7 @@ import { tehranDay } from '../../core/tehranDate';
 import { currentSpecIds, purposeOf, starterSpecIds } from '../../core/specs';
 import { chooseStartTemplate } from '../../core/spaceTemplates';
 import { templateTree } from '../../core/startTemplate';
-import { dataApi, DataApiError } from '../../services/dataApi';
+import { dataApi, DataApiError, noRecord } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { ledgerEntryFromUsage } from '../../core/ledger';
 import { titleFromMarkdown } from '../../core/blocks';
@@ -108,9 +108,12 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   // the output's own basis (core/rerequest.ts, §۷۸): every truth «از چه ساخته شد» lists is in it, ticked, and one she took off
   // with «وصل کردن» stays out; with no record, the sections those truths live in (it opened on the whole space)
   const rerequestOutput = async (d: GeneratedDeliverable) => {
-    const pack = d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(() => undefined) : undefined;
+    // «no record» and «could not be read» are two answers: the first opens on the basis alone, the second opens nothing (§۱۳۶)
+    const read = await attempt(async () => ({ pack: d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(noRecord) : undefined }));
+    if (!read) return;
+    const { pack } = read;
     const asked = pack?.request;
-    const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts, nodes);
+    const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts);
     const same = { scopeNodeIds: r.scopeNodeIds, withChildren: r.withChildren, facets: r.facets, extraIds: r.extraIds, excludeIds: r.excludeIds, basisIds: r.basisIds };
     // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
     if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, ...same, replaces: d.id });

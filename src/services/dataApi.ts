@@ -55,6 +55,9 @@ export class DataApiError extends Error {
   }
 }
 
+/** «there is no such record», told apart from «it could not be read»: any other failure stays a failure (decisions §۱۳۶) */
+export const noRecord = (e: unknown): undefined => { if (e instanceof DataApiError && e.status === 404) return undefined; throw e; };
+
 const base = '/api';
 
 /**
@@ -290,6 +293,8 @@ export const dataApi = {
   deleteSavedPack: (id: string, packId: string) => call<{ ok: boolean; pack?: import('../types').SavedPack }>('DELETE', `${ws(id)}/saved-packs/${packId}`),
   aiRequest: (id: string, input: { kind: import('../core/aiRequest').RequestKind; request: string; scopeNodeId?: string; scopeNodeIds?: string[]; withChildren?: boolean; facets?: string[]; tokenBudget?: number; extraIds?: string[]; excludeIds?: string[]; thoughtIds?: string[]; packId?: string; record?: boolean; replaces?: string }) => call<import('../core/aiRequest').AiRequestResult & { packId: string; recorded: boolean }>('POST', `${ws(id)}/ai-requests`, input),
   renderSavedPack: (id: string, packId: string) => call<{ markdown: string; tokens: number; counts: Record<string, number>; explain: import('../core/scopeExplain').Explain }>('GET', `${ws(id)}/saved-packs/${packId}/render`),
+  /** the copy of a saved request: its text, and the record its answer is bound to */
+  copySavedPack: (id: string, packId: string) => call<{ packId: string; markdown: string }>('POST', `${ws(id)}/saved-packs/${packId}/copy`, {}),
   previewSavedPack: (id: string, p: { instruction: string; selection: import('../types').PackSelection; kind?: import('../core/aiRequest').RequestKind; template?: string }) => call<{ markdown: string; tokens: number; chars: number; counts: Record<string, number>; explain: import('../core/scopeExplain').Explain }>('POST', `${ws(id)}/saved-packs/preview`, p),
   deleteSamples: (id: string, nodeIds?: string[]) => call<{ removed: number; samples: ContextObject[] }>('POST', `${ws(id)}/samples/delete`, nodeIds ? { nodeIds } : {}),
   listTemplates: () => call<{ templates: Array<{ id: string; kind: 'node' | 'workstream'; name: string; createdAt: string }> }>('GET', '/templates'),

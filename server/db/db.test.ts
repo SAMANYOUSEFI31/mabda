@@ -1199,4 +1199,6 @@ test('a proposal cannot set a red line aside; an exception that waited with one 
   assert.deepEqual(said(), [[line.id]]);
   repo.updateObject(s, by.id, { status: 'Proposed' });
   assert.deepEqual(said(), [[line.id], []]);
+  repo.removeOverride(s, by.id, line.id, { reason: 'x' });
+  assert.deepEqual(said(), [[line.id], []], 'one that only waited held nowhere: taking it away is no change of where the line applies');
 });

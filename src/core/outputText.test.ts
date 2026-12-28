@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EXCERPT_CHARS, byTextAge, outputExcerpt, textFits, textOf, textMadeAt, forStoring, withEdit, withVersion } from './outputText';
 import { answerStale, askedOutputs, computeStaleAssets } from './impactEngine';
-import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable } from '../types';
+import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TextVersion } from '../types';
 import { staleTogether } from './impactEngine';
 
 const out = (over: Partial<GeneratedDeliverable> = {}): GeneratedDeliverable => ({
@@ -108,4 +108,18 @@ test('her own correction keeps what the text was made from and its day: only her
   assert.equal(undone.editedAt, undefined, 'the text she had before was not the corrected one');
   const answer = forStoring({ ...fixed, content: 'جواب تازه' }, fixed);
   assert.deepEqual([answer.editedAt, answer.stillRight], [undefined, undefined], 'a text from elsewhere is not her correction, and was never judged');
+});
+
+test('an answer she gave belongs to one text on one basis: the same words from another request start with none (§۱۳۶)', () => {
+  const answered = [{ ids: ['a'], state: 'version:2' }];
+  const v1 = out({ sourcePackId: 'rq_1', source: { kind: 'paste', at: '2026-01-01T00:00:00.000Z' }, usedContext: [{ id: 'a', version: 1 }], stillRight: answered });
+  const between = out({ ...v1, content: 'متن دوم', sourcePackId: 'rq_2', stillRight: undefined });
+  const versions = [{ content: v1.content, at: 'x', output: (({ content: _c, ...o }) => o)(textOf(v1)) }] as unknown as TextVersion[];
+  const newAnswer = { ...between, content: v1.content, sourcePackId: 'rq_3', source: { kind: 'paste' as const, at: '2026-03-01T00:00:00.000Z' }, usedContext: [{ id: 'b', version: 1 }], rebuildCount: 2 };
+  assert.equal(forStoring(newAnswer, between, versions).stillRight, undefined, 'the earlier text had the same words, not the same basis');
+  assert.deepEqual(forStoring(withVersion(between, versions[0]), between, versions).stillRight, answered, 'the earlier text itself, brought back');
+  // the same words as today's text, from a new request
+  assert.equal(forStoring({ ...v1, sourcePackId: 'rq_4', source: { kind: 'paste', at: '2026-04-01T00:00:00.000Z' }, rebuildCount: 1 }, v1).stillRight, undefined);
+  // a new name, and an item she links by hand, are the same text
+  assert.deepEqual(forStoring({ ...v1, title: 'x', usedContext: [...v1.usedContext, { id: 'c', version: 1 }] }, v1).stillRight, answered);
 });

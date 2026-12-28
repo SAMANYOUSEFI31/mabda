@@ -34,10 +34,10 @@ export const packsMethods = {
       .map((r) => { const replaces = r.request ? parseRequest(r.request as string)?.replaces : undefined; return { id: r.id as string, title: r.title as string, tokens: r.tokens as number, createdAt: r.created_at as string, ...(replaces ? { replaces } : {}) }; });
   },
 
-  cleanSelection(this: Repo, s: Scope, sel: Partial<PackSelection> | undefined): PackSelection {
-    const nodes = new Set(this.listNodes(s).map((n) => n.id));
+  /** a section that is gone stays in the selection: dropping the last one would turn «that section» into «everything» (§۱۳۶) */
+  cleanSelection(this: Repo, sel: Partial<PackSelection> | undefined): PackSelection {
     return {
-      nodeIds: [...new Set((Array.isArray(sel?.nodeIds) ? sel!.nodeIds : []).filter((n): n is string => typeof n === 'string' && nodes.has(n)))].slice(0, 40),
+      nodeIds: [...new Set((Array.isArray(sel?.nodeIds) ? sel!.nodeIds : []).filter((n): n is string => typeof n === 'string' && !!n))],
       facets: cleanFacets(sel?.facets) ?? [],
       statuses: (['Proposed', 'Needs Review'] as const).filter((st) => Array.isArray(sel?.statuses) && (sel!.statuses as string[]).includes(st)),
       includeAssumptions: sel?.includeAssumptions !== false,
@@ -63,7 +63,7 @@ export const packsMethods = {
     this.assertWorkspace(s);
     const name = input.name?.trim().slice(0, 80);
     if (!name) throw new RepoError('invalid', 'نام درخواست لازم است.');
-    const selection = JSON.stringify(this.cleanSelection(s, input.selection));
+    const selection = JSON.stringify(this.cleanSelection(input.selection));
     const instruction = (input.instruction ?? '').trim().slice(0, 1000);
     const kind = isRequestKind(input.kind) ? input.kind : null;
     const template = kind ? String(input.template ?? '').trim().slice(0, REQUEST_MAX_CHARS) : null;
@@ -79,15 +79,15 @@ export const packsMethods = {
   },
 
   /** a pack that is still being built: cleaned the way a saved one is, never stored (the live preview) */
-  draftSavedPack(this: Repo, s: Scope, input: { selection?: Partial<PackSelection>; instruction?: string; kind?: unknown; template?: unknown }): Pick<SavedPack, 'selection' | 'instruction' | 'kind' | 'template'> {
+  draftSavedPack(this: Repo, input: { selection?: Partial<PackSelection>; instruction?: string; kind?: unknown; template?: unknown }): Pick<SavedPack, 'selection' | 'instruction' | 'kind' | 'template'> {
     const kind = isRequestKind(input.kind) ? input.kind : undefined;
-    return { selection: this.cleanSelection(s, input.selection), instruction: (input.instruction ?? '').trim().slice(0, 1000), ...(kind ? { kind, template: String(input.template ?? '').trim().slice(0, REQUEST_MAX_CHARS) } : {}) };
+    return { selection: this.cleanSelection(input.selection), instruction: (input.instruction ?? '').trim().slice(0, 1000), ...(kind ? { kind, template: String(input.template ?? '').trim().slice(0, REQUEST_MAX_CHARS) } : {}) };
   },
 
   /** the demo builder: raw insert with explicit timestamps */
   importSavedPack(this: Repo, s: Scope, p: SavedPack) {
     claimId(this.db, 'saved_packs', p.id, s);
-    this.db.prepare('INSERT OR REPLACE INTO saved_packs (id, user_id, workspace_id, name, selection, instruction, kind, template, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(p.id, s.userId, s.workspaceId, p.name, JSON.stringify(this.cleanSelection(s, p.selection)), p.instruction, p.kind ?? null, p.kind ? (p.template ?? '') : null, p.createdAt, p.updatedAt);
+    this.db.prepare('INSERT OR REPLACE INTO saved_packs (id, user_id, workspace_id, name, selection, instruction, kind, template, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(p.id, s.userId, s.workspaceId, p.name, JSON.stringify(this.cleanSelection(p.selection)), p.instruction, p.kind ?? null, p.kind ? (p.template ?? '') : null, p.createdAt, p.updatedAt);
   },
 
   deleteSavedPack(this: Repo, s: Scope, id: string) {

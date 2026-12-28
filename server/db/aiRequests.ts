@@ -37,7 +37,7 @@ export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: 
   if (thoughtIds.length > 12) throw new RepoError('invalid', 'حداکثر ۱۲ فکر را می‌توان برای یک درخواست انتخاب کرد.');
   const availableThoughts = repo.listThoughts(s).filter((t) => thoughtIds.includes(t.id));
   if (availableThoughts.length !== thoughtIds.length) throw new RepoError('invalid', 'یکی از فکرهای انتخاب‌شده دیگر باز نیست یا پیدا نشد؛ فهرست را تازه کن.');
-  const scopeNodeIds = [...new Set([...(o.scopeNodeIds ?? []), ...(o.scopeNodeId ? [o.scopeNodeId] : [])])].filter((id) => nodes.some((n) => n.id === id));
+  const scopeNodeIds = [...new Set([...(o.scopeNodeIds ?? []), ...(o.scopeNodeId ? [o.scopeNodeId] : [])])]; // a section that is gone is said, never dropped (core/packScope.ts)
   const relationships = repo.listRelationships(s), changes = repo.listChanges(s);
   return buildAiRequest({
     kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, facets: o.facets, assumptionsByLabel: o.assumptionsByLabel, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,

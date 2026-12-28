@@ -96,10 +96,11 @@ export const exceptionsOf = (o: ContextObject, objects: ContextObject[], nodes: 
     ? validOverrides(objects, nodes, relations, now).filter((x) => x.target.id === o.id && !placesOf(o).includes(x.by.nodeId)).map((x) => x.by)
     : [];
 
-/** what `by` will set aside once it is approved: said while it waits, so the approval hides nothing (decisions §۱۲۸) */
-export const waitingExceptions = (by: ContextObject, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[]): ContextObject[] => {
+/** what `by` will set aside once it is approved: said while it waits, so the approval hides nothing (decisions §۱۲۸). When it takes the
+ *  place of another item (`replaces`) it takes that one's exceptions too: news only where it stands in another section */
+export const waitingExceptions = (by: ContextObject, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], replaces?: ContextObject): ContextObject[] => {
   if (by.status !== 'Proposed') return [];
-  const ids = new Set(relations.filter((r) => r.type === 'overrides' && r.sourceId === by.id).map((r) => r.targetId));
+  const ids = new Set(relations.filter((r) => r.type === 'overrides' && (r.sourceId === by.id || (!!replaces && replaces.nodeId !== by.nodeId && r.sourceId === replaces.id))).map((r) => r.targetId));
   return ids.size ? objects.filter((o) => ids.has(o.id) && isActiveContext(o) && !overrideProblem(by, o, nodes)) : [];
 };
 

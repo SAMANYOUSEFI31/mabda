@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ContextObject, GeneratedDeliverable, TreeNode } from '../types';
+import type { ContextObject, GeneratedDeliverable } from '../types';
 import { REQUEST_KINDS } from './aiRequest';
+import { UNKNOWN_SECTION } from './packScope';
 import type { RequestKind } from './aiRequest';
 
 /**
@@ -17,6 +18,7 @@ import type { RequestKind } from './aiRequest';
  * - with no recipe (a text she wrote herself, or an answer brought back without its request) the sections are where the basis lives,
  *   without their sub-sections: the closest thing to the request it never had, read from her own links, never from a guess.
  *   With neither, it is the whole space, as before.
+ * A section that is gone since is passed on as it is: the window says it is gone, never opens on more than was asked (§۱۳۶).
  */
 export interface RecordedRequest {
   request?: { scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[] };
@@ -50,7 +52,6 @@ export function rerequestOf(
   d: Pick<GeneratedDeliverable, 'usedContext'>,
   recorded: RecordedRequest | undefined,
   objects: Pick<ContextObject, 'id' | 'supersededById' | 'nodeId' | 'status'>[],
-  nodes: TreeNode[],
 ): Rerequest {
   const byId = new Map(objects.map((o) => [o.id, o]));
   const basisIds = [...new Set((d.usedContext ?? []).map((r) => headId(r.id, byId)))];
@@ -63,9 +64,10 @@ export function rerequestOf(
     return { scopeNodeIds: asked.scopeNodeIds, ...(asked.withChildren !== undefined ? { withChildren: asked.withChildren } : {}), ...(asked.facets?.length ? { facets: asked.facets } : {}), extraIds, excludeIds, basisIds };
   }
   if (!basisIds.length) return { scopeNodeIds: [], extraIds: [], excludeIds: [], basisIds };
-  // the sections the basis lives in, in her order (without sub-sections: a picked parent does not pull in its children)
-  const homes = [...new Set(basisIds.map((id) => byId.get(id)?.nodeId).filter((n): n is string => !!n && nodes.some((x) => x.id === n)))];
-  return { scopeNodeIds: homes, withChildren: false, extraIds: basisIds, excludeIds: [], basisIds };
+  // the sections the basis lives in, in her order (without sub-sections: a picked parent does not pull in its children); of an item that
+  // is gone, the section the output remembers it in
+  const homes = [...new Set((d.usedContext ?? []).map((r) => byId.get(headId(r.id, byId))?.nodeId ?? r.nodeId).filter((n): n is string => !!n))];
+  return { scopeNodeIds: homes.length ? homes : [UNKNOWN_SECTION], withChildren: false, extraIds: basisIds, excludeIds: [], basisIds };
 }
 
 

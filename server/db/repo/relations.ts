@@ -98,7 +98,8 @@ export const relationsMethods = {
     if (!have.includes(targetId)) return { relationships: this.listRelationships(s) };
     this.db.transaction(() => {
       this.db.prepare("DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND type = 'overrides' AND source_id = ? AND target_id = ?").run(s.workspaceId, s.userId, byId, targetId);
-      this.recordChange(s, { objectId: byId, fromVersion: by.version, toVersion: by.version, kind: 'edited', meta, before: { overrides: have }, after: { overrides: have.filter((x) => x !== targetId) } });
+      // an exception that still waited held nowhere: taking it away changes no output and no history (§۱۲۸)
+      if (by.status !== 'Proposed') this.recordChange(s, { objectId: byId, fromVersion: by.version, toVersion: by.version, kind: 'edited', meta, before: { overrides: have }, after: { overrides: have.filter((x) => x !== targetId) } });
     })();
     return { relationships: this.listRelationships(s) };
   },

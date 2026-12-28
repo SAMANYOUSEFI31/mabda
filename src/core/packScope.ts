@@ -4,7 +4,8 @@
  * A scope is a set of picked sections plus a switch «با زیربخش‌ها». What is read is the knowledge IN FORCE at the picked
  * sections (src/core/effectiveContext.ts): their own, what they inherit from above, Constraints (and anything marked
  * «همه‌جا») — never a sibling's, never an expired or overridden one. With «با زیربخش‌ها» the sub-sections are read as
- * well; without it a sub-section is left out only because it was not picked. No section picked = the whole tree.
+ * well; without it a sub-section is left out only because it was not picked. No section picked = the whole tree; sections that were
+ * picked and are gone are NOT «nothing picked»: they are named as missing, and with none left nothing is read (decisions §۱۳۶).
  *
  * Both consumers read the same `Standing` map, so a pack and a request can never disagree about what is «in scope», and
  * the explanation shown to the user («از کجا آمد؟ / چرا نیامد؟») comes from the same data as the text that is copied.
@@ -15,7 +16,7 @@ import { effectiveFor, placesOf, reachOf } from './effectiveContext';
 import type { Origin } from './effectiveContext';
 import type { RequestKind } from './aiRequest';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
-import { formatJalaliDate } from '../ui/format';
+import { formatJalaliDate, formatNumber } from '../ui/format';
 import { saidText } from './said';
 import type { Said } from './said';
 
@@ -24,18 +25,34 @@ export interface ScopeSeeds {
   seeds: string[];
   /** the sections the user picked (existing ones only) */
   picked: string[];
+  /** picked sections that are not in the tree any more */
+  missing: string[];
   /** nothing picked: the whole tree */
   whole: boolean;
   withChildren: boolean;
 }
 
-/** picked nodes that exist, expanded to their sub-trees when `withChildren`; nothing picked = every node */
+/** picked nodes that exist, expanded to their sub-trees when `withChildren`; nothing picked = every node, only gone ones picked = none */
 export function scopeSeeds(nodes: TreeNode[], nodeIds: string[] | undefined, withChildren: boolean): ScopeSeeds {
   const have = new Set(nodes.map((n) => n.id));
-  const picked = [...new Set((nodeIds ?? []).filter((id) => have.has(id)))];
-  if (picked.length === 0) return { seeds: nodes.map((n) => n.id), picked: [], whole: true, withChildren };
+  const asked = [...new Set((nodeIds ?? []).filter(Boolean))];
+  if (asked.length === 0) return { seeds: nodes.map((n) => n.id), picked: [], missing: [], whole: true, withChildren };
+  const picked = asked.filter((id) => have.has(id)), missing = asked.filter((id) => !have.has(id));
   const seeds = withChildren ? [...new Set(picked.flatMap((id) => subtreeIds(nodes, id)))] : picked;
-  return { seeds, picked, whole: false, withChildren };
+  return { seeds, picked, missing, whole: false, withChildren };
+}
+
+/** every section that was asked about is gone: there is nothing to read, and the way on is hers to choose (another section, or the whole space) */
+export const scopeLost = (s: { whole: boolean; picked: readonly string[] }): boolean => !s.whole && s.picked.length === 0;
+export const SCOPE_LOST_FA = 'بخشی که این درخواست درباره‌اش بود دیگر نیست. بخش دیگری را انتخاب کن، یا «کل فضا» را بزن.';
+/** stands for a section nothing can name any more, so a request about it is «gone» and never «everything» */
+export const UNKNOWN_SECTION = 'section-gone';
+
+/** the choice of sections in a few words, for the closed line of a window: «کل فضا», the one section's name, or how many */
+export function pickedSaid(scope: ScopeSeeds, nodes: TreeNode[]): string {
+  if (scope.whole) return 'کل فضا';
+  if (scopeLost(scope)) return 'بخش حذف‌شده';
+  return scope.picked.length === 1 ? labelOf(nodes, scope.picked[0], 'یک بخش') : `${formatNumber(scope.picked.length)} بخش انتخاب‌شده`;
 }
 
 /** descendants already included via a picked ancestor when `withChildren` is on (never the picked node itself) */
@@ -51,8 +68,10 @@ export function coveredDescendants(nodes: TreeNode[], picked: string[], withChil
   return out;
 }
 
-/** toggle one section in a pack/request scope; with `withChildren` on, picking a parent drops its already-picked descendants */
+/** toggle one section in a pack/request scope; with `withChildren` on, picking a parent drops its already-picked descendants. A choice made
+ *  now replaces the sections that are gone */
 export function togglePickedSection(nodes: TreeNode[], picked: string[], id: string, on: boolean, withChildren: boolean): string[] {
+  picked = picked.filter((x) => nodes.some((n) => n.id === x));
   if (!on) return picked.filter((x) => x !== id);
   const drop = withChildren ? new Set(subtreeIds(nodes, id).filter((sub) => sub !== id)) : null;
   const base = drop ? picked.filter((x) => !drop.has(x)) : picked;
@@ -194,13 +213,14 @@ export interface StartState { kind: RequestKind; request: string; scopes: string
  * Every «شروع از» choice through ONE rule, «از صفر» included (`option` null): the choice sets the whole starting state, so the form
  * always matches what the menu says. «از صفر» goes back to where the dialog opened (`base`: its kind and sections) and takes away the
  * line a starting point put there; a line she typed herself stays (requestAfterPack). `applied` is the line the field holds that she
- * did not type: the dialog starts it from the line it was opened with, so a later switch clears that one too.
+ * did not type: the dialog starts it from the line it was opened with, so a later switch clears that one too. A section that is gone stays
+ * in `scopes`: the window says so, instead of quietly asking about everything.
  */
-export function startState(option: StartOption | null, current: string, applied: string | null, base: { kind: RequestKind; scopes: string[] }, nodeIds: Set<string>): StartState {
+export function startState(option: StartOption | null, current: string, applied: string | null, base: { kind: RequestKind; scopes: string[] }): StartState {
   if (!option) return { kind: base.kind, request: requestAfterPack(current, applied, undefined), scopes: base.scopes, withChildren: true, facets: [], applied: null };
   const request = requestAfterPack(current, applied, option.line);
   return {
-    kind: option.kind ?? base.kind, request, scopes: option.scopes.filter((n) => nodeIds.has(n)),
+    kind: option.kind ?? base.kind, request, scopes: option.scopes,
     withChildren: option.withChildren !== false, facets: option.facets ?? [], applied: option.line?.trim() ? option.line : null,
   };
 }
