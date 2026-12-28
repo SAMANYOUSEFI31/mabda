@@ -28,6 +28,18 @@ const rowToEvent = (r: Record<string, unknown>): ActivityEvent => ({
   ...(r.props ? { props: JSON.parse(r.props as string) as Props } : {}), at: r.created_at as string,
 });
 
+/** one act of a group, as its own route would have been recorded (server/db/routes/together.ts leaves them on `res.locals.actsDone`) */
+export interface DoneAct { name: string; body: unknown; id?: string; own: unknown }
+/** the ids of what an answer says was made or changed */
+const idsIn = (answer: unknown): Props => {
+  const out: Props = {};
+  for (const k of ['object', 'note', 'thought', 'file', 'node', 'deliverable', 'pack']) {
+    const id = ((answer as Record<string, unknown> | undefined)?.[k] as { id?: unknown } | undefined)?.id;
+    if (typeof id === 'string' && SPACE.test(id)) out[`${k}Id`] = id;
+  }
+  return out;
+};
+
 export class ActivityLog {
   constructor(private readonly db: SqlLike, private readonly clock: () => Date = () => new Date(), private readonly classify?: (userId: string, spaceId: string, itemId?: string) => Props) {}
 
@@ -74,12 +86,9 @@ export class ActivityLog {
       res.json = (body: unknown) => {
         try {
           params = { ...req.params }; template = req.route?.path as string | undefined;
-          const b = body as Record<string, unknown> | undefined;
-          for (const k of ['object', 'note', 'thought', 'file', 'node', 'deliverable', 'pack']) {
-            const id = (b?.[k] as { id?: unknown } | undefined)?.id;
-            if (typeof id === 'string' && SPACE.test(id)) result[`${k}Id`] = id;
-          }
-          if (Array.isArray(b?.thoughts)) result.thoughts = (b!.thoughts as unknown[]).length;
+          result = idsIn(body);
+          const thoughts = (body as { thoughts?: unknown } | undefined)?.thoughts;
+          if (Array.isArray(thoughts)) result.thoughts = thoughts.length;
         } catch { result = {}; }
         return json(body);
       };
@@ -90,14 +99,19 @@ export class ActivityLog {
           // nothing is recorded before the person has read and accepted the notice that says so, except that acceptance itself
           const route = (template ?? (req.route?.path as string | undefined))?.replace(/^\/api(?=\/)/, '');
           if (!userId || (req.mabdaUser?.consented === false && route !== '/consent')) return;
-          const name = `${req.method} ${route ?? 'unmatched'}`;
           const spaceId = params.wid ?? req.params?.wid;
-          const props: Props = { ...(actionProps(req.body) ?? {}), ...result };
-          if (params.id && SPACE.test(params.id)) props.id = params.id;
-          // whose item it was: an example space or one of Mabda's example items is not the person's own work (sampleIds.ts)
-          if (spaceId) Object.assign(props, this.classify?.(userId, spaceId, params.id ?? (result.objectId as string | undefined)) ?? {});
           const ms = Number(process.hrtime.bigint() - start) / 1e6;
-          this.record({ userId, sessionId: req.get('x-mabda-session') ?? undefined, spaceId, kind: 'action', name, status: res.statusCode, ms, props: Object.keys(props).length ? props : undefined });
+          const write = (name: string, body: unknown, id: string | undefined, made: Props) => {
+            const props: Props = { ...(actionProps(body) ?? {}), ...made };
+            if (id && SPACE.test(id)) props.id = id;
+            // whose item it was: an example space or one of Mabda's example items is not the person's own work (sampleIds.ts)
+            if (spaceId) Object.assign(props, this.classify?.(userId, spaceId, id ?? (made.objectId as string | undefined)) ?? {});
+            this.record({ userId, sessionId: req.get('x-mabda-session') ?? undefined, spaceId, kind: 'action', name, status: res.statusCode, ms, props: Object.keys(props).length ? props : undefined });
+          };
+          // several acts under one press are what she did, each by its own name: twenty confirmations stay twenty (§۱۵۴). Refused, it is one
+          const acts = res.statusCode < 400 ? (res.locals.actsDone as DoneAct[] | undefined) : undefined;
+          if (acts) this.db.transaction(() => { for (const a of acts) write(a.name, a.body, a.id, idsIn(a.own)); })();
+          else write(`${req.method} ${route ?? 'unmatched'}`, req.body, params.id, result);
         } catch { /* the record must never break the product */ }
       });
       next();

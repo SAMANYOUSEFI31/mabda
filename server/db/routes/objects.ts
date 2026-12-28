@@ -8,7 +8,7 @@ import { tieToOutput } from '../outputTie.ts';
 import { keepStoredKind } from '../kindsCompat.ts';
 
 export function registerObjectsRoutes(ctx: RouteContext): void {
-  const { repo, router, scopeOf, body, metaOf, wrap, stale } = ctx;
+  const { repo, router, scopeOf, body, metaOf, wrap, wrapJoin, stale } = ctx;
   /** optimistic check (phone + laptop, two tabs): a write made from a copy older than what is stored is refused with 409, never
    *  applied over the newer text. Every write that replaces an item's text asks it: edit, approving a draft, replacing. */
   const expectFresh = (s: ReturnType<typeof scopeOf>, id: string, expected: unknown, said = CHANGED_ELSEWHERE) => {
@@ -19,24 +19,21 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
   /** a yes or a no is not a change she can «make again»: she reads the newer text and decides on that */
   const NOT_DECIDED = 'این مورد پس از آنکه بازش کردی عوض شد، پس چیزی تأیید یا رد نشد. متن تازه آمد؛ آن را بخوان و دوباره تصمیم بگیر.';
   const mustSay = (expected: unknown) => { if (typeof expected !== 'string') throw new RepoError('invalid', 'معلوم نیست کدام نسخهٔ پیش‌نویس را دیدی. صفحه را تازه کن و دوباره امتحان کن.'); };
-  router.post('/workspaces/:wid/objects', wrap((req, res) => {
+  router.post('/workspaces/:wid/objects', wrapJoin((req, res) => {
     const s = scopeOf(req);
     // the server names a new row and its origin's «Sample»: a client's `id` is never used, and it cannot claim to be an example
-    const { change: _c, reason: _r, id: _id, dependsOn, ...input } = body(req);
-    const rests = Array.isArray(dependsOn) ? dependsOn.filter((x): x is string => typeof x === 'string') : [];
-    const object = repo.transaction(() => { const o = repo.createObject(s, input as never, metaOf(body(req))); tieToOutput(repo, s, o);
-      // what she said it rests on goes with it or not at all; what its thought already rested on stays
-      if (rests.length) repo.setDependencies(s, o.id, [...repo.dependenciesOf(s, o.id), ...rests], metaOf(body(req)));
-      return o; });
-    res.json({ object, relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), ...(object.source?.outputId ? { deliverables: repo.listDeliverables(s), stale: stale(s) } : {}) });
+    const { change: _c, reason: _r, id: _id, dependsOn, affects, ...input } = body(req);
+    // what she said it rests on, and what rests on it, goes with it or not at all; what its thought already rested on stays
+    const object = repo.transaction(() => { const o = repo.createObject(s, input as never, metaOf(body(req))); tieToOutput(repo, s, o); repo.tieNew(s, o.id, { dependsOn, affects }, metaOf(body(req))); return o; });
+    return { own: { object }, state: () => ({ relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), ...(object.source?.outputId ? { deliverables: repo.listDeliverables(s), stale: stale(s) } : {}) }) };
   }));
-  router.patch('/workspaces/:wid/objects/:id', wrap((req, res) => {
+  router.patch('/workspaces/:wid/objects/:id', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const { change: _c, reason: _r, expectedUpdatedAt, ...patch } = body(req);
     expectFresh(s, req.params.id, expectedUpdatedAt);
     const r = repo.updateObject(s, req.params.id, res.locals.olderKinds ? keepStoredKind(patch, repo.getObjectAny(s, req.params.id)) : patch, metaOf(body(req)));
     // its record of changes comes back with it: «قبل و بعد» of an output it made «قدیمی» is read from these, at once, not after a reload
-    res.json({ ...r, stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }), ...(r.object.source?.thoughtId ? { relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) });
+    return { own: { ...r }, state: () => ({ stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }), ...(r.object.source?.thoughtId ? { relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) }) };
   }));
   /** several items labelled or moved together (decisions §۱۱۳): all of them or none, so a stop in the middle never leaves half. Only
    *  what gathers and places an item is taken here; its text, kind and status are answered one by one. */

@@ -26,6 +26,7 @@ import { registerSavedPacksRoutes } from './routes/saved-packs.ts';
 import { registerPacksRoutes } from './routes/packs.ts';
 import { registerUsageRoutes } from './routes/usage.ts';
 import { registerFilesRoutes } from './routes/files.ts';
+import { registerTogetherRoutes } from './routes/together.ts';
 import { registerBackupRoutes } from './routes/backup.ts';
 import { AiError, toAiError } from '../ai/errors.ts';
 import { AuthError } from '../auth/accounts.ts';
@@ -63,12 +64,13 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
   registerUsageRoutes(ctx);
   registerFilesRoutes(ctx);
   registerBackupRoutes(ctx);
+  registerTogetherRoutes(ctx);
 
   // ── errors ───────────────────────────────────────────────────────────
   router.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof AuthError) return void res.status(err.code === 'unauthenticated' ? 401 : 400).json({ error: { code: err.code, message: err.message } });
     if (err instanceof ActDone) return void res.status(409).json({ error: { code: err.code, message: err.message } });
-    if (err instanceof RepoError) return void res.status(err.code === 'not_found' ? 404 : err.code === 'forbidden' ? 403 : err.code === 'conflict' ? 409 : 400).json({ error: { code: err.code, message: err.message } });
+    if (err instanceof RepoError) return void res.status(err.code === 'not_found' ? 404 : err.code === 'forbidden' ? 403 : err.code === 'conflict' ? 409 : 400).json({ error: { code: err.code, message: err.message, ...(err.act === undefined ? {} : { act: err.act }) } });
     if (err instanceof FileExtractError) return void res.status(422).json({ error: { code: err.scan ? 'unreadable_scan' : 'unreadable', message: err.message } });
     if (err instanceof multer.MulterError) return void res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: { code: err.code, message: err.code === 'LIMIT_FILE_SIZE' ? 'حجم فایل بیشتر از ۲۵ مگابایت است.' : 'ارسال فایل نامعتبر بود.' } });
     const aborted = Boolean(req.aborted || (err as { type?: string; code?: string; message?: string })?.type === 'request.aborted' || (err as { code?: string })?.code === 'ECONNABORTED' || (err as { message?: string })?.message === 'Request aborted');

@@ -15,6 +15,10 @@ import { askConfirm, formatNumber } from '../../ui';
 import { observationOfNote } from '../../core/noteDraft';
 import { outputsUsing } from '../../core/acceptance';
 import { livingRelations } from '../../core/openDecisions';
+import { restsOn } from '../../core/relationPlan';
+import { clipWords } from '../../core/said';
+import { withTogether } from '../../core/sharedLists';
+import type { CanvasAction } from '../../core/canvasHistory';
 import { impactAhead } from '../../core/impactEngine';
 import { togetherSteps, wouldAsk } from '../../core/decisionGraph';
 import { useEffect, useRef, useState } from 'react';
@@ -32,7 +36,7 @@ export const replaceAsk = (title: string, reach: { items: string[]; outputs: num
 });
 
 export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { ai, attempt, data, deliverables, openContext, patch, reload, showImpact, showNow, toast, wid, workspaceContexts } = p;
+  const { ai, attempt, together, data, deliverables, openContext, patch, reload, showImpact, showNow, toast, wid, workspaceContexts } = p;
   /** what a new text for this item would leave behind, for the question asked before it */
   const reachOfChange = (id: string) => ({
     items: wouldAsk(id, data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []).map((x) => data!.objects.find((o) => o.id === x)!.title),
@@ -62,23 +66,41 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     if (r) applyBundle(r);
     return !!r;
   };
-  const handleFreeNoteMove = (id: string, x: number, y: number) => {
-    patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.map((i) => (i.itemRef === `note:${id}` ? { ...i, x, y } : i)) } }));
-    void attempt(() => dataApi.freeNoteMove(wid, id, x, y));
-  };
-  const handlePlaceObject = async (id: string, x: number, y: number) => {
-    patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.some((i) => i.itemRef === `obj:${id}`) ? d.canvas.free.map((i) => (i.itemRef === `obj:${id}` ? { ...i, x, y } : i)) : [...d.canvas.free, { itemRef: `obj:${id}`, x, y }] } }));
-    const r = await attempt(() => dataApi.freeObjectPlace(wid, id, x, y));
-    // only THIS card's entry from the answer: the whole board in it is a snapshot from before the other moves still on their way
-    // (a section moved or tidied sends many at once), and laying it over them put those cards back where they were
-    const mine = r?.canvas.free.find((i) => i.itemRef === `obj:${id}`);
-    if (mine) patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.map((i) => (i.itemRef === mine.itemRef ? mine : i)) } }));
-    return !!r;
-  };
-  const handleUnplaceObject = async (id: string) => {
-    const r = await attempt(() => dataApi.freeObjectRemove(wid, id));
-    if (r) patch((d) => ({ ...d, canvas: r.canvas }));
-    return !!r;
+  /** several notes put on the board at once (a canvas file): all of them or none */
+  const handleFreeNotesCreate = async (list: Array<{ content: string; x: number; y: number }>): Promise<boolean> =>
+    !!(await together((add) => { for (const n of list) add(clipWords(n.content, 60), () => dataApi.freeNoteCreate(wid, n)); }));
+  /**
+   * What a gesture on a board does, its «واگرد» and its redo: one act however many cards it moves (a section, a tidied board), so the
+   * board is never half moved. The cards go to their places on the press; what could not be stored goes back to where it was.
+   */
+  const handleCanvasActions = async (actions: CanvasAction[]): Promise<boolean> => {
+    type Free = NonNullable<typeof data>['canvas']['free'];
+    const refOf = (a: CanvasAction) => (a.type === 'moveNote' ? `note:${a.noteId}` : a.type === 'placeObject' || a.type === 'unplaceObject' ? `obj:${a.objectId}` : undefined);
+    const refs = new Set(actions.map(refOf).filter(Boolean));
+    // only THESE cards' entries: the whole board in an answer is older than the other moves still on their way
+    const only = (from: Free) => patch((d) => ({ ...d, canvas: { ...d.canvas, free: [...d.canvas.free.filter((i) => !refs.has(i.itemRef)), ...from.filter((i) => refs.has(i.itemRef))] } }));
+    const before = data?.canvas.free ?? [];
+    only(actions.flatMap((a) => (a.type === 'moveNote' || a.type === 'placeObject' ? [{ ...before.find((i) => i.itemRef === refOf(a)), itemRef: refOf(a)!, x: a.x, y: a.y }] : [])));
+    const living = livingRelations(data?.relationships ?? [], data?.thoughts ?? []);
+    const nameOf = (a: CanvasAction) => ('objectId' in a ? workspaceContexts.find((o) => o.id === a.objectId)?.title : clipWords(data?.notes.find((n) => n.id === a.noteId)?.content ?? '', 60)) || 'کارت';
+    const send = (a: CanvasAction): Promise<unknown> => {
+      switch (a.type) {
+        case 'move': return dataApi.canvasMove(wid, { objectId: a.objectId, lane: a.lane, nodeId: a.nodeId, beforeId: a.beforeId, afterId: a.afterId, confirmBackward: true });
+        case 'setDependencies': return dataApi.setDependencies(wid, a.objectId, a.targetIds, restsOn(a.objectId, living));
+        case 'moveNoteNode': return dataApi.noteMoveNode(wid, a.noteId, a.nodeId);
+        case 'removeOverride': return dataApi.removeOverride(wid, a.objectId, a.targetId);
+        case 'addOverride': return dataApi.setOverride(wid, a.objectId, a.targetId, a.reason);
+        case 'moveNote': return dataApi.freeNoteMove(wid, a.noteId, a.x, a.y);
+        case 'placeObject': return dataApi.freeObjectPlace(wid, a.objectId, a.x, a.y);
+        case 'unplaceObject': return dataApi.freeObjectRemove(wid, a.objectId);
+      }
+    };
+    const r = await attempt(() => dataApi.together(wid, (add) => { for (const a of actions) add(nameOf(a), () => send(a)); }));
+    if (!r) { only(before); return false; }
+    const { canvas, ...rest } = r;
+    patch((d) => { const n = withTogether(d, rest); return canvas ? { ...n, canvas: { ...n.canvas, decisions: canvas.decisions } } : n; });
+    if (canvas) only(canvas.free);
+    return true;
   };
   const handleNoteToKnowledge = async (id: string, type: ContextType) => {
     // an observation's day is hers to say: the form opens, filled in (§۹۸)
@@ -92,9 +114,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
   };
   const handleAutoLayout = async () => {
-    const a = await attempt(() => dataApi.canvasReset(wid));
-    const b = a && await attempt(() => dataApi.freeReset(wid));
-    if (b) applyBundle(b);
+    await together((add) => { add('ستون‌ها', () => dataApi.canvasReset(wid)); add('یادداشت‌ها', () => dataApi.freeReset(wid)); });
   };
 
   /** «جایگزینی» / «رد» for the unapproved rewrite of a confirmed knowledge */
@@ -128,13 +148,6 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     } } } : {}) });
     return true;
   };
-  const handleSetDependencies = async (objectId: string, dependsOn: string[]) => {
-    // what she saw is sent with it: a link added on another device since makes this a 409, never a silent drop
-    const seen = livingRelations(data?.relationships ?? [], data?.thoughts ?? []).filter((x) => x.type === 'depends_on' && x.sourceId === objectId).map((x) => x.targetId);
-    const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
-    if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
-    return !!r;
-  };
   /** «پذیرفتن بدون تغییر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
    *  the one «قدیمی» state (decisionGraph.needsReview) disappears everywhere at once */
   const handleAcceptReview = async (objectId: string, quiet = false, seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt) => {
@@ -166,46 +179,38 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     return r.impact;
   };
 
+  /** several suggestions confirmed under one press, each on the version she saw */
+  const confirmMany = async (ids: string[]): Promise<boolean> => {
+    const of = ids.map((id) => workspaceContexts.find((o) => o.id === id)).filter((o): o is ContextObject => !!o && o.status !== 'Confirmed');
+    return !!(await together((add) => { for (const o of of) add(o.title, () => dataApi.updateObject(wid, o.id, { status: 'Confirmed', expectedUpdatedAt: o.updatedAt })); }));
+  };
+
   /**
    * «تأیید با هم» (ConcurrentDecisionDialog): one act for a concurrent unit. First the texts she rewrote there, then every member that
    * is not truth yet becomes truth (a proposal is confirmed, a stored «قدیمی» is accepted), and a confirmed member that was read
-   * again beside the others' new text counts as looked at (else the edit would mark it «قدیمی» a moment after she read it). Each
-   * step uses the copy it just got (no stale-version 409 between its own steps); the first failure stops and throws, the dialog
-   * stays open, and pressing again finishes what is left (what was done stays done).
+   * again beside the others' new text counts as looked at (else the edit would mark it «قدیمی» a moment after she read it). All of it
+   * is stored or none (§۱۵۴): the unit is never half decided. A failure throws, so the dialog stays open with her texts.
    */
   const handleDecideTogether = async (ids: string[], edits: Array<{ id: string; title: string; content: string }>) => {
-    const fresh = new Map(workspaceContexts.map((o) => [o.id, o]));
-    const statusBefore = new Map(workspaceContexts.map((o) => [o.id, stateOf(o)]));
-    const put = (o: ContextObject) => { fresh.set(o.id, o); patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? o : x)) })); };
-    const must = async <T,>(fn: () => Promise<T>): Promise<T> => { const r = await attempt(fn); if (r === undefined) throw new Error('step failed'); return r; };
+    const was = new Map(workspaceContexts.map((o) => [o.id, o]));
+    const stateWas = (id: string) => { const o = was.get(id); return o && stateOf(o); };
     // what really changes, in the order it is saved (the steps after it depend on that order: decisionGraph.togetherSteps)
-    const edited = edits.filter((e) => { const o = fresh.get(e.id); return o && (o.title !== e.title || o.content !== e.content); }).map((e) => e.id);
-    for (const e of edits) {
-      const before = fresh.get(e.id);
-      if (!before || !edited.includes(e.id)) continue;
-      const r = await must(() => dataApi.updateObject(wid, e.id, { title: e.title, content: e.content, expectedUpdatedAt: before.updatedAt }));
-      put(r.object);
-      patch((d) => ({ ...d, stale: r.stale }));
-    }
+    const edited = edits.filter((e) => { const o = was.get(e.id); return o && (o.title !== e.title || o.content !== e.content); });
     // every member ends with a baseline after the last edit, whatever their order (decisionGraph.togetherSteps, tested)
-    let confirmed = 0;
-    for (const { id, step } of togetherSteps(ids, (x) => statusBefore.get(x), edited)) {
-      if (step === 'edit') continue; // done above, in this same order
-      const o = fresh.get(id);
-      if (!o) continue;
-      if (step === 'confirm') {
-        const r = await must(() => dataApi.updateObject(wid, id, { status: 'Confirmed', expectedUpdatedAt: o.updatedAt }));
-        put(r.object); confirmed++;
-        patch((d) => ({ ...d, stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) }));
-      } else {
-        const r = await must(() => dataApi.acceptReview(wid, id));
-        if (r.object) put(r.object);
-        if (statusBefore.get(id) === 'Needs Review') confirmed++;
-        patch((d) => ({ ...d, stale: r.stale }));
+    const steps = togetherSteps(ids, stateWas, edited.map((e) => e.id)).filter((x) => was.has(x.id));
+    const r = await together((add) => {
+      // the first step on an item says which version she read; the ones after it follow this act's own step
+      const touched = new Set<string>();
+      for (const { id, step } of steps) {
+        const e = edited.find((x) => x.id === id), o = was.get(id)!;
+        const expectedUpdatedAt = touched.has(id) ? undefined : o.updatedAt;
+        touched.add(id);
+        add(o.title, () => (step === 'edit' ? dataApi.updateObject(wid, id, { title: e!.title, content: e!.content, expectedUpdatedAt })
+          : step === 'confirm' ? dataApi.updateObject(wid, id, { status: 'Confirmed', expectedUpdatedAt }) : dataApi.acceptReview(wid, id, expectedUpdatedAt)));
       }
-    }
-    // the server's change log now holds every step (the edits' «نسخه‌ها», the confirmations): one quiet reload brings it whole
-    void reload(wid);
+    });
+    if (!r) throw new Error('not stored');
+    const confirmed = steps.some((x) => x.step === 'confirm' || (x.step === 'accept' && stateWas(x.id) === 'Needs Review'));
     toast.show({ intent: 'success', message: confirmed ? 'تصمیم همزمان تأیید شد.' : 'ذخیره شد.' });
     return true;
   };
@@ -223,19 +228,14 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   /** keep one claim: each pair that sets it against another is settled in its favour (one pair, or a group of three rents: the two others
    *  step aside together), with ONE «واگرد» that puts every one back in reverse order */
   const handleKeepContradiction = async (pairs: Contradiction[], keepId: string) => {
-    const undoIds: Array<{ c: Contradiction; undoId: string }> = [];
-    let last: Awaited<ReturnType<typeof dataApi.resolveContradiction>> | null = null;
-    for (const c of pairs) {
-      const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'keep', keepId }));
-      if (!r) break;
-      last = r;
-      if (r.undoId) undoIds.push({ c, undoId: r.undoId });
-    }
-    if (!last) return;
-    const r = last;
-    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, pairJudgments: r.pairJudgments, stale: r.stale }));
+    const settle = (list: Array<{ c: Contradiction; undoId?: string }>) => together((add) => {
+      for (const { c, undoId } of list) add(`${c.itemA.title}» و «${c.itemB.title}`, () => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, ...(undoId ? { action: 'unkeep', undoId } : { action: 'keep', keepId }) }));
+    });
+    const r = await settle(pairs.map((c) => ({ c })));
+    if (!r || !pairs.length) return;
     showImpact(r.impact);
-    const done = pairs.slice(0, Math.max(undoIds.length, 1));
+    const done = pairs;
+    const undoIds = pairs.flatMap((c, i) => (r.acts[i].undoId ? [{ c, undoId: r.acts[i].undoId }] : []));
     // one side may be an assumption of «فکر» (decisions §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود» (always one pair)
     const c = done[0];
     const lost = keepId === c.itemA.id ? c.itemB : c.itemA, kept = keepId === c.itemA.id ? c.itemA : c.itemB;
@@ -243,14 +243,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // review, asked first in the panel like «درست بود» / «غلط بود» everywhere
     toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا در مبناست و جای آن یکی را گرفت.' : done.length > 1 ? `«${kept.title}» ماند؛ ${formatNumber(done.length)} مورد دیگر در تاریخچه است.` : `«${kept.title}» ماند؛ آن یکی در تاریخچه است.`,
       ...(undoIds.length ? { action: { label: 'واگرد', onClick: () => {
-        void (async () => {
-          for (const { c: p, undoId } of [...undoIds].reverse()) {
-            const u = await attempt(() => dataApi.resolveContradiction(wid, { aId: p.itemA.id, bId: p.itemB.id, action: 'unkeep', undoId }));
-            if (!u) return;
-            patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, pairJudgments: u.pairJudgments, stale: u.stale }));
-            showImpact(u.impact);
-          }
-        })();
+        void settle([...undoIds].reverse()).then((u) => { if (u) showImpact(u.impact); });
       } } } : {}) });
   };
   /** both claims hold: move one claim to another node */
@@ -310,5 +303,5 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changedSig]);
   useEffect(() => { if (canJudge) refreshJudged(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [canJudge, wid]);
-  return { reachOfChange, handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, handleDecideTogether, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
+  return { reachOfChange, handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNotesCreate, handleCanvasActions, confirmMany, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleAcceptReview, handleDecideTogether, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
 }

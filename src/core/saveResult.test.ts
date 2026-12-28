@@ -1,7 +1,7 @@
 /** What the page says and does when the answer to a write does not come (src/services/dataApi.ts `call`; docs/decisions §۱۳۵). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACT_HEADER, ACT_LIFE_MS, Group, OpenActs, UNKNOWN_OUTCOME, UNKNOWN_OUTCOME_WORDS, actSignature, rowsOnce } from './requestOutcome';
+import { ACT_HEADER, ACT_LIFE_MS, OpenActs, UNKNOWN_OUTCOME, UNKNOWN_OUTCOME_WORDS, actSignature, rowsOnce } from './requestOutcome';
 
 const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), key: () => null, get length() { return m.size; } }; };
 Object.assign(globalThis, { window: Object.assign(new EventTarget(), { localStorage: store(), sessionStorage: store(), location: { hash: '' } }), localStorage: store(), sessionStorage: store() });
@@ -114,16 +114,6 @@ test('an open question ends when she has gone on with the same thing; making ano
   acts.settled('reopen', thing); acts.settled('make another', list);
   assert.notEqual(acts.keyFor('close'), 'a', 'closed, opened again, closed again: that is a new act');
   assert.equal(acts.keyFor('make'), 'b');
-});
-
-test('several under one press: it stops at the one that is not stored, and the next press goes on from there', async () => {
-  const there = new Set<string>(); let n = 0, fail = 'ب';
-  const g = new Group<string>();
-  const press = () => g.save(['الف', 'ب', 'پ'], async (w) => { if (w === fail) return undefined; const id = `${w}${++n}`; there.add(id); return id; }, (id) => there.has(id));
-  assert.equal(await press(), false); assert.deepEqual([...there], ['الف1']);
-  fail = '';
-  assert.equal(await press(), true); assert.deepEqual([...there], ['الف1', 'ب2', 'پ3']);
-  await press(); assert.equal(there.size, 6, 'a press after it was all stored is a new one');
 });
 
 test('a new row that comes twice is shown once', () => {

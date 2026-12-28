@@ -45,6 +45,7 @@ import { deadline } from './deadline';
 import { ACT_DONE_CODE, ACT_HEADER, OpenActs, actSignature, unknownOutcomeOf } from '../core/requestOutcome';
 import { clientId } from '../core/ids';
 import { CHANGED_HEADER, type Changed } from '../core/changeLogView';
+import type { SharedLists } from '../core/sharedLists';
 import { noteAction, visitHeader } from './activity';
 
 /**
@@ -53,7 +54,8 @@ import { noteAction, visitHeader } from './activity';
  */
 export class DataApiError extends Error {
   constructor(message: string, public readonly status: number, public readonly retryable: boolean, public readonly code?: string,
-    /** a write whose answer never came: it may have been stored (src/core/requestOutcome.ts); `stored`: it was, the first time, and its answer is gone */ public readonly outcome?: 'unknown' | 'stored') {
+    /** a write whose answer never came: it may have been stored (src/core/requestOutcome.ts); `stored`: it was, the first time, and its answer is gone */ public readonly outcome?: 'unknown' | 'stored',
+    /** which act of a group was refused (`dataApi.together`) */ public readonly act?: number) {
     super(message);
     this.name = 'DataApiError';
   }
@@ -97,6 +99,7 @@ type CallOptions = { signal?: AbortSignal; timeoutMs?: number };
  * src/core/requestOutcome.ts); if that answer is lost too, it is said as unknown, and the same press later goes under that key again.
  */
 async function call<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}, opts: CallOptions = {}): Promise<T> {
+  if (writingDown) { writingDown.push({ method, path, body }); return new Promise<T>(() => { /* its answer is the group's */ }); }
   if (method === 'GET') return send<T>(method, path, body, extraHeaders, opts);
   const act = actSignature(method, path, body);
   const key = acts.keyFor(act);
@@ -155,17 +158,53 @@ async function send<T>(method: string, path: string, body: unknown, extraHeaders
   noteAction(method, path, res.status, body instanceof FormData ? undefined : body);
   if (!readable && (res.ok || FROM_PROXY.has(res.status))) throw noAnswer(res.status, NOT_REACHED);
   if (!res.ok) {
-    const error = (answer as { error?: { message?: unknown; code?: unknown } } | null | undefined)?.error;
+    const error = (answer as { error?: { message?: unknown; code?: unknown; act?: unknown } } | null | undefined)?.error;
     const message = typeof error?.message === 'string' ? error.message
       : res.status === 413 ? 'حجم فایل یا متن از سقف مجاز سرور بیشتر است.' : `خطای سرور (${res.status}). دوباره امتحان کن.`;
     // not signed in (any more): the sign-in screen takes over (src/app/shell/SessionGate.tsx)
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     // the server itself could not tell (its link to the database died on the commit): unknown too, and safe to ask again under the same key
     if (error?.code === SERVER_UNSURE) throw noAnswer(res.status, NOT_REACHED);
-    throw new DataApiError(message, res.status, res.status >= 500, typeof error?.code === 'string' ? error.code : undefined, error?.code === ACT_DONE_CODE ? 'stored' : undefined);
+    throw new DataApiError(message, res.status, res.status >= 500, typeof error?.code === 'string' ? error.code : undefined, error?.code === ACT_DONE_CODE ? 'stored' : undefined, typeof error?.act === 'number' ? error.act : undefined);
   }
   return answer as T;
 }
+
+/**
+ * Several acts under one press: all of them are stored or none (docs/decisions §۱۵۴; the server's half: server/db/routes/together.ts).
+ *
+ * The acts are written with the same functions of `dataApi` that send them alone, so there is no second way to say an act: while the list
+ * is being written, `call` notes the request down instead of sending it.
+ */
+let writingDown: Array<{ method: string; path: string; body?: unknown }> | undefined;
+/** `name`: what she calls this one, said if it is the one that could not be stored. Gives the id of what it will make, for the acts after it */
+export type AddAct = (name: string, act: () => Promise<unknown>) => (made: 'object' | 'metric' | 'note') => string;
+/** what each act answered with, in order, and the shared lists after the last one */
+export type Together = { acts: Array<{ object?: ContextObject; note?: Note; metric?: import('../types').Metric; undoId?: string }>; impact: ImpactInfo } & SharedLists;
+
+async function together(workspaceId: string, write: (add: AddAct) => void): Promise<Together> {
+  const names: string[] = [];
+  const list: Array<{ method: string; path: string; body?: unknown; from?: Record<string, [number, string]> }> = [];
+  const made = new Map<string, [number, string]>();
+  write((name, act) => {
+    const noted: NonNullable<typeof writingDown> = [];
+    writingDown = noted;
+    try { void act(); } finally { writingDown = undefined; }
+    const [one] = noted;
+    if (noted.length !== 1 || !one.path.startsWith(`${ws(workspaceId)}/`)) throw new Error('one act of this space at a time');
+    const from: Record<string, [number, string]> = {}, body: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries((one.body ?? {}) as Record<string, unknown>)) { const of = typeof v === 'string' ? made.get(v) : undefined; if (of) from[k] = of; else body[k] = v; }
+    const at = names.push(name) - 1;
+    list.push({ method: one.method, path: one.path.slice(ws(workspaceId).length), body, ...(Object.keys(from).length ? { from } : {}) });
+    return (what) => { const id = clientId('made'); made.set(id, [at, what]); return id; };
+  });
+  if (!list.length) return { acts: [], impact: { count: 0, items: [], assets: [] } };
+  try { return await call<Together>('POST', `${ws(workspaceId)}/together`, { acts: list }); } catch (e) {
+    if (!(e instanceof DataApiError) || e.act === undefined || list.length < 2) throw e;
+    throw new DataApiError(`«${names[e.act]}»: ${e.message} ${NONE_STORED}`, e.status, e.retryable, e.code, e.outcome, e.act);
+  }
+}
+const NONE_STORED = 'هیچ‌کدام از موردها ذخیره نشد.';
 
 const ws = (id: string) => `/workspaces/${encodeURIComponent(id)}`;
 
@@ -234,6 +273,7 @@ export const ownerApi = {
 };
 
 export const dataApi = {
+  together,
   /** BETA-01: the whole workspace as one file (server/db/workspaceBackup.ts); a link, so the browser saves it itself */
   backupUrl: (id: string) => `/api${ws(id)}/backup`,
   /** a backup file comes back as a NEW workspace next to the others (never over one) */
@@ -277,7 +317,7 @@ export const dataApi = {
   restoreSavedPack: (id: string, pack: import('../types').SavedPack) => call<{ pack: import('../types').SavedPack }>('POST', `${ws(id)}/saved-packs/restore`, { pack }),
   restoreTemplate: (id: string, template: { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string }) => call<{ templates: unknown[] }>('POST', `${ws(id)}/templates/restore`, { template }),
 
-  createObject: (id: string, input: { /** written with the item, in one act */ dependsOn?: string[]; type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; assumption?: boolean; reviewBy?: string; record?: import('../types').DecisionRecord; facets?: string[]; examples?: import('../types').RedlineExample[]; observedOn?: string }) =>
+  createObject: (id: string, input: { /** written with the item, in one act: what it rests on, and what rests on it */ dependsOn?: string[]; affects?: string[]; type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; assumption?: boolean; reviewBy?: string; record?: import('../types').DecisionRecord; facets?: string[]; examples?: import('../types').RedlineExample[]; observedOn?: string }) =>
     call<{ object: ContextObject; relationships: ContextRelationship[]; thoughts: import('../types').Thought[]; /** taken out of an output: that output goes by it now (§۱۱۶) */ deliverables?: GeneratedDeliverable[]; stale?: StaleAsset[] }>('POST', `${ws(id)}/objects`, input),
   updateObject: (id: string, objectId: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey'>> & { reach?: ContextObject['reach'] | null; validUntil?: string | null; assumption?: boolean; reviewBy?: string | null; record?: import('../types').DecisionRecord | null; facets?: string[] | null; alsoIn?: string[] | null; examples?: import('../types').RedlineExample[] | null; reason?: string; asDraft?: boolean; expectedUpdatedAt?: string }) =>
     call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[]; relationships?: ContextRelationship[]; thoughts?: import('../types').Thought[] }>('PATCH', `${ws(id)}/objects/${objectId}`, patch),
@@ -323,7 +363,7 @@ export const dataApi = {
   /** «واگرد» of «به حقیقت»: the just-made truth goes as if never made; its thought is open again (decisions §۶۴) */
   /** `linked`: the links the same form wrote with the item, so they are not «something since» */
   undoCreate: (id: string, objectId: string, linked?: string[]) => call<{ objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[]; deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/undo-create`, linked?.length ? { linked } : {}),
-  convertThinkingItem: (id: string, thoughtId: string, type: ContextObject['type'], /** what the form says, when she went through it */ form?: Partial<import('../types').ContextDraft>) => call<{ object: ContextObject; objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/promote`, { type, ...(form ? { form } : {}) }),
+  convertThinkingItem: (id: string, thoughtId: string, type: ContextObject['type'], /** what the form says, when she went through it */ form?: Partial<import('../types').ContextDraft>, ties?: { dependsOn: string[]; affects: string[] }) => call<{ object: ContextObject; objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/promote`, { type, ...(form ? { form } : {}), ...ties }),
   reviseThought: (id: string, thoughtId: string, text: string, expectedUpdatedAt?: string, nodeId?: string, facets?: string[]) => call<{ thought: import('../types').Thought; revisions: import('../types').ThoughtRevision[]; note?: Note }>('POST', `${ws(id)}/thoughts/${thoughtId}/revise`, { text, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(nodeId !== undefined ? { nodeId } : {}), ...(facets ? { facets } : {}) }),
   /** an assumption: «رویش کار می‌کنم» on / off, or its review date (docs/decisions §۵۸) */
   setAssumptionWork: (id: string, thoughtId: string, input: { working?: boolean; reviewBy?: string | null }) => call<{ thought: import('../types').Thought; thoughts: import('../types').Thought[]; stale: StaleAsset[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/working`, input),
@@ -350,6 +390,7 @@ export const dataApi = {
   updateMetric: (id: string, metricId: string, m: { unit?: string; direction?: import('../types').MetricDirection; target?: number | null; objectId?: string; cadence?: import('../types').MetricCadence | null }) => call<MetricsBundle & { metric: import('../types').Metric }>('PUT', `${ws(id)}/metrics/${metricId}`, m),
   archiveMetric: (id: string, metricId: string) => call<MetricsBundle>('POST', `${ws(id)}/metrics/${metricId}/archive`, {}),
   restoreMetric: (id: string, metricId: string) => call<MetricsBundle>('POST', `${ws(id)}/metrics/${metricId}/restore`, {}),
+  addMeasurement: (id: string, m: { metricId: string; value: number }) => call<MetricsBundle & { measurement: import('../types').Measurement }>('POST', `${ws(id)}/measurements`, m),
   addMeasurements: (id: string, entries: Array<{ metricId: string; value: number }>, at?: string) => call<MetricsBundle>('POST', `${ws(id)}/measurements/batch`, { entries, ...(at ? { at } : {}) }),
   addMeasurementsCsv: (id: string, text: string) => call<MetricsBundle & { added: number; errors: Array<{ line: number; text: string; reason: string }> }>('POST', `${ws(id)}/measurements/csv`, { text }),
   confirmMeasurement: (id: string, measurementId: string) => call<MetricsBundle>('POST', `${ws(id)}/measurements/${measurementId}/confirm`, {}),

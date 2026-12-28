@@ -22,7 +22,7 @@ import type { KnowledgeScope } from '../knowledge/useKnowledge';
 export type ThinkingItemsScope = ReturnType<typeof useThinkingItems>;
 
 export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWentToTruth'>) {
-  const { attempt, data, nodes, openContext, patch, sayWentToTruth, setAiRequest, toast, wid, workspaceContexts } = p;
+  const { attempt, together, data, nodes, openContext, patch, sayWentToTruth, setAiRequest, toast, wid, workspaceContexts } = p;
   // ── thinking items (derived from note lines; src/core/thinkingMarkers.ts) ──
   const thinking = useMemo(() => (data?.thoughts ?? []).map(thoughtItem).filter((t): t is NoteThinkingItem => !!t), [data?.thoughts]);
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
@@ -144,7 +144,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     const r = await attempt(() => dataApi.keepThoughtAsNote(wid, id));
     if (!r) return;
     patch((d) => ({ ...d, notes: [r.note, ...d.notes], thoughts: r.thoughts }));
-    toast.show({ intent: 'success', message: 'حالا در «یادداشت‌ها» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(async () => { const back = await dataApi.reopenThought(wid, id); await dataApi.deleteNote(wid, r.note.id); return back; }).then((u) => { if (u) patch((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== r.note.id), relationships: u.relationships, thoughts: u.thoughts })); }); } } });
+    toast.show({ intent: 'success', message: 'حالا در «یادداشت‌ها» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void together((add) => { add('فکر', () => dataApi.reopenThought(wid, id)); add('یادداشت', () => dataApi.deleteNote(wid, r.note.id)); }).then((u) => { if (u) patch((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== r.note.id) })); }); } } });
   };
   /** a closed thought she wants back (from «فکرهای بسته»): open again, as it was */
   const handleReopenThought = async (item: NoteThinkingItem) => {

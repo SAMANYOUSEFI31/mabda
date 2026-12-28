@@ -32,6 +32,12 @@ export const BOUNDARY = Symbol('write boundary');
 export type Boundary = 'one-write' | 'waits-outside';
 const mark = (h: RequestHandler, kind: Boundary): RequestHandler => Object.assign(h, { [BOUNDARY]: kind });
 
+/** what an act answers: what is its own, and the shared lists as they are after it (read once, after the last act, when it is one of a group) */
+export interface Answer { own: Record<string, unknown>; state?: () => Record<string, unknown> }
+export type JoinHandler = (req: Request, res: Response) => Answer;
+/** on a route whose act may be one of a group (server/db/routes/together.ts): the act itself, without its answer being sent */
+export const JOINS = Symbol('may be one of a group');
+
 export function writeBoundary(repo: Repo) {
   /** run the writes of an act with its journal open; an act inside another keeps the outer one's */
   const noting = <T>(j: LogJournal, fn: () => T): T => { const was = repo.journal; repo.journal = j; try { return fn(); } finally { repo.journal = was; } };
@@ -81,5 +87,7 @@ export function writeBoundary(repo: Repo) {
     // asked before the wait too: no model is called, and no file read, for something that is already stored
     try { if (act) refuseDone(repo.db, act); await fn(req, res, once); } catch (e) { next(e); }
   }, 'waits-outside');
-  return { wrap, wrapAsync };
+  /** an act that can also be one of several under one press (docs/decisions §۱۵۴): alone it answers as every other route does */
+  const wrapJoin = (fn: JoinHandler): RequestHandler => Object.assign(wrap((req, res) => { const a = fn(req, res); res.json({ ...a.own, ...a.state?.() }); }), { [JOINS]: fn });
+  return { wrap, wrapAsync, wrapJoin };
 }

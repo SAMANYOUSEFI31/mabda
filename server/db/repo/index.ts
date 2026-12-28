@@ -38,6 +38,8 @@ export class Repo {
   /** run several writes as one unit (all or none) */
   /** set while an act is being written (server/db/writeBoundary.ts): what it does to the change log */
   journal?: LogJournal;
+  /** set while a group of acts is being written (server/db/routes/together.ts): how much text the person keeps, as `assertRoom` last knew it */
+  countedText?: { userId: string; stored: number };
   transaction<T>(fn: () => T): T { return this.db.transaction(fn)(); }
 }
 

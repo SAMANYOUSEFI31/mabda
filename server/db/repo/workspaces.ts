@@ -124,7 +124,14 @@ export const workspacesMethods = {
 
   /** refuse a write that would take this person past the shared-disk cap (removing text is always allowed) */
   assertRoom(this: Repo, userId: string, added: number): void {
-    if (added > 0 && !storageAllows(this.storedText(userId), added)) throw new RepoError('forbidden', storageLimitMessage());
+    if (added <= 0) return;
+    // in a group of acts the sum of everything she keeps is read once and then counted on: read for each of 500 cards it was four fifths
+    // of the whole time. What was removed meanwhile is not taken off, so before a «no» it is read again
+    const counted = this.countedText;
+    if (counted?.userId === userId && storageAllows(counted.stored, added)) { counted.stored += added; return; }
+    const stored = this.storedText(userId);
+    if (!storageAllows(stored, added)) throw new RepoError('forbidden', storageLimitMessage());
+    if (counted) Object.assign(counted, { userId, stored: stored + added });
   },
 
   isDemo(this: Repo, s: Scope): boolean { return !!this.getWorkspace(s.userId, s.workspaceId)?.isDemo; },
