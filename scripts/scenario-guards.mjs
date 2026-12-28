@@ -28,7 +28,9 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
 const step = (m) => console.log('•', m);
 const failures = [];
-const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : e.message.split('\n')[0]); } };
+/** what it was waiting for and on which line of this file: «Timeout» alone cannot be looked into when it only happens in CI */
+const whereOf = (e) => [/waiting for .*/.exec(e.message)?.[0], /scenario-guards\.mjs:\d+:\d+/.exec(e.stack ?? '')?.[0]].filter(Boolean).join(' · ');
+const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`); } };
 
 let browser;
 const open = async (width, height) => {
@@ -970,7 +972,10 @@ try {
         // counted once the new message is up and the one before has finished leaving (it fades out in the page for a moment)
         await page.getByText('یادداشت ذخیره شد.').last().waitFor();
         await page.waitForFunction(() => !document.querySelector('.mb-toast-stack [data-state="closed"]'));
-        assert.equal(await page.getByRole('button', { name: 'واگرد', exact: true }).count(), 1, 'one way back at a time: that of the last save');
+        // the message in sight can still be the first save's: what must hold is where it settles, one way back and no more
+        const ways = page.getByRole('button', { name: 'واگرد', exact: true }); let backs = await ways.count();
+        for (let i = 0; i < 20 && backs !== 1; i++) { await page.waitForTimeout(100); backs = await ways.count(); }
+        assert.equal(backs, 1, `one way back at a time, that of the last save: ${backs}`);
         await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
         const list = page.getByTestId('text-versions'); await list.waitFor();
         assert.equal(await list.locator(':scope > div').count(), 2, 'both earlier texts are there, and not the one of today');
