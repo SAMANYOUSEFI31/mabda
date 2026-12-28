@@ -4,7 +4,7 @@
  * («دیروز دیدم…»). The day offered is the day they were written, not the day she got round to them, and it stands in the form in
  * plain sight.
  */
-import type { ContextObject, Note, ObjectSource, Thought } from '../types';
+import type { ContextObject, ContextType, Note, ObjectSource, Thought } from '../types';
 import { guessTitle, guessType } from './knowledgeGuess';
 import { truthLabel } from './typedKind';
 import { tehranDay } from './tehranDate';
@@ -47,4 +47,29 @@ function draftOf(from: { nodeId: string; createdAt: string; workspaceId: string 
 export function madeFromLine<T extends Pick<ContextObject, 'status' | 'source'>>(noteId: string, raw: string, objects: readonly T[]): T | undefined {
   const key = lineHash(lineWords(raw));
   return objects.find((o) => o.source?.kind === 'note' && o.source.noteId === noteId && o.source.lineKey === key && !o.source.thoughtId && o.status !== 'Archived');
+}
+
+/**
+ * «به مبنا» on a whole thought or a whole note, as the item it becomes: the one place that says so (decisions §۱۴۲). Her own act on one
+ * thing of hers, so it is Confirmed at once (§۶۴), with the words as they were written as its origin. `form`: she went through the
+ * item's form first (an observation, whose day she sees there; §۹۸), so its words, place, labels and dates are the ones she left in it.
+ */
+export function toBasis(from: { thought: Thought } | { note: Note }, type: ContextType, form?: Record<string, unknown>, now = new Date().toISOString()) {
+  const own = 'thought' in from ? from.thought : from.note;
+  const words = 'thought' in from ? from.thought.text : withoutMarkers(from.note.content);
+  const facets = 'thought' in from ? from.thought.facets : undefined;
+  const said = (k: string, or: string): string => { const v = form?.[k]; return typeof v === 'string' && v.trim() ? v : or; };
+  const content = said('content', words);
+  const source: ObjectSource = 'thought' in from
+    ? { kind: 'note', thoughtId: from.thought.id, ...(from.thought.sourceNoteId ? { noteId: from.thought.sourceNoteId } : {}), ...(from.thought.sourceLineKey ? { lineKey: from.thought.sourceLineKey } : {}), quote: words, at: now }
+    : { kind: 'note', label: 'بوم فکر آزاد', noteId: from.note.id, at: now };
+  return {
+    // the thought's labels go with it (§۱۰۵); a form showed them, so there what it says holds
+    ...(!form && facets ? { facets } : {}),
+    ...Object.fromEntries(['reach', 'validUntil', 'record', 'facets', 'examples'].filter((k) => form?.[k] !== undefined).map((k) => [k, form![k]])),
+    type, status: 'Confirmed' as const, provenance: 'User Input' as const, title: said('title', guessTitle(content)), content, nodeId: said('nodeId', own.nodeId),
+    // with no day said, what she saw is dated by the day she wrote it down, not the day she sorted it
+    ...(type === 'Observation' ? { observedOn: said('observedOn', tehranDay(own.createdAt)) } : {}),
+    source,
+  };
 }

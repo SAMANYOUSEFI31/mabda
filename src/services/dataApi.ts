@@ -280,10 +280,6 @@ export const dataApi = {
   /** `expectedUpdatedAt`: the version whose draft she read; the server refuses without it */
   approveDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/draft/approve`, { expectedUpdatedAt }),
   rejectDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject }>('DELETE', `${ws(id)}/objects/${objectId}/draft`, { expectedUpdatedAt }),
-  supersedeObject: (id: string, objectId: string, input: { type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; reason?: string; expectedUpdatedAt?: string } & Partial<Pick<ContextObject, 'reach' | 'validUntil' | 'facets' | 'examples' | 'assumption' | 'reviewBy' | 'record'>>) =>
-    call<{ object: ContextObject; previous: ContextObject; impact: ImpactInfo; relationships: ContextRelationship[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/supersede`, input),
-
-  objectVersions: (id: string, objectId: string) => call<{ versions: Array<{ version: number; type: string; title: string; content: string; createdAt: string }> }>('GET', `${ws(id)}/objects/${objectId}/versions`).then((r) => r.versions),
 
   /** `as: 'note'`: written as a note, whatever its text looks like (without it the server reads it from the text) */
   createNote: (id: string, nodeId: string, content: string, as?: 'note') => call<{ note: Note; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes`, { nodeId, content, ...(as ? { as } : {}) }),

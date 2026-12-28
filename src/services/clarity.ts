@@ -73,5 +73,3 @@ export function clarityFlag(reason: string) {
   clarityTag('flag', reason);
   clarityEvent(reason);
 }
-
-export const clarityStarted = () => started;

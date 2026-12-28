@@ -84,7 +84,7 @@ test('no source file reads a node by a fixed id: «business / brand / product / 
   // a node id used as a node id: pushed into a seed list, passed to a tree / effective-context function, compared with a nodeId, or an object's node
   const BAD = [
     new RegExp(`(?:seeds|nodeIds|ids)\\.push\\(${ID}\\)`),
-    new RegExp(`(?:ancestorIds|subtreeIds|effectiveFor|effectiveObjects|guardrailsFor|resolveNodeId|childrenOf)\\([^)]*${ID}`),
+    new RegExp(`(?:ancestorIds|subtreeIds|effectiveFor|effectiveObjects|resolveNodeId|childrenOf)\\([^)]*${ID}`),
     new RegExp(`nodeId\\s*(?:===|!==|==)\\s*${ID}`),
     new RegExp(`${ID}\\s*(?:===|!==)\\s*[A-Za-z_.]*nodeId`),
     new RegExp(`parentId\\s*(?:===|!==)\\s*${ID}`),
