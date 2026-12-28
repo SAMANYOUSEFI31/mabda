@@ -1081,8 +1081,10 @@ try {
         assert.equal(await tick.isChecked(), false, 'a thought by default');
         const id = Date.now(); const long = Array.from({ length: 30 }, (_, i) => `خط ${i + 1} از ${id}`).join('\n');
         await box.locator('textarea').fill(long);
-        if (width < 768) { await page.setViewportSize({ width, height: 480 }); await page.waitForTimeout(500); }
-        assert.ok(await tick.evaluate((t) => { const r = t.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return at && t.closest('.mb-check').contains(at); }), 'the tick is not in sight');
+        if (width < 768) { await page.setViewportSize({ width, height: 480 }); }
+        // where it stands once the sheet has taken its place (on a busy machine that is later than any fixed pause)
+        const seen = await page.waitForFunction((t) => { const r = t.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return at && t.closest('.mb-check').contains(at); }, await tick.elementHandle(), { timeout: 5000 }).then(() => true, () => false);
+        assert.ok(seen, 'the tick is not in sight');
         if (width < 768) { await page.setViewportSize({ width, height: 844 }); await page.waitForTimeout(300); }
         // one thought of many lines, called an idea; then a note; then back
         const idea = box.getByTestId('thought-kind').getByRole('button', { name: 'ایده' }); await idea.click();
