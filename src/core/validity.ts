@@ -28,7 +28,7 @@ export function isExpired(o: Pick<ContextObject, 'validUntil'>, now: Date | stri
  * still approved, so its exception stands until she answers.
  */
 export const canSetAside = (by: Pick<ContextObject, 'status' | 'validUntil' | 'assumption'>, now: Date | string | number): boolean =>
-  (by.status === 'Confirmed' || by.status === 'Needs Review') && !by.assumption && !isExpired(by, now);
+  by.status === 'Confirmed' && !by.assumption && !isExpired(by, now);
 
 /** live and not expired: may count as knowledge anywhere (exceptions are per place: effectiveFor) */
 export const isValidKnowledge = (o: Pick<ContextObject, 'status' | 'validUntil'>, now: Date | string | number): boolean =>

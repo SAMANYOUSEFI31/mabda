@@ -3,6 +3,7 @@
  * knowledge. Pure: the server builds it (so it can store the lineage), the UI only shows and copies it.
  */
 
+import { stateOf } from './contextStatus';
 import { answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { calculateReadinessAndGaps } from './contextEngine';
@@ -85,25 +86,24 @@ export function buildContextPack(input: PackInput): ContextPack {
   const inForce = (o: ContextObject) => { const st = standing.get(o.id); return !!st && IN_FORCE.has(st.origin); };
   const facetSet = new Set(input.facets ?? []);
   const extra = new Set<string>(input.statuses ?? ['Proposed', 'Needs Review']);
-  const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
   // the state the tree shows: a truth whose base changed is «قدیمی» (with the Needs Review switch), one marked and accepted is truth
-  const stateOf = (o: ContextObject): string => stale(o) ? 'Needs Review' : o.status === 'Needs Review' ? 'Confirmed' : o.status;
+  const stateNow = (o: ContextObject) => stateOf(o, input.reviews);
   // a pack that picked labels carries what has one of them, a working assumption too (§۱۰۵). A red line in force comes whatever its
   // label, the same rule as a request (aiRequest.ts): a label gathers, it never decides which rules hold
-  const facetOk = (o: ContextObject) => labelLets(o, facetSet, input.assumptionsByLabel) || (o.type === 'Constraint' && stateOf(o) === 'Confirmed');
-  const statusOk = (o: ContextObject) => stateOf(o) === 'Confirmed' || extra.has(stateOf(o)) || (!!o.assumption && input.includeAssumptions !== false); // active assumptions come with their own switch, whatever their status
+  const facetOk = (o: ContextObject) => labelLets(o, facetSet, input.assumptionsByLabel) || (o.type === 'Constraint' && stateNow(o) === 'Confirmed');
+  const statusOk = (o: ContextObject) => stateNow(o) === 'Confirmed' || extra.has(stateNow(o)) || (!!o.assumption && input.includeAssumptions !== false); // active assumptions come with their own switch, whatever their status
   const assumptionOk = (o: ContextObject) => input.includeAssumptions !== false || !o.assumption;
   const relevant = input.objects.filter((o) => inForce(o) && facetOk(o) && statusOk(o) && assumptionOk(o));
   // guardrails: Constraints in force at the target (spec / picked sections); for the whole-tree pack only the ones that hold from the top
   const guardScope = scope.whole ? scopeSeeds(nodes, nodes.filter((n) => !n.parentId).map((n) => n.id), false) : scope;
   const guardStanding = scope.whole ? standingOver(guardScope, input.objects, nodes, rels, now) : standing;
-  const guardObjects = input.objects.filter((o) => { const st = guardStanding.get(o.id); return !!st && IN_FORCE.has(st.origin) && o.type === 'Constraint' && stateOf(o) === 'Confirmed'; }); // a «قدیمی» red line is not a fact either (the same stateOf as the truths above)
+  const guardObjects = input.objects.filter((o) => { const st = guardStanding.get(o.id); return !!st && IN_FORCE.has(st.origin) && o.type === 'Constraint' && stateNow(o) === 'Confirmed'; }); // a «قدیمی» red line is not a fact either (the same stateNow as the truths above)
   const guardIds = new Set(guardObjects.map((o) => o.id));
 
   // an assumption is neither knowledge nor merely «proposed»: it has its own section and rule
   const assumptions = relevant.filter((o) => isAssumption(o));
-  const confirmed = relevant.filter((o) => stateOf(o) === 'Confirmed' && !o.assumption);
-  const proposed = relevant.filter((o) => stateOf(o) !== 'Confirmed' && !o.assumption);
+  const confirmed = relevant.filter((o) => stateNow(o) === 'Confirmed' && !o.assumption);
+  const proposed = relevant.filter((o) => stateNow(o) !== 'Confirmed' && !o.assumption);
   const rejected = rejectedOptions(relevant);
   const path = (id: string) => ancestorIds(nodes, id).reverse().map((n) => nodes.find((x) => x.id === n)?.label ?? n).join(' ‹ ');
   const group = (list: ContextObject[]) => {
@@ -140,7 +140,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   if (proposed.length) parts.push(`## پیشنهادی — تأییدنشده (واقعیت نیست)\n${group(proposed)}`);
   if (assumptions.length) parts.push([`## فرض‌های فعال، تأییدنشده (واقعیت نیست)`, ASSUMPTION_RULE, '', group(assumptions)].join('\n'));
   if (rejected.length) parts.push([`## گزینه‌های بررسی‌شده و ردشده`, REJECTED_RULE, '', ...rejected.map((r) => `- «${r.title}» (در تصمیم «${r.objectTitle}»): ${r.reason}`)].join('\n'));
-  const metricsSection = input.metrics ? metricsPackSection(input.metrics.metrics, input.metrics.measurements, relevant.filter((o) => stateOf(o) === 'Confirmed'), input.metrics.changes, now, relevant) : null;
+  const metricsSection = input.metrics ? metricsPackSection(input.metrics.metrics, input.metrics.measurements, relevant.filter((o) => stateNow(o) === 'Confirmed'), input.metrics.changes, now, relevant) : null;
   if (metricsSection) parts.push(metricsSection);
   if (gaps.length) {
     parts.push(['## جاهای خالی (Gap)', 'پیش از ساخت خروجی، این‌ها را از کاربر بپرس یا در خروجی صریح بگو که فرض‌اند:', ...gaps.map((g) => `- ${g.status === 'missing' ? 'ثبت‌نشده' : 'مبهم'}: **${g.label}**${g.question ? ` — ${g.question}` : ''}`)].join('\n'));
@@ -154,8 +154,8 @@ export function buildContextPack(input: PackInput): ContextPack {
     ...guardObjects.map((o): ExplainItem => ({ id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId), group: 'guardrail', from: fromText(o, scope, nodes), editable: true, ...(o.validUntil ? { note: `معتبر تا ${o.validUntil}` } : {}) })),
     ...relevant.filter((o) => !guardIds.has(o.id)).map((o): ExplainItem => ({
       id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId),
-      group: isAssumption(o) ? 'assumption' : stateOf(o) !== 'Confirmed' ? 'unconfirmed' : isChoice(o.type) ? 'decision' : 'fact',
-      from: fromText(o, scope, nodes), ...(stateOf(o) !== 'Confirmed' && !isAssumption(o) ? { note: o.status === 'Proposed' ? 'پیشنهادی' : 'قدیمی' } : {}),
+      group: isAssumption(o) ? 'assumption' : stateNow(o) !== 'Confirmed' ? 'unconfirmed' : isChoice(o.type) ? 'decision' : 'fact',
+      from: fromText(o, scope, nodes), ...(stateNow(o) !== 'Confirmed' && !isAssumption(o) ? { note: o.status === 'Proposed' ? 'پیشنهادی' : 'قدیمی' } : {}),
     })),
   ];
   const included = new Set([...relevant.map((o) => o.id), ...guardObjects.map((o) => o.id)]);

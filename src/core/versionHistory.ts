@@ -10,7 +10,7 @@
  * Pure.
  */
 
-import type { ContextChange, ContextObject } from '../types';
+import type { ContextChange, ContextObject, ContextState } from '../types';
 
 type Ch = ContextChange;
 
@@ -40,7 +40,7 @@ const statusOf = (c: Ch): string | undefined => {
 const bumped = (c: Ch) => c.toVersion > c.fromVersion;
 
 /** whether a reason may be written for an edit of an object in this status: only for confirmed knowledge, never for a draft */
-export const reasonAllowed = (status: ContextObject['status'] | undefined): boolean => status === 'Confirmed';
+export const reasonAllowed = (status: ContextState | undefined): boolean => status === 'Confirmed';
 
 export function versionHistory(changes: Ch[]): VersionHistory {
   const sorted = changes

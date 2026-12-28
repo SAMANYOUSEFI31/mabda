@@ -13,6 +13,7 @@
  * own section at that time is honoured.
  */
 
+import { readStatus } from './contextStatus';
 import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../types';
 import { normalizeFa } from './contextEngine';
 import { reachOf } from './effectiveContext';
@@ -39,7 +40,7 @@ const toItem = (o: ContextObject, s: State): TruthItem => ({ id: o.id, title: s.
 // comparison of truth tells what its words say, and the mark changes no word. Read as out of force, a truth that went «قدیمی»
 // showed as «حذف شد» — and as «مهم‌ترین» — while Home and «فکر» listed it as there (1405/09/13 audit); «هنوز درست است» then
 // showed it as «افزوده». The mark lives in Home, «فکر» and the tree, by the one definition (decisionGraph.needsReview)
-const inForce = (s: Pick<State, 'status' | 'validUntil'>, atMs: number) => (s.status === 'Confirmed' || s.status === 'Needs Review') && !isExpired(s, atMs);
+const inForce = (s: Pick<State, 'status' | 'validUntil'>, atMs: number) => s.status === 'Confirmed' && !isExpired(s, atMs);
 
 /** changes per object, oldest first, built once (the cost is the number of changes, not objects × changes) */
 function indexChanges(changes: ContextChange[]): Map<string, ContextChange[]> {
@@ -59,7 +60,7 @@ function stateAt(o: ContextObject, list: ContextChange[] | undefined, atMs: numb
     const c = list[i];
     if (new Date(c.at).getTime() <= atMs) break;
     const b = c.before as Record<string, unknown> | undefined;
-    if (b) for (const k of REVERTIBLE) if (k in b) (st as unknown as Record<string, unknown>)[k] = b[k];
+    if (b) for (const k of REVERTIBLE) if (k in b) (st as unknown as Record<string, unknown>)[k] = k === 'status' ? readStatus(b[k]).status : b[k];
     if (c.toVersion > c.fromVersion && c.kind !== 'created' && c.kind !== 'imported') st.version = c.fromVersion;
   }
   return st;
@@ -89,7 +90,7 @@ export function outReasons(input: { objects: ContextObject[]; changes: ContextCh
     const st = stateAt(o, by.get(o.id), atMs);
     if (!st || inForce(st, atMs)) continue;
     if (st.status === 'Archived') out.set(o.id, 'archived');
-    else if ((st.status === 'Confirmed' || st.status === 'Needs Review') && isExpired(st, atMs)) out.set(o.id, 'expired');
+    else if (st.status === 'Confirmed' && isExpired(st, atMs)) out.set(o.id, 'expired');
   }
   return out;
 }
@@ -103,7 +104,7 @@ export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
     let s: State | null = null;
-    if (o.status === 'Confirmed' || o.status === 'Needs Review') {
+    if (o.status === 'Confirmed') {
       const take = !!o.draft && chosen(o.id);
       s = { title: take ? o.draft!.title : o.title, content: take ? o.draft!.content : o.content, type: o.type, nodeId: o.nodeId, status: 'Confirmed', reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, version: o.version + (take ? 1 : 0) };
     } else if (o.status === 'Proposed' && chosen(o.id)) {

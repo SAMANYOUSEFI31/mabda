@@ -10,7 +10,7 @@ import { markdownGlance } from '../../core/markdownPlain';
 import { conflictPartners, DISPLAY_LABEL, displayState } from '../../core/displayState';
 import { isActiveContext } from '../../core/contextStatus';
 import { DELETED_SECTION, flatten } from '../../core/nodeTree';
-import { stateOf } from '../../core/truthFilter';
+import { stateOf } from '../../core/contextStatus';
 import { Facts } from '../shared/Facts';
 import { ArrangeBar } from './ArrangeBar';
 import type { Arrange } from './ArrangeBar';

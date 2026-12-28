@@ -124,7 +124,7 @@ test('CORE-08: a red line in the pack text is also in its trace, even when a fac
 });
 
 test('«قدیمی» is the one definition: a stale truth leaves «مبنای من» and comes only with the «قدیمی‌ها» switch, marked', () => {
-  const objs = [o('a', { nodeId: 'business' }), o('b', { nodeId: 'business' }), o('m', { nodeId: 'business', status: 'Needs Review' })];
+  const objs = [o('a', { nodeId: 'business' }), o('b', { nodeId: 'business' }), o('m', { nodeId: 'business', status: 'Confirmed', reviewMark: true })];
   const reviews = new Set(['b']);
   const without = buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects: objs, reviews, statuses: ['Proposed'] });
   assert.ok(without.markdown.includes('`a@v2`') && without.markdown.includes('`m@v2`'), 'a truth, and a mark that was accepted');

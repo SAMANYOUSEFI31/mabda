@@ -4,21 +4,21 @@
  * Pure: no UI, no I/O.
  */
 
-import type { ContextObject, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../types';
+import type { ContextObject, ContextRelationship, ContextStatus, ContextType, TreeNode, ContextState } from '../types';
 import { byOrder, childrenOf, primaryDepth, primarySections, subtreeIds } from './nodeTree';
 import { exceptionsOf, reachOf } from './effectiveContext';
 import { reachWhere } from './packScope';
-import { isActiveContext } from './contextStatus';
+import { isActiveContext, stateOf } from './contextStatus';
 import { isExpired } from './validity';
 import { hasReachChoice, kindWord } from './kinds';
 import { joinNames } from './said';
 
-const STATUS_FA: Record<ContextStatus, string> = {
+const STATUS_FA: Record<ContextState, string> = {
   Confirmed: 'تأییدشده', Proposed: 'پیشنهادی (تأییدنشده)', 'Needs Review': 'قدیمی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی',
 };
 /** the state word of an object's meta line, by the one «قدیمی» when it is given (a marked truth accepted since is «تأییدشده») */
 const statusWord = (o: Pick<ContextObject, 'id' | 'status'>, reviews?: { has: (id: string) => boolean }) =>
-  reviews && (o.status === 'Confirmed' || o.status === 'Needs Review') ? (reviews.has(o.id) ? STATUS_FA['Needs Review'] : STATUS_FA.Confirmed) : STATUS_FA[o.status];
+  STATUS_FA[stateOf(o, reviews)];
 const FA = '۰۱۲۳۴۵۶۷۸۹';
 const fa = (n: number) => String(n).replace(/\d/g, (d) => FA[Number(d)]);
 const heading = (level: number, text: string) => `${'#'.repeat(Math.min(6, Math.max(1, level)))} ${text}`;
@@ -65,7 +65,7 @@ export interface DocOptions {
 /** the document is the truth: approved knowledge and approved knowledge that needs a look, still valid. A suggestion or an
  * expired item is not truth, so it is not written into a document someone copies or downloads (the tree view reads the same). */
 export const inDocument = (o: ContextObject, now?: Date | string | number): boolean =>
-  (o.status === 'Confirmed' || o.status === 'Needs Review') && !isExpired(o, now ?? Date.now());
+  o.status === 'Confirmed' && !isExpired(o, now ?? Date.now());
 
 interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; written: Set<string>; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string>; /** «فقط …», printed once, under the first heading */ note?: string }
 const onlyLine = (what: string) => `_فقط ${what}_`;

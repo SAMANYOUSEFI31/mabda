@@ -1,3 +1,5 @@
+import { readStatus } from './contextStatus';
+import type { ContextState } from '../types';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCanvasModel, dropTarget, laneOf, moveEffect, neighboursOf, rankBetween, visibleCards, CARD_H } from './canvasModel';
@@ -5,17 +7,17 @@ import type { ContextObject, TreeNode } from '../types';
 import { timed } from './timing.testkit';
 
 const node = (id: string, parentId?: string, order = 0): TreeNode => ({ id, label: `بخش ${id}`, description: '', ...(parentId ? { parentId } : {}), order });
-const obj = (id: string, nodeId: string, status: ContextObject['status'], o: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Decision', status, provenance: 'User Input', title: id, content: id, nodeId, version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '', ...o });
+const obj = (id: string, nodeId: string, status: ContextState, o: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Decision', ...readStatus(status), provenance: 'User Input', title: id, content: id, nodeId, version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '', ...o });
 const nodes = [node('root'), node('a', 'root', 1), node('b', 'root', 2)];
 const none = new Set<string>();
 
 test('column = status; «needs review» is a badge on the card, never a column', () => {
   assert.equal(laneOf(obj('x', 'a', 'Proposed')), 'thinking');
-  assert.equal(laneOf(obj('x', 'a', 'Needs Review')), 'thinking');
+  assert.equal(laneOf(obj('x', 'a', 'Needs Review')), 'confirmed', 'marked by hand or by a changed dependency: both are truth (§۱۳۸)');
   assert.equal(laneOf(obj('x', 'a', 'Confirmed')), 'confirmed');
-  const m = buildCanvasModel({ nodes, objects: [obj('x', 'a', 'Confirmed'), obj('y', 'a', 'Needs Review'), obj('z', 'a', 'Confirmed')], reviewIds: new Set(['x']), ranks: new Map() });
+  const m = buildCanvasModel({ nodes, objects: [obj('x', 'a', 'Confirmed'), obj('y', 'a', 'Needs Review'), obj('z', 'a', 'Confirmed')], reviewIds: new Set(['x', 'y']), ranks: new Map() });
   assert.deepEqual(m.lanes.map((l) => l.lane), ['thinking', 'confirmed'], 'two columns only');
-  assert.deepEqual(m.cards.filter((c) => c.review).map((c) => [c.objectId, c.lane]).sort(), [['x', 'confirmed'], ['y', 'thinking']], 'the derived and the manual review are flags');
+  assert.deepEqual(m.cards.filter((c) => c.review).map((c) => [c.objectId, c.lane]).sort(), [['x', 'confirmed'], ['y', 'confirmed']], 'the derived and the manual review are flags');
   const f = buildCanvasModel({ nodes, objects: [obj('x', 'a', 'Confirmed'), obj('z', 'a', 'Confirmed')], reviewIds: new Set(['x']), ranks: new Map(), onlyReview: true });
   assert.deepEqual(f.cards.map((c) => c.objectId), ['x'], 'the review filter keeps only flagged cards');
 });
@@ -61,7 +63,7 @@ test('moveEffect: Proposed → confirmed accepts; backward from Confirmed needs 
   assert.deepEqual(moveEffect(c, none, 'thinking', 'a'), { kind: 'status', status: 'Proposed', needsConfirm: true, nodeChanged: false });
   assert.equal(moveEffect(c, new Set(['c']), 'confirmed', 'a').kind, 'rank', 'a card with the review badge is still in the confirmed column: dropping it there only orders it');
   assert.deepEqual(moveEffect(c, new Set(['c']), 'thinking', 'a').needsConfirm, true, 'a derived-review card is still Confirmed');
-  assert.deepEqual(moveEffect(n, none, 'confirmed', 'a'), { kind: 'status', status: 'Confirmed', needsConfirm: false, nodeChanged: false });
+  assert.deepEqual(moveEffect(n, none, 'thinking', 'a'), { kind: 'status', status: 'Proposed', needsConfirm: true, nodeChanged: false });
   assert.deepEqual(moveEffect(p, none, 'thinking', 'b'), { kind: 'node', needsConfirm: false, nodeChanged: true });
   assert.deepEqual(moveEffect(c, none, 'confirmed', 'a'), { kind: 'rank', needsConfirm: false, nodeChanged: false });
   assert.deepEqual(moveEffect(p, none, 'confirmed', 'b'), { kind: 'accept', status: 'Confirmed', needsConfirm: false, nodeChanged: true });

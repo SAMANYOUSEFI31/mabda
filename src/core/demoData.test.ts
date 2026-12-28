@@ -52,7 +52,7 @@ test('objects: all three types, every status a real space can reach; Proposed co
   // no stored «Needs Review»: no real space can get one by hand (only older data), so the sample shows «قدیمی» the way it really
   // happens, from a changed dependency (dm_calendar ← dm_team), with a computed reason
   for (const st of ['Confirmed', 'Proposed', 'Superseded', 'Archived'] as const) assert.ok(d.objects.some((o) => o.status === st), st);
-  assert.ok(!d.objects.some((o) => o.status === 'Needs Review'), 'no hand-written «قدیمی» in the sample');
+  assert.ok(!d.objects.some((o) => o.reviewMark), 'no hand-written «قدیمی» in the sample');
   for (const t of ['Fact', 'Decision', 'Constraint'] as const) for (const st of ['Confirmed', 'Proposed'] as const) assert.ok(d.objects.some((o) => o.type === t && o.status === st) || t === 'Constraint', `${t}/${st}`);
   const proposed = d.objects.filter((o) => o.status === 'Proposed' && !o.source?.noteId); // (what the user converted from a note line is hers: see the thinking test)
   assert.deepEqual([...new Set(proposed.map((o) => o.source!.kind))].sort(), ['file', 'paste']);

@@ -1,3 +1,5 @@
+import { readStatus } from './contextStatus';
+import type { ContextState } from '../types';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildScene, neighbourInDirection, placeable } from './canvasScene.ts';
@@ -39,7 +41,7 @@ test('keyboard navigation: the nearest card in a direction, preferring the one i
 });
 
 test('«بوم حقیقت»: the relations map shows only what is approved; «نشان بده چه در راه است» adds suggestions, flagged pending (drawn faint) — and the relations between them', () => {
-  const o = (id: string, status: ContextObject['status'], extra: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Decision', status, provenance: 'User Input', title: `t ${id}`, content: `c ${id}`, nodeId: 'offer', version: 1, createdAt: '2026-01-01', updatedAt: '2026-01-01', ...extra });
+  const o = (id: string, status: ContextState, extra: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Decision', ...readStatus(status), provenance: 'User Input', title: `t ${id}`, content: `c ${id}`, nodeId: 'offer', version: 1, createdAt: '2026-01-01', updatedAt: '2026-01-01', ...extra });
   const input = { nodes: DEFAULT_TREE_NODES, objects: [o('a', 'Confirmed'), o('b', 'Proposed'), o('c', 'Needs Review')], relationships: [{ id: 'r', type: 'depends_on' as const, sourceId: 'b', targetId: 'a', createdAt: '' }], deliverables: [], notes: [], canvas: { decisions: [], free: [] }, reviewIds: new Set<string>(), staleAssetIds: new Set<string>(), now: new Date('2026-06-01') };
   const ids = (sc: ReturnType<typeof buildScene>) => sc.items.filter((i) => i.kind === 'object').map((i) => i.objectId).sort();
   const base = buildScene('overview', input, {});
@@ -56,7 +58,7 @@ test('thinking tray: open thoughts and suggestions with no place yet sit in a «
   const proposed: ContextObject = { ...d.objects[0], id: 'p1', title: 'پیشنهاد تازه', status: 'Proposed', sample: false };
   const note = { id: 'n1', workspaceId: 'w', nodeId: 'content', content: '[ایده] کارگاه آنلاین هم بگذاریم', createdAt: '2026-03-01T00:00:00Z', updatedAt: '2026-03-01T00:00:00Z' };
   const plain = { id: 'n2', workspaceId: 'w', nodeId: 'content', content: 'فقط یادداشت ساده', createdAt: '2026-03-01T00:00:00Z', updatedAt: '2026-03-01T00:00:00Z' };
-  const stale: ContextObject = { ...d.objects[0], id: 'r1', title: 'حقیقتی که نگاه می‌خواهد', status: 'Needs Review', sample: false };
+  const stale: ContextObject = { ...d.objects[0], id: 'r1', title: 'حقیقتی که نگاه می‌خواهد', status: 'Confirmed', reviewMark: true, sample: false };
   const base: SceneInput = { ...input, objects: [...d.objects.filter((o) => o.status === 'Confirmed'), proposed, stale], notes: [note, plain], canvas: { decisions: [], free: [{ itemRef: `obj:${d.objects[0].id}`, x: 100, y: 100 }] } };
   assert.equal(buildScene('free', base).items.filter((i) => i.unplaced).length, 0, 'the tray is opt-in: the plain free layout shows placed things only');
   const s = buildScene('free', base, { tray: true });

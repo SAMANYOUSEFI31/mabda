@@ -12,7 +12,7 @@ import { dependentsOf } from './decisionGraph';
 import { effectiveFor, exceptionsOf, inForce, placesOf, reachOf } from './effectiveContext';
 import type { EffectiveItem } from './effectiveContext';
 import { subtreeIds } from './nodeTree';
-import { isActiveContext } from './contextStatus';
+import { isActiveContext, isStale } from './contextStatus';
 import { kindIndefinite } from './kinds';
 import { isChoice } from './kinds';
 
@@ -79,10 +79,10 @@ export function influenceSummary(inf: Influence, fmt: (n: number) => string = St
 }
 
 /** ONE plain sentence about an item for the top of the inspector: what it is, where, how far it reaches, and — only when it matters — that it is not final */
-export function aboutSentence(o: Pick<ContextObject, 'type' | 'status' | 'assumption' | 'reach'>, nodeLabel: string, opts: { review?: boolean; expired?: boolean } = {}): string {
+export function aboutSentence(o: Pick<ContextObject, 'type' | 'status' | 'reviewMark' | 'assumption' | 'reach'>, nodeLabel: string, opts: { review?: boolean; expired?: boolean } = {}): string {
   const where = nodeLabel ? ` در «${nodeLabel}»` : '';
   const base = o.assumption ? `فرضی${where}` : `${kindIndefinite(o.type)}${where}`;
   const reach = o.type === 'Constraint' || (isChoice(o.type) && reachOf(o) === 'global') ? (reachOf(o) === 'global' ? '؛ همه‌جا به کار می‌رود' : '؛ در همین بخش و زیربخش‌هایش به کار می‌رود') : '';
-  const state = opts.expired ? ' که اعتبارش گذشته' : o.status === 'Proposed' ? ' که هنوز تأیید نشده' : o.status === 'Needs Review' || opts.review ? ' که قدیمی است' : o.assumption ? ' که هنوز واقعیت نیست' : '';
+  const state = opts.expired ? ' که اعتبارش گذشته' : o.status === 'Proposed' ? ' که هنوز تأیید نشده' : isStale(o) || opts.review ? ' که قدیمی است' : o.assumption ? ' که هنوز واقعیت نیست' : '';
   return `${base}${state}${reach}.`;
 }

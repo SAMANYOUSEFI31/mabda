@@ -12,6 +12,7 @@
  * Pure.
  */
 
+import { isStale } from './contextStatus';
 import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode } from '../types';
 import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
@@ -57,7 +58,7 @@ export function openThoughts(input: { thoughts?: NoteThinkingItem[]; notes: Pick
  *  pure tests) the stored status alone is read; the app always passes it, so «فکر» lists what Home, the margin and the tree count */
 type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number; reviews?: { has: (id: string) => boolean }; /** outputs that ask to be looked at (impactEngine.askedOutputs): an output belongs to no one section, so they count only in the whole space */ outputs?: number; /** what a date or a loose number asks (upkeep.ts); one with no section counts only in the whole space */ upkeep?: { nodeId?: string }[] };
 
-const needsLook = (o: ContextObject, reviews?: { has: (id: string) => boolean }) => (reviews ? reviews.has(o.id) && (o.status === 'Confirmed' || o.status === 'Needs Review') : o.status === 'Needs Review');
+const needsLook = (o: ContextObject, reviews?: { has: (id: string) => boolean }) => isStale(o, reviews);
 const waitingOf = (objects: ContextObject[], reviews?: { has: (id: string) => boolean }): WaitingItem[] => [
   ...objects.filter((o) => live(o) && o.status === 'Proposed').map((o) => ({ type: 'proposal' as const, object: o })),
   ...objects.filter((o) => live(o) && needsLook(o, reviews)).map((o) => ({ type: 'review' as const, object: o })),

@@ -50,7 +50,7 @@ export interface OptionConflict { constraint: ContextObject; reason: string }
 
 /** the red lines an option's text contradicts by the deterministic rule */
 export function optionConflicts(option: Pick<DecisionOption, 'title' | 'text'>, nodeId: string, objects: ContextObject[], nodes: TreeNode[], relationships: ContextRelationship[], now: Date | string | number): OptionConflict[] {
-  const lines = governingRedLines([nodeId], objects.filter((o) => o.status === 'Confirmed'), nodes, relationships, now);
+  const lines = governingRedLines([nodeId], objects, nodes, relationships, now);
   return brokenRedLines({ type: 'Decision', title: option.title, content: option.title, nodeId }, lines);
 }
 

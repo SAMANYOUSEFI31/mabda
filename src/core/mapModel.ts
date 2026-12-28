@@ -12,7 +12,8 @@
  *    decides which box is above which — it carries no meaning). Coordinates are plain numbers (drawn with transform).
  */
 
-import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../types';
+import { stateOf } from './contextStatus';
+import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode, ContextState } from '../types';
 import { isContentChange } from './changeLog';
 import { dependentsOf } from './decisionGraph';
 import { layersOf } from './graphAlgo';
@@ -84,12 +85,12 @@ export interface MapOptions {
 }
 export type MapGroupBy = 'domain' | 'dependency' | 'facet' | 'status';
 export const NO_FACET = 'بدون برچسب';
-const STATUS_ORDER: ContextObject['status'][] = ['Confirmed', 'Needs Review', 'Proposed', 'Superseded', 'Archived'];
+const STATUS_ORDER: ContextState[] = ['Confirmed', 'Needs Review', 'Proposed', 'Superseded', 'Archived'];
 const STATUS_FA: Record<string, string> = { Confirmed: 'تأییدشده', 'Needs Review': 'قدیمی', Proposed: 'پیشنهاد', Superseded: 'گذشته', Archived: 'بایگانی‌شده' } // the knowledge states' own words (DISPLAY_LABEL), not a second vocabulary;
 
 /** swimlanes as synthetic root nodes + the objects re-homed into them (originals untouched) */
 function lanesFor(groupBy: Exclude<MapGroupBy, 'domain'>, nodes: TreeNode[], objects: ContextObject[]): { nodes: TreeNode[]; objects: ContextObject[] } {
-  const key = (o: ContextObject) => (groupBy === 'dependency' ? 'all' : groupBy === 'facet' ? o.facets?.[0] ?? NO_FACET : o.status);
+  const key = (o: ContextObject) => (groupBy === 'dependency' ? 'all' : groupBy === 'facet' ? o.facets?.[0] ?? NO_FACET : stateOf(o));
   const used = [...new Set(objects.map(key))];
   const sorted = groupBy === 'status' ? STATUS_ORDER.filter((s) => used.includes(s)) : [...used].sort((a, b) => (a === NO_FACET ? 1 : b === NO_FACET ? -1 : a.localeCompare(b)));
   const label = (k: string) => (groupBy === 'status' ? STATUS_FA[k] ?? k : groupBy === 'dependency' ? 'همه' : k);

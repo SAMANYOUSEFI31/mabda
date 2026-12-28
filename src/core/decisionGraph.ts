@@ -10,7 +10,7 @@
  *                      import). «هنوز درست است» / «پذیرفتن بدون تغییر» writes a `review_accepted` Change, which clears both
  */
 
-import type { ContextChange, ContextObject, ContextRelationship } from '../types';
+import type { ContextChange, ContextObject, ContextRelationship, ContextState } from '../types';
 import { isBaselineChange, isContentChange } from './changeLog';
 import { stronglyConnected } from './graphAlgo';
 import { isActiveContext } from './contextStatus';
@@ -161,7 +161,7 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
   const acceptedAt = latest((c) => c.kind === 'review_accepted');
   const byId = new Map(objects.map((o) => [o.id, o]));
   const baseOf = (o: ContextObject) => baselineAt.get(o.id) ?? o.createdAt ?? '';
-  const current = (o: ContextObject) => (o.status === 'Confirmed' || o.status === 'Needs Review') && !isExpired(o, now);
+  const current = (o: ContextObject) => o.status === 'Confirmed' && !isExpired(o, now);
   // an observation records what happened that day: a change in what it rests on does not make it stale (only her own mark does), but
   // it passes on to what rests on the observation, as through any item that is never asked (a replaced or expired one)
   const asked = (o: ContextObject) => current(o) && !isRecordOfEvent(o.type);
@@ -189,7 +189,7 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
   const out = new Map<string, ReviewNeed>();
   for (const y of objects) {
     if (!current(y)) continue;
-    const mark = y.status === 'Needs Review' ? markedAt.get(y.id) ?? { at: y.updatedAt ?? y.createdAt ?? '' } : undefined;
+    const mark = y.reviewMark ? markedAt.get(y.id) ?? { at: y.updatedAt ?? y.createdAt ?? '' } : undefined;
     const marked = mark && !((acceptedAt.get(y.id) ?? '') > mark.at) ? mark : undefined;
     const hit = (hits.get(y.id) ?? []).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
     if (!hit.length) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, ...(deps.has(y.id) && !isRecordOfEvent(y.type) ? { baseline: baseOf(y) } : {}), marked }); continue; }
@@ -335,7 +335,7 @@ export function dependencyChange(depId: string, baseline: string, changes: Array
  * follows, so no member ends «قدیمی» because of the act itself, whatever order the edits were made in (a member edited before
  * another was edited is read again after it, the last edited one needs nothing).
  */
-export function togetherSteps(ids: string[], statusOf: (id: string) => ContextObject['status'] | undefined, editOrder: string[]): Array<{ id: string; step: 'edit' | 'confirm' | 'accept' }> {
+export function togetherSteps(ids: string[], statusOf: (id: string) => ContextState | undefined, editOrder: string[]): Array<{ id: string; step: 'edit' | 'confirm' | 'accept' }> {
   const out: Array<{ id: string; step: 'edit' | 'confirm' | 'accept' }> = editOrder.map((id) => ({ id, step: 'edit' as const }));
   const lastEdit = editOrder.length ? editOrder[editOrder.length - 1] : undefined;
   for (const id of ids) {

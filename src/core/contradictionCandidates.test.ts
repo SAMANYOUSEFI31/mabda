@@ -29,9 +29,9 @@ test('number / qualifier differences between similar titles', () => {
   assert.equal(candidatePairs([o('a', { title: 'قیمت', content: 'قیمت ۴ میلیون تومان' }), o('b', { title: 'قیمت', content: 'قیمت ۴ میلیون تومان' })]).length, 0, 'identical claims agree');
 });
 
-test('only Confirmed / Proposed take part; the list is capped and ordered by strength', () => {
-  const dead = candidatePairs([o('a', { slotKey: 's', content: 'الف' }), o('b', { slotKey: 's', content: 'ب', status: 'Archived' }), o('c', { slotKey: 's', content: 'ج', status: 'Superseded' }), o('d', { slotKey: 's', content: 'د', status: 'Needs Review' })]);
-  assert.equal(dead.length, 0);
+test('only truth (a marked one too, §۱۳۸) and suggestions take part; the list is capped and ordered by strength', () => {
+  const dead = candidatePairs([o('a', { slotKey: 's', content: 'الف' }), o('b', { slotKey: 's', content: 'ب', status: 'Archived' }), o('c', { slotKey: 's', content: 'ج', status: 'Superseded' }), o('d', { slotKey: 's', content: 'د', status: 'Confirmed', reviewMark: true })]);
+  assert.deepEqual(dead.map((p) => p.key), [pairKey('a', 'd')]);
   const many = Array.from({ length: 12 }, (_, i) => o(`o${i}`, { slotKey: 's', content: `ادعای ${i}` }));
   assert.equal(candidatePairs(many).length, MAX_CANDIDATES);
   const strong = candidatePairs([o('a', { title: 'قیمت اشتراک', content: '۴ میلیون تومان', slotKey: 'p' }), o('b', { title: 'قیمت اشتراک', content: '۶ میلیون تومان', slotKey: 'p' }), o('c', { slotKey: 'p', content: 'چیز دیگر', title: 'نامرتبط کامل' })]);

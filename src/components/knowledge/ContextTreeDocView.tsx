@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { isStale } from '../../core/contextStatus';
 import { itemMenu } from '../shared/itemMenu';
 import { restatesTitle } from '../../core/persianFold';
 import { markdownGlance } from '../../core/markdownPlain';
@@ -132,8 +133,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const notes: React.ReactNode[] = [];
     const need = props.reviews?.get(obj.id);
     // the reason is the one every place gives (decisionGraph.reviewReason): what changed under it, or why it was marked by hand
-    if (need && (obj.status === 'Confirmed' || obj.status === 'Needs Review')) notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>{reviewReason(need, (id) => objects.find((o) => o.id === id)?.title ?? id)} پیش از استفاده نگاهش کن.</MarginNote>);
-    else if (!props.reviews && obj.status === 'Needs Review') notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>پیش از استفاده نگاهش کن.</MarginNote>);
+    if (need && obj.status === 'Confirmed') notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>{reviewReason(need, (id) => objects.find((o) => o.id === id)?.title ?? id)} پیش از استفاده نگاهش کن.</MarginNote>);
+    else if (!props.reviews && isStale(obj)) notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>پیش از استفاده نگاهش کن.</MarginNote>);
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
     else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
@@ -148,7 +149,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // the way back to the outputs: said only where this truth WAS used (nothing under the ones nothing was built from), as the
     // trace says it from the output's side. Only where something is BEHIND (at least one of them is «قدیمی»): a note under every used
     // truth is noise (coordinator, 2026-11-29: no added cognitive load); the full list stays in the detail's «اطراف» (AroundPanel)
-    const used = obj.status === 'Confirmed' || obj.status === 'Needs Review' ? usedBy.get(obj.id) : undefined;
+    const used = obj.status === 'Confirmed' ? usedBy.get(obj.id) : undefined;
     if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>{formatNumber(used.count)} خروجی باید با این بخواند؛ {formatNumber(used.stale)} تای آن‌ها قدیمی شده.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
@@ -207,7 +208,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const open = props.openCount(node.id);
     // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions §۵۸)
     // what holds here now: the truth, and truth that needs a look (stale) — it is still what the tools see until it is reviewed
-    const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
+    const established = nodeObjects.filter((o) => o.status === 'Confirmed');
     const invite = established.length === 0 && kids.length === 0;
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);
     const sources = [...nodeObjects.filter((o) => o.source && o.nodeId === node.id).reduce((m, o) => m.set(o.source!.label ?? 'ورودی', (m.get(o.source!.label ?? 'ورودی') ?? 0) + 1), new Map<string, number>())];

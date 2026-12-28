@@ -1,8 +1,9 @@
+import { readStatus } from './contextStatus';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spaceTally } from './spaceTally';
 
-const o = (id: string, status: 'Confirmed' | 'Needs Review' | 'Proposed' | 'Archived' | 'Superseded', more: { sample?: boolean; validUntil?: string } = {}) => ({ id, status, ...more });
+const o = (id: string, status: 'Confirmed' | 'Needs Review' | 'Proposed' | 'Archived' | 'Superseded', more: { sample?: boolean; validUntil?: string } = {}) => ({ id, ...readStatus(status), ...more });
 
 test('spaceTally: truth is confirmed knowledge only; stale, suggestions and thoughts are counted apart; archived, past and samples never', () => {
   const t = spaceTally([o('a', 'Confirmed'), o('b', 'Confirmed'), o('c', 'Needs Review'), o('d', 'Proposed'), o('e', 'Archived'), o('f', 'Superseded'), o('g', 'Confirmed', { sample: true })], 3);

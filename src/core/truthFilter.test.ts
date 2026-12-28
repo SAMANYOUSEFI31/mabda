@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ContextObject, TreeNode } from '../types';
 import { LABELS_PER_ITEM } from './labels';
-import { bySection, filterOn, inSection, inTruthFilter, relabel, sharedLabels, stateOf, truthFilterChoices } from './truthFilter';
+import { bySection, filterOn, inSection, inTruthFilter, relabel, sharedLabels, truthFilterChoices } from './truthFilter';
+import { stateOf } from './contextStatus';
 
 const node = (id: string, parentId?: string): TreeNode => ({ id, label: id, description: '', order: 0, ...(parentId ? { parentId } : {}) } as TreeNode);
 const nodes = [node('root'), node('a', 'root'), node('a1', 'a'), node('b', 'root')];
@@ -20,7 +21,7 @@ test('kind, state and label narrow together; no choice is everything', () => {
 
 test('«قدیمی» is the one rule, both ways: a truth it marks is, one accepted since is not', () => {
   assert.equal(stateOf(obj('x', 'a'), new Set(['x'])), 'Needs Review');
-  assert.equal(stateOf(obj('x', 'a', { status: 'Needs Review' }), new Set()), 'Confirmed');
+  assert.equal(stateOf(obj('x', 'a', { status: 'Confirmed', reviewMark: true }), new Set()), 'Confirmed');
   assert.equal(stateOf(obj('x', 'a', { status: 'Proposed' }), new Set(['x'])), 'Proposed');
 });
 

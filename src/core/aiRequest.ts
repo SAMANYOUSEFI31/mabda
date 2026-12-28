@@ -18,7 +18,7 @@ import { opensWithTitle } from './persianFold';
 import { tehranDay } from './tehranDate';
 import { THOUGHTS_MARKER, answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, ContextRelationship, Measurement, Metric, ThoughtKind, TreeNode, UsedContextRef } from '../types';
-import { isActiveContext } from './contextStatus';
+import { isActiveContext, isStale, isSettled } from './contextStatus';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
 import { exampleLines } from './redlineExamples';
 import { emptySections } from './emptyPlaces';
@@ -243,7 +243,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const excluded: ExcludedItem[] = [];
   const itemTokens = (o: ContextObject) => estimateTokens(renderDoc(o, path(o.nodeId)));
   const inPickedSub = (o: ContextObject) => scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
-  const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
+  const stale = (o: ContextObject) => isStale(o, input.reviews);
   const whyOf = (o: ContextObject, reason: ExcludeReason): string => {
     if (reason === 'scope' || reason === 'child' || reason === 'expired' || reason === 'overridden') return leftWhy(reason, o, nodes, { overriddenByTitle: input.objects.find((x) => x.id === standing.get(o.id)?.overriddenBy)?.title });
     if (reason === 'unconfirmed') return stale(o) ? 'قدیمی؛ اول در «خانه» نگاهش کن' : 'تأییدنشده؛ در درخواست هیچ‌وقت واقعیت نیست';
@@ -260,7 +260,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if (st.origin === 'expired') leave(o, 'expired');
     else if (st.origin === 'overridden') leave(o, 'overridden');
     else if (!IN_FORCE.has(st.origin)) leave(o, 'scope');
-    else if ((o.status !== 'Confirmed' && o.status !== 'Needs Review') || stale(o)) leave(o, 'unconfirmed');
+    else if (!isSettled(o, input.reviews)) leave(o, 'unconfirmed');
     else if (o.type !== 'Constraint' && !labelLets(o, facetSet, input.assumptionsByLabel)) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
     else if (removed.has(o.id) && o.type !== 'Constraint' && !(isChoice(o.type) && reachOf(o) === 'global')) leave(o, 'removed');

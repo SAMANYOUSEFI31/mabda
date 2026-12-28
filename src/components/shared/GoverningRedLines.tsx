@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { isStale } from '../../core/contextStatus';
 import React from 'react';
 import type { EffectiveItem } from '../../core/effectiveContext';
 import type { TreeNode } from '../../types';
@@ -16,7 +17,7 @@ const SEEN = 3;
 const Line: React.FC<{ item: EffectiveItem; nodes: TreeNode[]; reason?: string }> = ({ item, nodes, reason }) => (
   <li className="flex flex-col">
     <span className="body-sm text-text-default">{item.object.content.trim() || item.object.title}</span>
-    <span className="label-sm text-text-subtle">{[item.origin === 'global' ? 'همه‌جا' : labelOf(nodes, item.fromNodeId, ''), item.object.status === 'Needs Review' ? 'قدیمی' : ''].filter(Boolean).join('، ')}</span>
+    <span className="label-sm text-text-subtle">{[item.origin === 'global' ? 'همه‌جا' : labelOf(nodes, item.fromNodeId, ''), isStale(item.object) ? 'قدیمی' : ''].filter(Boolean).join('، ')}</span>
     {reason && <span className="flex flex-col items-start gap-stack-xs pt-inset-xs" data-testid="red-line-broken"><Badge intent="warning" icon="TriangleAlert">تناقض</Badge><span className="body-sm text-text-default">{reason}</span></span>}
   </li>
 );

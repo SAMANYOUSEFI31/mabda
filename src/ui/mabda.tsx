@@ -1,4 +1,5 @@
-import type { ContextObject, ContextStatus, ContextType, ExecutionMode, GapItem, LedgerEntry, ReadinessResult } from '../types';
+import { stateOf } from '../core/contextStatus';
+import type { ContextObject, ContextType, ExecutionMode, GapItem, LedgerEntry, ReadinessResult, ContextState } from '../types';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
@@ -44,7 +45,7 @@ export function TypeBadge({ value, className, iconOnly }: { value: ContextType; 
   return <MabdaLabel entry={typeMeta(value)} className={className} iconOnly={iconOnly} />;
 }
 
-export const STATUS_META: Record<ContextStatus, Entry> = {
+export const STATUS_META: Record<ContextState, Entry> = {
   Confirmed: { label: 'تأییدشده', icon: 'CircleCheck', cls: 'bg-mabda-status-confirmed-bg text-mabda-status-confirmed-fg border-mabda-status-confirmed-border' },
   Proposed: { label: 'پیشنهاد', icon: 'CircleDashed', cls: 'bg-mabda-status-proposed-bg text-mabda-status-proposed-fg border-mabda-status-proposed-border' },
   'Needs Review': { label: 'قدیمی', icon: 'Clock', cls: 'bg-mabda-status-needs-review-bg text-mabda-status-needs-review-fg border-mabda-status-needs-review-border' },
@@ -52,9 +53,9 @@ export const STATUS_META: Record<ContextStatus, Entry> = {
   Archived: { label: 'گذشته (بایگانی)', icon: 'Archive', cls: 'bg-mabda-status-archived-bg text-mabda-status-archived-fg border-mabda-status-archived-border' },
 };
 /** a status is the knowledge-state dot and its word — one state, one sign, everywhere (plan 2.2); no coloured pill */
-const STATUS_NUQTA: Record<ContextStatus, NuqtaState> = { Confirmed: 'truth', Proposed: 'proposed', 'Needs Review': 'stale', Superseded: 'past', Archived: 'past' };
+const STATUS_NUQTA: Record<ContextState, NuqtaState> = { Confirmed: 'truth', Proposed: 'proposed', 'Needs Review': 'stale', Superseded: 'past', Archived: 'past' };
 /** `conflict`: the contradiction engine's verdict (src/core/displayState.ts) wins over the stored status */
-export function StatusBadge({ value, className, iconOnly, conflict }: { value: ContextStatus; className?: string; iconOnly?: boolean; conflict?: boolean }) {
+export function StatusBadge({ value, className, iconOnly, conflict }: { value: ContextState; className?: string; iconOnly?: boolean; conflict?: boolean }) {
   const shown = conflict && value !== 'Superseded' && value !== 'Archived';
   const label = shown ? 'تناقض' : STATUS_META[value].label;
   return (
@@ -110,7 +111,7 @@ export { PROVENANCE_LABEL };
 export const sampleMark = (o: Pick<ContextObject, 'provenance'>): string => (o.provenance === 'Sample' ? `، ${PROVENANCE_LABEL.Sample}` : '');
 
 export const CONTEXT_TYPE_OPTIONS = (Object.keys(TYPE_META) as ContextType[]).map((value) => ({ value, label: TYPE_META[value].label }));
-export const CONTEXT_STATUS_OPTIONS = (Object.keys(STATUS_META) as ContextStatus[]).map((value) => ({ value, label: STATUS_META[value].label }));
+export const CONTEXT_STATUS_OPTIONS = (Object.keys(STATUS_META) as ContextState[]).map((value) => ({ value, label: STATUS_META[value].label }));
 
 /** where an object applies: a kind whose reach she chooses (خط قرمز، اصل) always says it; any other only when it differs from its kind's */
 const REACH_GLOBAL: Entry = { label: REACH_WORD.global, icon: 'Layers', cls: 'bg-surface-sunken text-text-default border-border-default' };
@@ -159,8 +160,8 @@ export function SampleBadge({ className }: { className?: string }) {
 }
 
 /** a knowledge object's visual state (docs/current/design/system/patterns.md §۱): one mapping for every view */
-export function knowledgeState(object: Pick<ContextObject, 'status'>): KnowledgeState {
-  switch (object.status) {
+export function knowledgeState(object: Pick<ContextObject, 'status' | 'reviewMark'>): KnowledgeState {
+  switch (stateOf(object)) {
     case 'Confirmed': return 'truth';
     case 'Needs Review': return 'stale';
     case 'Proposed': return 'proposed';
