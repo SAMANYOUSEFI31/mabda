@@ -23,7 +23,7 @@ test('§۱۳۳ a label gathers across the sections: the settled, the outputs, th
   const d = readTogether({ label: T }, { ...input, ...extra });
   assert.deepEqual([d.basis.map((o) => o.id), d.outputs.map((o) => o.id), d.thoughts.map((t) => t.id)], [['1', '2'], ['o1'], ['t1']]);
   assert.deepEqual(d.outline.filter((i) => i.level === 1).map((i) => i.text), ['مبنا', 'خروجی‌ها', 'فکرهای باز']);
-  assert.match(d.text, /، قدیمی_/);
+  assert.match(d.text, /، قدیمی شده_/);
 });
 
 test('§۱۳۳ what is not approved never stands in the settled text; a suggestion is counted, not printed', () => {

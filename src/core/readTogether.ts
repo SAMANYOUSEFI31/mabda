@@ -92,7 +92,7 @@ export function readTogether(scope: ReadScope, input: ReadInput & {
   if (parts.outputs.length) {
     part('outputs');
     for (const d of parts.outputs) {
-      out.push(`## ${d.title}`, '', `_خروجی، ${input.day(d)}${input.stale?.has(d.id) ? '، قدیمی' : ''}_`, '', nestHeadings(d.content.trim(), 3), '');
+      out.push(`## ${d.title}`, '', `_خروجی، ${input.day(d)}${input.stale?.has(d.id) ? '، قدیمی شده' : ''}_`, '', nestHeadings(d.content.trim(), 3), '');
       outline.push({ id: outputAnchor(d.id), level: 2, text: d.title, kind: 'object', refId: d.id });
     }
   }
