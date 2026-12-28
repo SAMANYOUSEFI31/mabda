@@ -33,7 +33,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   useEffect(() => {
     if (!savedPacksWid) return;
     dataApi.listSavedPacks(savedPacksWid).then((r) => setSavedPackCount(r.packs.length)).catch(() => { /* not read: the way to them stays as it was, never «there is none» */ });
-  }, [savedPacksWid, isPacksOpen, aiRequest]);
+  }, [savedPacksWid, isPacksOpen, aiRequest, setSavedPackCount]);
   const vf = visibleFeatures({
     now: new Date(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictionGroups(contradictions).length,
     metrics: (data?.metrics ?? []).filter((m) => !m.archived).length, savedPacks: savedPackCount, proposed: workspaceContexts.filter((o) => o.status === 'Proposed').length,
@@ -56,7 +56,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
     unlinked: upkeep.filter((u) => u.kind === 'unlinked').map((u) => ({ id: u.id, name: u.title })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [openStale, data?.deliverables, contradictions.length, openReviews, waiting, dueThoughts.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
+  }), [openStale, data?.deliverables, contradictions, openReviews, waiting, dueThoughts.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
   const homeView = useMemo(() => homeSections(homeInput), [homeInput]);
   const [linkingMetricId, setLinkingMetricId] = useState('');
@@ -95,7 +95,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const plusDays = (n: number) => tehranDayPlus(n); // calendar days in Tehran (core/tehranDate.ts)
   const metrics = data?.metrics ?? [];
   const measurements = data?.measurements ?? [];
-  const expRows = useMemo(() => expectationRows(data?.objects ?? [], metrics, measurements, data?.changes ?? [], new Date()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
+  const expRows = useMemo(() => expectationRows(data?.objects ?? [], data?.metrics ?? [], data?.measurements ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
   const dueProps = {
     decisions: dueDecisions,
     // «هنوز زود است»: the next look comes when there can be new evidence (core/assumptions.ts tooEarlyWaitDays)

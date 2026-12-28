@@ -58,7 +58,8 @@ export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, a
     [tab.id, nodes, objects, refs, relationships, approvals, reviews, fileName, only?.objects, only?.words],
   );
   // the whole document, for «کپی/دانلود کل سند» while one section is shown (DATA-03): built only when asked
-  const whole = useMemo(() => (!tab.whole || only ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals, reviews }).markdown : undefined), [tab.whole, !only, nodes, objects, fileName, refs, relationships, approvals, reviews]);
+  const partial = !tab.whole || !!only;
+  const whole = useMemo(() => (partial ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals, reviews }).markdown : undefined), [partial, nodes, objects, fileName, refs, relationships, approvals, reviews]);
   // an address with #o-… / #n-… scrolls to it once the document is drawn (the reader renders after this; try a few frames). An
   // address outside the section being read opens the whole document, where every address is
   useEffect(() => {

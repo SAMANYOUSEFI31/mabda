@@ -374,7 +374,7 @@ export function useAppCore() {
     const on = () => { const r = readingOfHistory(); if (JSON.stringify(r) !== JSON.stringify(readingNow.current)) showReading(r, r ? 0 : readingFrom.current); if (docAnchor()) setContextViewMode('read'); setActiveTab(tabOfHistory(), { restore: true, fromHistory: true }); };
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
-  }, [setActiveTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [setActiveTab]);
   useEffect(() => { if (activeTab === 'chat') { setActiveTab('home'); setAiRequest({ scopeNodeId: chatScope ?? '' }); } }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── notes ──────────────────────────────────────────────────────────────────────────────────────

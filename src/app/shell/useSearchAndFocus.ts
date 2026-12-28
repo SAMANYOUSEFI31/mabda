@@ -99,13 +99,13 @@ export function useSearchAndFocus(p: AppCoreScope) {
     try { window.history.replaceState({ node: null, prev: null, tab: (window.history.state as { tab?: string } | null)?.tab }, '', window.location.pathname + window.location.search); } catch { return; }
     let prev: string | null = null;
     for (const step of path) { pushFocus(step, prev); prev = step; }
-  }, [nodes, focusNodeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [nodes, focusNodeId]);
   useEffect(() => { const on = () => setFocusNodeId(nodeFromUrl()); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   // while we are INSIDE a section, the thinking space and the canvases show only that section and what is under it (one tap on the chip shows all again)
   const focusSection = focusNodeId ? nodes.find((n) => n.id === focusNodeId) : undefined;
   const focusScope = useMemo(() => (focusSection ? new Set(subtreeIds(nodes, focusSection.id)) : null), [focusSection, nodes]);
   const [spaceNodeSeen, setSpaceNodeSeen] = useState<string | null>(null);
-  useEffect(() => { if (focusNodeId !== spaceNodeSeen) { setSpaceNodeSeen(focusNodeId); setSpaceNode(focusNodeId ?? undefined); setSpaceOwn(false); } }, [focusNodeId, spaceNodeSeen]);
+  useEffect(() => { if (focusNodeId !== spaceNodeSeen) { setSpaceNodeSeen(focusNodeId); setSpaceNode(focusNodeId ?? undefined); setSpaceOwn(false); } }, [focusNodeId, spaceNodeSeen, setSpaceNode, setSpaceOwn]);
   // «فکر» opened by a link on one section: that scope ends with the visit (§۹۸) and gives way to where she is (the focused section,
   // or all). A section she picked in the filter herself is not the linked one any more, so it stays
   useEffect(() => {
