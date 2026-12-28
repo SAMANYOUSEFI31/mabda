@@ -49,7 +49,7 @@ test('replacing a Constraint carries the examples to the new version unless new 
   assert.deepEqual(r.object.examples, EX);
 });
 
-test('a waiting draft ends when the examples are written directly or the item is archived (LOGIC-06)', () => {
+test('a waiting draft ends when the examples are written directly (LOGIC-06); an archived item has none waiting and keeps it for its return (§۱۴۱)', () => {
   const db = openDatabase(':memory:'); const repo = new Repo(db);
   repo.saveWorkspace('local', { id: 'wd', name: 'wd', slug: 'wd', description: '', todayChatCount: 0, createdAt: '2026-01-01T00:00:00Z' } as never);
   const s = { userId: 'local', workspaceId: 'wd' };
@@ -63,5 +63,6 @@ test('a waiting draft ends when the examples are written directly or the item is
   const b = make();
   repo.updateObject(s, b.id, { content: 'متن پیش‌نویس', asDraft: true });
   repo.updateObject(s, b.id, { status: 'Archived' });
-  assert.equal(repo.getObjectAny(s, b.id)?.draft, undefined, 'archiving ends the edit');
+  assert.equal(repo.getObjectAny(s, b.id)?.draft, undefined, 'nothing waits on an archived item');
+  assert.equal(repo.getObjectAny(s, b.id)?.heldDraft?.content, 'متن پیش‌نویس');
 });

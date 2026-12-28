@@ -39,14 +39,14 @@ export interface Copies {
 
 /** every text the item had: today's, its draft and each version. They all go, so all of them are looked for */
 export function removedWords(repo: Repo, s: Scope, o: ContextObject): RemovedWords {
-  return wordsOf([o, ...(o.draft ? [o.draft as Pick<ContextObject, 'title' | 'content' | 'examples'>] : []), ...repo.listVersions(s, o.id)]);
+  return wordsOf([o, ...[o.draft, o.heldDraft].filter((d) => !!d), ...repo.listVersions(s, o.id)]);
 }
 
 /** the past of every other item: rows of its versions and of its history, and the quote in its source */
 const versionRows = (repo: Repo, s: Scope) => all<{ object_id: string; version: number; title: string; content: string }>(repo, 'SELECT object_id, version, title, content FROM context_object_versions WHERE workspace_id = ? AND user_id = ?', s.workspaceId, s.userId);
 const changeRows = (repo: Repo, s: Scope) => all<{ id: string; object_id: string; reason: string | null; before: string | null; after: string | null }>(repo, 'SELECT id, object_id, reason, before, after FROM context_changes WHERE workspace_id = ? AND user_id = ?', s.workspaceId, s.userId);
 const allItems = (repo: Repo, s: Scope) => [...repo.listObjects(s), ...repo.listSampleObjects(s)];
-const itemToday = (o: ContextObject) => [o.title, o.content, o.examples, o.draft, o.record];
+const itemToday = (o: ContextObject) => [o.title, o.content, o.examples, o.draft, o.heldDraft, o.record];
 
 /** tables whose words are looked for by name above, or that hold none of hers (ids, vectors, counts, sign-in) */
 const NAMED = new Set(['context_objects', 'context_object_versions', 'context_changes', 'notes', 'note_earlier_texts', 'text_versions', 'thoughts', 'thought_revisions', 'thought_events', 'chat_sessions', 'deliverables', 'files', 'file_chunks',

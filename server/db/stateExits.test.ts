@@ -15,19 +15,19 @@ const fresh = () => { const db = openDatabase(':memory:'); const repo = new Repo
 const fact = (repo: Repo, s: { userId: string; workspaceId: string }, nodeId: string, title: string, extra: Record<string, unknown> = {}) =>
   repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content: `${title} متن`, nodeId, ...extra });
 
-test('a replaced truth ends its waiting draft on every way of replacing (supersede, «نگه داشتن این»), as archiving does', () => {
+test('nothing waits on a replaced truth, on any way of replacing (supersede, «نگه داشتن این») and its draft is kept with it (§۱۴۱)', () => {
   const { repo, s } = fresh();
   const node = repo.listNodes(s)[0].id;
   const a = fact(repo, s, node, 'الف');
   repo.updateObject(s, a.id, { content: 'پیش‌نویس الف', asDraft: true } as never, { reason: 'پیش‌نویس' });
   assert.ok(repo.getObject(s, a.id)!.draft);
   repo.supersedeObject(s, a.id, { type: 'Fact', provenance: 'User Input', title: 'الف تازه', content: 'x', nodeId: node }, { actor: 'user', reason: 'تازه' });
-  assert.equal(repo.getObjectAny(s, a.id)!.draft, undefined);
+  assert.deepEqual([repo.getObjectAny(s, a.id)!.draft, repo.getObjectAny(s, a.id)!.heldDraft?.content], [undefined, 'پیش‌نویس الف']);
 
   const b = fact(repo, s, node, 'ب'), c = fact(repo, s, node, 'ج');
   repo.updateObject(s, b.id, { content: 'پیش‌نویس ب', asDraft: true } as never, { reason: 'پیش‌نویس' });
   repo.supersedeBy(s, b.id, c.id, { actor: 'user', reason: 'نگه داشتن' });
-  assert.equal(repo.getObjectAny(s, b.id)!.draft, undefined);
+  assert.deepEqual([repo.getObjectAny(s, b.id)!.draft, repo.getObjectAny(s, b.id)!.heldDraft?.content], [undefined, 'پیش‌نویس ب']);
 });
 
 test('undo of a section removal leaves a sub-section where she moved it since (a later move of hers is newer than the undo)', () => {

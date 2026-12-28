@@ -229,8 +229,8 @@ export const objectsMethods = {
       })();
     }
     // writing the text (title, text or examples) directly replaces it AND whatever draft was waiting (a draft never survives a
-    // direct replace); archiving or replacing the item ends the edit too (a draft must not wait on something no longer in use)
-    const endsDraft = !!cur.draft && ('content' in patch || 'title' in patch || 'examples' in patch || patch.status === 'Archived' || patch.status === 'Superseded');
+    // direct replace). On an item that is not a truth now the draft is only kept (`heldDraft`, §۱۴۱): no write there ends it unseen
+    const endsDraft = !!cur.draft && ('content' in patch || 'title' in patch || 'examples' in patch);
     if (patch.nodeId) this.requireNode(s, patch.nodeId);
     if (patch.type && !CONTEXT_TYPES.includes(patch.type)) throw new RepoError('invalid', 'نوع باید واقعیت، مشاهده، تصمیم، اصل یا خط قرمز باشد.');
     const { value, impact } = this.withImpact(s, () => this.db.transaction(() => {
@@ -312,7 +312,7 @@ export const objectsMethods = {
         .run(newId('rel'), s.userId, s.workspaceId, created.id, oldId, 'supersedes', t);
       this.carryDependencies(s, oldId, created.id);
       this.carryMonitor(s, oldId, created.id);
-      changeObject(this, s, oldId, { status: 'Superseded', supersededById: created.id, draft: null, updatedAt: t }, { fromVersion: old.version, toVersion: created.version, kind: 'superseded', meta, before: { status: storedStatus(old) }, after: { status: 'Superseded', supersededById: created.id }, source: created.source });
+      changeObject(this, s, oldId, { status: 'Superseded', supersededById: created.id, updatedAt: t }, { fromVersion: old.version, toVersion: created.version, kind: 'superseded', meta, before: { status: storedStatus(old) }, after: { status: 'Superseded', supersededById: created.id }, source: created.source });
       this.recordChange(s, { objectId: created.id, fromVersion: old.version, toVersion: created.version, kind: 'created', meta: { ...meta, reason: undefined }, after: { type: created.type, title: created.title, nodeId: created.nodeId, status: created.status, supersedes: oldId }, source: created.source });
       return created;
     })());
@@ -383,11 +383,10 @@ export const objectsMethods = {
     if (loser.status === 'Archived' || winner.status === 'Archived') throw new RepoError('invalid', 'یکی از این دو بایگانی شده است؛ اول آن را برگردان.');
     const { value, impact } = this.withImpact(s, () => this.db.transaction(() => {
       const t = now();
-      // a replaced item's waiting draft ends with it, on every way of replacing (as updateObject does for «Superseded»/«Archived»)
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, winnerId, loserId, 'supersedes', t);
       this.carryDependencies(s, loserId, winnerId);
       this.carryMonitor(s, loserId, winnerId);
-      changeObject(this, s, loserId, { status: 'Superseded', supersededById: winnerId, draft: null, updatedAt: t }, { fromVersion: loser.version, toVersion: loser.version, kind: meta?.kind ?? 'contradiction_resolved', meta, before: { status: storedStatus(loser) }, after: { status: 'Superseded', supersededById: winnerId } });
+      changeObject(this, s, loserId, { status: 'Superseded', supersededById: winnerId, updatedAt: t }, { fromVersion: loser.version, toVersion: loser.version, kind: meta?.kind ?? 'contradiction_resolved', meta, before: { status: storedStatus(loser) }, after: { status: 'Superseded', supersededById: winnerId } });
       if (storedStatus(winner) !== 'Confirmed') {
         changeObject(this, s, winnerId, { status: 'Confirmed', updatedAt: t }, { fromVersion: winner.version, toVersion: winner.version, kind: statusChangeKind(storedStatus(winner), 'Confirmed'), meta, before: { status: storedStatus(winner) }, after: { status: 'Confirmed' } });
       }

@@ -18,6 +18,7 @@ import type { ContextObject, ContextRelationship, Contradiction, ObjectSource, T
 import { TextBody, Badge, Button, Card, Icon, IconButton, cx, Menu, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
+import { HeldDraft } from '../shared/HeldDraft';
 import { WaitingAside } from './WaitingAside';
 import { RunHeads, inRun } from '../shared/RunHeads';
 import { joinNames } from '../../core/said';
@@ -156,6 +157,8 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   ) : !restatesTitle(o.title, o.content) && (
                     <TextBody text={o.content} />
                   )}
+                  {/* one decision at a time: the suggestion first; its own draft asks after that, as a draft (§۱۴۱) */}
+                  <HeldDraft of={o} note="این پیش‌نویس حالا به مبنا نمی‌رود؛ وقتی متن بالا به مبنا برود، جدا منتظر تو می‌ماند." />
                   {/* the same title is not yet the same thing (proposalContext.ts): said, with its text, so she sees both; replacing it is
                       her choice in «⋯», never the default */}
                   {ctx.sameTitle && (
