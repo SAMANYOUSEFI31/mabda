@@ -1,7 +1,8 @@
 import { formatNumber } from '../ui/format';
+import { rowCells } from './tableRow';
 
 const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
-const cells = (row: string): string[] => row.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim()).filter(Boolean);
+const cells = (row: string): string[] => rowCells(row).filter(Boolean);
 
 /**
  * The words of a Markdown text without its marks, for the places that show a text in one or two clamped lines (a table row, a

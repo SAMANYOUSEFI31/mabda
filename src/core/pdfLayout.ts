@@ -18,6 +18,8 @@
  * correctly by anyone, and it is refused with a clear message instead of being shown wrong.
  */
 
+import { cellText } from './tableRow';
+
 /** one piece of drawn text: pdf.js's item, its letters already in reading order inside it when `dir` is rtl */
 export interface PdfPiece { str: string; x: number; y: number; w: number; size: number; dir?: string }
 
@@ -249,7 +251,6 @@ function cellsOf(l: Line): PdfPiece[][] {
 const span = (c: PdfPiece[]): [number, number] => [Math.min(...c.map((p) => p.x)), Math.max(...c.map((p) => p.x + p.w))];
 const overlaps = (a: [number, number], b: [number, number]) => a[0] <= b[1] && b[0] <= a[1];
 
-const escCell = (s: string) => s.replace(/\|/g, '\\|');
 const PAGE_NUMBER = /^[\s\-\u2013\u2014]*[0-9\u06F0-\u06F9\u0660-\u0669]{1,4}[\s\-\u2013\u2014]*$/;
 
 /** the lines of every page → Markdown blocks */
@@ -301,7 +302,7 @@ export function pagesToMarkdown(pages: PdfPiece[][]): string {
         // the table's direction from all its words: a RTL table's first column is its rightmost one
         const group = rows.slice(i, j + 1);
         const rtl = lineDir(group.map((x) => x.text).join(' ')) === 'rtl';
-        const t = group.map((x) => `| ${(rtl ? [...x.cells].reverse() : x.cells).map(escCell).join(' | ')} |`);
+        const t = group.map((x) => `| ${(rtl ? [...x.cells].reverse() : x.cells).map(cellText).join(' | ')} |`);
         blocks.push([t[0], `| ${r.cells.map(() => '---').join(' | ')} |`, ...t.slice(1)].join('\n'));
         i = j;
         continue;

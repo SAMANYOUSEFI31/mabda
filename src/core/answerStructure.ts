@@ -12,6 +12,7 @@
  */
 
 import type { ParsedBlock } from './answerParser';
+import { rowCells } from './tableRow';
 import { isQuestionLine } from './thinkingMarkers';
 
 const HEAD = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/;
@@ -183,8 +184,7 @@ function listItems(lines: string[]): string[][] {
   return items.map((it) => { while (it.length && !it[it.length - 1].trim()) it.pop(); return it; });
 }
 
-const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-const isDelimiter = (row: string) => cells(row).every((c) => /^:?-{1,}:?$/.test(c));
+const isDelimiter = (row: string) => rowCells(row).every((c) => /^:?-{1,}:?$/.test(c));
 
 /** what `splitBlock` can split this item into (for the button's words), or null */
 export function splitKind(markdown: string, atom = false): 'rows' | 'items' | null {
@@ -213,9 +213,9 @@ export function splitBlock(block: ParsedBlock): ParsedBlock[] | null {
   const base = { method: block.method, path: block.title && block.path ? [...block.path, block.title] : block.path, kindGuessed: true } as const;
   const parts: Array<{ title: string; markdown: string }> = [];
   if (u.kind === 'table') {
-    const head = cells(u.lines[0]);
+    const head = rowCells(u.lines[0]);
     for (const row of u.lines.slice(2)) {
-      const c = cells(row);
+      const c = rowCells(row);
       if (!c.some(Boolean)) continue;
       // one line per column, as a list: each «ستون: مقدار» stays on its own line wherever it is read
       const md = head.map((h, i) => (c[i] ? `- ${h ? `**${h}:** ` : ''}${c[i]}` : '')).filter(Boolean).join('\n');

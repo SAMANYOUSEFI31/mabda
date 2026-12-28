@@ -5,7 +5,8 @@
 
 import React, { useMemo, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable } from '../../types';
-import { cellsOf, madeFromParts, partsOf } from '../../core/outputParts';
+import { madeFromParts, partsOf } from '../../core/outputParts';
+import { rowCells } from '../../core/tableRow';
 import type { OutputPart } from '../../core/outputParts';
 import { markdownPlain } from '../../core/markdownPlain';
 import { Button, Checkbox, Dialog, Icon, formatNumber } from '../../ui';
@@ -13,7 +14,7 @@ import { Button, Checkbox, Dialog, Icon, formatNumber } from '../../ui';
 /** one row of a table, read on its own: each cell with the name of its column, so it needs no table around it on a phone */
 const Row: React.FC<{ part: OutputPart }> = ({ part }) => (
   <span className="flex flex-wrap gap-x-inline-md">
-    {cellsOf(part.markdown).map((c, i) => (c ? <span key={i}>{part.table!.columns[i] && <span className="text-text-subtle">{markdownPlain(part.table!.columns[i])}: </span>}{markdownPlain(c)}</span> : null))}
+    {rowCells(part.markdown).map((c, i) => (c ? <span key={i}>{part.table!.columns[i] && <span className="text-text-subtle">{markdownPlain(part.table!.columns[i])}: </span>}{markdownPlain(c)}</span> : null))}
   </span>
 );
 
