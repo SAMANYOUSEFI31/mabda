@@ -307,7 +307,7 @@ export const objectsMethods = {
         if (cur.status === 'Proposed' && next.status === 'Archived' && fromThought.status === 'resolved' && fromThought.resolvedObjectId === id) this.reopenThought(s, fromThought.id);
         else if (cur.status === 'Archived' && next.status === 'Proposed' && fromThought.status === 'open') this.resolveThought(s, fromThought.id, { objectId: id });
       }
-      return { ...next, nodeId: this.getObjectAny(s, id)!.nodeId }; // the writer gives an item that returns a section that stands
+      return this.getObjectAny(s, id)!; // as it is stored, never as it was put together here: the draft this ended is gone, the section is the one the writer gave
     })());
     return { object: value, impact };
   },

@@ -4,13 +4,14 @@
  */
 import type { RouteContext } from './context.ts';
 import { RepoError } from '../repo.ts';
+import { periodOf } from '../../files/service.ts';
 import { costReport } from '../../../src/core/costReport.ts';
 
 export function registerUsageRoutes(ctx: RouteContext): void {
   const { repo, clock, router, scopeOf, body, wrap, deps, userOf, today } = ctx;
   router.get('/workspaces/:wid/usage', wrap((req, res) => {
     const s = scopeOf(req);
-    const month = clock().toISOString().slice(0, 7);
+    const month = periodOf(clock());
     res.json({
       month,
       objects: repo.countActiveObjects(s), fileTokens: repo.fileUsage(s, month),

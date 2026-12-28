@@ -33,3 +33,9 @@ test('the rules and the page ask the time in one place; the device’s own clock
     .flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((l, i) => (/\bDate\.now\(\)|\bnew Date\(\)/.test(l) && !l.includes('hiddenAt') ? [`${f}:${i + 1}`] : [])));
   assert.deepEqual(asks, [], 'use nowMs() or nowDate() of src/core/clock.ts');
 });
+test('every date and hour that is shown says it is Tehran’s, so no device puts its own day in its place', () => {
+  const own = ['src', 'server'].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).map((f) => `${dir}/${f}`))
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+    .flatMap((f) => { const code = readFileSync(f, 'utf8'); return [...code.matchAll(/DateTimeFormat\([^)]*\)|\.toLocale(?:Date|Time)String\([^)]*\)|\.get(?:Hours|Date|Day|Month|FullYear|Minutes)\(\)/g)].filter((m) => !/timeZone/.test(m[0])).map((m) => `${f}: ${m[0].slice(0, 60)}`); });
+  assert.deepEqual(own, [], 'use tehranDate.ts or ui/format.ts');
+});
