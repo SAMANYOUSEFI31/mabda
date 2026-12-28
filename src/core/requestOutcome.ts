@@ -49,7 +49,8 @@ const MAKES = /^\/workspaces\/[^/]+\/[^/]+$/;
 /** the acts whose outcome is still unknown on this page: the same act pressed again goes under the key it had */
 export class OpenActs {
   private readonly open = new Map<string, { key: string; path: string; at: number }>();
-  constructor(private readonly newKey: () => string, private readonly now: () => number = () => Date.now()) {}
+  /** `known`: told each question that was open and has its answer now, so what said «معلوم نیست» can be taken back */
+  constructor(private readonly newKey: () => string, private readonly now: () => number = () => Date.now(), private readonly known: (key: string) => void = () => {}) {}
   keyFor(signature: string): string {
     const was = this.open.get(signature);
     return was && this.now() - was.at < ACT_LIFE_MS ? was.key : this.newKey();
@@ -61,8 +62,7 @@ export class OpenActs {
   }
   /** answered. Whatever was still open on the same thing is past too: she has gone on from there, so the same words later are a new act */
   settled(signature: string, path = '') {
-    this.open.delete(signature);
-    if (path && !MAKES.test(path)) for (const [s, o] of this.open) if (o.path === path) this.open.delete(s);
+    for (const [s, o] of this.open) if (s === signature || (path && !MAKES.test(path) && o.path === path)) { this.open.delete(s); this.known(o.key); }
   }
 }
 

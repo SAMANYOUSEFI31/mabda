@@ -55,7 +55,8 @@ import { noteAction, visitHeader } from './activity';
 export class DataApiError extends Error {
   constructor(message: string, public readonly status: number, public readonly retryable: boolean, public readonly code?: string,
     /** a write whose answer never came: it may have been stored (src/core/requestOutcome.ts); `stored`: it was, the first time, and its answer is gone */ public readonly outcome?: 'unknown' | 'stored',
-    /** which act of a group was refused (`dataApi.together`) */ public readonly act?: number) {
+    /** which act of a group was refused (`dataApi.together`) */ public readonly act?: number,
+    /** with `unknown`: which question is open; `listenToKnown` says when it has its answer */ public readonly question?: string) {
     super(message);
     this.name = 'DataApiError';
   }
@@ -78,7 +79,10 @@ const DOCUMENT_PATH = /\/(files|memory\/document|imports)(\/|$)/;
 /** a second try after a lost answer: soon, and shorter, so what she waits for in the end is not much longer */
 const AGAIN_AFTER_MS = 800;
 const AGAIN_WITHIN_MS = 10_000;
-const acts = new OpenActs(() => clientId('act'));
+let onKnown: ((question: string) => void) | undefined;
+/** an act whose outcome was said to be unknown has a known one now */
+export const listenToKnown = (fn: typeof onKnown): (() => void) => { onKnown = fn; return () => { if (onKnown === fn) onKnown = undefined; }; };
+const acts = new OpenActs(() => clientId('act'), undefined, (key) => onKnown?.(key));
 /** a proxy's own page in place of the server's answer: the request may have reached the server or not */
 const FROM_PROXY = new Set([502, 503, 504]);
 const SERVER_UNSURE = 'unknown_outcome';
@@ -125,7 +129,8 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
     if (!lost(e)) { acts.settled(act); throw e; }
     if (offline) throw new DataApiError(NOT_REACHED, 0, true);
     acts.unknown(act, key, path);
-    throw e;
+    const { message, status, retryable, code, outcome, act: which } = e as DataApiError;
+    throw new DataApiError(message, status, retryable, code, outcome, which, key);
   }
 }
 
@@ -201,7 +206,7 @@ async function together(workspaceId: string, write: (add: AddAct) => void): Prom
   if (!list.length) return { acts: [], impact: { count: 0, items: [], assets: [] } };
   try { return await call<Together>('POST', `${ws(workspaceId)}/together`, { acts: list }); } catch (e) {
     if (!(e instanceof DataApiError) || e.act === undefined || list.length < 2) throw e;
-    throw new DataApiError(`«${names[e.act]}»: ${e.message} ${NONE_STORED}`, e.status, e.retryable, e.code, e.outcome, e.act);
+    throw new DataApiError(`«${names[e.act]}»: ${e.message} ${NONE_STORED}`, e.status, e.retryable, e.code, e.outcome, e.act, e.question);
   }
 }
 const NONE_STORED = 'هیچ‌کدام از موردها ذخیره نشد.';

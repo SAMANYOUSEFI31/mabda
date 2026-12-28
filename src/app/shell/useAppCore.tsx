@@ -10,7 +10,7 @@ import type { NodeDialogState } from '../../components/structure/NodeDialogs';
 import type { PackTarget } from '../../components/context/ContextPackDialog';
 import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, WorkstreamSpec } from '../../types';
 import { approvalsOf } from '../../core/versionHistory';
-import { dataApi, DataApiError, isNewerElsewhere, listenToStored } from '../../services/dataApi';
+import { dataApi, DataApiError, isNewerElsewhere, listenToKnown, listenToStored } from '../../services/dataApi';
 import type { AddAct, Together } from '../../services/dataApi';
 import { withTogether } from '../../core/sharedLists';
 import { defaultNodeId } from '../../core/nodeTree';
@@ -211,10 +211,14 @@ export function useAppCore() {
    * run an API call; failures are shown (never swallowed, never replaced by fake data). `onConflict` gets the stored state when the item
    * was newer than the one she acted on
    */
+  const open = useRef(new Map<string, string>()).current;
+  // «معلوم نیست ذخیره شد یا نه» is true only until the same act has its answer
+  useEffect(() => listenToKnown((question) => { const said = open.get(question); if (said) { open.delete(question); appToast.dismiss(said); } }), [appToast, open]);
   const attempt = async <T,>(fn: () => Promise<T>, onConflict?: (now: WorkspaceState) => void): Promise<T | undefined> => {
     try { return await fn(); } catch (e) {
       const stored = e instanceof DataApiError && e.outcome === 'stored';
-      toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
+      const said = toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
+      if (e instanceof DataApiError && e.question) { const before = open.get(e.question); if (before) appToast.dismiss(before); open.set(e.question, said); }
       // already stored the first time: the screen takes what is there. Nothing went wrong, so it does not look like an error
       // a conflict (409): the stored copy is newer than the one she edited, so the screen takes the stored one
       // an unknown outcome: the act may have been stored, so the screen asks what is there instead of guessing

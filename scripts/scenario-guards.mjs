@@ -2786,6 +2786,8 @@ try {
         assert.equal(await box.getByRole('textbox').first().inputValue(), 'جواب دو بار گم شد');
         await save(box);
         await box.waitFor({ state: 'hidden' });
+        // the question has its answer, so what said «معلوم نیست» is not true any more: it goes at once, not after its reading time
+        await page.locator('.mb-toast-slot', { hasText: 'معلوم نیست ذخیره شد' }).first().waitFor({ state: 'hidden', timeout: 1500 });
         assert.equal((await notes()).filter((n) => n.content.includes('دو بار گم شد')).length, 1);
         await page.unroute('**/notes');
       });

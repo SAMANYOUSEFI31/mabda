@@ -123,3 +123,14 @@ test('a new row that comes twice is shown once', () => {
   assert.deepEqual(out.objects, [{ id: 'b', v: 2 }, { id: 'a' }]); assert.equal(out.notes, was.notes);
   assert.equal(rowsOnce(was, was), was);
 });
+
+test('a question that was open says so once when it has its answer: by the same act, or by a later one on the same thing', () => {
+  const known: string[] = []; let n = 0;
+  const acts = new OpenActs(() => `k${++n}`, undefined, (key) => known.push(key));
+  acts.unknown('save one', 'k1', '/workspaces/w/notes/1'); acts.unknown('save two', 'k2', '/workspaces/w/notes/2');
+  acts.settled('something else', '/workspaces/w/objects/9');
+  assert.deepEqual(known, []);
+  acts.settled('save one'); acts.settled('save one');
+  acts.settled('save two in other words', '/workspaces/w/notes/2');
+  assert.deepEqual(known, ['k1', 'k2']);
+});
