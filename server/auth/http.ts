@@ -163,15 +163,19 @@ export function installAuth(app: express.Express, db: SqlLike, mode: AuthMode, o
     let account = code && code.length <= 200 && sameSecret(code, mode.ownerCode) ? accounts.ensureOwner() : accounts.byCode(code);
     if (account?.disabledAt) account = undefined;
     if (!account) return void res.status(401).json({ error: { code: 'invalid_link', message: 'این لینک دعوت کار نمی‌کند. شاید عوض شده یا خاموش شده است؛ از کسی که آن را فرستاده لینک تازه بخواه.' } });
-    startSession(req, res, account.id, account.role === 'owner' ? 'owner' : 'link');
+    const { id, role } = account;
+    accounts.atOnce(() => startSession(req, id, role === 'owner' ? 'owner' : 'link'))(res);
   });
 
-  /** a new sign-in on this device (the old one on it ends first: a fixed session id cannot be planted, OWASP session fixation) */
-  function startSession(req: Request, res: Response, accountId: string, via: SessionVia) {
+  /**
+   * a new sign-in on this device (the old one on it ends first: a fixed session id cannot be planted, OWASP session fixation). The
+   * writes happen here, inside the caller's act; what it returns sends the answer, once that act is stored
+   */
+  function startSession(req: Request, accountId: string, via: SessionVia): (res: Response) => void {
     accounts.endSession(readCookie(req, SESSION_COOKIE));
     const s = accounts.startSession(accountId, via);
-    res.setHeader('Set-Cookie', cookie(req, s.token, s.maxAgeSeconds));
-    res.json(sessionBody(toUser({ ...accounts.get(accountId)!, via })));
+    const said = sessionBody(toUser({ ...accounts.get(accountId)!, via }));
+    return (res) => { res.setHeader('Set-Cookie', cookie(req, s.token, s.maxAgeSeconds)); res.json(said); };
   }
   const signIn = installSignIn(app, { accounts, options: signInOptions, clock: opts.clock, rateLimit, startSession, sessionToken: (req) => readCookie(req, SESSION_COOKIE) });
 

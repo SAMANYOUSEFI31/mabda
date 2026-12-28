@@ -58,7 +58,8 @@ const str = (v: unknown, max = 300) => (typeof v === 'string' ? v.slice(0, max) 
 export function installSignIn(app: express.Express, deps: {
   accounts: Accounts; options: SignInOptions; clock?: () => Date;
   rateLimit: (o: { windowMs: number; max: number; key: (req: Request) => string }) => RequestHandler;
-  startSession: (req: Request, res: Response, accountId: string, via: SessionVia) => void;
+  /** writes the sign-in (inside `accounts.atOnce`) and returns what sends the answer after it */
+  startSession: (req: Request, accountId: string, via: SessionVia) => (res: Response) => void;
   sessionToken: (req: Request) => string | undefined;
 }) {
   const { accounts, options } = deps;
@@ -73,6 +74,10 @@ export function installSignIn(app: express.Express, deps: {
     const p = normalizePhone(str(raw, 40));
     return p.ok ? p : { status: 400, code: 'invalid_phone', message: PHONE_MESSAGES[p.reason], field: 'phone' };
   };
+  /** a refusal in the middle of an act: nothing of it is stored, and this is the answer */
+  class Refused extends Error { constructor(readonly fail: Fail) { super(fail.message); } }
+  const orRefuse = (f: Fail | undefined) => { if (f) throw new Refused(f); };
+  const wrongPassword = (field: NonNullable<Fail['field']>, message = 'رمز درست نیست.'): Fail => ({ status: 401, code: 'wrong_password', message, field });
   const isFail = (x: unknown): x is Fail => !!x && typeof x === 'object' && 'status' in x;
   const tooMany = (min: number): Fail => ({ status: 429, code: 'rate_limited', message: `تلاش‌ها زیاد شد. ${new Intl.NumberFormat('fa-IR').format(min)} دقیقهٔ دیگر دوباره امتحان کن.` });
 
@@ -95,8 +100,9 @@ export function installSignIn(app: express.Express, deps: {
     codesPerNumber.fail(e164);
     return { sent: true, resendSeconds: 60 };
   };
-  const codeOk = (e164: string, purpose: CodePurpose, code: unknown): Fail | undefined => {
-    const r = accounts.checkCode(e164, purpose, str(code, 20));
+  /** `look` before the slow work (a wrong code is answered at once and counted); `use` inside the act the code allows */
+  const codeOk = (e164: string, purpose: CodePurpose, code: unknown, use: 'use' | 'look'): Fail | undefined => {
+    const r = accounts.checkCode(e164, purpose, str(code, 20), use);
     if (r === 'ok') return undefined;
     return r === 'wrong'
       ? { status: 400, code: 'wrong_code', message: 'این کد درست نیست.', field: 'code' }
@@ -121,17 +127,24 @@ export function installSignIn(app: express.Express, deps: {
       const wait = perNumber.blocked(p.e164) ?? perAddress.blocked(ip(req));
       if (wait) return send(res, tooMany(wait));
       const a = accounts.byPhone(p.e164);
-      const v = await verifyPassword(str(req.body?.password, 1000), a && !a.disabledAt ? accounts.passwordHashOf(a.id) : undefined);
+      const was = a && !a.disabledAt ? accounts.passwordHashOf(a.id) : undefined;
+      const v = await verifyPassword(str(req.body?.password, 1000), was);
       if (!a || a.disabledAt || !v.ok) {
         perNumber.fail(p.e164); perAddress.fail(ip(req));
         return send(res, a?.disabledAt
           ? { status: 403, code: 'disabled', message: 'این حساب خاموش است.' }
           : { status: 401, code: 'wrong_password', message: a ? 'رمز درست نیست.' : 'با این شماره حسابی نیست.', field: a ? 'password' : 'phone' });
       }
+      const renewed = v.stale ? await hashPassword(str(req.body?.password, 1000)) : undefined;
+      const reply = accounts.atOnce(() => {
+        // the password was replaced while this one was being checked (a reset signs everyone out): the old one opens nothing any more
+        if (accounts.passwordHashOf(a.id) !== was || accounts.get(a.id)?.disabledAt) throw new Refused(wrongPassword('password'));
+        if (renewed) accounts.setPassword(a.id, renewed);
+        return deps.startSession(req, a.id, 'password');
+      });
       perNumber.clear(p.e164);
-      if (v.stale) accounts.setPassword(a.id, await hashPassword(str(req.body?.password, 1000)));
-      deps.startSession(req, res, a.id, 'password');
-    } catch (e) { next(e); }
+      reply(res);
+    } catch (e) { if (e instanceof Refused) return send(res, e.fail); next(e); }
   });
 
   // a one-time code by SMS (only with a provider): for a new account, for a forgotten password
@@ -164,10 +177,14 @@ export function installSignIn(app: express.Express, deps: {
       if (accounts.byPhone(p.e164)) return send(res, { status: 409, code: 'taken', message: 'با این شماره حسابی هست. وارد شو.', field: 'phone' });
       // a code where SMS reaches (src/core/phone.ts → smsReaches); a number from abroad is taken as typed, as with SMS off
       const proves = smsReaches(!!options.sms, p.e164);
-      if (proves) { const bad = codeOk(p.e164, 'signup', req.body?.code); if (bad) return send(res, bad); }
-      const a = accounts.signUp({ name, phone: p.e164, passwordHash: await hashPassword(pw), verified: proves });
-      deps.startSession(req, res, a.id, 'password');
+      if (proves) { const bad = codeOk(p.e164, 'signup', req.body?.code, 'look'); if (bad) return send(res, bad); }
+      const passwordHash = await hashPassword(pw);
+      accounts.atOnce(() => {
+        if (proves) orRefuse(codeOk(p.e164, 'signup', req.body?.code, 'use'));
+        return deps.startSession(req, accounts.signUp({ name, phone: p.e164, passwordHash, verified: proves }).id, 'password');
+      })(res);
     } catch (e) {
+      if (e instanceof Refused) return send(res, e.fail);
       if (e instanceof AuthError) return send(res, { status: e.code === 'taken' ? 409 : 400, code: e.code, message: e.message });
       next(e);
     }
@@ -185,13 +202,18 @@ export function installSignIn(app: express.Express, deps: {
       const pw = str(req.body?.password, 1000);
       const problem = passwordProblem(pw, p.e164);
       if (problem) return send(res, { status: 400, code: 'weak_password', message: problem, field: 'password' });
-      const bad = codeOk(p.e164, 'reset', req.body?.code);
+      const bad = codeOk(p.e164, 'reset', req.body?.code, 'look');
       if (bad) return send(res, bad);
-      accounts.setPassword(a.id, await hashPassword(pw), { verifiedPhone: true });
-      accounts.endOtherSessions(a.id);
+      const passwordHash = await hashPassword(pw);
+      const reply = accounts.atOnce(() => {
+        orRefuse(codeOk(p.e164, 'reset', req.body?.code, 'use'));
+        accounts.setPassword(a.id, passwordHash, { verifiedPhone: true });
+        accounts.endOtherSessions(a.id);
+        return deps.startSession(req, a.id, 'code');
+      });
       perNumber.clear(p.e164);
-      deps.startSession(req, res, a.id, 'code');
-    } catch (e) { next(e); }
+      reply(res);
+    } catch (e) { if (e instanceof Refused) return send(res, e.fail); next(e); }
   });
 
   return {
@@ -223,6 +245,7 @@ export function installSignIn(app: express.Express, deps: {
           const f = accountFail(req); if (f) return send(res, f);
           const id = req.mabdaUser!.id;
           const before = accounts.get(id)!;
+          const was = accounts.passwordHashOf(id);
           const p = phoneOf(req.body?.phone ?? before.phone);
           if (isFail(p)) return send(res, p);
           // the old password is asked for, except on a device that came in with a link the owner made (that is how a person who
@@ -230,8 +253,8 @@ export function installSignIn(app: express.Express, deps: {
           if (before.hasPassword && req.mabdaUser!.signedInWith !== 'link') {
             const wait = perNumber.blocked(`acct:${id}`);
             if (wait) return send(res, tooMany(wait));
-            const v = await verifyPassword(str(req.body?.currentPassword, 1000), accounts.passwordHashOf(id));
-            if (!v.ok) { perNumber.fail(`acct:${id}`); return send(res, { status: 401, code: 'wrong_password', message: 'رمز فعلی درست نیست.', field: 'currentPassword' }); }
+            const v = await verifyPassword(str(req.body?.currentPassword, 1000), was);
+            if (!v.ok) { perNumber.fail(`acct:${id}`); return send(res, wrongPassword('currentPassword', 'رمز فعلی درست نیست.')); }
             perNumber.clear(`acct:${id}`);
           }
           const pw = str(req.body?.password, 1000);
@@ -240,18 +263,25 @@ export function installSignIn(app: express.Express, deps: {
           const other = accounts.byPhone(p.e164);
           if (other && other.id !== id) return send(res, { status: 409, code: 'taken', message: 'این شماره برای حساب دیگری است.', field: 'phone' });
           // the same rule as the form (src/core/phone.ts → numberNeedsCode): a code for a number new to this account, where SMS reaches
-          let verified = false;
-          if (numberNeedsCode({ sms: !!options.sms, e164: p.e164, current: before.phone })) { const bad = codeOk(p.e164, 'attach', req.body?.code); if (bad) return send(res, bad); verified = true; }
-          accounts.setCredentials(id, { phone: p.e164, passwordHash: await hashPassword(pw), verified });
-          // a new password ends every other sign-in of this person (whoever knew the old one is out)
-          if (before.hasPassword) accounts.endOtherSessions(id, deps.sessionToken(req));
-          // with a password, this device is now a password sign-in: the next change asks for it (the link's «without the old one» was
-          // for getting back in once, not for good)
-          accounts.setSessionVia(deps.sessionToken(req), 'password');
-          const a = accounts.get(id)!;
+          const verified = numberNeedsCode({ sms: !!options.sms, e164: p.e164, current: before.phone });
+          if (verified) { const bad = codeOk(p.e164, 'attach', req.body?.code, 'look'); if (bad) return send(res, bad); }
+          const passwordHash = await hashPassword(pw);
+          const a = accounts.atOnce(() => {
+            // another device changed the password while this one was being checked
+            if (accounts.passwordHashOf(id) !== was) throw new Refused(wrongPassword('currentPassword', 'رمز فعلی درست نیست.'));
+            if (verified) orRefuse(codeOk(p.e164, 'attach', req.body?.code, 'use'));
+            accounts.setCredentials(id, { phone: p.e164, passwordHash, verified });
+            // a new password ends every other sign-in of this person (whoever knew the old one is out)
+            if (before.hasPassword) accounts.endOtherSessions(id, deps.sessionToken(req));
+            // with a password, this device is now a password sign-in: the next change asks for it (the link's «without the old one» was
+            // for getting back in once, not for good)
+            accounts.setSessionVia(deps.sessionToken(req), 'password');
+            return accounts.get(id)!;
+          });
           req.mabdaUser = { ...req.mabdaUser!, phone: a.phone, hasPassword: a.hasPassword, signedInWith: 'password' };
           res.json(sessionBody(req));
         } catch (e) {
+          if (e instanceof Refused) return send(res, e.fail);
           if (e instanceof AuthError) return send(res, { status: e.code === 'taken' ? 409 : 400, code: e.code, message: e.message, field: 'phone' });
           next(e);
         }

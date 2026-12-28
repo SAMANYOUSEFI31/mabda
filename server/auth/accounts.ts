@@ -65,6 +65,9 @@ export class Accounts {
     return (this.db.prepare('SELECT * FROM accounts ORDER BY created_at, id').all() as Array<Record<string, unknown>>).map(rowToAccount);
   }
 
+  /** the steps of one act (a code used up, a password, the devices signed out, the new sign-in): all of them or none (§۱۳۴) */
+  atOnce<T>(act: () => T): T { return this.db.transaction(act)() as T; }
+
   get(id: string): Account | undefined {
     const r = this.db.prepare('SELECT * FROM accounts WHERE id = ?').get(id) as Record<string, unknown> | undefined;
     return r ? rowToAccount(r) : undefined;
@@ -76,8 +79,11 @@ export class Accounts {
     const owner = this.ensureOwner();
     const was = (this.db.prepare('SELECT invite_hash FROM accounts WHERE id = ?').get(OWNER_ID) as { invite_hash: string | null } | undefined)?.invite_hash ?? null;
     if (was === hash) return;
-    this.db.prepare('UPDATE accounts SET invite_hash = ? WHERE id = ?').run(hash, owner.id);
-    if (was !== null) this.db.prepare('DELETE FROM auth_sessions WHERE account_id = ?').run(OWNER_ID);
+    // together: the hash kept without the sessions ended would say «done» at the next start, and the old key's devices would stay in
+    this.atOnce(() => {
+      this.db.prepare('UPDATE accounts SET invite_hash = ? WHERE id = ?').run(hash, owner.id);
+      if (was !== null) this.db.prepare('DELETE FROM auth_sessions WHERE account_id = ?').run(OWNER_ID);
+    });
   }
 
   ensureOwner(): Account {
@@ -243,14 +249,17 @@ export class Accounts {
     if (token) this.db.prepare('UPDATE auth_sessions SET via = ? WHERE token_hash = ?').run(via, sha256(token));
   }
 
-  /** is this the live code? A right code is used up; a wrong one counts, and the fifth wrong one ends the code */
-  checkCode(phone: string, purpose: CodePurpose, code: string): 'ok' | 'wrong' | 'expired' {
+  /**
+   * Is this the live code? A wrong one counts, and the fifth wrong one ends the code. A right one is used up only with `use`, inside
+   * the act it allows (`atOnce`): if that act fails, the person still has a code that works.
+   */
+  checkCode(phone: string, purpose: CodePurpose, code: string, use: 'use' | 'look' = 'use'): 'ok' | 'wrong' | 'expired' {
     const r = this.db.prepare('SELECT code_hash, tries, expires_at FROM auth_codes WHERE phone = ? AND purpose = ?').get(phone, purpose) as { code_hash: string; tries: number; expires_at: string } | undefined;
     if (!r || Date.parse(r.expires_at) <= this.clock().getTime() || r.tries >= CODE_TRIES) return 'expired';
     // Persian AND Arabic-Indic digits (an Arabic keyboard, a pasted SMS): the one shared conversion, never a local copy
     const clean = toLatinDigits(code).replace(/\D/g, '');
     if (sha256(`${phone}:${clean}`) === r.code_hash) {
-      this.db.prepare('DELETE FROM auth_codes WHERE phone = ? AND purpose = ?').run(phone, purpose);
+      if (use === 'use') this.db.prepare('DELETE FROM auth_codes WHERE phone = ? AND purpose = ?').run(phone, purpose);
       return 'ok';
     }
     this.db.prepare('UPDATE auth_codes SET tries = tries + 1 WHERE phone = ? AND purpose = ?').run(phone, purpose);
