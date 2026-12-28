@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineDraft, madeFromLine, observationOfNote, observationOfThought } from './noteDraft';
+import { lineDraft, madeFromLine, observationOfNote, observationOfThought, toBasis } from './noteDraft';
 
 const note = { id: 'n1', nodeId: 'home', workspaceId: 'w', createdAt: '2026-12-01T21:00:00.000Z' };
 
@@ -27,4 +27,18 @@ test('the line knows the item it became, and only that line of that note', () =>
   assert.equal(madeFromLine('n1', 'دو نفر انصراف دادند', [made]), undefined);
   assert.equal(madeFromLine('n2', 'مشتری گفت قیمت بالاست', [made]), undefined);
   assert.equal(madeFromLine('n1', 'مشتری گفت قیمت بالاست', [{ ...made, status: 'Archived' }]), undefined, 'an archived one can be made again');
+});
+
+test('«به مبنا»: a thought and a whole note become an item by one rule; what the form says holds, and the origin is never the form\'s to say (§۱۴۲)', () => {
+  const at = '2026-12-25T10:00:00.000Z';
+  const thought = { ...note, id: 't1', text: 'تصمیم گرفتیم گران کنیم', facets: ['f1'], sourceNoteId: 'n1', sourceLineKey: 'k' } as never;
+  const whole = { ...note, content: '[ایده] صف بلند بود' } as never;
+  const a = toBasis({ thought }, 'Fact', undefined, at); const b = toBasis({ note: whole }, 'Fact', undefined, at);
+  assert.deepEqual([a.status, a.provenance, a.nodeId], [b.status, b.provenance, b.nodeId]);
+  assert.deepEqual([a.facets, a.content, a.source], [['f1'], 'تصمیم گرفتیم گران کنیم', { kind: 'note', thoughtId: 't1', noteId: 'n1', lineKey: 'k', quote: 'تصمیم گرفتیم گران کنیم', at }]);
+  assert.deepEqual([b.content, b.source.noteId, 'observedOn' in b], ['صف بلند بود', 'n1', false]);
+  // what she saw is dated by the day she wrote it, on either way there
+  assert.deepEqual([toBasis({ thought }, 'Observation').observedOn, toBasis({ note: whole }, 'Observation').observedOn], ['2026-12-02', '2026-12-02']);
+  const viaForm = toBasis({ thought }, 'Fact', { title: 'عنوان من', content: 'متن من', nodeId: 'work', status: 'Archived', source: { thoughtId: 'x' } }, at);
+  assert.deepEqual([viaForm.title, viaForm.content, viaForm.nodeId, viaForm.facets, viaForm.status, viaForm.source.thoughtId], ['عنوان من', 'متن من', 'work', undefined, 'Confirmed', 't1']);
 });

@@ -107,7 +107,3 @@ export const waitingExceptions = (by: ContextObject, objects: ContextObject[], n
 /** the objects a model may see at this node */
 export const effectiveObjects = (nodeId: string, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number): ContextObject[] =>
   inForce(effectiveFor(nodeId, objects, nodes, relations, now)).map((i) => i.object);
-
-/** the guardrails at this node: Confirmed Constraints in force */
-export const guardrailsFor = (nodeId: string, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number): ContextObject[] =>
-  effectiveObjects(nodeId, objects, nodes, relations, now).filter((o) => o.type === 'Constraint' && o.status === 'Confirmed');

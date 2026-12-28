@@ -2,15 +2,9 @@
  * The canvas («بوم») and the relations between objects (dependencies, overrides), versions. Kept in the original registration order.
  * Registered on the shared router by routes.ts in the original order (Express matches in order).
  */
-import { withoutMarkers } from '../../../src/core/thinkingMarkers.ts';
 import type { Lane } from '../../../src/core/canvasModel.ts';
 import type { RouteContext } from './context.ts';
-import { nowIso } from '../clock.ts';
 import type { Scope } from '../repo.ts';
-import { CONTEXT_TYPES } from '../repo/shared.ts';
-import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
-import { tehranDay } from '../../../src/core/tehranDate.ts';
-import type { ContextType } from '../../../src/types/index.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 import { buildCanvasModel, moveEffect, rankBetween } from '../../../src/core/canvasModel.ts';
 import { needsReview } from '../../../src/core/decisionGraph.ts';
@@ -105,12 +99,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   }));
   router.post('/workspaces/:wid/canvas/free/notes/:id/to-knowledge', wrap((req, res) => {
     const s = scopeOf(req);
-    const note = repo.getNote(s, req.params.id);
-    if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-    const content = withoutMarkers(note.content);
-    const type = (CONTEXT_TYPES as string[]).includes(String(body(req).type)) ? String(body(req).type) as ContextType : 'Fact';
-    // her own act on one note → confirmed truth at once (decisions §۶۴; «واگرد» = POST /objects/:id/undo-create)
-    const object = repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title: guessTitle(content), content, nodeId: note.nodeId, ...(type === 'Observation' ? { observedOn: tehranDay(note.createdAt) } : {}), source: { kind: 'note', label: 'بوم فکر آزاد', noteId: note.id, at: nowIso() } });
+    const object = repo.toBasis(s, { noteId: req.params.id }, body(req).type);
     res.json({ object, ...canvasBundle(s) });
   }));
 
@@ -158,5 +147,4 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const change = repo.acceptReview(s, req.params.id, metaOf(body(req)));
     res.json({ change, changes: repo.listChanges(s), stale: stale(s), object: repo.getObject(s, req.params.id) });
   }));
-  router.get('/workspaces/:wid/objects/:id/versions', wrap((req, res) => { res.json({ versions: repo.listVersions(scopeOf(req), req.params.id) }); }));
 }

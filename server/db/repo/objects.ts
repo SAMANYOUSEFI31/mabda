@@ -19,6 +19,7 @@ import { reasonAllowed } from '../../../src/core/versionHistory.ts';
 import type { ContextChange, ContextObject, ContextType, ExpectationVerdict, GeneratedDeliverable, ObjectDraft, ContextState } from '../../../src/types/index.ts';
 import { isSampleNote } from '../sampleIds.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
+import { toBasis } from '../../../src/core/noteDraft.ts';
 
 export const objectsMethods = {
   setDraft(this: Repo, s: Scope, id: string, draft: ObjectDraft | null) {
@@ -192,6 +193,20 @@ export const objectsMethods = {
       if (promotedThought && !opts.reviewedAssumption) this.resolveThought(s, promotedThought.id, { objectId: o.id, byHand: opts.byHand });
     })();
     return o;
+  },
+
+  /** «به مبنا» on one thought or one note, whatever screen it was pressed on (§۱۴۲): what the item says is `toBasis` (src/core/noteDraft.ts) */
+  toBasis(this: Repo, s: Scope, from: { thoughtId: string } | { noteId: string }, type: unknown, opts: { form?: unknown; meta?: ChangeMeta } = {}): ContextObject {
+    if (!(CONTEXT_TYPES as unknown[]).includes(type)) throw new RepoError('invalid', 'نوع مقصد را انتخاب کن.');
+    const form = opts.form && typeof opts.form === 'object' ? opts.form as Record<string, unknown> : undefined;
+    if ('noteId' in from) {
+      const note = this.getNote(s, from.noteId);
+      if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
+      return this.createObject(s, toBasis({ note }, type as ContextType, form) as ObjectInput, opts.meta);
+    }
+    const thought = this.getThought(s, from.thoughtId);
+    if (!thought) throw new RepoError('not_found', 'فکر پیدا نشد؛ شاید جای دیگری پاک شده.'); // a thought with no kind is a thought (§۸۴)
+    return this.createObject(s, toBasis({ thought }, type as ContextType, form) as ObjectInput, opts.meta, { byHand: true });
   },
 
   /** Raw insert for the one-time localStorage import: keeps id, status, timestamps and version as they were. */

@@ -3,13 +3,8 @@
  * Registered on the shared router by routes.ts in the original order (Express matches in order).
  */
 import type { RouteContext } from './context.ts';
-import { nowIso } from '../clock.ts';
-import type { ThinkingKind } from '../../../src/core/thinkingMarkers.ts';
-import { CONTEXT_TYPES } from '../repo/shared.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
-import { findItem, headingSections, parseThinking } from '../../../src/core/thinkingMarkers.ts';
-import { tehranDay } from '../../../src/core/tehranDate.ts';
-import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
+import { headingSections } from '../../../src/core/thinkingMarkers.ts';
 
 export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, metaOf, wrap } = ctx;
@@ -121,25 +116,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/thoughts/:id/promote', wrap((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
-    if (!(CONTEXT_TYPES as string[]).includes(String(b.type))) throw new RepoError('invalid', 'نوع مقصد را انتخاب کن.');
-    const thought = repo.getThought(s, req.params.id);
-    if (!thought) throw new RepoError('not_found', 'فکر پیدا نشد؛ شاید جای دیگری پاک شده.'); // a thought with no kind is a thought (§۸۴)
-    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
-    const type = b.type as import('../../../src/types/index.ts').ContextType;
-    // `form`: she went through the item's form first (an observation, whose day she sees there; §۹۸), so its words, place and dates
-    // are the ones she left in it. What it came from is still the thought itself, and it is still her own word
-    const form = b.form && typeof b.form === 'object' ? b.form as Record<string, unknown> : {};
-    const said = (k: string, or: string) => (typeof form[k] === 'string' && (form[k] as string).trim() ? form[k] as string : or);
-    const content = said('content', thought.text);
-    const object = repo.createObject(s, {
-      // the thought's labels go with it (§۱۰۵); a form showed them, so there what it says holds
-      ...(!b.form && thought.facets ? { facets: thought.facets } : {}),
-      ...Object.fromEntries(['reach', 'validUntil', 'record', 'facets', 'examples'].filter((k) => form[k] !== undefined).map((k) => [k, form[k]])),
-      type, status: 'Confirmed', provenance: 'User Input', title: said('title', guessTitle(content)), content, nodeId: said('nodeId', thought.nodeId),
-      // with no day said, what she saw is dated by the day she wrote it down, not the day she sorted it
-      ...(type === 'Observation' ? { observedOn: said('observedOn', tehranDay(thought.createdAt)) } : {}),
-      source: { kind: 'note', thoughtId: thought.id, ...(thought.sourceNoteId ? { noteId: thought.sourceNoteId } : {}), ...(thought.sourceLineKey ? { lineKey: thought.sourceLineKey } : {}), quote: thought.text, at: nowIso() },
-    }, metaOf(b), { byHand: true });
+    const object = repo.toBasis(s, { thoughtId: req.params.id }, b.type, { form: b.form, meta: metaOf(b) });
     res.json({ object, objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   router.patch('/workspaces/:wid/notes/:id', wrap((req, res) => {
@@ -165,32 +142,6 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   }));
   router.post('/workspaces/:wid/notes/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); res.json({ note: repo.restoreNote(s, b.note as never, b.position as never), thoughts: repo.listThoughts(s, { includeResolved: true }) }); }));
 
-  /** «استخراج»: the note becomes Proposed objects (provenance AI Suggested) — the user confirms them later. */
-  /**
-   * A thinking item of a note (src/core/thinkingMarkers.ts) becomes knowledge — her own act on one line, so CONFIRMED at once
-   * (decisions §۶۴; «واگرد» = POST /objects/:id/undo-create), with the line as its quote.
-   *   assumption → never (only its review «درست بود», §۵۸) · open_decision → Decision · idea → Fact or Decision
-   * A question stays a question. The note itself is never rewritten.
-   */
-  router.post('/workspaces/:wid/notes/:id/items/convert', wrap((req, res) => {
-    const s = scopeOf(req);
-    const note = repo.getNote(s, req.params.id);
-    if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-    const b = body(req);
-    const item = findItem(parseThinking(note.content), { kind: ['idea', 'assumption', 'open_decision', 'question'].includes(String(b.kind)) ? b.kind as ThinkingKind : undefined, hash: typeof b.hash === 'string' ? b.hash : undefined, text: typeof b.text === 'string' ? b.text : undefined });
-    if (!item) throw new RepoError('not_found', 'این خط دیگر در یادداشت نیست.');
-    const thought = repo.listThoughts(s, { includeResolved: true }).find((t) => t.sourceNoteId === note.id && t.sourceLine === item.line && t.sourceLineKey === item.hash);
-    if (!thought) throw new RepoError('not_found', 'این فکر پیدا نشد؛ صفحه را تازه کن و دوباره امتحان کن.');
-    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
-    if (!(CONTEXT_TYPES as string[]).includes(String(b.type))) throw new RepoError('invalid', 'نوع مقصد را انتخاب کن.');
-    const title = guessTitle(thought.text);
-    const object = repo.createObject(s, {
-      type: b.type as import('../../../src/types/index.ts').ContextType, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId, ...(thought.facets ? { facets: thought.facets } : {}),
-      ...(b.type === 'Observation' ? { observedOn: tehranDay(thought.createdAt) } : {}),
-      source: { kind: 'note', label: 'یادداشت', thoughtId: thought.id, noteId: note.id, lineKey: thought.sourceLineKey, quote: thought.text, at: nowIso() },
-    }, metaOf(b), { byHand: true });
-    res.json({ object, objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
-  }));
   /** «ببر بالاتر»-style split: every ## section of a note becomes a child node (the note stays) */
   router.post('/workspaces/:wid/notes/:id/split', wrap((req, res) => {
     const s = scopeOf(req);

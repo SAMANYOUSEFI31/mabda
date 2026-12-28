@@ -806,6 +806,10 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
     const marked = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[ایده] کارگاه آنلاین\n[سؤال] چند نفر؟', x: 0, y: 0 })).json.note.id;
     const m = (await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${marked}/to-knowledge`, { type: 'Fact' })).json.object;
     assert.deepEqual([m.title, m.content], ['کارگاه آنلاین', 'کارگاه آنلاین\nچند نفر؟'], 'the thought signs are not part of a truth\'s words');
+    // §۱۴۲: with no kind said, it is asked for, not guessed; the note is as it was
+    const unsaid = await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${marked}/to-knowledge`, {});
+    assert.deepEqual([unsaid.status, unsaid.json.error.message], [400, 'نوع مقصد را انتخاب کن.']);
+    assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.notes.find((n: any) => n.id === marked).content, '[ایده] کارگاه آنلاین\n[سؤال] چند نفر؟');
     await t.call('DELETE', `/workspaces/ws_studio/notes/${marked}?thoughts=remove`);
     // §۸۴: free writing has no kind, and it goes to «مبنا» like any thought (the server refused it: «فکر قابل تبدیل پیدا نشد»)
     const free = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[فکر] شعبهٔ دوم', x: 0, y: 0 })).json.note.id;

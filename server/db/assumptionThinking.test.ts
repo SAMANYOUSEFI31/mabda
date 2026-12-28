@@ -229,7 +229,7 @@ test('routes: «رویش کار می‌کنم» and the review answer with the n
   } finally { t.close(); }
 });
 
-test('one way to «حقیقت»: an assumption is never suggested like other thoughts (both promote routes refuse it); «درست بود» works on a raw one too', async () => {
+test('one way to «حقیقت»: an assumption is never suggested like other thoughts (on its own or as a line of a note); «درست بود» works on a raw one too', async () => {
   const t = await boot();
   try {
     t.repo.saveWorkspace(t.user, ws('w1'));
@@ -241,7 +241,7 @@ test('one way to «حقیقت»: an assumption is never suggested like other tho
     assert.match(p1.json.error?.message ?? JSON.stringify(p1.json), /درست بود/);
     const note = t.repo.createNote(ts, 'business', '[فرض] بیشتر مشتری‌ها تمدید می‌کنند');
     const line = t.repo.listThoughts(ts).find((x) => x.sourceNoteId === note.id)!;
-    const p2 = await t.call('POST', `/workspaces/w1/notes/${note.id}/items/convert`, { kind: 'assumption', hash: line.sourceLineKey, type: 'Fact' });
+    const p2 = await t.call('POST', `/workspaces/w1/thoughts/${line.id}/promote`, { type: 'Fact' });
     assert.equal(p2.status, 400);
     assert.equal(t.repo.listObjects(ts).length, 0, 'nothing entered «حقیقت»');
     // a raw assumption she already knows was right: one review, no «رویش کار می‌کنم» first
