@@ -1661,23 +1661,52 @@ try {
     const { ctx, page } = await open(width, height);
     try {
       await sample(page);
-      const end = page.locator('main .mb-page-end .mb-figure');
+      const end = page.locator('main .mb-page-end .mb-figure'), played = new Set();
       for (const [name, view] of [['خانه'], ['فکر', 'فکرها'], ['فکر', 'یادداشت‌ها'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
         await nav(page, name); if (view) await page.locator('main [role=radio]', { hasText: view }).first().click(); await page.waitForTimeout(700);
         const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
         assert.equal(await end.count(), !['خانه', 'یادداشت‌ها', 'بوم', 'نمای کلی'].includes(view ?? name) && long ? 1 : 0, `${name}: long = ${long}`);
         if (!(await end.count())) continue;
         assert.ok(await end.evaluate((f) => f.getBoundingClientRect().top > innerHeight), `${name}: it is seen without going there`);
-        assert.equal(await end.getAttribute('data-play'), 'wait', `${name}: it plays before she is there`);
+        assert.equal(await end.getAttribute('data-play'), played.has(name) ? 'rest' : 'wait', `${name}: it plays once, and not before she is there`);
         await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' }));
-        await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'run', null, { timeout: 3000 });
+        if (!played.has(name)) await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'run', null, { timeout: 3000 });
+        played.add(name);
         await end.evaluate((f, n) => {
           const r = f.getBoundingClientRect(), bar = document.querySelector('.mb-bottomnav')?.getBoundingClientRect();
           if (r.bottom > (bar?.height ? bar.top : innerHeight)) throw new Error(`${n}: under the bottom bar`);
           for (const o of document.querySelectorAll('.mb-page :is(h1,h2,h3,p,button,a)')) { const q = o.getBoundingClientRect(); if (q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom)) throw new Error(`${n}: over «${o.textContent.slice(0, 30)}»`); }
-          if (f.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) throw new Error(`${n}: it can hold a finger that means to scroll`);
+
         }, name);
+        // §۱۴۵: the drawing that stands in an empty place, with the same answer to a hand; only a finger that goes up or down is the page's
+        await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
+        const body = end.locator('[data-body]').last();
+        const poses = () => end.evaluate((f) => [...f.querySelectorAll('[data-body]')].map((b) => b.getAttribute('transform') ?? b.style.transform).join());
+        const middle = async () => { const r = await body.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+        const was = await poses(); let at = await middle();
+        if (width > 768) {
+          await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 24, at.y + 40, { steps: 6 }); await page.mouse.up();
+          assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
+        } else {
+          const cdp = await ctx.newCDPSession(page);
+          const swipe = async (dx, dy) => {
+            const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+            await send('touchStart', at.x, at.y); for (let i = 1; dx || dy ? i <= 8 : false; i++) { await send('touchMove', at.x + dx * i / 8, at.y + dy * i / 8); await settled(page); } await send('touchEnd');
+          };
+          const top = await page.evaluate(() => scrollY); await swipe(0, 120);
+          await page.waitForFunction((t) => scrollY < t - 40, top, { timeout: 3000 });
+          assert.equal(await poses(), was, `${name}: a finger that scrolls moved it`);
+          await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' })); await settled(page); at = await middle();
+          await swipe(0, 0); await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play !== 'rest', null, { timeout: 3000 });
+        }
       }
+      // it says «that is all of it»: a list with something left out has none, however long
+      await nav(page, 'فکر'); await page.locator('main [role=radio]', { hasText: 'فکرها' }).first().click();
+      await page.getByTestId('thinking-filter-button').click(); await page.getByRole('group', { name: 'کدام نوع؟' }).getByRole('checkbox').first().evaluate((e) => e.click()); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
+      await page.setViewportSize({ width, height: 90 }); await settled(page);
+      assert.ok(await page.evaluate(() => document.querySelector('.mb-page').offsetHeight >= 2 * document.documentElement.clientHeight), 'the narrowed list is not long enough to say anything');
+      assert.equal(await end.count(), 0, 'a narrowed list ends as if it were all of it');
+      await page.getByTestId('thinking-active-filters').getByRole('button').first().evaluate((e) => e.click()); await end.waitFor({ state: 'attached' });
     } finally { await ctx.close(); }
   });
 

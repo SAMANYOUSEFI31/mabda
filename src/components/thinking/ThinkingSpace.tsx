@@ -15,7 +15,7 @@ import { decisionRuns } from '../../core/decisionOrder';
 import type { waitingDecisions } from '../../core/decisionGraph';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl, Select, Textarea, formatNumber, Nuqta, useMedia, PHONE, thinkingLabel } from '../../ui';
+import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, PageEnd, SegmentedControl, Select, Textarea, formatNumber, Nuqta, useMedia, PHONE, thinkingLabel } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThinkingList } from './ThinkingList';
 import type { ThoughtActs } from './useThoughtMenu';
@@ -260,6 +260,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         </section>
       )}
       </div>
+      <PageEnd figure="thinking" whole={!chips.length && !narrowed} />
       {synthesis && (
         <Dialog
           open
