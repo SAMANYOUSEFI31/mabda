@@ -44,8 +44,8 @@ test('a section removed and brought back: the thought gives the reason the item 
     const [gone, back] = reasons();
     if (mode === 'move') {
       const said = repo.listChanges(s, { objectId: o.id }).sort((a, b) => a.at.localeCompare(b.at)).map((c) => c.reason).filter(Boolean);
-      assert.deepEqual([gone!.replace('این فکر', 'این دانش'), back], said);
-    } else assert.equal(gone, 'بخش «کارگاه» با زیربخش‌هایش بایگانی شد؛ این فکر به «دفتر» رفت');
+      assert.deepEqual([gone, back], said);
+    } else assert.equal(gone, 'بخش «کارگاه» با زیربخش‌هایش بایگانی شد');
     repo.reviseThought(s, t.id, t.text, { nodeId: to });
     assert.equal(reasons().length, 3);
     assert.equal(reasons()[2], undefined, 'her own move needs no reason');
@@ -60,7 +60,7 @@ test('a backup and its restore keep why a thought moved; an erase leaves nothing
   const copy = restoreWorkspace(repo, s.userId, JSON.parse(JSON.stringify(exportWorkspace(repo, s, new Date()))));
   const there = { ...s, workspaceId: copy.id };
   const twin = repo.listThoughts(there).find((x) => x.text === 'یک فکر')!;
-  assert.match(repo.getThoughtHistory(there, twin.id).entries.find((e) => e.kind === 'moved')!.details.reason ?? '', /«کارگاه» حذف شد؛ این فکر به/);
+  assert.match(repo.getThoughtHistory(there, twin.id).entries.find((e) => e.kind === 'moved')!.details.reason ?? '', /^بخش «کارگاه» حذف شد$/);
   repo.eraseThoughts(s, [t.id]);
   assert.equal((repo.db.prepare('SELECT count(*) AS n FROM thought_events WHERE thought_id = ?').get(t.id) as { n: number }).n, 0);
 });

@@ -130,5 +130,5 @@ test('1B-4.7: deleting a section and moving its thoughts records the move in eac
   repo.deleteNode(s, from.id, to.id);
   const moved = repo.getThoughtHistory(s, t.id)!.entries.filter((e) => e.kind === 'moved');
   assert.equal(moved.length, 1, 'before: the section changed with no trace in the thought\'s history');
-  assert.deepEqual(moved[0].details, { beforeNodeId: from.id, afterNodeId: to.id, reason: 'بخش «مبدأ موقت» حذف شد؛ این فکر به «مقصد» رفت' });
+  assert.deepEqual(moved[0].details, { beforeNodeId: from.id, afterNodeId: to.id, reason: 'بخش «مبدأ موقت» حذف شد' });
 });

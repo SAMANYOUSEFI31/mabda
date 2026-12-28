@@ -61,9 +61,9 @@ export function isBaselineChange(c: Pick<ContextChange, 'kind' | 'after'>): bool
   return c.kind === 'created' || c.kind === 'imported' || c.kind === 'proposal_accepted' || c.kind === 'review_accepted' || (c.kind === 'edited' && (isContentChange(c) || (!!c.after && 'dependsOn' in c.after)));
 }
 
-/** why something is in another section when its own was removed: one sentence for an item and for a thought (decisions §۱۶۳) */
-export const sectionGone = (from: string, to: string, what: 'دانش' | 'فکر', withSubsections = false): string =>
-  `بخش «${from}» ${withSubsections ? 'با زیربخش‌هایش بایگانی شد' : 'حذف شد'}؛ این ${what} به «${to}» رفت`;
+/** why something is in another section when its own was removed: one sentence for an item and for a thought (decisions §۱۶۳). Where it went is not in it: the row's own line names that */
+export const sectionGone = (from: string, withSubsections = false): string =>
+  `بخش «${from}» ${withSubsections ? 'با زیربخش‌هایش بایگانی شد' : 'حذف شد'}`;
 /** the undo of a removal, said with the removal's own name */
 export const broughtBack = (removal: string): string => `${removal} — برگردانده شد.`;
 

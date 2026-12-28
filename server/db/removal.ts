@@ -414,7 +414,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
       }
       for (const x of notes.filter((x) => ownNodes.has(x.nodeId))) { batch.notes[x.id] = x.nodeId; repo.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const x of thoughts.filter((x) => ownNodes.has(x.nodeId))) { batch.thoughts[x.id] = x.nodeId; }
-      if (plan.target) repo.carryThoughts(s, Object.keys(batch.thoughts), plan.target, sectionGone(here.label, allNodes.find((n) => n.id === plan.target)?.label ?? '', 'فکر', true));
+      if (plan.target) repo.carryThoughts(s, Object.keys(batch.thoughts), plan.target, sectionGone(here.label, true));
       for (const x of files.filter((x) => x.nodeId && ownNodes.has(x.nodeId))) { batch.files[x.id] = x.nodeId!; repo.db.prepare('UPDATE files SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const smp of repo.listSampleObjects(s).filter((x) => ownNodes.has(x.nodeId))) { batch.samples.push(smp as unknown as Record<string, unknown>); }
       repo.deleteSamples(s, [...ownNodes]);

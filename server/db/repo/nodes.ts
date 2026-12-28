@@ -107,10 +107,10 @@ export const nodesMethods = {
       const target = nodes.find((n) => n.id === transferTo);
       if (transferTo) {
         // nothing is lost or archived in silence: every piece of knowledge that moves gets a Change that says why (and where)
-        for (const o of objects.filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: sectionGone(here.label, target?.label ?? '', 'دانش') }, before: { nodeId: id }, after: { nodeId: transferTo } });
+        for (const o of objects.filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: sectionGone(here.label) }, before: { nodeId: id }, after: { nodeId: transferTo } });
         for (const o of this.listSampleObjects(s).filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { quiet: 'an example, not her knowledge' });
         this.db.prepare('UPDATE notes SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
-        this.carryThoughts(s, thoughts.filter((x) => x.nodeId === id).map((t) => t.id), transferTo, sectionGone(here.label, target?.label ?? '', 'فکر'));
+        this.carryThoughts(s, thoughts.filter((x) => x.nodeId === id).map((t) => t.id), transferTo, sectionGone(here.label));
         this.db.prepare('UPDATE files SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
         const kids = nodes.filter((n) => n.parentId === id);
         const base = nextOrder(nodes, transferTo);
