@@ -1,0 +1,51 @@
+/**
+ * The one writer of an item's row (decisions §۱۳۹). A change says, in the same call, what the item's change log tells about it, or why it
+ * tells nothing, and what always goes with it is done here and not remembered by each caller: a new version keeps its text, and an item
+ * that is approved (or becomes a proposal again) says which red lines it sets aside now. `scripts/writers.test.ts` keeps every other
+ * file from writing this table.
+ */
+import { storedStatus } from '../../src/core/contextStatus.ts';
+import type { ContextObject, ContextState } from '../../src/types/index.ts';
+import type { Repo, Scope } from './repo.ts';
+
+/** what the change log says; `quiet` = it says nothing, and why */
+export type ObjectChange = Omit<Parameters<Repo['recordChange']>[1], 'objectId'>;
+export type ObjectSaid = ObjectChange | ObjectChange[] | { quiet: string };
+
+type Fields = Pick<ContextObject, 'type' | 'provenance' | 'title' | 'content' | 'nodeId' | 'version' | 'updatedAt'>
+  & { [K in 'supersededById' | 'source' | 'slotKey' | 'reach' | 'validUntil' | 'assumption' | 'reviewBy' | 'record' | 'facets' | 'sample' | 'examples' | 'draft' | 'observedOn' | 'alsoIn']: ContextObject[K] | null };
+/** the columns a change may set; a name that is absent is left as it is, `null` or `undefined` empties it. `status` is the stored one */
+export type ObjectSet = Partial<Fields> & { status?: ContextState };
+const COLUMN: Record<keyof Fields | 'status', string> = {
+  type: 'type', status: 'status', provenance: 'provenance', title: 'title', content: 'content', nodeId: 'node_id', supersededById: 'superseded_by_id',
+  version: 'version', updatedAt: 'updated_at', source: 'source', slotKey: 'slot_key', reach: 'reach', validUntil: 'valid_until', assumption: 'assumption',
+  reviewBy: 'review_by', record: 'decision_record', facets: 'facets', sample: 'sample', examples: 'examples', draft: 'draft', observedOn: 'observed_on', alsoIn: 'also_in',
+};
+const stored = (v: unknown): unknown => (v === true ? 1 : v === false || v === undefined ? null : v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
+
+/** change an item's row and say so in its log, as one unit */
+export function changeObject(repo: Repo, s: Scope, id: string, set: ObjectSet, said: ObjectSaid): void {
+  const names = Object.keys(set) as Array<keyof ObjectSet>;
+  repo.transaction(() => {
+    const was = set.status !== undefined || set.version !== undefined ? repo.getObjectAny(s, id) : undefined;
+    repo.db.prepare(`UPDATE context_objects SET ${names.map((k) => `${COLUMN[k]} = ?`).join(', ')} WHERE id = ? AND workspace_id = ? AND user_id = ?`)
+      .run(...names.map((k) => stored(set[k])), id, s.workspaceId, s.userId);
+    const is = was && repo.getObjectAny(s, id);
+    if (was && is && is.version !== was.version) repo.snapshot(s, is, is.updatedAt);
+    if ('quiet' in said) return;
+    for (const c of [said].flat()) {
+      repo.recordChange(s, { objectId: id, ...c });
+      if (was && is && c.after?.status !== undefined) repo.noteExceptionsTurn(s, id, was.version, was.status, is.status);
+    }
+  });
+}
+
+/** a new item with its first text; who made it and why is the caller's Change (made, brought in, put in place of another) */
+export function addObject(repo: Repo, s: Scope, o: ContextObject): void {
+  const row: ObjectSet = { type: o.type, status: storedStatus(o), provenance: o.provenance, title: o.title, content: o.content, nodeId: o.nodeId, supersededById: o.supersededById, updatedAt: o.updatedAt, version: o.version, source: o.source, slotKey: o.slotKey, reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, reviewBy: o.reviewBy, record: o.record, facets: o.facets, sample: o.sample, examples: o.examples, draft: o.draft, observedOn: o.observedOn, alsoIn: o.alsoIn?.length ? o.alsoIn : null };
+  const names = Object.keys(row) as Array<keyof ObjectSet>;
+  repo.db.prepare(`INSERT INTO context_objects (id, user_id, workspace_id, created_at, ${names.map((k) => COLUMN[k]).join(', ')}) VALUES (?,?,?,?${',?'.repeat(names.length)})`)
+    .run(o.id, s.userId, s.workspaceId, o.createdAt, ...names.map((k) => stored(row[k])));
+  repo.snapshot(s, o, o.createdAt);
+}
+

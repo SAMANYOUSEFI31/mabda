@@ -4,6 +4,7 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import { recordErased } from '../erasures.ts';
+import { changeThought } from '../thoughtRow.ts';
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
 import type { Note, TextVersion, Thought } from '../../../src/types/index.ts';
@@ -91,7 +92,7 @@ export const notesMethods = {
       const made = this.listThoughts(s).filter((t) => !before.has(t.id));
       if (made.length !== 1) throw new RepoError('invalid', 'این متن یک فکر نمی‌شود؛ خطی را که فکر است جدا علامت بزن.');
       // the row writes a thought in its own form (no indents, one blank line); the thought itself keeps her text as it was
-      this.db.prepare('UPDATE thoughts SET text = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.content.trim(), made[0].id, s.workspaceId, s.userId);
+      changeThought(this.db, s, made[0].id, { text: cur.content.trim() }, { quiet: 'made in this very step; these are its first words' });
       return { note, thought: this.getThought(s, made[0].id)! };
     })();
   },
@@ -116,13 +117,9 @@ export const notesMethods = {
     if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
     if (!this.listNodes(s).some((n) => n.id === nodeId)) throw new RepoError('not_found', 'بخش پیدا نشد.');
     this.db.transaction(() => {
-      // each thought that changes section gets a «moved» event: a section change is part of a thought's history, like its text and kind
-      const moving = this.db.prepare('SELECT id, node_id FROM thoughts WHERE source_note_id = ? AND source_line IS NOT NULL AND node_id != ? AND workspace_id = ? AND user_id = ?').all(id, nodeId, s.workspaceId, s.userId) as Array<{ id: string; node_id: string }>;
       this.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(nodeId, id, s.workspaceId, s.userId);
-      this.db.prepare('UPDATE thoughts SET node_id = ? WHERE source_note_id = ? AND source_line IS NOT NULL AND workspace_id = ? AND user_id = ?').run(nodeId, id, s.workspaceId, s.userId);
-      const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
-      const at = now();
-      for (const t of moving) ev.run(newId('th_ev'), t.id, s.userId, s.workspaceId, 'moved', t.node_id, nodeId, 'user', at);
+      // a section change is part of a thought's history, like its text and kind
+      this.carryThoughts(s, (this.db.prepare('SELECT id FROM thoughts WHERE source_note_id = ? AND source_line IS NOT NULL AND workspace_id = ? AND user_id = ?').all(id, s.workspaceId, s.userId) as Array<{ id: string }>).map((t) => t.id), nodeId);
     })();
     return { ...cur, nodeId };
   },
@@ -174,12 +171,8 @@ export const notesMethods = {
       const at = now();
       for (const t of mine) {
         if (opts.removeThoughts && open.includes(t.id)) continue;
-        this.db.prepare("UPDATE thoughts SET source_state = 'note_deleted', updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, t.id, s.workspaceId, s.userId);
-        if (t.status === 'open') {
-          kept++;
-          this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-            .run(newId('th_ev'), t.id, s.userId, s.workspaceId, 'source_note_deleted', null, null, 'user', at);
-        }
+        if (t.status === 'open') kept++;
+        changeThought(this.db, s, t.id, { sourceState: 'note_deleted', updatedAt: at }, t.status === 'open' ? { event: 'source_note_deleted' } : { quiet: 'closed already: what it became is what matters' });
       }
       this.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND view = 'free' AND item_ref = ?").run(s.workspaceId, s.userId, `note:${id}`);
       this.db.prepare('DELETE FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
