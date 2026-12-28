@@ -23,7 +23,7 @@ Node 22 و Bun لازم است: `bun install` و بعد `bun run dev`. بی هی
 
 | دستور | کار |
 | --- | --- |
-| `bun run typecheck` · `bun run test` · `bun run build` | سه دروازهٔ هر تحویل؛ هر سه سبز. build اول تازگی توکن‌ها و `check:design` را می‌سنجد |
+| `bun run typecheck` · `bun run test` · `bun run build` | سه دروازهٔ هر تحویل؛ هر سه سبز. typecheck قاعدهٔ قلاب‌های React را هم می‌سنجد (`oxlint`)؛ build اول تازگی توکن‌ها و `check:design` را می‌سنجد |
 | `bun run bench` | سنجهٔ حدس‌ها؛ حتی یک «غلط» رد است (`docs/current/engineering/bench.md`) |
 | `bun run test:guards` | نگهبان‌های رفتار رابط در مرورگر واقعی |
 | `bun run tokens` | ساختن CSS و تم از توکن‌ها |

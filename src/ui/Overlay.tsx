@@ -189,7 +189,7 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
       releaseScroll();
       (opener.current as HTMLElement | null)?.focus?.();
     };
-  }, [open, inline]);
+  }, [open, inline, alert]);
 
   // No display title crosses this boundary, even when a future caller forgets to mark it personal.
   useEffect(() => {
@@ -452,7 +452,8 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
   useEffect(() => {
     const vis = () => { const h = document.visibilityState === 'hidden'; Object.keys(clocks.current).forEach((id) => hold(id, 'hidden', h)); };
     document.addEventListener('visibilitychange', vis);
-    return () => { document.removeEventListener('visibilitychange', vis); Object.values(clocks.current).forEach((c) => clearTimeout(c.timer)); };
+    const running = clocks.current; // the one record, filled in place and never replaced
+    return () => { document.removeEventListener('visibilitychange', vis); Object.values(running).forEach((c) => clearTimeout(c.timer)); };
   }, [hold]);
   // overlays.md «جای خودش را می‌گیرد»: the room the messages take (--toast-room). On a phone the body of an open sheet gives them
   // that room instead of lying under them, and what she just pressed, with the controls beside it, stays in sight above the message about it
@@ -940,7 +941,9 @@ export function Menu({ trigger, items: rawItems, label = 'منو', align = 'star
   useEffect(() => { if (!presence.mounted) setPos(null); }, [presence.mounted]);
   useFollow(open, menu, place);
   // on touch the search field is not focused at once: that would raise the keyboard over half the list before the person chose to type
-  useEffect(() => { if (open && pos) (searchable && !matchMedia('(pointer: coarse)').matches ? search.current : enabled()[0])?.focus(); }, [open, pos !== null]);
+  // once, when it is first in place: a list that grows past the search's threshold while open does not take the focus from the row she is on
+  const placed = pos !== null;
+  useEffect(() => { if (open && placed) (searchable && !matchMedia('(pointer: coarse)').matches ? search.current : enabled()[0])?.focus(); }, [open, placed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!open) setQuery(''); }, [open]);
   const onKey = (e: React.KeyboardEvent) => {
     const list = enabled();

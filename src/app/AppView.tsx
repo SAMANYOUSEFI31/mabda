@@ -5,6 +5,7 @@
 
 import { AppDialogs } from './shell/AppDialogs';
 import { AppShell } from './shell/AppShell';
+import { FaultBoundary } from './FaultBoundary';
 import { AssetsPage } from './outputs/AssetsPage';
 import { BootScreen } from './shell/BootScreen';
 import { FirstRunScreen } from './shell/FirstRunScreen';
@@ -53,12 +54,15 @@ export function AppView(p: AppScope) {
       {ready.reading && <ReadingPage {...ready} scope={ready.reading} />}
       {/* the page she came from waits as she left it (its filter, its open rows), without its effects */}
       <Activity mode={ready.reading ? 'hidden' : 'visible'}>
+      {/* a page that breaks leaves the way to the others (and an open form beside it) as they were */}
+      <FaultBoundary place="page" resetKey={`${ready.activeTab}|${ready.data.workspace.id}`}>
       {ready.activeTab === 'home' && <HomePage {...ready} />}
       {ready.activeTab === 'context' && <KnowledgePage {...ready} />}
       {ready.activeTab === 'thinking' && <ThinkingPage {...ready} />}
       {ready.activeTab === 'workstreams' && managedEnabled && <WorkstreamsPage {...ready} />}
       {(ready.activeTab === 'assets' || (ready.activeTab === 'workstreams' && !managedEnabled)) && <AssetsPage {...ready} />}
       {ready.activeTab === 'ledger' && <LedgerPage {...ready} />}
+      </FaultBoundary>
       </Activity>
     </>
   );

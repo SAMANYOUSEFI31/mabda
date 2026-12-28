@@ -3023,6 +3023,105 @@ try {
     }
   }
 
+  // ── the first record of every kind arrives, and the last one leaves, under every open view (docs/decisions §۱۵۰) ──
+  // the class of fault this closes: a view drawn in one shape for «nothing yet» and in another for «something», that breaks at the change
+  for (const width of [1280, 390]) {
+    let n = 0, WID = '', NAME = ''; // a space of its own for each view: what was put away in one would make the next not empty
+    const send = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${WID}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status} ${r.ok ? '' : await r.text()}`); return r.json(); };
+    const at = new Date().toISOString();
+    const dropSpace = () => WID && fetch(`${BASE}/api/workspaces/${WID}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) });
+    const freshSpace = async () => {
+      const last = WID; const drop = last && { url: `${BASE}/api/workspaces/${last}`, name: NAME };
+      n += 1; WID = `ws_first_${width}_${n}`; NAME = `فضای اولین ${width} ${n}`;
+      await send('PUT', '', { id: WID, name: NAME, slug: WID, description: '', purpose: 'work', startTemplate: 'blank', enabledSpecIds: [], todayChatCount: 0, createdAt: at });
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(`${NAME}(?!\\d)`) }).first().click(); await page.getByRole('button', { name: `فضا: ${NAME}` }).first().waitFor();
+      if (drop) await fetch(drop.url, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: drop.name }) });
+    };
+    const state = () => send('GET', '/state');
+    const { ctx, page } = await open(width);
+    const thrown = []; page.on('pageerror', (e) => thrown.push(e.message.slice(0, 160)));
+    // [the kind, how the first one comes, how it goes]; each stands on the ones before it, and they leave in the opposite order
+    const gone = async (id) => { await send('PATCH', `/objects/${id}`, { status: 'Archived' }); const { impact } = await send('GET', `/objects/${id}/purge-impact`); await send('DELETE', `/objects/${id}/permanent`, { confirm: true, seen: impact.seen }); };
+    const kinds = (() => { const made = {}; const node = async () => (made.node ??= (await state()).nodes[0]?.id ?? (await send('POST', '/nodes', { label: 'بخش اول' })).node.id); return [
+      ['بخش', async () => { made.node = (await send('POST', '/nodes', { label: 'بخش اول' })).node.id; }, async () => { await send('DELETE', `/nodes/${made.node}`); made.node = undefined; }],
+      ['یادداشت', async () => { made.note = (await send('POST', '/canvas/free/notes', { content: 'یادداشت آزاد', nodeId: await node(), x: 10, y: 10 })).note.id; }, () => send('DELETE', `/notes/${made.note}`)],
+      ['فکر', async () => { await send('POST', '/notes', { nodeId: await node(), content: '[ایده] دفتر سبز بخرم' }); made.thought = (await state()).thoughts[0].id; }, () => send('POST', `/thoughts/${made.thought}/set-aside`, {})],
+      ['پیشنهاد', async () => { made.proposal = (await send('POST', '/objects', { type: 'Decision', status: 'Proposed', provenance: 'User Input', title: 'ارسال رایگان', content: 'از فردا', nodeId: await node() })).object.id; }, () => gone(made.proposal)],
+      ['مورد مبنا', async () => { made.item = (await send('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'ساعت کار', content: 'از نه تا پنج', nodeId: await node() })).object.id; }, () => gone(made.item)],
+      ['خط قرمز', async () => { made.line = (await send('POST', '/objects', { type: 'Constraint', status: 'Confirmed', provenance: 'User Input', title: 'کف قیمت', content: 'زیر ۱۰۰ نه', nodeId: await node() })).object.id; }, () => gone(made.line)],
+      ['سنجه', async () => { made.metric = (await send('POST', '/metrics', { name: 'سفارش', unit: 'عدد', direction: 'up' })).metric.id; }, () => send('POST', `/metrics/${made.metric}/archive`, {})],
+      ['خروجی', () => send('PUT', '/deliverables/first_out', { id: 'first_out', workspaceId: WID, workstreamId: 'external', deliverableId: 'first_out', title: 'متن معرفی', content: 'سلام', executionMode: 'auto', usedContext: [], rebuildCount: 0, createdAt: at }), () => send('DELETE', '/deliverables/first_out')],
+    ]; })();
+    /** back to the tab after a minute: the page reads the space again, and the change arrives under the open view */
+    const arrives = async () => {
+      const read = page.waitForResponse((r) => r.url().endsWith(`/${WID}/state`));
+      await page.evaluate(() => { const real = Date.now; const as = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; as('hidden'); Date.now = () => real() + 60_000; as('visible'); Date.now = real; });
+      await read; await settled(page);
+    };
+    const sound = async (what) => {
+      assert.deepEqual(thrown, [], what);
+      assert.equal(await page.locator('[data-fault]').count(), 0, `${what}: the fault screen`);
+    };
+    try {
+      await freshSpace();
+      for (const tab of ['خانه', 'فکر', 'مبنا', 'خروجی‌ها']) {
+        await nav(page, tab);
+        const views = await page.locator('main [role=radiogroup][aria-label^="نمای "] [role=radio]').allInnerTexts();
+        for (const view of views.length ? views.map((v) => v.trim()) : ['']) {
+          const place = view ? `${tab}، ${view}` : tab;
+          await guard(`at ${width}: «${place}» stays whole when the first of each kind arrives and when the last one leaves (§۱۵۰)`, async () => {
+            await freshSpace(); thrown.length = 0; await nav(page, tab);
+            if (view) await radio(page, view);
+            await arrives(); await sound('empty');
+            const [[, addSection, removeSection], ...rest] = kinds;
+            await addSection(); await arrives(); await sound('the first «بخش»');
+            await removeSection(); await arrives(); await sound('the last «بخش» gone');
+            for (const [kind, add] of rest) { await add(); await arrives(); await sound(`the first «${kind}»`); }
+            for (const [kind, , remove] of [...rest].reverse()) { await remove(); await arrives(); await sound(`the last «${kind}» gone`); }
+          });
+        }
+      }
+    } finally {
+      await ctx.close();
+      await dropSpace();
+    }
+  }
+
+  { // a part of the page that breaks says what is true and takes nothing with it (docs/decisions §۱۵۰, src/app/FaultBoundary.tsx)
+    const part = /DocWorkspace\.tsx/;
+    const visit = async (prepare, fn) => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' }); const page = await ctx.newPage();
+      try { await prepare(page); await page.goto(BASE, { waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor(); await fn(page); } finally { await ctx.close(); }
+    };
+    const fault = (page) => page.locator('[data-fault]');
+    await guard('a view whose code did not arrive blames the network, and one that broke does not; the way to the others stays (§۱۵۰)', async () => {
+      await visit((page) => page.route(part, (r) => r.abort()), async (page) => {
+        await nav(page, 'مبنا'); await radio(page, 'سند'); await fault(page).waitFor();
+        assert.match(await fault(page).innerText(), /بار نشد[\s\S]*اینترنت/);
+        await page.unroute(part); await fault(page).getByRole('button', { name: 'تلاش دوباره' }).click(); await fault(page).waitFor({ state: 'detached' });
+      });
+      await visit((page) => page.route(part, (r) => r.fulfill({ contentType: 'text/javascript', body: 'export const DocWorkspace = () => { throw new TypeError("planted"); }' })), async (page) => {
+        const report = page.waitForRequest('**/api/client-errors');
+        await nav(page, 'مبنا'); await radio(page, 'سند'); await fault(page).waitFor(); await report;
+        const said = await fault(page).innerText();
+        assert.match(said, /درست نمایش داده نشد/); assert.doesNotMatch(said, /اینترنت/, 'our own fault, laid on her network');
+        await radio(page, 'جدول'); assert.equal(await fault(page).count(), 0, 'the fault followed her to another view');
+      });
+    });
+    await guard('when the whole page breaks, what she had written and not saved is given back (§۱۵۰)', async () => {
+      await visit(async () => {}, async (page) => {
+        const text = 'قیمت عمده از شنبه عوض شود';
+        await page.getByRole('button', { name: 'افزودن' }).first().click();
+        await page.locator('.mb-dialog-layer textarea').first().fill(text);
+        await page.route('**/state', async (r) => { const res = await r.fetch(); const j = await res.json(); await r.fulfill({ json: { ...j, nodes: j.nodes.map((n) => ({ ...n, label: null })) } }); });
+        await page.evaluate(() => { const real = Date.now; const as = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; as('hidden'); Date.now = () => real() + 60_000; as('visible'); Date.now = real; });
+        await fault(page).waitFor();
+        assert.equal(await fault(page).locator('textarea').inputValue(), text);
+      });
+    });
+  }
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();
