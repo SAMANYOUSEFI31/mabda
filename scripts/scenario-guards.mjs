@@ -2938,7 +2938,8 @@ try {
       });
       await guard('a save whose own reading again fails: the page stays, and says it may be behind', async () => {
         await api(A.id, 'PATCH', `/objects/${hours.id}`, { content: 'از نه تا هشت و نیم', asDraft: true });
-        await comeBack(); await page.waitForLoadState('networkidle');
+        // the read itself is waited for: «networkidle» is already true when it has not been sent yet, and the form then opened without the draft
+        const fresh = page.waitForResponse((r) => r.url().endsWith('/ws_late_a/state')); await comeBack(); await (await fresh).finished(); await settled(page);
         await openHours();
         const read = await holdRead(true);
         await page.getByRole('dialog').getByRole('button', { name: /^جایگزینی/ }).first().click();
