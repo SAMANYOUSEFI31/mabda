@@ -1070,7 +1070,7 @@ try {
       const { ctx, page } = await open(width);
       try {
         await sample(page); await nav(page, 'فکر');
-        const id = Date.now(); const line = `شمارهٔ دفتر ${id} است`; const letter = `سلام، نامهٔ ${id}\n${line}\nکی می‌رسد؟`;
+        const id = Date.now(); const line = `شمارهٔ دفتر ${id} است`; const letter = `## سلام، نامهٔ ${id}\n${line}\nکی می‌رسد؟`;
         await (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
         await page.getByRole('dialog').getByText('وارد کردن', { exact: true }).click();
         const dlg = page.getByRole('dialog'); await dlg.getByLabel('متن', { exact: true }).fill(letter);
@@ -1091,6 +1091,10 @@ try {
         await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
         await note.getByRole('button', { name: 'در مبنا' }).waitFor();
         assert.equal(await note.getByTestId('note-lines').locator('[data-line]').count(), 3, 'the note lost a line');
+        // §۱۳۲: a heading is read as a heading, and its line keeps its own «⋯»
+        await note.getByTestId('note-lines').getByRole('heading', { name: `سلام، نامهٔ ${id}`, exact: true }).waitFor();
+        assert.ok(!(await note.getByTestId('note-lines').innerText()).includes('##'), 'the mark is shown raw');
+        await note.getByRole('button', { name: `علامت‌گذاری: سلام، نامهٔ ${id}`, exact: true }).waitFor();
         await note.getByRole('button', { name: 'کارهای یادداشت' }).click();
         await page.getByRole('menuitem', { name: 'تبدیل به فکر' }).click();
         await note.waitFor({ state: 'detached' });
