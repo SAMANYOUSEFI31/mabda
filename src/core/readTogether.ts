@@ -1,5 +1,5 @@
 /**
- * «خواندن با هم» (docs/decisions §۱۳۲): everything under one label, or in one section, as one text to read: what is settled in «مبنا», then
+ * «خواندن با هم» (docs/decisions §۱۳۳): everything under one label, or in one section, as one text to read: what is settled in «مبنا», then
  * the outputs, then the thoughts still open. A look at what is there, never a thing of its own: nothing is stored and it is always today's.
  * What is settled and what is not are two parts and never one run of text. Pure.
  */
@@ -92,7 +92,7 @@ export function readTogether(scope: ReadScope, input: ReadInput & {
   if (parts.outputs.length) {
     part('outputs');
     for (const d of parts.outputs) {
-      out.push(`## ${d.title}`, '', `_خروجی، ${input.day(d)}${input.stale?.has(d.id) ? '، به‌روز نیست' : ''}_`, '', nestHeadings(d.content.trim(), 3), '');
+      out.push(`## ${d.title}`, '', `_خروجی، ${input.day(d)}${input.stale?.has(d.id) ? '، قدیمی' : ''}_`, '', nestHeadings(d.content.trim(), 3), '');
       outline.push({ id: outputAnchor(d.id), level: 2, text: d.title, kind: 'object', refId: d.id });
     }
   }

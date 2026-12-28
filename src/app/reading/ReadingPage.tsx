@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/** «خواندن با هم»: a page over the one she came from, no destination of its own (decisions §۱۳۲). */
+/** «خواندن با هم»: a page over the one she came from, no destination of its own (decisions §۱۳۳). */
 
 import { useMemo } from 'react';
 import { ReadTogether } from '../../components/reading/ReadTogether';

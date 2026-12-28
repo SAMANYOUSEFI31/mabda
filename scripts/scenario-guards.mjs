@@ -2181,7 +2181,7 @@ try {
     } finally { await ctx.close(); }
   }
 
-  step('§۱۳۲ · «خواندن با هم»: one label or section as one text; what is not settled stands apart; back is where she was');
+  step('§۱۳۳ · «خواندن با هم»: one label or section as one text; what is not settled stands apart; back is where she was');
   for (const width of [390, 1280]) {
     const { ctx, page } = await open(width); await sample(page);
     try {

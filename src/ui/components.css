@@ -1296,9 +1296,9 @@ button.mb-picklist__head{cursor:pointer;border-radius:var(--radius-control-sm)}
     background:var(--bg-neutral-bold);color:var(--text-on-neutral);border-radius:var(--radius-control-sm);box-shadow:var(--shadow-overlay);padding:var(--inset-xs) var(--inset-sm);white-space:normal}
 }
 
-/* «خواندن با هم» (§۱۳۲): a new part (outputs after the basis) opens with more air than a section inside one */
+/* «خواندن با هم» (§۱۳۳): a new part (outputs after the basis) opens with more air than a section inside one */
 [data-testid=read-together] #doc-body h2:not(:first-child){margin-block-start:var(--stack-xl)}
-/* «خواندن با هم» on paper (decisions §۱۳۲): the text alone. Whatever neither holds the document nor is in it is not printed, so a new bar of
+/* «خواندن با هم» on paper (decisions §۱۳۳): the text alone. Whatever neither holds the document nor is in it is not printed, so a new bar of
    the shell can never end up on her page; a heading stays with what it heads, a thought is not cut in two */
 .mb-print-only{display:none}
 @media print{

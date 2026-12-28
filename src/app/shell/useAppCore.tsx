@@ -175,7 +175,7 @@ export function useAppCore() {
   const scrollTarget = useRef(0);
   const widRef = useRef(currentWorkspaceId);
   widRef.current = currentWorkspaceId;
-  // «خواندن با هم» (§۱۳۲): a page over the one she is on, not a destination: it has its own step in the history (back leaves it, a reload
+  // «خواندن با هم» (§۱۳۳): a page over the one she is on, not a destination: it has its own step in the history (back leaves it, a reload
   // keeps it), the tab under it stays the one she came from, and she returns to the line she left
   const readingOfHistory = () => { try { return (window.history.state as { reading?: ReadScope } | null)?.reading ?? null; } catch { return null; } };
   const [reading, setReading] = useState<ReadScope | null>(readingOfHistory);

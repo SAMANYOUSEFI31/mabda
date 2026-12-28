@@ -40,7 +40,7 @@ const useLightPrint = () => useEffect(() => {
 }, []);
 
 /**
- * «خواندن با هم» (decisions §۱۳۲): one label, or one section, read as one text. The drawing is «سند»'s own (DocReader: outline, where she is,
+ * «خواندن با هم» (decisions §۱۳۳): one label, or one section, read as one text. The drawing is «سند»'s own (DocReader: outline, where she is,
  * numbers, copy, download). What is not settled is a part of its own at the end, on the dashed ground a thought has everywhere, so
  * it is told apart by its place, its words and its shape, never by colour alone.
  */

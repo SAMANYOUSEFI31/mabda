@@ -19,32 +19,32 @@ const input: ReadInput = {
 };
 const extra = { day: () => '۱ دی', stale: new Set(['o1']) };
 
-test('§۱۳۲ a label gathers across the sections: the settled, the outputs, then what is open, in that order', () => {
+test('§۱۳۳ a label gathers across the sections: the settled, the outputs, then what is open, in that order', () => {
   const d = readTogether({ label: T }, { ...input, ...extra });
   assert.deepEqual([d.basis.map((o) => o.id), d.outputs.map((o) => o.id), d.thoughts.map((t) => t.id)], [['1', '2'], ['o1'], ['t1']]);
   assert.deepEqual(d.outline.filter((i) => i.level === 1).map((i) => i.text), ['مبنا', 'خروجی‌ها', 'فکرهای باز']);
-  assert.match(d.text, /به‌روز نیست/);
+  assert.match(d.text, /، قدیمی_/);
 });
 
-test('§۱۳۲ what is not approved never stands in the settled text; a suggestion is counted, not printed', () => {
+test('§۱۳۳ what is not approved never stands in the settled text; a suggestion is counted, not printed', () => {
   const d = readTogether({ label: T }, { ...input, ...extra });
   assert.ok(!d.page.includes('فکر t1'));
   assert.ok(d.text.indexOf('(تأییدنشده)') < d.text.indexOf('فکر t1'));
   assert.ok(!d.text.includes('نام p')); assert.equal(d.waiting, 1);
 });
 
-test('§۱۳۲ a section takes its sub-sections with it, and nothing of another section', () => {
+test('§۱۳۳ a section takes its sub-sections with it, and nothing of another section', () => {
   const d = readTogether({ nodeId: 'a' }, { ...input, ...extra });
   assert.deepEqual([d.basis.map((o) => o.id), d.outputs.map((o) => o.id), d.thoughts.map((t) => t.id)], [['1'], ['o1'], ['t2']]);
 });
 
-test('§۱۳۲ every heading of the settled text is in the outline, in the same order and at the same depth', () => {
+test('§۱۳۳ every heading of the settled text is in the outline, in the same order and at the same depth', () => {
   const d = readTogether({ label: T }, { ...input, ...extra });
   const heads = [...d.page.matchAll(/^(#+) (.*)$/gm)].filter((m) => m[2] !== 'تیتر').map((m) => [m[1].length, m[2]]);
   assert.deepEqual(d.outline.filter((i) => i.refId !== 'thoughts').map((i) => [i.level, i.text]), heads);
 });
 
-test('§۱۳۲ the sets are the labels that still gather something to read', () => {
+test('§۱۳۳ the sets are the labels that still gather something to read', () => {
   assert.deepEqual(readSets(input), [{ label: T, count: 4 }]);
   assert.equal(readTogether({ nodeId: 'none' }, { ...input, ...extra }).text, '');
 });
