@@ -25,8 +25,8 @@
 
 1. **دیسک ماندگار (volume):** بدون آن، با هر استقرار همهٔ داده و پشتیبان‌ها پاک می‌شوند. یک volume بساز (مثلاً در `/var/data`) و دو متغیر بگذار: `MABDA_DB_PATH=/var/data/mabda.sqlite` و `MABDA_BACKUP_DIR=/var/data/backups`. سنجه: یک فکر بنویس، اپ را دوباره مستقر کن (redeploy)، فکر باید سر جایش باشد.
    اگر به جای دیسک Postgres مدیریت‌شدهٔ همان میزبان را می‌گیری، [انتقال داده به Postgres](database-move.md) را ببین؛ باز هم پشتیبان روزانهٔ اپ روی دیسک نوشته می‌شود، پس volume کوچک لازم است، یا پشتیبان خودکار پنل پایگاه را روشن کن.
-2. **متغیرها:** `NODE_ENV=production`، `MABDA_OWNER_CODE` (یک رشتهٔ تصادفی بلند که خودت می‌سازی)، `MABDA_PUBLIC_URL` (نشانی نهایی، بدون `/` آخر). `PORT` را خود میزبان می‌دهد. سنجه: در Logs خط `[auth] invite mode`.
-3. **ساخت و اجرا:** اگر میزبان Dockerfile می‌پذیرد (بیشترشان)، همان `Dockerfile` مخزن را بده؛ درگاه را از متغیر `PORT` می‌خواند. وگرنه روی Node ۲۲: ساخت `npm install -g bun && bun install --frozen-lockfile && bun run build`، اجرا `bun run start`. سنجه: صفحهٔ ورود با متن فارسی باز شود، و `/healthz` پاسخ بدهد.
+2. **متغیرها:** `MABDA_OWNER_CODE` (یک رشتهٔ تصادفی بلند که خودت می‌سازی)، `MABDA_PUBLIC_URL` (نشانی نهایی، بدون `/` آخر). `PORT` را خود میزبان می‌دهد. سنجه: در Logs خط `[auth] invite mode`. `NODE_ENV=production` را هم بگذار؛ اگر فراموش شود سرور باز همان نسخهٔ زنده است، چون حالت توسعه فقط با `NODE_ENV=development` می‌آید (`bun run dev`).
+3. **ساخت و اجرا:** اگر میزبان Dockerfile می‌پذیرد (بیشترشان)، همان `Dockerfile` مخزن را بده؛ درگاه را از متغیر `PORT` می‌خواند. وگرنه روی Node ۲۲: ساخت `npm install -g bun && bun install --frozen-lockfile && bun run build`، اجرا `bun run start`. سنجه: صفحهٔ ورود با متن فارسی باز شود، و `/healthz` پاسخ بدهد. اگر ساخت انجام نشده باشد سرور بالا نمی‌آید و در Logs می‌گوید `The built files are missing`.
 4. **HTTPS:** دامنه یا زیردامنهٔ خود میزبان با گواهی. ورود با کوکی امن کار می‌کند و روی `http://` ساده وارد نمی‌شوی.
 5. **بیرون از سرور:** هفته‌ای یک بار «دانلود نسخهٔ کامل» (قدم ۷ بالا).
 

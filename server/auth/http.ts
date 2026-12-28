@@ -15,6 +15,7 @@ import type { Account, Role, SessionVia } from './accounts.ts';
 import { OWNER_NOTICE_VERSION } from '../../src/core/ownerNotice.ts';
 import { installSignIn } from './signin.ts';
 import type { SignInOptions } from './signin.ts';
+import { isDevelopment } from '../runMode.ts';
 
 /** the one user of the local mode (also the id that existing single-user databases already use) */
 export const LOCAL_USER = 'local';
@@ -37,7 +38,7 @@ export function resolveAuthMode(env: NodeJS.ProcessEnv): AuthMode | { fatal: str
     if (/^(1|on|true|yes)$/i.test(env.MABDA_MANAGED_AI ?? '')) return { fatal: 'MABDA_MANAGED_AI cannot be on together with MABDA_OWNER_CODE: the frozen AI reads a single fixed user. Turn it off.' };
     return { mode: 'invite', ownerCode: code };
   }
-  if (env.NODE_ENV === 'production') return { fatal: 'Refusing to start in production without MABDA_OWNER_CODE: without sign-in every visitor would share one person\'s data. See docs/current/operations/deploy.md.' };
+  if (!isDevelopment(env)) return { fatal: 'Refusing to start without MABDA_OWNER_CODE: without sign-in every visitor would share one person\'s data. On a host, set it (docs/current/operations/deploy.md); on your own computer, use `bun run dev`.' };
   return { mode: 'local' };
 }
 
