@@ -2822,8 +2822,9 @@ try {
         await box.getByText('دویست تومان').first().waitFor();
         await api('PATCH', `/objects/${o.id}`, { content: 'سیصد تومان', asDraft: true, expectedUpdatedAt: first.updatedAt });
         // the tab was away and came back: what is behind the dialog is read again, the dialog still shows what she was reading
+        const readAgain = page.waitForResponse((r) => r.url().endsWith('/state')); // listened for before it is asked: the answer can come before the next line
         await page.evaluate(() => { const real = Date.now; const flip = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; flip('hidden'); Date.now = () => real() + 60_000; flip('visible'); Date.now = real; });
-        await page.waitForResponse((r) => r.url().endsWith('/state'));
+        await readAgain;
         await box.getByRole('button', { name: 'جایگزینی' }).first().click();
         await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: 'جایگزینی' }).last().click();
         await page.getByText('پس چیزی تأیید یا رد نشد').first().waitFor();
