@@ -118,6 +118,7 @@
  "DELETE /workspaces/:wid/saved-packs/:id",
  "POST /workspaces/:wid/saved-packs/restore",
  "GET /workspaces/:wid/saved-packs/:id/render",
+ "POST /workspaces/:wid/saved-packs/:id/copy",
  "POST /workspaces/:wid/saved-packs/preview",
  "POST /workspaces/:wid/packs",
  "POST /workspaces/:wid/ai-requests",

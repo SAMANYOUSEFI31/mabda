@@ -17,7 +17,7 @@ import { joinNames, listNames } from '../../core/said';
 // decisions §۴۹). A value is always said in words (a title, a date, a label), never as an id
 const FIELD_FA: Record<string, string> = {
   type: 'نوع', title: 'عنوان', content: 'متن', nodeId: 'بخش', slotKey: 'جایگاه', provenance: 'منشأ', status: 'وضعیت', dependsOn: 'وابسته به',
-  supersededById: 'جایگزین', supersedes: 'جایگزین‌کنندهٔ', overrides: 'در بخش خودش کنار می‌گذارد', reach: 'کجا به کار برود', validUntil: 'اعتبار تا',
+  supersededById: 'جایگزین', supersedes: 'جایگزین‌کنندهٔ', overrides: 'در بخش خودش کنار می‌گذارد', overridesWaiting: 'با تأیید، در بخش خودش کنار می‌گذارد', reach: 'کجا به کار برود', validUntil: 'اعتبار تا',
   assumption: 'فرض', reviewBy: 'بازبینی فرض در', record: 'روند تصمیم', facets: 'برچسب‌ها', examples: 'مثال‌ها', verdict: 'داوری', observedOn: 'تاریخ مشاهده', alsoIn: 'بخش‌های دیگر',
 };
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -32,7 +32,7 @@ function shown(field: string, v: unknown, l: Lookups): string {
   if (field === 'status') return STATUS_META[v as keyof typeof STATUS_META]?.label ?? String(v);
   if (field === 'nodeId') return l.nodeLabel?.(String(v)) ?? DELETED_SECTION; // a deleted section is named so, never by its id
   const title = (id: string) => `«${l.titleOf?.(id) ?? 'موردی که دیگر نیست'}»`;
-  if (field === 'dependsOn' || field === 'overrides') return ids(v).length ? joinNames(ids(v).map(title)) : 'هیچ‌چیز';
+  if (field === 'dependsOn' || field === 'overrides' || field === 'overridesWaiting') return ids(v).length ? joinNames(ids(v).map(title)) : 'هیچ‌چیز';
   if (field === 'supersededById' || field === 'supersedes') return title(String(v));
   if (field === 'alsoIn') return ids(v).length ? listNames(ids(v).map((id) => l.nodeLabel?.(id) ?? DELETED_SECTION)) : 'هیچ بخش دیگری';
   if (field === 'reach') return REACH_WORD[v === 'global' ? 'global' : 'position'];

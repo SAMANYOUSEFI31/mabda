@@ -20,19 +20,20 @@ const cleanAnswers = (v: unknown): AnsweredChange[] =>
   Array.isArray(v) ? v.filter((x): x is AnsweredChange => !!x && Array.isArray(x.ids) && x.ids.every((i: unknown) => typeof i === 'string') && typeof x.state === 'string').map(({ ids, state }) => ({ ids, state })).slice(-200) : [];
 
 export const deliverablesMethods = {
-  /** `madeFrom` is always read from the request's record, so a copy that was ever stored with the output never counts */
+  /** `madeFrom` and `askedAt` are always read from the request's record, so a copy that was ever stored with the output never counts */
   withOrigins(this: Repo, s: Scope, dels: GeneratedDeliverable[]): GeneratedDeliverable[] {
-    const origin = new Map<string, NonNullable<GeneratedDeliverable['madeFrom']>>();
+    const origin = new Map<string, Pick<GeneratedDeliverable, 'madeFrom' | 'askedAt'>>();
     if (dels.some((d) => d.sourcePackId)) {
-      for (const r of this.db.prepare('SELECT id, request FROM context_packs WHERE workspace_id = ? AND user_id = ? AND request IS NOT NULL').all(s.workspaceId, s.userId) as Array<{ id: string; request: string }>) {
-        try {
+      for (const r of this.db.prepare('SELECT id, request, created_at FROM context_packs WHERE workspace_id = ? AND user_id = ?').all(s.workspaceId, s.userId) as Array<{ id: string; request: string | null; created_at: string }>) {
+        origin.set(r.id, { askedAt: r.created_at });
+        if (r.request) try {
           const q = JSON.parse(r.request) as Partial<PackRequest> | null;
-          if (Array.isArray(q?.scopeNodeIds)) origin.set(r.id, { nodeIds: q.scopeNodeIds, ...(q.facets?.length ? { facets: q.facets } : {}) });
+          if (Array.isArray(q?.scopeNodeIds)) origin.set(r.id, { askedAt: r.created_at, madeFrom: { nodeIds: q.scopeNodeIds, ...(q.facets?.length ? { facets: q.facets } : {}) } });
         } catch { /* a record that cannot be read says nothing */ }
       }
     }
     const versions = this.countTextVersions(s, 'output');
-    return dels.map(({ madeFrom: _stored, ...d }) => { const from = d.sourcePackId ? origin.get(d.sourcePackId) : undefined; return this.withVersionCount(from ? { ...d, madeFrom: from } : d, versions); });
+    return dels.map(({ madeFrom: _stored, askedAt: _copied, ...d }) => { const from = d.sourcePackId ? origin.get(d.sourcePackId) : undefined; return this.withVersionCount(from ? { ...d, ...from } : d, versions); });
   },
 
   listDeliverables(this: Repo, s: Scope): GeneratedDeliverable[] {
@@ -49,7 +50,7 @@ export const deliverablesMethods = {
     claimId(this.db, 'deliverables', d.id, s);
     const cur = this.getDeliverable(s, d.id);
     const archivedAt = cur?.archivedAt;
-    const { madeFrom: _derived, earlierTexts: _counted, nodeIds: n, facets: f, stillRight: r, ...rest } = d;
+    const { madeFrom: _derived, askedAt: _copied, earlierTexts: _counted, nodeIds: n, facets: f, stillRight: r, ...rest } = d;
     const stillRight = cleanAnswers(r);
     const nodeIds = cleanList(n, (x) => x, 40), facets = cleanList(f, cleanLabel, LABELS_PER_ITEM);
     const keep: GeneratedDeliverable = { ...rest, ...(nodeIds ? { nodeIds } : {}), ...(facets ? { facets } : {}), ...(stillRight.length ? { stillRight } : {}), workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };

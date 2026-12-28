@@ -47,6 +47,7 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
       anchorId={togetherId}
       objects={workspaceContexts}
       relationships={data?.relationships ?? []}
+      nodes={nodes}
       titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? 'موردی که دیگر نیست'}
       onClose={() => setTogetherId(null)}
       onDecide={handleDecideTogether}

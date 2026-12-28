@@ -4,12 +4,13 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { ContextObject, ContextRelationship } from '../../types';
+import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
 import { titleAfter } from '../../core/knowledgeGuess';
 import { planDecisions, unitBonds, unitOf } from '../../core/decisionGraph';
 import { Alert, Button, Card, Dialog, StatusBadge, TextField, Textarea, TypeBadge, knowledgeState } from '../../ui';
 import { joinNames } from '../../core/said';
 import { clearOnceSaved } from '../../core/saveFlow';
+import { WaitingAside } from './WaitingAside';
 
 export interface TogetherEdit { id: string; title: string; content: string }
 
@@ -23,6 +24,7 @@ interface Props {
   anchorId: string | null;
   objects: ContextObject[];
   relationships: ContextRelationship[];
+  nodes: TreeNode[];
   titleOf: (id: string) => string;
   onClose: () => void;
   /** the one act of this surface: the edits she made here, then every member that is not truth yet becomes truth (and what was
@@ -39,7 +41,7 @@ interface Props {
  * bulk «approve all» on a list of titles (decisions §۸۰ rejected that): the full text of every member is on the surface the act
  * is pressed on, and the act is the meaning of the unit (none of them is settled until all are).
  */
-export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, objects, relationships, titleOf, onClose, onDecide, onOpenOne }) => {
+export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, objects, relationships, nodes, titleOf, onClose, onDecide, onOpenOne }) => {
   const unit = useMemo(() => (anchorId ? unitOf(planDecisions(objects, relationships), anchorId) : undefined), [anchorId, objects, relationships]);
   const ids = unit?.ids ?? [];
   const bonds = useMemo(() => unitBonds(ids, relationships), [ids.join('|'), relationships]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -129,6 +131,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
                     </>
                   )}
                   {restsOn.length > 0 && <p className="body-sm text-text-subtle">تکیه دارد بر {joinNames(restsOn.map(titleOf))}</p>}
+                  <WaitingAside item={o} objects={objects} nodes={nodes} relationships={relationships} />
                   <div className="flex flex-wrap items-center gap-inline-xs">
                     <Button size="sm" variant="ghost" iconStart={isEditing ? undefined : 'Pencil'} onClick={() => setEditing(isEditing ? null : id)}>{isEditing ? 'بستن ویرایش' : 'ویرایش'}</Button>
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => onOpenOne(id)}>باز کردن</Button>

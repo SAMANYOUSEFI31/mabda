@@ -4,19 +4,19 @@
  */
 import { dependencyChange } from './decisionGraph';
 import type { StaleReason } from './impactEngine';
-import { textMadeAt } from './outputText';
+import { basisReadAt } from './outputText';
 import type { ContextChange, ContextObject, GeneratedDeliverable } from '../types';
 import { versionTexts } from './versionHistory';
 
 /** `now` absent: the item left the truth (archived, expired) and nothing took its place */
 export interface StaleTexts { title: string; was: string; now?: string }
 
-export function staleTexts(r: StaleReason, d: Pick<GeneratedDeliverable, 'usedContext' | 'createdAt' | 'rebuildCount' | 'source'>, objects: ContextObject[], changes: ContextChange[]): StaleTexts | undefined {
+export function staleTexts(r: StaleReason, d: Pick<GeneratedDeliverable, 'usedContext' | 'createdAt' | 'rebuildCount' | 'source' | 'askedAt'>, objects: ContextObject[], changes: ContextChange[]): StaleTexts | undefined {
   const byId = (id?: string) => objects.find((o) => o.id === id);
   const obj = byId(r.objectId);
   if (r.kind === 'dependency_changed') {
     const dep = byId(r.dependencyId);
-    const taken = d.usedContext.find((u) => u.id === r.objectId)?.takenAt, made = textMadeAt(d);
+    const taken = d.usedContext.find((u) => u.id === r.objectId)?.takenAt, made = basisReadAt(d);
     const c = dep && dependencyChange(dep.id, taken && taken > made ? taken : made, changes, objects);
     return c && { title: dep.title, was: c.before, now: c.after };
   }

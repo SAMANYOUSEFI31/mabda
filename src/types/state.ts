@@ -104,6 +104,8 @@ export interface ImportParseResult {
   method: 'headings' | 'structure' | 'ai' | 'raw';
   warning?: string;
   packId: string | null;
+  /** the text carries the mark of a request this space has no record of, so it is bound to none */
+  packUnknown?: boolean;
   packTitle: string | null;
   packSpecId: string | null;
   packDeliverableId: string | null;

@@ -49,6 +49,7 @@ import { beside, clearOf, frameAt, freeFrames, partsOf, shiftFrame, tidyFree } f
 import { usePanZoom } from './usePanZoom';
 import { promotionTypesForThought, sectionNameFromThought } from '../../core/thoughts';
 import { GUTTER, PAD } from '../../core/swimlane';
+import { WaitingAside } from '../knowledge/WaitingAside';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { clearOnceSaved } from '../../core/saveFlow';
 
@@ -1365,6 +1366,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         {pending && (
           <div className="flex flex-col gap-stack-md">
             <p className="body text-text-default">{pending.kind === 'accept' ? `«${pending.title}» به مبنا می‌رود و در خروجی‌ها می‌آید.` : `«${pending.title}» دیگر در مبنا نیست و در خروجی‌های بعدی نمی‌آید.`}</p>
+            {pending.kind === 'accept' && objectById.get(pending.payload.objectId) && <WaitingAside item={objectById.get(pending.payload.objectId)!} objects={p.objects} nodes={p.nodes} relationships={p.relationships} />}
             <TextField label="دلیل (اختیاری)" hint="در تاریخچه ثبت می‌شود، نه در متن." value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         )}
