@@ -25,9 +25,13 @@ test('«واگرد» of keeping a proposal says that the red line it set aside h
   const said = () => repo.listChanges(s, { objectId: waiting.id }).filter((c) => c.after?.overrides).map((c) => (c.after!.overrides as string[]).length);
   const kept = keepOne(repo, s, waiting, other, waiting.id, { actor: 'user', reason: 'انتخاب' }) as { undoId?: string };
   assert.deepEqual(said(), [1], 'its approval sets the red line aside, and the log says so');
+  const at = new Date().toISOString();
+  repo.saveDeliverable(s, { id: 'd1', workspaceId: 'w1', workstreamId: 'external', deliverableId: 'd1', title: 'فهرست قیمت', content: 'x', executionMode: 'auto', usedContext: [{ id: rule.id, version: 1 }], rebuildCount: 0, createdAt: at } as never);
+  while (new Date().toISOString() <= at) { /* the undo is a later moment than the output */ }
   undoKeep(repo, s, kept.undoId!);
   assert.equal(repo.getObject(s, waiting.id)!.status, 'Proposed');
   assert.deepEqual(said(), [1, 0], 'a proposal sets nothing aside');
+  assert.deepEqual(repo.computeStale(s).map((x) => [x.deliverableId, x.reasons[0].kind]), [['d1', 'scope_changed']], 'an output made meanwhile with that red line asks for a look');
 });
 
 test('a new version keeps its text, and a change that says nothing says why', () => {
