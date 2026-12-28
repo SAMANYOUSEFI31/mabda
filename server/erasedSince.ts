@@ -1,5 +1,5 @@
 /**
- * What a restore must not undo (decisions §۱۳۴).
+ * What a restore must not undo (decisions §۱۳۷).
  *
  * Goal (principle): «حذف دائمی» says it never comes back, and «خروج» or a new password closes a device. A backup is from before
  * some of those, so bringing one back would quietly break them. The database being replaced still knows them; it is read first, and

@@ -1,5 +1,5 @@
 /**
- * A restore of everyone's data (server/restore.ts, server/erasedSince.ts; decisions §۱۳۴), on the engine the suite runs on: SQLite, and
+ * A restore of everyone's data (server/restore.ts, server/erasedSince.ts; decisions §۱۳۷), on the engine the suite runs on: SQLite, and
  * Postgres with MABDA_TEST_DATABASE_URL.
  */
 import test from 'node:test';
@@ -150,7 +150,7 @@ test('A17 · a move into an empty database takes everyone and every open sign-in
   to.close();
 });
 
-test('A08 · a database file carries the name of what it was restored from inside itself; a mark from before §۱۳۴ is still heard', async () => {
+test('A08 · a database file carries the name of what it was restored from inside itself; a mark from before §۱۳۷ is still heard', async () => {
   const dir = tmp(), file = path.join(dir, 'mabda.sqlite'), src = path.join(dir, 'b.sqlite');
   const make = (at: string, id: string) => { const db = SqliteDatabase.open(at); migrate(db); space(new Repo(db), 'a', id); db.close(); };
   const now = () => { const db = SqliteDatabase.open(file); try { return names(db); } finally { db.close(); } };

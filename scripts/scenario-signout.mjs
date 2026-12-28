@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One browser, two people (decisions §۱۳۴; docs/current/operations/security.md): after a sign-out, or when someone else signs in, nothing of
+ * One browser, two people (decisions §۱۳۷; docs/current/operations/security.md): after a sign-out, or when someone else signs in, nothing of
  * the first person stays in any tab: not on the page, not in its memory, not in the browser's storage. And a session that only
  * lapsed is not a sign-out: the same person finds the unsent text again.
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-signout.mjs

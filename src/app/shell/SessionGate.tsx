@@ -5,7 +5,7 @@
  *   without a sign-in, «ورود یا ثبت‌نام» (SignInScreen: phone and password, or the link pasted).
  * Any later «not signed in» from the server (the link was replaced, the person turned off, the sign-in expired) comes back here.
  *
- * One browser, two people (decisions §۱۳۴): a page that showed one person never goes on to show another. After «خروج», here or in
+ * One browser, two people (decisions §۱۳۷): a page that showed one person never goes on to show another. After «خروج», here or in
  * another tab, or when someone else signs in, the tab forgets what it kept and loads as a new page: drafts, toasts and whatever a
  * module still remembers go with the old one. A session that only lapsed is not a sign-out: the same person finds her drafts.
  */

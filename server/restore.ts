@@ -1,6 +1,6 @@
 /**
  * MABDA_RESTORE_FROM=<a backup's file name, a path, or a Postgres address>: that copy replaces the whole database, once, at start-up
- * (docs/current/operations/backup-restore.md, decisions §۱۳۴).
+ * (docs/current/operations/backup-restore.md, decisions §۱۳۷).
  *
  * There is ONE way in, `restoreOnce`, and its order is the safety: check the source, set the current data aside, replace. What a
  * target replaces its data with is a `Checked` source, and only `Checked.open` makes one, so a target cannot be written that takes a
@@ -112,7 +112,7 @@ const fileTarget = (dbFile: string): Target => ({
   ext: '.sqlite', scratch: `${dbFile}.restoring`,
   restoredFrom() {
     try { const db = new Database(dbFile, { fileMustExist: true }); try { const m = readMark(asSql(db)); if (m) return m; } finally { db.close(); } } catch { /* none yet, or damaged */ }
-    // where versions before §۱۳۴ kept it
+    // where versions before §۱۳۷ kept it
     try { return fs.readFileSync(`${dbFile}.restored-from`, 'utf8').trim(); } catch { return undefined; }
   },
   async setAside(file) {
