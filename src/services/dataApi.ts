@@ -206,6 +206,10 @@ export type TesterGroup = 'tester' | 'internal' | 'assisted';
 export interface PersonInfo { id: string; name: string; role: 'tester'; group?: TesterGroup; createdAt: string; disabledAt?: string; lastSeenAt?: string; consentedAt?: string; consentVersion?: number; hasLink: boolean; /** masked (0912•••6789) */ phone?: string; hasPassword?: boolean; joinedVia?: 'invite' | 'signup' }
 export interface ErrorReportInfo { id: string; userId: string; source: 'client' | 'server'; name: string; message: string; stack?: string; path?: string; createdAt: string }
 /** the owner's tools (server/auth/owner.ts): people and their links, error reports */
+export interface LiveInfo {
+  build: { commit?: string; builtAt?: string };
+  speed: { since: string; requests: number; slowMs: number; slow: Array<{ name: string; count: number; slow: number; medianMs: number; worstMs: number }> };
+}
 export const ownerApi = {
   people: () => call<{ mode: 'local' | 'invite'; people: PersonInfo[] }>('GET', '/owner/people'),
   invite: (name: string) => call<{ person: PersonInfo; link: string }>('POST', '/owner/people', { name }),
@@ -213,6 +217,8 @@ export const ownerApi = {
   setDisabled: (id: string, disabled: boolean) => call<{ person: PersonInfo }>('POST', `/owner/people/${encodeURIComponent(id)}/disabled`, { disabled }),
   setGroup: (id: string, group: TesterGroup) => call<{ ok: true; id: string; group: TesterGroup }>('POST', `/owner/people/${encodeURIComponent(id)}/group`, { group }),
   errors: () => call<{ errors: ErrorReportInfo[] }>('GET', '/owner/errors'),
+  /** the build that runs now and the kinds of request it was slow at, no person in it (server/speed.ts) */
+  live: () => call<LiveInfo>('GET', '/owner/live'),
   /** how many notes the old canvas editor cut, and how many of them are whole in a thought (server/cutNotes.ts) */
   cutNotes: () => call<{ cut: number; inThoughts: number }>('GET', '/owner/cut-notes'),
   /** the whole database, every person's data (a download, not JSON) */

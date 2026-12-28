@@ -7,6 +7,7 @@
 import { storedStatus } from '../../src/core/contextStatus.ts';
 import type { ContextObject, ContextState } from '../../src/types/index.ts';
 import type { Repo, Scope } from './repo.ts';
+import { restoreTarget } from './restoreTarget.ts';
 
 /** what the change log says; `quiet` = it says nothing, and why */
 export type ObjectChange = Omit<Parameters<Repo['recordChange']>[1], 'objectId'>;
@@ -23,18 +24,25 @@ const COLUMN: Record<keyof Fields | 'status', string> = {
 };
 const stored = (v: unknown): unknown => (v === true ? 1 : v === false || v === undefined ? null : v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
 
+const isPast = (status: string) => status === 'Archived' || status === 'Superseded';
+
 /** change an item's row and say so in its log, as one unit */
-export function changeObject(repo: Repo, s: Scope, id: string, set: ObjectSet, said: ObjectSaid): void {
-  const names = Object.keys(set) as Array<keyof ObjectSet>;
+export function changeObject(repo: Repo, s: Scope, id: string, asked: ObjectSet, said: ObjectSaid): void {
   repo.transaction(() => {
-    const was = set.status !== undefined || set.version !== undefined ? repo.getObjectAny(s, id) : undefined;
+    const was = asked.status !== undefined || asked.version !== undefined ? repo.getObjectAny(s, id) : undefined;
+    // an item kept as history stays with the section it was in, also when that section is gone; on every way back it needs one that
+    // stands («برگردان» shows the same place beforehand: restoreTarget)
+    const home = was && isPast(was.status) && asked.status !== undefined && !isPast(asked.status) ? restoreTarget(repo, s, asked.nodeId ?? was.nodeId) : undefined;
+    const moved = was && home !== undefined && home !== (asked.nodeId ?? was.nodeId);
+    const set: ObjectSet = moved ? { ...asked, nodeId: home } : asked;
+    const names = Object.keys(set) as Array<keyof ObjectSet>;
     repo.db.prepare(`UPDATE context_objects SET ${names.map((k) => `${COLUMN[k]} = ?`).join(', ')} WHERE id = ? AND workspace_id = ? AND user_id = ?`)
       .run(...names.map((k) => stored(set[k])), id, s.workspaceId, s.userId);
     const is = was && repo.getObjectAny(s, id);
     if (was && is && is.version !== was.version) repo.snapshot(s, is, is.updatedAt);
     if ('quiet' in said) return;
     for (const c of [said].flat()) {
-      repo.recordChange(s, { objectId: id, ...c });
+      repo.recordChange(s, { objectId: id, ...c, ...(moved && c.after?.status !== undefined ? { before: { ...c.before, nodeId: was.nodeId }, after: { ...c.after, nodeId: home } } : {}) });
       if (was && is && c.after?.status !== undefined) repo.noteExceptionsTurn(s, id, was.version, was.status, is.status);
     }
   });

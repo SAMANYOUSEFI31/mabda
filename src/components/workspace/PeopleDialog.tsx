@@ -6,6 +6,7 @@ import { OWNER_NOTICE_VERSION } from '../../core/ownerNotice';
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, Dialog, EmptyState, ErrorState, List, ListItem, Menu, PageSkeleton, TextField, formatJalaliDateTime, formatNumber, toFaDigits } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
+import { LiveBuildSection } from './LiveBuildSection';
 import { TestDataSection } from './TestDataSection';
 import type { ErrorReportInfo, PersonInfo, TesterGroup } from '../../services/dataApi';
 import { testerCode } from '../../core/testerCode';
@@ -122,6 +123,8 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
           )}
           {errors.length > errorsShown && <div><Button size="sm" variant="ghost" onClick={() => setErrorsShown((n) => n + 30)}>نمایش بیشتر ({formatNumber(Math.min(30, errors.length - errorsShown))} از {formatNumber(errors.length - errorsShown)})</Button></div>}
         </section>
+
+        <LiveBuildSection open={open} />
 
         <TestDataSection open={open} refreshKey={kpiVersion} />
 
