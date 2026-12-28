@@ -14,7 +14,7 @@ import { PostgresDatabase } from './postgres.ts';
 import { copyDatabase, readDumpFile, loadRows, writeDump } from './dump.ts';
 import { migrate, LATEST_VERSION } from '../migrations.ts';
 import { Repo } from '../repo.ts';
-import { restoreIntoIfAsked } from '../../backup.ts';
+import { restoreIntoIfAsked } from '../../restore.ts';
 import type { SqlDatabase } from './types.ts';
 
 const PG = process.env.MABDA_TEST_DATABASE_URL?.trim();

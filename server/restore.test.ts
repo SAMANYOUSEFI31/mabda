@@ -1,5 +1,5 @@
 /**
- * A restore of everyone's data (server/backup.ts, server/erasedSince.ts; decisions §۱۳۴), on the engine the suite runs on: SQLite, and
+ * A restore of everyone's data (server/restore.ts, server/erasedSince.ts; decisions §۱۳۴), on the engine the suite runs on: SQLite, and
  * Postgres with MABDA_TEST_DATABASE_URL.
  */
 import test from 'node:test';
@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { restoreIfAsked, restoreIntoIfAsked } from './backup.ts';
+import { restoreIfAsked, restoreIntoIfAsked } from './restore.ts';
 import { ActivityLog } from './activity.ts';
 import { Accounts } from './auth/accounts.ts';
 import { openDatabase } from './db/database.ts';
@@ -132,7 +132,7 @@ test('A17 · the same when a SQLite file replaces the database', async () => {
   const db = SqliteDatabase.open(file); migrate(db);
   const x = await endedSince(db, () => db.backupTo(path.join(dir, 'b.sqlite')));
   db.close();
-  const r = restoreIfAsked(file, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'b.sqlite' });
+  const r = await restoreIfAsked(file, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'b.sqlite' });
   assert.ok(r.restored, r.error);
   const back = SqliteDatabase.open(file);
   stayedEnded(back, x);
@@ -148,4 +148,20 @@ test('A17 · a move into an empty database takes everyone and every open sign-in
   assert.ok(new Accounts(to).bySession(token));
   assert.deepEqual(names(to), ['w']);
   to.close();
+});
+
+test('A08 · a database file carries the name of what it was restored from inside itself; a mark from before §۱۳۴ is still heard', async () => {
+  const dir = tmp(), file = path.join(dir, 'mabda.sqlite'), src = path.join(dir, 'b.sqlite');
+  const make = (at: string, id: string) => { const db = SqliteDatabase.open(at); migrate(db); space(new Repo(db), 'a', id); db.close(); };
+  const now = () => { const db = SqliteDatabase.open(file); try { return names(db); } finally { db.close(); } };
+  make(file, 'now'); make(src, 'then');
+  const env = { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'b.sqlite' };
+  fs.writeFileSync(`${file}.restored-from`, src);
+  assert.deepEqual(await restoreIfAsked(file, env), {});
+  assert.deepEqual(now(), ['now']);
+  fs.rmSync(`${file}.restored-from`);
+  assert.ok((await restoreIfAsked(file, env)).restored);
+  assert.deepEqual(now(), ['then']);
+  assert.ok(!fs.existsSync(`${file}.restored-from`), 'nothing beside the data has to be written after it');
+  assert.deepEqual(await restoreIfAsked(file, env), {}, 'a forgotten setting does nothing');
 });

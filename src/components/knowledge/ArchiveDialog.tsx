@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { Alert, Badge, Button, Dialog, EmptyState, Icon, Markdown, SegmentedControl, Spinner, StatusBadge, TextBody, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
-import { BACKUPS_KEEP, DangerDialog, PurgeDialog } from '../shared/Removal';
+import { DangerDialog, PurgeDialog } from '../shared/Removal';
 import { DELETED_SECTION, labelOf } from '../../core/nodeTree';
 import { NodePickerField } from '../structure/NodePicker';
 import { Facts } from '../shared/Facts';
@@ -200,7 +200,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
       <PurgeDialog workspaceId={workspaceId} object={purge} onClose={() => setPurge(null)} onDone={(r) => { setPurge(null); toast.show({ intent: 'success', message: `برای همیشه حذف شد${r.scrubbed.thoughts ? `؛ ${formatNumber(r.scrubbed.thoughts)} فکر هم پاک شد` : ''}.` }); void load(); onChanged(); }} />
       <DangerDialog
         open={!!deleteWs} onClose={() => setDeleteWs(null)} title={`حذف دائمی «${deleteWs?.name ?? ''}»`}
-        description={`همه‌چیز این فضا پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. فضاهای دیگر دست نمی‌خورند. ${BACKUPS_KEEP}`}
+        description="همه‌چیز این فضا پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. فضاهای دیگر دست نمی‌خورند." madeUp={deleteWs?.isDemo}
         confirmLabel="حذف دائمی فضا" typed={deleteWs && !deleteWs.isDemo ? { phrase: deleteWs.name, label: 'نام فضا' } : undefined} ack="می‌دانم که این کار برنمی‌گردد"
         onConfirm={async () => { if (!deleteWs) return; try { const r = await dataApi.deleteWorkspace(deleteWs.id, deleteWs.name); onWorkspacesChange(r.workspaces); setDeleteWs(null); toast.show({ intent: 'success', message: `«${deleteWs.name}» برای همیشه حذف شد.` }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره امتحان کن.' }); } }}
       />

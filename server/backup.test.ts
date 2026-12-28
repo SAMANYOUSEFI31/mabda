@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { dailyBackup, freshCopy, listBackups, restoreIfAsked, restoreNote, KEEP_DAYS } from './backup.ts';
+import { dailyBackup, freshCopy, listBackups, KEEP_DAYS } from './backup.ts';
+import { restoreIfAsked, restoreNote } from './restore.ts';
 import { asSql } from './db/sql/sqlite.ts';
 import { LATEST_VERSION, migrate } from './db/migrations.ts';
 
@@ -37,17 +38,17 @@ test('restore from a backup: the current data is set aside first, applied once, 
   db.close();
 
   const env = { MABDA_BACKUP_DIR: bdir, MABDA_RESTORE_FROM: path.basename(b!) };
-  assert.ok(restoreIfAsked(file, { ...env, MABDA_RESTORE_FROM: 'nope.sqlite' }).error);
+  assert.ok((await restoreIfAsked(file, { ...env, MABDA_RESTORE_FROM: 'nope.sqlite' })).error);
   assert.deepEqual(rows(file), ['mistake', 'yesterday'], 'a wrong name changes nothing');
 
-  assert.equal(restoreIfAsked(file, env).restored, b);
+  assert.equal((await restoreIfAsked(file, env)).restored, b);
   assert.deepEqual(rows(file), ['yesterday']);
   const aside = fs.readdirSync(bdir).find((f) => f.startsWith('before-restore-'))!;
   assert.deepEqual(rows(path.join(bdir, aside)), ['mistake', 'yesterday'], 'what was there before is kept, write-ahead log included');
 
   // the setting left in place does not restore again on the next start
   db = open(file); db.prepare('INSERT INTO t VALUES (?)').run('today'); db.close();
-  assert.deepEqual(restoreIfAsked(file, env), {});
+  assert.deepEqual(await restoreIfAsked(file, env), {});
   assert.deepEqual(rows(file), ['today', 'yesterday']);
 });
 
@@ -74,19 +75,19 @@ test('A07 · a database file that is cut, not a database, not Mabda or from a ne
   };
   for (const [name, make] of Object.entries(bad)) {
     make();
-    const r = restoreIfAsked(file, { ...env, MABDA_RESTORE_FROM: name });
+    const r = await restoreIfAsked(file, { ...env, MABDA_RESTORE_FROM: name });
     assert.match(r.error ?? '', /Nothing was changed/, name);
     assert.deepEqual(rows(file), ['today', 'yesterday'], name);
     assert.ok(!fs.existsSync(`${file}.restored-from`), name);
     assert.ok(!fs.existsSync(`${file}.restoring`), name);
   }
-  assert.equal(restoreIfAsked(file, env).restored, b, 'the good one still works after them');
+  assert.equal((await restoreIfAsked(file, env)).restored, b, 'the good one still works after them');
 });
 
 test('A07 · a damaged current database does not stop the restore, and is set aside as it is', async () => {
   const { file, bdir, b, env } = await withBackup();
   fs.writeFileSync(file, 'damaged beyond reading');
-  const r = restoreIfAsked(file, env);
+  const r = await restoreIfAsked(file, env);
   assert.equal(r.restored, b);
   assert.match(restoreNote(r), /could not be read/);
   assert.deepEqual(rows(file), ['yesterday']);
@@ -95,7 +96,7 @@ test('A07 · a damaged current database does not stop the restore, and is set as
 
 test('A17 · «تا ۱۴ روز»: nothing with people\'s words stays longer in the backup folder, also not what a restore set aside', async () => {
   const { file, bdir, env } = await withBackup();
-  restoreIfAsked(file, env, new Date('2026-12-16T08:00:00Z'));
+  await restoreIfAsked(file, env, new Date('2026-12-16T08:00:00Z'));
   const left = path.join(bdir, 'download-2026-12-16T08-00-00-000Z.sqlite');
   fs.writeFileSync(left, 'x'); fs.utimesSync(left, new Date('2026-12-16T08:00:00Z'), new Date('2026-12-16T08:00:00Z'));
   fs.writeFileSync(path.join(bdir, 'my-own-file.txt'), 'x');

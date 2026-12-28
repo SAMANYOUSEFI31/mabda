@@ -6,7 +6,7 @@
 import React, { useRef, useState } from 'react';
 import { Workspace } from '../../types';
 import { Button, Card, Dialog } from '../../ui';
-import { BACKUPS_KEEP, DangerDialog } from '../shared/Removal';
+import { DangerDialog } from '../shared/Removal';
 import { WIPE_WORDS } from './wipeWords';
 import { useSession } from '../../app/shell/SessionGate';
 import { SignInSection } from './SignInSection';
@@ -97,13 +97,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
 
       <DangerDialog
         open={isOpen && confirm === 'workspace'} onClose={() => setConfirm(null)} title={`حذف دائمی «${currentWorkspace.name}»`}
-        description={`همه‌چیز این فضا پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. فضاهای دیگرت دست نمی‌خورند. ${BACKUPS_KEEP} اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن.`}
+        description="همه‌چیز این فضا پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. فضاهای دیگرت دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن." madeUp={currentWorkspace.isDemo}
         confirmLabel="حذف دائمی فضا" typed={currentWorkspace.isDemo ? undefined : { phrase: currentWorkspace.name, label: 'نام فضا' }} ack="می‌دانم که این کار برنمی‌گردد"
         onConfirm={async () => { await onDeleteWorkspace(); closeAll(); }}
       />
       <DangerDialog
         open={isOpen && confirm === 'everything'} onClose={() => setConfirm(null)} title="حذف همهٔ داده‌ها"
-        description={`همهٔ فضاهایت و هرچه در آن‌هاست پاک می‌شود و تو دیگر نمی‌توانی برشان گردانی؛ بعد از آن برنامه خالی شروع می‌شود.${session?.mode === 'invite' ? ' خود حسابت (نام، شماره و رمز) می‌ماند و از این دستگاه خارج نمی‌شوی.' : ''} ${BACKUPS_KEEP} اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر.`}
+        description={`همهٔ فضاهایت و هرچه در آن‌هاست پاک می‌شود و تو دیگر نمی‌توانی برشان گردانی؛ بعد از آن برنامه خالی شروع می‌شود.${session?.mode === 'invite' ? ' خود حسابت (نام، شماره و رمز) می‌ماند و از این دستگاه خارج نمی‌شوی.' : ''} اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر.`}
         confirmLabel="حذف همهٔ داده‌ها" typed={{ phrase: WIPE_WORDS, label: 'عبارت تأیید' }}
         onConfirm={async () => { await onDeleteEverything(); closeAll(); }}
       />

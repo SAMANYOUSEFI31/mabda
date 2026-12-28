@@ -124,8 +124,9 @@ export const POINTS: Readonly<Record<string, readonly string[]>> = {
 };
 /** an event of a thought says in one pair of columns either words or a pointer; its kind decides */
 const eventWords = (kind: unknown, column: string): boolean => kind === 'created' || kind === 'revised' || ((kind === 'confirmed' || kind === 'refuted') && column === 'before_value');
-const isWords = (table: string, column: string, row: Record<string, unknown>): boolean =>
-  WORDS[table]?.includes(column) || (table === 'thought_events' && (column === 'before_value' || column === 'after_value') && eventWords(row.event_kind, column));
+/** only a declared pointer follows the new ids: a column nobody has declared is brought back as it was written */
+const isPointer = (table: string, column: string, row: Record<string, unknown>): boolean =>
+  !!POINTS[table]?.includes(column) && !(table === 'thought_events' && (column === 'before_value' || column === 'after_value') && eventWords(row.event_kind, column));
 
 /** a pointer: an id, `<kind>:<id>`, or JSON with ids in it (words inside the JSON are left alone there too, userIds.ts) */
 const remapCell = (v: unknown, ids: ReadonlySet<string>, suffix: string, map: Map<string, string>): unknown => {
@@ -187,7 +188,7 @@ export function restoreWorkspace(repo: Repo, userId: string, raw: unknown, now: 
       const cols = columnsOf(repo, t).map((c) => c.name).filter((c) => c !== 'user_id' && c !== 'workspace_id' && c in rows[0]);
       const ins = repo.db.prepare(`INSERT INTO ${q(t)} (${[...cols, 'user_id', 'workspace_id'].map(q).join(', ')}) VALUES (${[...cols, 'u', 'w'].map(() => '?').join(', ')})`);
       for (const r of rows) {
-        const row = Object.fromEntries(cols.map((c) => [c, isWords(t, c, r) ? r[c] : remapCell(r[c], ids, suffix, map)]));
+        const row = Object.fromEntries(cols.map((c) => [c, isPointer(t, c, r) ? remapCell(r[c], ids, suffix, map) : r[c]]));
         if (t === 'contradiction_judgments') pairRow(row);
         ins.run(...cols.map((c) => row[c]), userId, wsId);
       }

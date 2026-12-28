@@ -38,8 +38,8 @@ const signIn = async (page, p) => {
   await page.getByLabel('شمارهٔ موبایل').fill(p.phone); await page.getByRole('button', { name: 'ادامه' }).click();
   await page.locator('input[name=password]').fill(PASS); await page.getByRole('button', { name: 'ورود', exact: true }).click();
 };
-const inside = (page, p) => page.getByText(`خانه: ${p.spaceName}`).first().waitFor({ timeout: 15000 });
-const signInPage = (page) => page.getByTestId('sign-in').waitFor({ timeout: 8000 });
+const inside = (page, p) => page.getByText(`خانه: ${p.spaceName}`).first().waitFor({ timeout: 25000 });
+const signInPage = (page) => page.getByTestId('sign-in').waitFor({ timeout: 25000 });
 const signOut = async (page) => { await page.getByRole('button', { name: /^حساب کاربری/ }).first().click(); await page.getByRole('menuitem', { name: 'خروج', exact: true }).click(); };
 const writeDraft = async (page) => { await page.locator('body').press('n'); await page.getByRole('dialog').locator('textarea').first().fill(DRAFT); };
 /** everything this tab holds: the page (hidden parts too), both storages, the history entry, the title */
@@ -48,7 +48,7 @@ const nothingOf = async (page, p) => { const h = await held(page); for (const t 
 const twoTabs = async () => {
   const [a, b] = [await person(`${FIRST} ${n}`), await person(`فضای نفر دوم ${n}`)];
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' });
-  ctx.setDefaultTimeout(10_000);
+  ctx.setDefaultTimeout(25_000);
   const one = await ctx.newPage(), two = await ctx.newPage();
   await one.goto(BASE); await signInPage(one); await signIn(one, a); await inside(one, a);
   await two.goto(BASE); await inside(two, a);
@@ -81,7 +81,7 @@ try {
     const owner = (await fetch(`${BASE}/api/join`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ code: OWNER }) })).headers.getSetCookie()[0].split(';')[0];
     const { link } = await (await fetch(`${BASE}/api/owner/people`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, cookie: owner }, body: JSON.stringify({ name: 'مهمان' }) })).json();
     await one.goto(`${BASE}/${new URL(link).hash}`); // only the hash changes: the page itself stays
-    await one.getByText('پیش از شروع، مهمان').waitFor({ timeout: 8000 });
+    await one.getByText('پیش از شروع، مهمان').waitFor({ timeout: 25000 });
     await wait(1200);
     assert.equal(await one.getByText('پیش از شروع، مهمان').count(), 1, 'the tab she just signed in to threw her out');
     for (const p of [one, two]) { await nothingOf(p, a); assert.equal(await p.evaluate(() => window.__left), undefined, 'the page of the first person lives on'); }

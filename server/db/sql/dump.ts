@@ -106,7 +106,7 @@ export function readDumpFile(file: string): { header: DumpHeader; rows: Array<{ 
 /**
  * Replaces everything in `db` with `rows` (one transaction: all or nothing). The target's schema must be at least as new as the
  * source's; columns the source did not have keep their defaults. With the source's `header`, a copy that lacks rows is refused.
- * `also` is part of the same transaction: what must be true together with the new data (server/backup.ts).
+ * `also` is part of the same transaction: what must be true together with the new data (server/restore.ts).
  */
 export function loadRows(db: SqlDatabase, rows: Iterable<{ t: string; r: Record<string, unknown> }>, source: number | DumpHeader, also?: () => void): { rows: number } {
   const header: DumpHeader | undefined = typeof source === 'number' ? undefined : source;

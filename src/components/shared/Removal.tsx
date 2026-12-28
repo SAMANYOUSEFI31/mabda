@@ -10,9 +10,9 @@ import { dataApi, DataApiError } from '../../services/dataApi';
 import type { PurgeImpactInfo, PurgePicks } from '../../services/dataApi';
 import { Alert, Button, Checkbox, Dialog, Spinner, TextField, formatNumber } from '../../ui';
 
-/** what every permanent delete says about the copies it cannot reach (rules R1; server/backup.ts keeps 14 days). One sentence, so no
- *  dialog promises more than another */
-export const BACKUPS_KEEP = `یک نسخه تا ${formatNumber(14)} روز در پشتیبان‌های روزانهٔ سرور می‌ماند و بعد خودبه‌خود پاک می‌شود؛ نسخه‌ای که صاحب مبدأ قبلاً دانلود کرده، تا خودش پاکش نکند می‌ماند.`;
+/** what every permanent delete says about the copies it cannot reach (rules R1; server/backup.ts keeps 14 days). The two dialogs of this
+ *  file say it by themselves, so no caller can forget it or promise more */
+const BACKUPS_KEEP = `یک نسخه تا ${formatNumber(14)} روز در پشتیبان‌های روزانهٔ سرور می‌ماند و بعد خودبه‌خود پاک می‌شود؛ نسخه‌ای که صاحب مبدأ قبلاً دانلود کرده، تا خودش پاکش نکند می‌ماند.`;
 
 /**
  * ONE confirm for the big removals (docs/current/product/removal.md): what will happen, said in plain words; a tick («می‌دانم برنمی‌گردد») or typed
@@ -31,8 +31,10 @@ export const DangerDialog: React.FC<{
   typed?: { phrase: string; label: string };
   /** a tick the user must give: «می‌دانم که برنمی‌گردد» */
   ack?: string;
+  /** made-up data (the sample space): there is nothing of hers to say about the backups */
+  madeUp?: boolean;
   cancelLabel?: string;
-}> = ({ open, onClose, title, description, children, confirmLabel, onConfirm, typed, ack, cancelLabel = 'انصراف' }) => {
+}> = ({ open, onClose, title, description, children, confirmLabel, onConfirm, typed, ack, madeUp = false, cancelLabel = 'انصراف' }) => {
   const [text, setText] = useState('');
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,6 +52,7 @@ export const DangerDialog: React.FC<{
     >
       <div className="flex flex-col gap-stack-md">
         {children}
+        {!madeUp && <p className="body-sm text-text-subtle">{BACKUPS_KEEP}</p>}
         {typed && <TextField personal label={typed.label} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" hint={<span>برای تأیید دقیقاً بنویس: <b className="text-text-default">{typed.phrase}</b></span>} />}
         {ack && <Checkbox label={ack} checked={ticked} onChange={(e) => setTicked(e.target.checked)} />}
       </div>

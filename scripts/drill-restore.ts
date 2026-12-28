@@ -9,12 +9,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { dailyBackup, restoreIfAsked, restoreIntoIfAsked } from '../server/backup.ts';
+import { dailyBackup } from '../server/backup.ts';
 import { Accounts } from '../server/auth/accounts.ts';
 import { openDatabase } from '../server/db/database.ts';
 import { applyLifeSample } from '../server/db/lifeSample/index.ts';
 import { Repo } from '../server/db/repo.ts';
 import { copyDatabase, dataTables } from '../server/db/sql/dump.ts';
+import { restoreIfAsked, restoreIntoIfAsked } from '../server/restore.ts';
 import type { SqlDatabase } from '../server/db/sql/types.ts';
 
 const args = process.argv.slice(2);
@@ -55,7 +56,7 @@ async function drill(engine: 'SQLite' | 'Postgres') {
   const restore = async (name: string) => {
     const env = { MABDA_BACKUP_DIR: backups, MABDA_RESTORE_FROM: name }, t = performance.now();
     let r;
-    if (engine === 'SQLite') { db.close(); r = restoreIfAsked(file, env); db = openDatabase(file); } else r = await restoreIntoIfAsked(db, env);
+    if (engine === 'SQLite') { db.close(); r = await restoreIfAsked(file, env); db = openDatabase(file); } else r = await restoreIntoIfAsked(db, env);
     assert.ok(r.restored, r.error);
     return seconds(t);
   };
