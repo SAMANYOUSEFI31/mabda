@@ -233,6 +233,8 @@ export interface ContextObject {
   examples?: RedlineExample[];
   /** the unapproved rewrite of this (Confirmed) object, if any. The text above is still the truth until it is approved */
   draft?: ObjectDraft;
+  /** the same rewrite on an item that is not a truth now (archived, replaced, back as a suggestion): nothing is asked about it there, so it is never `draft`; once the item is Confirmed again it is `draft` again (decisions §۱۴۱) */
+  heldDraft?: ObjectDraft;
   /** ISO date after which the object no longer applies (never injected, kept in history). Absent = no end */
   validUntil?: string;
   /** an Observation: the day it happened (YYYY-MM-DD). Absent on other kinds; on an Observation stored without one, its creation day */

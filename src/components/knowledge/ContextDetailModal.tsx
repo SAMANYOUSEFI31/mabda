@@ -4,6 +4,7 @@
  */
 
 import { isActiveContext } from '../../core/contextStatus';
+import { HeldDraft } from '../shared/HeldDraft';
 import { Names, SaidText } from '../shared/Names';
 import { WaitingAside } from './WaitingAside';
 import { MoveEffectNote } from '../shared/MoveEffectNote';
@@ -723,6 +724,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </Alert>
           </div>
         )}
+        {object && <HeldDraft of={object} note="تا این مورد به مبنا نرود، پیش‌نویسش همین‌طور می‌ماند." />}
         {/* سطح ۱: یک جعبهٔ متن، یک عنوان خودکار، سه چیپ نوع و یک چیپ بخش */}
         <MentionTextarea
           id="context-content"

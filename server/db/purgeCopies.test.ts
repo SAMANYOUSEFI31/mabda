@@ -105,7 +105,9 @@ test('words the item said in an earlier version, or in its draft, are looked for
   assert.ok(i.copies.notes.some((n) => n.id === a.id));
   purgeObject(repo, s, o.id, { notes: [a.id] });
   assert.ok(!dump(db).includes('گاوصندوق'));
-  assert.ok(repo.getNote(s, b.id), 'archiving threw the draft away already; the note is hers');
+  assert.ok(i.copies.notes.some((n) => n.id === b.id), 'the draft is still with the item, so its words are looked for');
+  assert.ok(repo.getNote(s, b.id), 'she did not tick it');
+  assert.equal(repo.getObjectAny(s, o.id), undefined);
 });
 
 test('a place nobody listed is still found: any table of the space whose text says it is named as staying', () => {

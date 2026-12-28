@@ -65,9 +65,7 @@ for (const mode of ['move', 'archive'] as const) {
       assert.deepEqual(w.repo.listObjects(s).filter((o) => o.alsoIn?.includes(w.shop)), []);
       mock.timers.tick(DAY);
       undoRemoval(w.repo, s, removal.id);
-      // archiving an item ends the draft waiting on it (server/db/repo/objects.ts, `endsDraft`), so the undo of «archive» has none to bring back
-      const kept = mode === 'archive' ? { ...before, items: before.items.map((o) => ({ ...o, draft: undefined })) } : before;
-      assert.deepEqual(JSON.parse(JSON.stringify(seen(w))), JSON.parse(JSON.stringify(kept)));
+      assert.deepEqual(seen(w), before);
       const two = ['edited', 'edited'], back = ['archived', 'status_changed'];
       const log = added(w, since);
       if (mode === 'move') {

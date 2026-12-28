@@ -42,7 +42,7 @@ export function changeObject(repo: Repo, s: Scope, id: string, set: ObjectSet, s
 
 /** a new item with its first text; who made it and why is the caller's Change (made, brought in, put in place of another) */
 export function addObject(repo: Repo, s: Scope, o: ContextObject): void {
-  const row: ObjectSet = { type: o.type, status: storedStatus(o), provenance: o.provenance, title: o.title, content: o.content, nodeId: o.nodeId, supersededById: o.supersededById, updatedAt: o.updatedAt, version: o.version, source: o.source, slotKey: o.slotKey, reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, reviewBy: o.reviewBy, record: o.record, facets: o.facets, sample: o.sample, examples: o.examples, draft: o.draft, observedOn: o.observedOn, alsoIn: o.alsoIn?.length ? o.alsoIn : null };
+  const row: ObjectSet = { type: o.type, status: storedStatus(o), provenance: o.provenance, title: o.title, content: o.content, nodeId: o.nodeId, supersededById: o.supersededById, updatedAt: o.updatedAt, version: o.version, source: o.source, slotKey: o.slotKey, reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, reviewBy: o.reviewBy, record: o.record, facets: o.facets, sample: o.sample, examples: o.examples, draft: o.draft ?? o.heldDraft, observedOn: o.observedOn, alsoIn: o.alsoIn?.length ? o.alsoIn : null };
   const names = Object.keys(row) as Array<keyof ObjectSet>;
   repo.db.prepare(`INSERT INTO context_objects (id, user_id, workspace_id, created_at, ${names.map((k) => COLUMN[k]).join(', ')}) VALUES (?,?,?,?${',?'.repeat(names.length)})`)
     .run(o.id, s.userId, s.workspaceId, o.createdAt, ...names.map((k) => stored(row[k])));

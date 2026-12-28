@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { HeldDraft } from '../shared/HeldDraft';
 import React, { useCallback, useEffect, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
@@ -135,6 +136,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                   isOpen ? (
                     <div className="flex flex-col gap-stack-xs">
                       <TextBody text={o.content || 'متنی ثبت نشده است.'} />
+                      <HeldDraft of={o} />
                       {o.status === 'Superseded' && sup?.active && (
                         <p className="caption text-text-subtle">{sup.draft
                           ? `«${sup.title}» حالا در مبناست. «برگرداندن» این متن را پیش‌نویسِ آن می‌کند تا کنار متن فعلی ببینی و تأیید کنی.`
