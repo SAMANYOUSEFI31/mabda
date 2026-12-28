@@ -30,7 +30,7 @@ import type { RequestKind } from '../../core/aiRequest';
 import { dataApi } from '../../services/dataApi';
 import { endTextUndo } from '../shell/textUndo';
 import type { GeneratedDeliverable } from '../../types';
-import { Button, EmptyState, PageEnd, PageHead, formatNumber, useToast } from '../../ui';
+import { Button, EmptyState, PageHead, formatNumber, useToast } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { PageSuspense, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
@@ -150,7 +150,6 @@ export function AssetsPage({ openReading, openVersions, currentWorkspace, data, 
           setActiveTab('workstreams');
         }}
       /></PageSuspense>
-      <PageEnd figure="outputs" />
       </div>
       {taking && <OutputToBasisDialog key={taking.id} output={taking} objects={workspaceContexts} onClose={() => setTaking(null)} onNext={(picked) => toForm(taking, picked)}
         onOpenObject={(o) => { const d = taking; setTaking(null); openContext(o, undefined, () => setTaking(d)); }} />}
