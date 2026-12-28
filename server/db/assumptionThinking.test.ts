@@ -258,6 +258,7 @@ function seed33(db: SqlDatabase) {
   migrate(db, 33);
   const run = (sql: string, ...a: unknown[]) => db.prepare(sql).run(...a);
   run('INSERT INTO workspaces (id,user_id,workspace_id,data,created_at) VALUES (?,?,?,?,?)', 'w1', U, 'w1', JSON.stringify(ws('w1')), '2026-01-01T00:00:00Z');
+  for (const n of ['business', 'offer', 'social', 'freelance']) run('INSERT INTO tree_nodes (id,user_id,workspace_id,parent_id,label,description,is_system,ord) VALUES (?,?,?,?,?,?,0,0)', n, U, 'w1', null, n, '');
   run('INSERT INTO notes (id,user_id,workspace_id,node_id,content,created_at,updated_at) VALUES (?,?,?,?,?,?,?)', 'n1', U, 'w1', 'offer', '[فرض] بیشتر مشتری‌ها تمدید می‌کنند', '2026-02-01T00:00:00Z', '2026-02-01T00:00:00Z');
   run('INSERT INTO thoughts (id,user_id,workspace_id,node_id,kind,text,status,source_note_id,source_line,source_line_key,source_quote,inferred,resolved_object_id,created_at,updated_at,resolved_removed) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'th_raw', U, 'w1', 'offer', 'assumption', 'بیشتر مشتری‌ها تمدید می‌کنند', 'resolved', 'n1', 0, 'k', 'بیشتر مشتری‌ها تمدید می‌کنند', 0, 'a_prop', '2026-02-01T00:00:00Z', '2026-02-02T00:00:00Z', 0);
@@ -352,7 +353,7 @@ test('workspace backup made before 34: restoring it brings its assumptions into 
   seed33(old as unknown as SqlDatabase);
   // a backup as an old Mabda wrote it: the same tables, schemaVersion 33
   const tables: Record<string, Array<Record<string, unknown>>> = {};
-  for (const t of ['context_objects', 'context_object_versions', 'context_changes', 'notes', 'thoughts', 'deliverables', 'canvas_view_items']) tables[t] = old.prepare(`SELECT * FROM "${t}" WHERE workspace_id = 'w1'`).all().map((r: any) => { const { user_id: _u, workspace_id: _w, ...rest } = r; return rest; });
+  for (const t of ['context_objects', 'context_object_versions', 'context_changes', 'notes', 'thoughts', 'deliverables', 'canvas_view_items', 'tree_nodes']) tables[t] = old.prepare(`SELECT * FROM "${t}" WHERE workspace_id = 'w1'`).all().map((r: any) => { const { user_id: _u, workspace_id: _w, ...rest } = r; return rest; });
   const backup = { format: 'mabda.workspace-backup', version: 1, schemaVersion: 33, exportedAt: NOW.toISOString(), workspace: ws('w1'), weeklyReview: null, tables };
   const { repo } = fresh();
   const restored = restoreWorkspace(repo, 'u-2', backup, NOW);

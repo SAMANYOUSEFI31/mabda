@@ -19,6 +19,8 @@ import type { SignInOptions } from './auth/signin.ts';
 import { createOwnerRouter } from './auth/owner.ts';
 import { ErrorLog } from './diagnostics.ts';
 import { ActivityLog } from './activity.ts';
+import { SpeedLog } from './speed.ts';
+import type { BuildInfo } from './buildInfo.ts';
 import { isSampleNote, isSeededSpaceId } from './db/sampleIds.ts';
 import { lifeSampleOf } from './db/lifeSample/index.ts';
 import { isDevelopment } from './runMode.ts';
@@ -34,6 +36,8 @@ export interface AppOptions {
   /** how many proxies stand in front of the server (default 1: Render's). A CDN in front adds one; a wrong number makes every
    *  visitor look like one address, so the sign-in limit would lock everyone out at once (`MABDA_PROXY_HOPS`) */
   proxyHops?: number;
+  /** the build that runs, told to the owner (server/buildInfo.ts) */
+  build?: BuildInfo;
   /** self sign-up and SMS codes (server/auth/signin.ts); default: sign-up open, no SMS */
   signIn?: SignInOptions;
 }
@@ -80,7 +84,8 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
     } catch { /* unknown: recorded without it */ }
     return out;
   });
-  app.use('/api', activity.middleware());
+  const speed = new SpeedLog(opts.clock);
+  app.use('/api', speed.middleware(), activity.middleware());
   const { accounts } = installAuth(app, db, mode, { clock: opts.clock, publicOrigin: opts.publicOrigin, signIn: opts.signIn });
 
   // screens, dialogs and visits from the browser (src/services/activity.ts): signed-in only, at most 60 batches a minute per person
@@ -97,7 +102,7 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
     errors.record(userIdOf(req), 'client', req.body ?? {});
     res.json({ ok: true });
   });
-  app.use('/api/owner', createOwnerRouter({ db, mode, accounts, errors, activity, backupDir: opts.backupDir, publicOrigin: opts.publicOrigin }));
+  app.use('/api/owner', createOwnerRouter({ db, mode, accounts, errors, activity, speed, build: opts.build, backupDir: opts.backupDir, publicOrigin: opts.publicOrigin }));
 
   let aiRef: AiService | undefined;
   const files = new FileService(repo, (userId, req) => aiRef!.extract(userId, req), opts.clock);

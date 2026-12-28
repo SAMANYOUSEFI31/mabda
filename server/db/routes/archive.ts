@@ -4,7 +4,8 @@
  */
 import type { RouteContext } from './context.ts';
 import { RepoError } from '../repo.ts';
-import { archiveDeliverable, archivedObjects, deleteDeliverable, listRemovals, liveReplacement, revertsTo, purgeImpact, purgeObject, restoreDeliverable, restoreObject, restoreTarget, undoCreate } from '../removal.ts';
+import { archiveDeliverable, archivedObjects, deleteDeliverable, listRemovals, liveReplacement, revertsTo, purgeImpact, purgeObject, restoreDeliverable, restoreObject, undoCreate } from '../removal.ts';
+import { restoreTarget } from '../restoreTarget.ts';
 
 export function registerArchiveRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, wrap, stale } = ctx;

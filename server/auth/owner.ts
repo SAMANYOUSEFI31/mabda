@@ -13,6 +13,8 @@ import { requireOwner } from './http.ts';
 import type { AuthMode } from './http.ts';
 import type { ErrorLog } from '../diagnostics.ts';
 import type { ActivityLog } from '../activity.ts';
+import type { SpeedLog } from '../speed.ts';
+import type { BuildInfo } from '../buildInfo.ts';
 import { computeKpis, eventsCsv } from '../../src/core/activity.ts';
 import { LOCAL_USER } from './http.ts';
 import { freshCopy } from '../backup.ts';
@@ -23,7 +25,7 @@ const originOf = (req: Request, publicOrigin?: string) => publicOrigin?.replace(
 /** the personal link: the code is in the #fragment, which browsers never send to a server, so it is not in any request log */
 export const inviteLink = (origin: string, code: string) => `${origin}/#join=${code}`;
 
-export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts: Accounts; errors: ErrorLog; activity: ActivityLog; backupDir?: string; publicOrigin?: string }): express.Router {
+export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts: Accounts; errors: ErrorLog; activity: ActivityLog; speed: SpeedLog; build?: BuildInfo; backupDir?: string; publicOrigin?: string }): express.Router {
   const { accounts, errors } = deps;
   const r = express.Router();
   r.use(requireOwner);
@@ -85,6 +87,9 @@ export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts:
   });
 
   r.get('/errors', (_req, res) => { res.json({ errors: errors.list(200) }); });
+
+  /** the build that runs and what it was slow at (server/speed.ts): route templates and times, never a person, an id or a text */
+  r.get('/live', (_req, res) => { res.json({ build: deps.build ?? {}, speed: deps.speed.report() }); });
 
   // the user-test record (docs/current/operations/test-data.md): the measures, computed from the raw events each time, and the raw events themselves
   const persons = () => {
