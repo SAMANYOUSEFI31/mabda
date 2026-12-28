@@ -15,7 +15,7 @@ import { influenceOf } from './influence';
 import { reachSentence } from './packScope';
 import { REACH_RULE, buildAiRequest } from './aiRequest';
 import { connectOptions } from './connectRules';
-import { contextToMarkdown } from './contextMarkdown';
+import { contextDoc } from './contextMarkdown';
 import { buildContextPack } from './contextPack';
 
 const NOW = '2026-12-27T00:00:00.000Z';
@@ -82,7 +82,7 @@ test('a request, a pack and the document carry where a red line applies, and whe
   assert.match(waits, /id="line@v1"/); assert.doesNotMatch(waits, /id="line@v1"[^>]*except=/);
   const pack = buildContextPack({ workspaceName: 'x', nodes, objects: all, relationships: rels, targetNodeIds: ['sales'], withChildren: true, now: new Date(NOW) } as never).markdown;
   assert.match(pack, /\(در «فروش» و زیربخش‌هایش، جز در «عمده»\)/);
-  assert.match(contextToMarkdown({ nodes, objects: all, relationships: rels, now: NOW }), /خط قرمز، در «فروش» و زیربخش‌هایش، جز در «عمده»،/);
+  assert.match(contextDoc({ nodes, objects: all, relationships: rels, now: NOW }).markdown, /خط قرمز، در «فروش» و زیربخش‌هایش، جز در «عمده»،/);
 });
 
 test('the canvas offers an exception from a proposal, and says that it waits for its approval (§۱۳۴)', () => {

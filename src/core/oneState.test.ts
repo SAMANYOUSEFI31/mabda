@@ -5,7 +5,7 @@ import { displayState, reviewsOutsideConflict } from './displayState';
 import { needsReview } from './decisionGraph';
 import { calculateReadinessAndGaps } from './contextEngine';
 import { spaceTally } from './spaceTally';
-import { recentSince } from './changeDigest';
+import { recentSince } from './tehranDate';
 import { WORKSTREAM_SPECS } from './specs';
 import type { ContextObject } from '../types';
 

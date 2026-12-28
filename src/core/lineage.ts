@@ -9,7 +9,7 @@ import type { ContextObject, ContextRelationship } from '../types';
 import type { Scene, SceneBox, SceneEdge, SceneItem } from './canvasScene';
 import { dependencyEdges } from './decisionGraph';
 import { redundantLinks } from './dependencyReduction';
-import { EDGE_LABEL } from './mapModel';
+import { EDGE_LABEL } from './sceneEdges';
 import { CARD_H, CARD_W, GAP_X, PAD } from './swimlane';
 import { badges, extract } from './sceneParts';
 import { isActiveContext, isProposal } from './contextStatus';

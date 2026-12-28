@@ -6,14 +6,13 @@ import { calculateReadinessAndGaps, detectContradictions } from './contextEngine
 import { candidatePairs, unresolvedContradictions } from './contradictionCandidates';
 import { flipFlops, needsReview, planDecisions, waitingDecisions } from './decisionGraph';
 import { computeStaleAssets } from './impactEngine';
-import { buildChangeDigest } from './changeDigest';
-import { buildMapModel } from './mapModel';
 import { buildCanvasModel, CARD_H, CARD_W } from './canvasModel';
-import { NOTE_H, NOTE_W } from './canvasScene';
+import { buildScene, NOTE_H, NOTE_W } from './canvasScene';
 import { freeFrames } from './canvasFrames';
 import { DEFAULT_TREE_NODES } from './specs';
 import { thoughtsDue, decisionsDue, isEstablished, rejectedOptions, withAssumptions } from './assumptions';
 import type { Thought } from '../types';
+import { recentSince } from './tehranDate';
 import { canSplit, convertedTo, thinkingOf } from './thinkingMarkers';
 import { effectiveFor, effectiveObjects } from './effectiveContext';
 
@@ -114,15 +113,15 @@ test('review states: the audience edit makes the channel / budget (and the value
   assert.ok(d.deliverables.every((x) => x.usedContext.every((u) => byId.has(u.id))));
 });
 
-test('last week: Changes by user and external import — with reasons — feed the digest, the reviews and the waiting decisions', () => {
-  const digest = buildChangeDigest({ changes: d.changes, objects: d.objects, relationships: d.relationships, deliverables: d.deliverables, now: NOW });
-  const actors = new Set(digest.groups.map((g) => g.actor));
+test('last week: Changes by user and external import — with reasons — feed the reviews and the waiting decisions', () => {
+  const week = d.changes.filter((c) => c.at >= recentSince(NOW));
+  const actors = new Set(week.map((c) => c.actor));
   for (const a of ['user', 'import']) assert.ok(actors.has(a as never), a);
   for (const a of ['chat', 'coach']) assert.ok(!actors.has(a as never), `${a}: the showcase must not present Mabda's own AI as an author`);
-  assert.ok(digest.groups.flatMap((g) => g.entries).filter((e) => e.change.actor === 'user' && e.change.reason).length >= 3);
-  assert.ok(digest.assetsToReview >= 1);
+  assert.ok(week.filter((c) => c.actor === 'user' && c.reason).length >= 3);
+  assert.ok(computeStaleAssets(d.deliverables, d.objects, { relationships: d.relationships, changes: d.changes, nodes: [...DEFAULT_TREE_NODES, ...d.nodes] }, NOW).length >= 1);
   const waits = waitingDecisions(planDecisions(d.objects, d.relationships));
-  assert.ok(digest.total > 10 && needsReview(d.objects, d.relationships, d.changes).size === 4 && waits.stages.length === 2);
+  assert.ok(week.length > 10 && needsReview(d.objects, d.relationships, d.changes).size === 4 && waits.stages.length === 2);
   // proposals are recorded as created by whoever proposed them; accepted/rejected ones by the user
   assert.ok(d.changes.some((c) => c.kind === 'proposal_rejected' && c.actor === 'user' && c.reason));
   assert.ok(d.changes.every((c) => byId.has(c.objectId)));
@@ -152,9 +151,9 @@ test('the free canvas of the showcase: every section frame stands apart (none ov
   }
 });
 
-test('the map and the board lay the showcase out without surprises', () => {
-  const m = buildMapModel({ nodes: [...DEFAULT_TREE_NODES, ...d.nodes], objects: d.objects, relationships: d.relationships, deliverables: d.deliverables });
-  assert.ok(m.edges.some((e) => e.kind === 'dependency') && m.edges.some((e) => e.kind === 'lineage') && m.groups.length > 0);
+test('the canvas and the board lay the showcase out without surprises', () => {
+  const scene = buildScene('overview', { nodes: [...DEFAULT_TREE_NODES, ...d.nodes], objects: d.objects, relationships: d.relationships, deliverables: d.deliverables, notes: d.notes, canvas: d.canvas, reviewIds: new Set(), staleAssetIds: new Set(), now: NOW }, {});
+  assert.ok(scene.edges.some((e) => e.kind === 'dependency') && scene.boxes.length > 0);
   const board = buildCanvasModel({ nodes: [...DEFAULT_TREE_NODES, ...d.nodes], objects: d.objects, reviewIds: new Set(needsReview(d.objects, d.relationships, d.changes).keys()), ranks: new Map(d.canvas.decisions.map((i) => [i.itemRef.slice(4), i.rank!])) });
   for (const lane of ['thinking', 'confirmed'] as const) assert.ok(board.cards.some((c) => c.lane === lane), lane);
   assert.ok(board.cards.some((c) => c.review), 'the review badge is on some cards');

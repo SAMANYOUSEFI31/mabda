@@ -20,7 +20,7 @@ import { dependencyEdges } from './decisionGraph';
 import { redundantLinks } from './dependencyReduction';
 import { stronglyConnected, layersOf } from './graphAlgo';
 import { isProposal } from './contextStatus';
-import { EDGE_LABEL } from './mapModel';
+import { EDGE_LABEL } from './sceneEdges';
 import { badges, extract } from './sceneParts';
 import { childrenOf, primaryDepth } from './nodeTree';
 import { openThoughts } from './thinkingSpace';

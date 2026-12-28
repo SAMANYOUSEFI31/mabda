@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contextDoc, contextToMarkdown, docTabs, nodeAnchor, objectAnchor, pendingInTab, tabOfAnchor, withWholeTab } from './contextMarkdown';
+import { WHOLE_TAB_ID, contextDoc, nodeAnchor, objectAnchor, pendingInTab } from './contextMarkdown';
+import type { DocOptions } from './contextMarkdown';
 import { DEFAULT_TREE_NODES } from './specs';
 import type { ContextObject } from '../types';
 
@@ -9,15 +10,18 @@ const o = (over: Partial<ContextObject>): ContextObject => ({
   nodeId: 'business', version: 2, createdAt: 't', updatedAt: 't', ...over,
 });
 
+/** the text of the document alone */
+const textOf = (input: Parameters<typeof contextDoc>[0] & DocOptions): string => contextDoc(input).markdown;
+
 test('whole tree: title is H1, nodes H2, objects H3; labels are Persian', () => {
-  const md = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: [o({})], title: 'کارگاه' });
+  const md = textOf({ nodes: DEFAULT_TREE_NODES, objects: [o({})], title: 'کارگاه' });
   assert.match(md, /^# کارگاه\n/);
   assert.match(md, /\n## کسب‌وکار\n/);
   assert.match(md, /\n### مخاطب اصلی\n\n_تصمیم، تأییدشده، نسخهٔ ۲_\n\nفریلنسرها/);
 });
 
 test('a node export contains only its subtree; only the truth: archived, superseded and Proposed are left out (LOGIC-02)', () => {
-  const md = contextToMarkdown({
+  const md = textOf({
     nodes: DEFAULT_TREE_NODES,
     nodeId: 'product',
     objects: [
@@ -31,7 +35,7 @@ test('a node export contains only its subtree; only the truth: archived, superse
 });
 
 test('an expired item is not written into the document; a stale one (Needs Review) still is (LOGIC-02)', () => {
-  const md = contextToMarkdown({
+  const md = textOf({
     nodes: DEFAULT_TREE_NODES, nodeId: 'business', now: '2027-01-01T00:00:00Z',
     objects: [o({ id: 'x', title: 'منقضی', validUntil: '2026-12-01' }), o({ id: 'y', title: 'نیازمند بازبینی', status: 'Confirmed', reviewMark: true })],
   });
@@ -39,13 +43,13 @@ test('an expired item is not written into the document; a stale one (Needs Revie
   assert.match(md, /_تصمیم، قدیمی، /);
   // with the one «قدیمی» (decisionGraph.needsReview): a confirmed truth whose base changed says it; a marked one accepted since does not
   const both = [o({ id: 'a', title: 'الف' }), o({ id: 'b', title: 'ب', status: 'Confirmed', reviewMark: true })];
-  const md2 = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, nodeId: 'business', objects: both, reviews: new Set(['a']) });
+  const md2 = textOf({ nodes: DEFAULT_TREE_NODES, nodeId: 'business', objects: both, reviews: new Set(['a']) });
   assert.match(md2, /## الف\n\n_[^_]*، قدیمی، /);
   assert.match(md2, /## ب\n\n_[^_]*، تأییدشده، /);
 });
 
 test('a section asked for by name and empty says so instead of leaving a bare heading', () => {
-  assert.match(contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: [], nodeId: 'content' }), /چیزی در این بخش نیست/);
+  assert.match(textOf({ nodes: DEFAULT_TREE_NODES, objects: [], nodeId: 'content' }), /چیزی در این بخش نیست/);
 });
 
 test('§۱۰۲: the page keeps every section, the empty ones as places to fill; the text handed on has only what is written', () => {
@@ -84,9 +88,9 @@ test('the linear Markdown has no references unless asked; «با ارجاع‌ه
     o({ id: 'c', nodeId: 'brand', title: 'قدیمی', status: 'Archived' }),
   ];
   const relationships = [REL('r1', 'depends_on', 'a', 'b'), REL('r2', 'depends_on', 'a', 'c'), REL('r3', 'derived_from', 'b', 'a')];
-  const plain = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', relationships });
+  const plain = textOf({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', relationships });
   assert.ok(!plain.includes('وابسته به') && !plain.includes('برگرفته از'), 'off by default');
-  const withRefs = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', relationships, refs: true });
+  const withRefs = textOf({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', relationships, refs: true });
   assert.match(withRefs, /\nوابسته به: «قیمت»\n/);
   assert.ok(!withRefs.includes('«قدیمی»'), 'an archived object is not referenced');
   assert.match(withRefs, /\nبرگرفته از: «خروجی متن تبلیغ»\n/, 'an object that came from an asset says so');
@@ -100,61 +104,31 @@ test('the linear Markdown has no references unless asked; «با ارجاع‌ه
 
 test('«آخرین تأیید» is added to the meta line only when it is not the current version', () => {
   const objs = [o({ id: 'a', nodeId: 'brand', version: 5, status: 'Confirmed', reviewMark: true }), o({ id: 'b', nodeId: 'brand', version: 2 })];
-  const md = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', approvals: { a: { version: 3 }, b: { version: 2 } } });
+  const md = textOf({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', approvals: { a: { version: 3 }, b: { version: 2 } } });
   assert.match(md, /نسخهٔ ۵، آخرین تأیید: نسخهٔ ۳_/);
   assert.equal((md.match(/آخرین تأیید/g) ?? []).length, 1);
-});
-
-test('tabs: the first-level sections of a one-root tree; a tab for the root itself (named as the root is named everywhere) only if it has its own objects', () => {
-  const tabs = docTabs(DEFAULT_TREE_NODES, []);
-  const root = DEFAULT_TREE_NODES.find((n) => !n.parentId)!;
-  assert.deepEqual(tabs.map((t) => t.id), DEFAULT_TREE_NODES.filter((n) => n.parentId === root.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((n) => n.id));
-  const withOwn = docTabs(DEFAULT_TREE_NODES, [o({ nodeId: root.id })]);
-  assert.equal(withOwn[0].label, root.label, 'the root has one name in every view');
-  assert.equal(withOwn[0].own, true);
-  assert.equal(withOwn.length, tabs.length + 1);
-  // the general tab holds only the root's own objects, not the whole tree
-  const gen = contextDoc({ nodes: DEFAULT_TREE_NODES, objects: [o({ nodeId: root.id, title: 'مأموریت' }), o({ id: 'z', nodeId: 'brand', title: 'لحن' })], nodeId: root.id, ownOnly: true });
-  assert.ok(gen.markdown.includes('مأموریت') && !gen.markdown.includes('لحن'));
-  // several roots: each root is a tab
-  const two = [{ id: 'r1', label: 'الف', description: '', order: 0 }, { id: 'r2', label: 'ب', description: '', order: 1 }];
-  assert.deepEqual(docTabs(two, []).map((t) => t.id), ['r1', 'r2']);
-});
-
-test('permalinks: an anchor finds its tab (objects through their node, nested nodes through their first-level ancestor)', () => {
-  const nodes = [...DEFAULT_TREE_NODES, { id: 'deep', label: 'ژرف', parentId: 'offer', description: '', order: 0 }];
-  const objs = [o({ id: 'x', nodeId: 'deep' }), o({ id: 'g', nodeId: 'business' })];
-  const tabs = docTabs(nodes, objs);
-  const productTab = tabs.find((t) => t.nodeId === 'product');
-  assert.equal(tabOfAnchor(objectAnchor('x'), tabs, nodes, objs)?.id, productTab?.id, 'a deep object belongs to its first-level section');
-  assert.ok(tabOfAnchor(nodeAnchor('deep'), tabs, nodes, objs));
-  assert.equal(tabOfAnchor(objectAnchor('g'), tabs, nodes, objs)?.own, true);
-  assert.equal(tabOfAnchor('o-nope', tabs, nodes, objs), undefined);
-  assert.equal(tabOfAnchor('weird', tabs, nodes, objs), undefined);
 });
 
 test('a relation to a suggestion is not written into the export (a suggestion is not truth); approved, it is', () => {
   const objs = [o({ id: 'a', nodeId: 'brand', title: 'لحن' }), o({ id: 'b', nodeId: 'brand', title: 'پیشنهاد قیمت', status: 'Proposed' })];
   const relationships = [REL('r1', 'depends_on', 'a', 'b')];
-  assert.ok(!contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', relationships, refs: true }).includes('وابسته به'));
+  assert.ok(!textOf({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', relationships, refs: true }).includes('وابسته به'));
   const okObjs = [objs[0], { ...objs[1], status: 'Confirmed' as const }];
-  assert.match(contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: okObjs, nodeId: 'brand', relationships, refs: true }), /وابسته به: «پیشنهاد قیمت»/);
+  assert.match(textOf({ nodes: DEFAULT_TREE_NODES, objects: okObjs, nodeId: 'brand', relationships, refs: true }), /وابسته به: «پیشنهاد قیمت»/);
 });
 
-test('NEW-07: «کل سند» is the last tab only when there are several; an anchor never lands on it', () => {
-  const tabs = withWholeTab(docTabs(DEFAULT_TREE_NODES, []));
-  assert.equal(tabs.at(-1)?.label, 'کل سند');
-  assert.equal(withWholeTab(tabs.slice(0, 1)).length, 1);
-  const child = tabs[0];
-  assert.equal(tabOfAnchor(nodeAnchor(child.nodeId), tabs, DEFAULT_TREE_NODES, [])?.id, child.id);
+test('one section alone: its own items, not those of the sections under it', () => {
+  const root = DEFAULT_TREE_NODES.find((n) => !n.parentId)!;
+  const own = textOf({ nodes: DEFAULT_TREE_NODES, objects: [o({ nodeId: root.id, title: 'مأموریت' }), o({ id: 'z', nodeId: 'brand', title: 'لحن' })], nodeId: root.id, ownOnly: true });
+  assert.ok(own.includes('مأموریت') && !own.includes('لحن'));
 });
 
-test('LOGIC-02 follow-up: the reader counts the suggestions a tab holds (they are never written into the document)', () => {
-  const tabs = withWholeTab(docTabs(DEFAULT_TREE_NODES, []));
-  const first = tabs[0];
-  const objects = [o({ id: 'p1', status: 'Proposed', nodeId: first.nodeId }), o({ id: 'p2', status: 'Proposed', nodeId: tabs[1].nodeId }), o({ id: 'c', nodeId: first.nodeId })];
+test('LOGIC-02 follow-up: the reader counts the suggestions of what it shows (they are never written into the document)', () => {
+  const root = DEFAULT_TREE_NODES.find((n) => !n.parentId)!;
+  const [first, second] = DEFAULT_TREE_NODES.filter((n) => n.parentId === root.id).map((n) => ({ id: n.id, nodeId: n.id, label: n.label }));
+  const objects = [o({ id: 'p1', status: 'Proposed', nodeId: first.nodeId }), o({ id: 'p2', status: 'Proposed', nodeId: second.nodeId }), o({ id: 'c', nodeId: first.nodeId })];
   assert.equal(pendingInTab(first, DEFAULT_TREE_NODES, objects), 1);
-  assert.equal(pendingInTab(tabs.at(-1)!, DEFAULT_TREE_NODES, objects), 2);
+  assert.equal(pendingInTab({ id: WHOLE_TAB_ID, nodeId: '', label: 'کل سند', whole: true }, DEFAULT_TREE_NODES, objects), 2);
 });
 
 test('the headings inside an item sit under its own heading, in their own steps (heading hierarchy, 2026-11-30)', async () => {

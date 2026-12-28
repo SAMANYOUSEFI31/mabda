@@ -7,10 +7,10 @@ import React, { useMemo } from 'react';
 import type { SceneEdge, SceneItem } from '../../core/canvasScene';
 import { createRouter } from '../../core/edgeRouting';
 import type { Rect, Route } from '../../core/edgeRouting';
-import type { MapEdgeKind } from '../../core/mapModel';
+import type { EdgeKind } from '../../core/sceneEdges';
 
 /** per relation type: a colour token, a dash pattern and a width — never colour alone */
-export const EDGE_STYLE: Record<MapEdgeKind, { stroke: string; fill: string; dash?: string; width: number }> = {
+export const EDGE_STYLE: Record<EdgeKind, { stroke: string; fill: string; dash?: string; width: number }> = {
   dependency: { stroke: 'stroke-mabda-edge-dependency', fill: 'fill-mabda-edge-dependency', width: 1.75 },
   lineage: { stroke: 'stroke-mabda-edge-lineage', fill: 'fill-mabda-edge-lineage', dash: '8 5', width: 1.75 },
   supersedes: { stroke: 'stroke-mabda-edge-supersedes', fill: 'fill-mabda-edge-supersedes', dash: '12 4 2 4', width: 1.75 },
@@ -51,7 +51,7 @@ interface Props {
 
 /** the lines: a halo under each (so crossings read as «in front»), then the line with its own pattern, an arrow into the influenced card, a wide invisible hit area */
 export const CanvasEdges = React.memo(function CanvasEdges({ width, height, routed, emphasized, hasFocus, showAll, hovered, selectedEdge, onHover, onSelect }: Props) {
-  const ids = useMemo(() => (['dependency', 'lineage', 'supersedes'] as MapEdgeKind[]), []);
+  const ids = useMemo(() => (['dependency', 'lineage', 'supersedes'] as EdgeKind[]), []);
   return (
     <svg className="pointer-events-none absolute top-space-0 start-space-0 overflow-visible" width={width} height={height} aria-hidden="true" data-testid="canvas-edges">
       <defs>

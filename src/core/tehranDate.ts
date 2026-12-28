@@ -185,3 +185,8 @@ export function jalaliMonthStart(now: Date | number | string = new Date()): stri
   const j = isoToJ(tehranDay(now))!;
   return jToIso({ jy: j.jy, jm: j.jm, jd: 1 });
 }
+
+/** «۷ روز اخیر»: today and the six Tehran calendar days before it, from the start of the first one — the ONE window Home's button
+ *  and the panel it opens both read (Home measured 7×24 hours back from this minute, the panel the same; a calendar week is what
+ *  the words say) */
+export const recentSince = (now: Date | number = Date.now(), days = 7): string => tehranDayStart(addDays(tehranDay(now), -(days - 1)));
