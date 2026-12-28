@@ -2,7 +2,7 @@
 
 این پوشه کل محصول را معرفی می‌کند: چیست، برای کیست، چطور کار می‌کند، چه شکلی است و چطور ساخته و اداره می‌شود. برای فهمیدن محصول کد لازم نیست. هرچه این‌جاست **جاری** است؛ دلیل تصمیم‌ها در [decisions](../decisions/README.md) و سابقه در `docs/archive/` است.
 
-**ترتیب خواندن برای کسی که تازه می‌رسد، آدم یا AI:** [محصول](product/product.md)، [واژه‌نامه](product/glossary.md)، [جریان‌ها](flows/README.md)، [قاعده‌های دامنه](product/domain-rules.md). بقیه را وقتی پرسشش پیش آمد بخوان. `rules.md`، `engineering/` و `operations/` برای کسی است که محصول را می‌سازد یا اداره می‌کند.
+**ترتیب خواندن برای کسی که تازه می‌رسد، آدم یا AI:** [محصول](product/product.md)، [واژه‌نامه](product/glossary.md)، [جریان‌ها](flows/README.md)، [قاعده‌های دامنه](product/domain-rules.md). **برای ممیزی:** اول [تضمین‌ها](guarantees.md)، بعد [طراحی سیستم](engineering/system-design.md)؛ هیچ‌کدام کد لازم ندارد. بقیه را وقتی پرسشش پیش آمد بخوان. `rules.md`، `engineering/` و `operations/` برای کسی است که محصول را می‌سازد یا اداره می‌کند.
 
 ## محصول
 
@@ -27,6 +27,7 @@
 | سند | پرسشی که جواب می‌دهد |
 | --- | --- |
 | [rules.md](rules.md) | قاعده‌های ثابت چیست و کدام مقدم است؟ |
+| [guarantees.md](guarantees.md) | چه چیزی را ساختار نگه می‌دارد، چه چیزی را آزمون، و چه چیزی فقط قصد است؟ چطور ممیزی‌اش کنم؟ |
 
 ## طراحی
 
@@ -44,6 +45,7 @@
 | سند | پرسشی که جواب می‌دهد |
 | --- | --- |
 | [engineering/development.md](engineering/development.md) | چطور اجرا کنم، چه باید سبز باشد، کدام آزمون نگهبان چیست، و کد چه قاعده‌هایی دارد؟ |
+| [engineering/system-design.md](engineering/system-design.md) | از چه تکه‌هایی ساخته شده، هر انتخاب چرا، با چه بهایی، و چه بازش می‌کند؟ چقدر سریع است؟ |
 | [engineering/architecture.md](engineering/architecture.md) | هر چیز چه جنسی است و کجای کد؟ دادهٔ ذخیره‌شده چطور عوض می‌شود؟ |
 | [engineering/data-model.md](engineering/data-model.md) | چه چیزی ذخیره می‌شود، به چه وصل است، و ناورداهایش چیست؟ |
 | [engineering/engines.md](engineering/engines.md) | هر موتور و حدس چه ادعایی حق دارد؟ |
