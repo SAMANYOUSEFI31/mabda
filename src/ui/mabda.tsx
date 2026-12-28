@@ -6,7 +6,7 @@ import type { IconName } from './Icon.tsx';
 import type { KnowledgeState } from './Display.tsx';
 import { Nuqta, type NuqtaState } from './Nuqta.tsx';
 import { reachOf } from '../core/effectiveContext';
-import { PROVENANCE_LABEL } from '../core/provenance';
+import { EXAMPLE_LABEL, isExample } from '../core/provenance';
 import { REACH_WORD, defaultReach, hasReachChoice } from '../core/kinds';
 
 /**
@@ -102,13 +102,11 @@ export function LedgerStatusBadge({ value, className, iconOnly }: { value: Ledge
   return <MabdaLabel entry={LEDGER_META[value]} className={className} iconOnly={iconOnly} />;
 }
 
-export { PROVENANCE_LABEL };
-
 /**
  * The one quiet marker of Mabda's own example, appended to a knowledge item's meta line (type · section) everywhere it is listed:
  * same text style as the rest of the line, no badge, no colour (it is a fact about the author, not a state). Empty for her own items.
  */
-export const sampleMark = (o: Pick<ContextObject, 'provenance'>): string => (o.provenance === 'Sample' ? `، ${PROVENANCE_LABEL.Sample}` : '');
+export const sampleMark = (o: Pick<ContextObject, 'provenance'>): string => (isExample(o) ? `، ${EXAMPLE_LABEL}` : '');
 
 export const CONTEXT_TYPE_OPTIONS = (Object.keys(TYPE_META) as ContextType[]).map((value) => ({ value, label: TYPE_META[value].label }));
 export const CONTEXT_STATUS_OPTIONS = (Object.keys(STATUS_META) as ContextState[]).map((value) => ({ value, label: STATUS_META[value].label }));

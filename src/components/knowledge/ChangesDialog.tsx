@@ -5,7 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextChange, ContextObject } from '../../types';
-import { ACTOR_FA, CHANGE_KIND_FA, basisChanges } from '../../core/changeLog';
+import { CHANGE_KIND_FA, basisChanges, doneBy } from '../../core/changeLog';
 import { useListReturn } from '../shared/useListReturn';
 import { tehranDay } from '../../core/tehranDate';
 import { Button, Dialog, ListItem, formatJalaliDate, formatNumber } from '../../ui';
@@ -53,7 +53,7 @@ export const ChangesDialog: React.FC<Props> = ({ open, returned = false, onClose
             <h3 id={`changes-${d.day}`} className="label text-text-subtle">{formatJalaliDate(d.day)}</h3>
             <ul className="flex flex-col">
               {d.rows.map(({ c, o }) => (
-                <ListItem key={c.id} title={o.title} description={[CHANGE_KIND_FA[c.kind], c.actor === 'user' ? '' : ACTOR_FA[c.actor], c.reason?.trim()].filter(Boolean).join('، ')} chevron onClick={() => { leave(); onClose(); onOpenObject(o); }} />
+                <ListItem key={c.id} title={o.title} description={[CHANGE_KIND_FA[c.kind], doneBy(c), c.reason?.trim()].filter(Boolean).join('، ')} chevron onClick={() => { leave(); onClose(); onOpenObject(o); }} />
               ))}
             </ul>
           </section>

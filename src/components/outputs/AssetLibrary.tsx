@@ -186,7 +186,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         <EmptyState
           figure="outputs"
           title="خروجی‌ای نداری"
-          description={emptyDescription ?? 'متنی را که با مبنایت ساخته‌ای این‌جا نگه دار: جواب یک ابزار دیگر یا نوشتهٔ خودت.'}
+          description={emptyDescription ?? 'هر متنی را که با مبنایت ساخته‌ای این‌جا نگه دار.'}
           action={emptyAction}
         />
       ) : !narrowed ? (

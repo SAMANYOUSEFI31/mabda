@@ -5,7 +5,6 @@
 
 /** Source of truth («منبع»): the structure, the table and the map of the knowledge. */
 
-import { sourceWord } from '../../core/provenance';
 import { ContextTreeDocView } from '../../components/knowledge/ContextTreeDocView';
 import { labelOf } from '../../core/nodeTree';
 import { effectiveObjects } from '../../core/effectiveContext';
@@ -110,7 +109,6 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
   const keep = useMemo(() => new Set(left.map((o) => o.id)), [left]);
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
   // every row, not only her notes: the row a thought is kept in says what an older item came from
-  const sourceOf = (o: ContextObject) => sourceWord(o, data.notes);
   const basisEmpty = <BasisEmpty nodes={nodes} focusNodeId={focusNodeId} onAdd={(nodeId) => openContext(null, nodeId)} />;
   return (
         <div className="space-y-stack-lg">
@@ -178,7 +176,6 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
               onFocus={goFocus}
               nodes={nodes}
               notes={myNotes}
-              sourceOf={sourceOf}
               files={data.files}
               onSelectObject={(obj) => openContext(obj)}
               onAddNewToNode={(nodeId) => openContext(null, nodeId)}
@@ -213,7 +210,6 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
                 relationships={data.relationships ?? NO_RELATIONS}
                 onArrange={arrange}
                 knownLabels={knownLabels}
-                sourceOf={sourceOf}
                 onCreateSection={createSection}
               /></PageSuspense>
             </div>

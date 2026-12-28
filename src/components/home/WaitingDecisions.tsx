@@ -19,7 +19,7 @@ import { thoughtTitle } from '../../core/openDecisions';
 import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, thinkingLabel, PROVENANCE_LABEL } from '../../ui';
+import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, thinkingLabel } from '../../ui';
 import type { IconName, NuqtaState } from '../../ui';
 
 /** each group's mark (iconography.md): a nuqta says the state its items are in; what is asked by a date, a number or an output is not a
@@ -33,6 +33,7 @@ import { ReviewEvidence } from '../knowledge/ReviewEvidence';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { DueItems } from './DueItems';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
+import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { ThinkingList } from '../thinking/ThinkingList';
 import type { ThoughtActs } from '../thinking/useThoughtMenu';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
@@ -142,7 +143,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   const conflictGroups = contradictionGroups(view.contradictions);
   const draftCard = (o: ContextObject) => (
     <Card key={o.id} padding="md" knowledge="revised" className="flex flex-col gap-stack-sm" aria-label={`پیش‌نویس در انتظار تأیید: ${o.title}`}>
-      <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><Facts first="پیش‌نویس" type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[o.provenance === 'Sample' && PROVENANCE_LABEL.Sample]} /></span>
+      <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><Facts first="پیش‌نویس" type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[isExample(o) && EXAMPLE_LABEL]} /></span>
       {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
       {draftRenames(o) && (
         <div className="flex flex-col gap-stack-xs">
@@ -199,7 +200,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
           : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
         {behindLine(o.id)}
         {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
-        <Facts type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[o.provenance === 'Sample' && PROVENANCE_LABEL.Sample]} />
+        <Facts type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[isExample(o) && EXAMPLE_LABEL]} />
         <div className="flex flex-wrap gap-inline-sm">
           {p.proposals.together?.(o.id) && p.proposals.onTogether
             ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.proposals.onTogether!(o.id)}>هنوز درست است…</Button>
@@ -213,7 +214,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     { id: 'contradictions', count: conflictGroups.length, render: () => p.renderContradictions?.(view.contradictions) },
     { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} onConvert={p.onToKnowledge} acts={p.acts} assumption={p.assumption} {...p.thoughtSteps} inlineReview /> },
     { id: 'drafts', count: drafts.length, render: () => drafts.map(draftCard) },
-    { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} notes={p.notes} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
+    { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
     // «پیش‌نویس‌ها» a new text for THIS truth, «موردهای قدیمی» something it rests on: each says so in one line (decisions §۸۲)
     { id: 'reviews', count: reviews.length, render: () => <ul className="flex flex-col gap-stack-xs" aria-label={WAITING_GROUP_FA.reviews}>{reviews.map(reviewCard)}</ul> },
     // one change can leave several outputs behind: it is said once above them, as in «خروجی‌ها» (§۱۰۴)
@@ -256,7 +257,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <div className="flex items-center gap-inline-xs">
           <h2 id="home-waiting" className="title-3 text-text-default">منتظر تو ({formatNumber(count)})</h2>
-          <InfoTip term="منتظر تو">تصمیم‌هایی که فقط با تو گرفته می‌شوند: پیشنهادی که از بیرون آمده، پیش‌نویس متن تازه برای یک مورد مبنا، تناقض، مورد یا خروجی‌ای که تکیه‌گاهش عوض شده، و هر چه موعدش رسیده یا عددش کم است.</InfoTip>
+          <InfoTip term="منتظر تو">تصمیم‌هایی که فقط با تو گرفته می‌شوند: پیشنهادی که هنوز تأیید نکرده‌ای، پیش‌نویس متن تازه برای یک مورد مبنا، تناقض، مورد یا خروجی‌ای که تکیه‌گاهش عوض شده، و هر چه موعدش رسیده یا عددش کم است.</InfoTip>
         </div>
         {previewItems.length > 0 && proposalsHere.length + drafts.length > 0 && <Menu label="پیش‌نمایش تأیید" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">پیش‌نمایش تأیید</Button>} items={previewItems} />}
       </div>

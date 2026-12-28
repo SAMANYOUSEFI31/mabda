@@ -167,9 +167,9 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       proposalBusy.current.delete(o.id);
     }
   };
-  /** a block of a pasted answer → a PROPOSED object (never Confirmed) */
+  /** a block of a pasted text → a PROPOSED object (never Confirmed) */
   const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']>; record?: ContextObject['record']; observedOn?: string; dependsOn?: string[] }) => {
-    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.dependsOn ? { dependsOn: p.dependsOn } : {}), ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }));
+    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'Imported', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.dependsOn ? { dependsOn: p.dependsOn } : {}), ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }));
     if (!r) return false;
     // a suggestion that answers one of her thoughts resolves it on the server (the same promotion as «تبدیل»): the thoughts come back too
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
@@ -202,7 +202,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     return all;
   };
   /** an AI answer that UPDATES existing knowledge: a draft on it (asDraft) — the text she approved stays until she approves this */
-  const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason: string }) => {
+  const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason?: string }) => {
     // the knowledge she mapped the answer onto, as she saw it: changed in another tab since → 409, no draft over it in silence
     const seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt;
     const r = await attempt(() => dataApi.updateObject(wid, objectId, { title: p.title, content: p.content, reason: p.reason, asDraft: true, ...(seen ? { expectedUpdatedAt: seen } : {}) }));

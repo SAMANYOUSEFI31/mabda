@@ -8,8 +8,7 @@ import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
 import { proposalConflicts, proposalContext } from '../../core/proposalContext';
-import { sourceSaid } from '../../core/provenance';
-import type { NoteRow } from '../../core/provenance';
+import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { governingRedLines } from '../../core/governingRedLines';
 import { placesOf, waitingExceptions } from '../../core/effectiveContext';
@@ -24,6 +23,9 @@ import { RunHeads, inRun } from '../shared/RunHeads';
 import { joinNames } from '../../core/said';
 
 
+/** the same words the item's own history uses */
+export const ORIGIN_FA = { thought: 'دیدن فکر', note: 'دیدن یادداشت', output: 'در خروجی‌ها' } as const;
+
 interface Props {
   objects: ContextObject[];
   nodes: TreeNode[];
@@ -32,8 +34,8 @@ interface Props {
   onReplace: (obj: ContextObject, replacesId: string, reason?: string) => void | Promise<unknown>;
   onEdit: (obj: ContextObject) => void;
   onReject: (obj: ContextObject, reason?: string) => void | Promise<unknown>;
-  /** for «منبع»: whether the row it came from is a thought or a note today */
-  notes?: NoteRow[];
+  /** the way back to what it was made from here (her thought, note or output); none when there is nothing to open */
+  originOf?: (obj: ContextObject) => { of: keyof typeof ORIGIN_FA; onOpen: () => void } | undefined;
   onOpenImport?: () => void;
   onOpenPack?: () => void;
   onOpenMemory?: () => void;
@@ -62,7 +64,7 @@ interface Props {
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, runs, nested, bare, context, conflicts, relationships, together, onTogether, notes }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, runs, nested, bare, context, conflicts, relationships, together, onTogether, originOf }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -193,14 +195,16 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
               // alternatives stay together; «کنار قبلی» is rare and waits in «⋯». The optional reason is not a decision but a note ON
               // one, so it sits with the source line, labelled like its neighbours (§۴۸: a speech bubble alone reads as «comment» or
               // «chat»), and the three decisions never break onto two rows on a phone
+              const origin = originOf?.(o);
               const reasonOpen = reasons[o.id] !== undefined;
               const toggleReason = () => setReasons((r) => ({ ...r, [o.id]: r[o.id] === undefined ? '' : undefined }));
               return (
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
                   <span className="flex flex-wrap items-center gap-inline-sm">
                     <span className="body-sm text-text-subtle">
-                      منبع: {`${sourceSaid(o, notes ?? [])}، ${formatJalaliDate((o.provenance !== 'Sample' && o.source?.at) || o.createdAt)}`}
+                      {[isExample(o) && EXAMPLE_LABEL, formatJalaliDate((!isExample(o) && o.source?.at) || o.createdAt)].filter(Boolean).join('، ')}
                     </span>
+                    {origin && <Button size="sm" variant="ghost" aria-label={`${ORIGIN_FA[origin.of]}: «${o.title}»`} onClick={origin.onOpen}>{ORIGIN_FA[origin.of]}</Button>}
                     {!narrow && !replaces && !sameTitle && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
                   </span>
                   <div className="flex flex-wrap items-center gap-inline-xs">

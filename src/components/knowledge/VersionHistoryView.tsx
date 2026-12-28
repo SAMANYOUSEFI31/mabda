@@ -6,7 +6,7 @@
 import type { NuqtaState } from '../../ui';
 import React, { useMemo, useState } from 'react';
 import type { ContextChange } from '../../types';
-import { ACTOR_FA, CHANGE_KIND_FA } from '../../core/changeLog';
+import { CHANGE_KIND_FA, doneBy } from '../../core/changeLog';
 import { draftsLabel, milestoneLabel, newestFirst, versionHistory, versionTexts } from '../../core/versionHistory';
 import type { VersionHistory } from '../../core/versionHistory';
 import { Badge, Nuqta, Select, formatJalaliDate, formatNumber, whenSaid } from '../../ui';
@@ -28,12 +28,12 @@ export const ApprovalBadge: React.FC<{ history: VersionHistory; state?: NuqtaSta
   </span>
 );
 
-/** one change as one line: what happened, and by whom only when it was not her (bringing in a text is her own act); why and what changed are inside. `quiet`: a first version has no «before» to show */
+/** one change as one line: what happened, and that the product did it, when it did; why and what changed are inside. `quiet`: a first version has no «before» to show */
 const ChangeRow: React.FC<{ change: ContextChange; when: string; title?: string; state?: NuqtaState; quiet?: boolean } & Lookups> = ({ change: c, when, title = CHANGE_KIND_FA[c.kind], state = stateAfter(c), quiet, ...l }) => {
   const differs = !quiet && hasDetail(c);
-  const by = c.actor === 'user' || c.actor === 'import' ? '' : ` (${ACTOR_FA[c.actor]}${c.actorLabel ? `، ${c.actorLabel}` : ''})`;
+  const by = doneBy(c);
   return (
-    <TimelineRow when={when} state={state} title={`${title}${by}`}>
+    <TimelineRow when={when} state={state} title={by ? `${title} (${by})` : title}>
       {(c.reason || differs) && <>
         {c.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{c.reason}</p>}
         {differs && <ChangeDetail change={c} {...l} />}

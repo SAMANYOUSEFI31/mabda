@@ -17,6 +17,7 @@
 import { opensWithTitle } from './persianFold';
 import { tehranDay } from './tehranDate';
 import { THOUGHTS_MARKER, answerTemplate } from './answerFormat';
+import { CHANGE_KIND_FA } from './changeLog';
 import type { ContextChange, ContextObject, ContextRelationship, Measurement, Metric, ThoughtKind, TreeNode, UsedContextRef } from '../types';
 import { isActiveContext, isStale, isSettled } from './contextStatus';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
@@ -212,7 +213,6 @@ export interface AiRequestResult {
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 /** a user's text must not be able to close our tags */
 const safe = (s: string) => s.replace(/<(\/?)(document|documents|data)\b/gi, '‹$1$2');
-const SOURCE_FA: Record<ContextObject['provenance'], string> = { Onboarding: 'راه‌اندازی اولیه', 'User Input': 'ورودی کاربر', 'AI Suggested': 'پیشنهاد ابزار (تأییدشده)', 'Asset Derived': 'برگرفته از خروجی', Imported: 'واردشده', Sample: 'نمونهٔ مبدأ' };
 
 /** `ctx_1@v2` */
 export const refOf = (o: Pick<ContextObject, 'id' | 'version'>) => `${o.id}@v${o.version}`;
@@ -419,7 +419,7 @@ function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [],
   const content = o.content.replace(/\n{2,}/g, '\n').trim();
   // a title the text itself opens with adds no word: said once, not twice in a row
   const body = [opensWithTitle(o.title, content) ? '' : o.title, content, ...extra, ...exampleLines(o)].filter(Boolean).join('\n');
-  const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}"${alsoIn.length ? ` also_in="${safe(alsoIn.join('، '))}"` : ''}${reachOf(o) === 'global' ? ' applies="همه‌جا"' : ''}${except.length ? ` except="${safe([...new Set(except)].join('، '))}"` : ''} source="${SOURCE_FA[o.provenance]}"${o.type === 'Observation' && o.observedOn ? ` observed_on="${o.observedOn}"` : ''}${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
+  const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}"${alsoIn.length ? ` also_in="${safe(alsoIn.join('، '))}"` : ''}${reachOf(o) === 'global' ? ' applies="همه‌جا"' : ''}${except.length ? ` except="${safe([...new Set(except)].join('، '))}"` : ''}${o.type === 'Observation' && o.observedOn ? ` observed_on="${o.observedOn}"` : ''}${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
   return `<document ${attrs}>\n${safe(body)}\n</document>`;
 }
 
@@ -427,10 +427,9 @@ function emptySection(paths: string[]): string {
   return ['## بخش‌های خالی', 'در این بخش‌ها چیزی ثبت نکرده‌ام؛ شاید لازم هم نباشد:', ...paths.map((x) => `- ${safe(x)}`)].join('\n');
 }
 
-const CHANGE_KIND_FA: Partial<Record<string, string>> = { created: 'ساخته شد', edited: 'ویرایش شد', status_changed: 'وضعیت عوض شد', superseded: 'جایگزین شد', archived: 'بایگانی شد', proposal_accepted: 'پیشنهاد پذیرفته شد', imported: 'وارد شد' };
 const SHOWN_FIELDS = ['title', 'content', 'status', 'type'] as const;
 function changesSection(changes: NonNullable<AiRequestInput['changes']>, find: (id: string) => ContextObject | undefined): string {
-  const KIND = (c: (typeof changes)[number]) => CHANGE_KIND_FA[c.kind] ?? c.kind.replace(/_/g, ' ');
+  const KIND = (c: (typeof changes)[number]) => (CHANGE_KIND_FA as Record<string, string | undefined>)[c.kind] ?? c.kind.replace(/_/g, ' ');
   const val = (v: unknown) => clip(String(v ?? '—').replace(/\s+/g, ' '), 400);
   const lines = changes.map((c) => {
     const o = find(c.objectId);

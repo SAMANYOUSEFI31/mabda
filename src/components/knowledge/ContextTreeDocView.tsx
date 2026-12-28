@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { isStale } from '../../core/contextStatus';
 import { itemMenu } from '../shared/itemMenu';
 import { restatesTitle } from '../../core/persianFold';
@@ -59,8 +60,6 @@ interface ContextTreeDocViewProps {
   focusId?: string | null;
   onFocus?: (id: string | null) => void;
   notes: Note[];
-  /** «منبع» of an item in a word (provenance.sourceWord) */
-  sourceOf: (o: ContextObject) => string;
   files: StoredFile[];
   onSelectObject: (obj: ContextObject) => void;
   onAddNewToNode: (nodeId: string) => void;
@@ -178,7 +177,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           <Facts className="mt-stack-xs" first={exception && <span className="font-bold text-text-default">{exception}</span>} type={obj.type} labels={obj.facets} rest={[
             away && <span data-testid="home-section">{`جای اصلی: «${nodeName(obj.nodeId)}»`}</span>,
             `نسخهٔ ${formatNumber(obj.version)}`,
-            `از «${props.sourceOf(obj)}»`,
+            isExample(obj) && EXAMPLE_LABEL,
           ]} />
         </Card>
       </MarginItem>
@@ -211,7 +210,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const established = nodeObjects.filter((o) => o.status === 'Confirmed');
     const invite = established.length === 0 && kids.length === 0;
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);
-    const sources = [...nodeObjects.filter((o) => o.source && o.nodeId === node.id).reduce((m, o) => m.set(o.source!.label ?? 'ورودی', (m.get(o.source!.label ?? 'ورودی') ?? 0) + 1), new Map<string, number>())];
 
     return (
       <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'mb-section--sub border-s border-border-subtle' : ''}`} aria-labelledby={`node-${node.id}`}>
@@ -331,12 +329,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
 
             {/* no «فکر تازه / فایل» row under every section: the section's «افزودن» opens the one add box, whose فکر · حقیقت · فایل
                 switch already holds both (patterns.md §۳ «one way for one thing»); the same two links in every section were noise */}
-            {/* از کجا آمده: the files of this node and where the proposals came from */}
-            {(nodeFiles.length > 0 || sources.length > 0) && (
-              <section className="flex flex-col gap-stack-xs" aria-label={`از کجا آمده: ${node.label}`}>
-                <h4 className="label text-text-default">از کجا آمده</h4>
-                {nodeFiles.length > 0 && <p className="caption text-text-subtle">فایل‌های این بخش: {listNames(nodeFiles.map((f) => f.name))}</p>}
-                {sources.length > 0 && <p className="body-sm text-text-subtle">ورودی‌ها: {sources.map(([label, n]) => `${label} (${formatNumber(n)})`).join('، ')}</p>}
+            {nodeFiles.length > 0 && (
+              <section className="flex flex-col gap-stack-xs" aria-label={`فایل‌های این بخش: ${node.label}`}>
+                <h4 className="label text-text-default">فایل‌های این بخش</h4>
+                <p className="body-sm text-text-subtle">{listNames(nodeFiles.map((f) => f.name))}</p>
               </section>
             )}
           </>

@@ -16,7 +16,7 @@ import { Badge, Button, StatusBadge, TextBody, TypeBadge, formatNumber, Caution 
 import { withoutMarkers } from '../../core/thinkingMarkers';
 import { noteTag } from './CanvasItemCard';
 import { Closed as DetailSection, InfluencePanel } from '../knowledge/InfluencePanel';
-import { provenanceOf } from '../../core/provenance';
+import { isExample, provenanceOf } from '../../core/provenance';
 import type { Note } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { ProvenanceList } from '../knowledge/ProvenanceList';
@@ -144,7 +144,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         {inf && <InfluencePanel compact influence={inf} nodes={p.nodes} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} />}
         <DetailSection title="منشأ" count={0}>
           <ProvenanceList
-            provenance={provenanceOf({ objectId: o.id, objects: p.objects, relationships: p.relationships, notes: p.notes ?? [], deliverables: p.deliverables })}
+            provenance={provenanceOf({ objectId: o.id, example: isExample(o), objects: p.objects, relationships: p.relationships, notes: p.notes ?? [], deliverables: p.deliverables })}
             onOpen={(l) => { const t = l.target; if (!t) return; if (t.type === 'object') { const it = scene.items.find((i) => i.objectId === t.objectId); if (it) p.onSelect(it.id); else { const ob = p.objects.find((x) => x.id === t.objectId); if (ob) p.onOpenObject(ob); } } else if (t.type === 'note') p.onOpenNote?.(t.noteId, t.nodeId); else p.onOpenAssets(); }}
           />
         </DetailSection>

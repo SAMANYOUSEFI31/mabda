@@ -479,3 +479,18 @@ test('«واگرد» of an item just made takes back only that item: the same wo
   assert.equal(repo.getObjectAny(s, made.id), undefined);
   assert.equal(rest(), before);
 });
+
+test('the undo of making an item hangs on what happened to it, never on what is stored about its text (§۱۶۴)', () => {
+  for (const provenance of ['Imported', 'AI Suggested', 'User Input'] as const) {
+    const { repo, s: at } = fresh();
+    const nodeId = repo.listNodes(at)[0].id;
+    const made = repo.createObject(at, { type: 'Fact', status: 'Confirmed', provenance, title: 'یک', content: 'یک', nodeId });
+    undoCreate(repo, at, made.id);
+    assert.equal(repo.getObject(at, made.id), undefined, `${provenance}: made settled, one act, undone`);
+    const waited = repo.createObject(at, { type: 'Fact', status: 'Proposed', provenance, title: 'دو', content: 'دو', nodeId });
+    assert.equal(waited.status, 'Proposed', `${provenance}: it waits for her`);
+    assert.throws(() => undoCreate(repo, at, waited.id), provenance);
+    repo.updateObject(at, waited.id, { status: 'Confirmed' });
+    assert.throws(() => undoCreate(repo, at, waited.id), `${provenance}: approving was a second act`);
+  }
+});

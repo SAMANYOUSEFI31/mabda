@@ -2469,7 +2469,7 @@ try {
       });
       await guard('two requests of one day and one kind can be told apart when an answer is pasted (§۱۲۳)', async () => {
         await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('وارد کردن'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
-        const s = page.getByLabel(/این جواب کدام درخواست است/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
+        const s = page.getByLabel(/این متن برای کدام درخواست است/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
         assert.equal(new Set(names).size, names.length, names.join(' | '));
       });
     } finally { await ctx.close(); }
@@ -2615,7 +2615,7 @@ try {
         await page.getByRole('main').getByRole('button', { name: 'وارد کردن متن' }).first().click();
         await dialog().locator('textarea').first().fill(`${request.match(/<!-- mabda-pack:\S+ -->/)[0]}\n## خروجی: ${text}\n${text}`);
         await dialog().getByRole('button', { name: 'جدا کردن موردها' }).click();
-        await dialog().getByText(/^جواب درخواست/).waitFor();
+        await dialog().getByText(/^برای درخواست/).waitFor();
       };
       const keep = async () => { const n = (await outputs()).map((d) => d.content).join(); await dialog().getByRole('button', { name: /^(ثبت|ذخیره|به‌روز|افزودن|جایگزین)/ }).last().click(); for (let i = 0; i < 50 && (await outputs()).map((d) => d.content).join() === n; i++) await wait(100); await dialog().getByRole('button', { name: /^(تمام|بستن)$/ }).last().click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
       try {
