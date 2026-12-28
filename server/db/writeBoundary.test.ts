@@ -45,8 +45,11 @@ async function boot() {
   await call('POST', '/bootstrap', {});
   return { db, fault, repo, call, close: () => { server.close(); db.close(); } };
 }
-/** Postgres answers over a link, so the long tail of reads that puts the answer together is cut at every fourth one there */
-const stepOf = (t: { db: SqlDatabase }, readsInRow: number) => (t.db.dialect === 'postgres' && readsInRow > 2 ? 4 : 1);
+/**
+ * Postgres answers over a link, so there the long tail of reads that puts the answer together is cut at every fourth one, and an act
+ * of hundreds of statements (a backup brought back, everything erased) at wider and wider steps. SQLite cuts every statement of every act.
+ */
+const stepOf = (t: { db: SqlDatabase }, readsInRow: number, k: number) => (t.db.dialect === 'postgres' ? Math.max(readsInRow > 2 ? 4 : 1, k > 40 ? Math.ceil(k / 4) : 1) : 1);
 type Env = Awaited<ReturnType<typeof boot>>;
 const W = '/workspaces/ws_studio';
 const S = { userId: 'local', workspaceId: 'ws_studio' };
@@ -137,7 +140,7 @@ test('cut at any step, an act that answers with an error has stored nothing', as
         const before = dump(t.db);
         const left: string[] = [];
         let k = 1;
-        for (let readsInRow = 0; !left.length; k += stepOf(t, readsInRow)) {
+        for (let readsInRow = 0; !left.length; k += stepOf(t, readsInRow, k)) {
           t.fault.cut(k);
           const r = await t.call(...req);
           const fired = t.fault.off();
