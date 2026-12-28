@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { SectionPath } from '../../ui/SectionPath';
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
 import type { PageAction } from '../../components/shell/TopStatusBar';
 import { Button, Icon, askConfirm, formatNumber } from '../../ui';
@@ -11,6 +12,8 @@ import { PageSuspense, lazyNamed } from '../lazy';
 import { ContextObject, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../types';
 import { BasisEmpty } from '../../components/knowledge/BasisEmpty';
 import { WIPE_WORDS } from '../../components/workspace/wipeWords';
+import { waitingExceptions } from '../../core/effectiveContext';
+import { joinNames } from '../../core/said';
 import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
 import { forgetDeviceData } from '../../services/session';
@@ -21,6 +24,7 @@ import { useRef, useState } from 'react';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
 import type { SearchAndFocusScope } from './useSearchAndFocus';
+import type { WorkspaceAssetsScope } from '../workspace/useWorkspaceAssets';
 import type { BoardsScope } from '../canvas/useBoards';
 import type { ThinkingItemsScope } from '../thinking/useThinkingItems';
 import type { UsageCountersScope } from './useUsageCounters';
@@ -31,8 +35,8 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
-export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope) {
-  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleReviseThought, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
+export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
+  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, putNoteIn, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -114,11 +118,12 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     proposalBusy.current.add(o.id);
     try {
       track('action.accept-proposal');
+      const aside = waitingExceptions(o, workspaceContexts, nodes, data?.relationships ?? []);
       const impact = await setStatus(o.id, 'Confirmed', reason);
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
       if (!impact) return;
-      showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا در مبناست. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } });
+      showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا در مبناست. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}${aside.length ? ` ${joinNames(aside.map((x) => x.title))} در «${labelOf(nodes, o.nodeId, '')}» کنار رفت.` : ''}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } });
       return true;
     } finally {
       proposalBusy.current.delete(o.id);
@@ -209,22 +214,27 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** shown by EVERY view that is limited to the section we are inside (thinking list, both canvases): where we are, and a one-tap way out */
   const scopeChip = focusSection && (
     <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs" data-testid="focus-scope-chip">
-      <span className="body-sm flex min-w-space-0 items-start gap-inline-xs text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span><span>داخل بخش «{pathTo(nodes, focusSection.id).map((c) => c.label).join(' › ')}»؛ فقط همین بخش و زیربخش‌هایش دیده می‌شود.</span></span>
+      <span className="body-sm flex min-w-space-0 items-start gap-inline-xs text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span><span>داخل بخش «<SectionPath wrap path={pathTo(nodes, focusSection.id).map((c) => c.label)} />»؛ فقط همین بخش و زیربخش‌هایش دیده می‌شود.</span></span>
       <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={() => goFocus(null)}>خروج از بخش</Button>
     </div>
   );
-  const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter) => (
+  const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter, onPendingShown?: (on: boolean) => void) => (
     <div className="flex flex-col gap-stack-sm">
     {/* «حقیقت» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
     {mode === 'thinking' && scopeChip}
     <PageSuspense minHeight="75vh"><ContextCanvas
       mode={mode}
       filter={filter}
+      onPendingShown={onPendingShown}
       previewNonce={mode === 'truth' ? previewNonce : undefined}
       lineageObjects={workspaceContexts}
       revealObject={mode === 'truth' ? canvasReveal ?? undefined : undefined}
       onPreviewTruth={mode === 'thinking' ? previewTruth : undefined}
-      onNoteToSection={mode === 'thinking' ? startSectionFromNote : undefined}
+      thoughtActs={thoughtActs}
+      onThoughtOptions={(item) => void openDecisionOptions(item)}
+      noteActs={{ onToThought: handleNoteToThought, onVersions: (id) => openVersions('note', id) }}
+      onArchiveObject={handleArchiveContext}
+      onThinkAbout={thinkAboutObject}
       onSectionFromItems={mode === 'thinking' ? async (input) => {
         const r = await attempt(() => dataApi.createNodeFromItems(wid, input));
         if (!r) return false;
@@ -254,10 +264,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
               }}
               onOpenNote={openNoteRow}
-              onMoveNoteNode={async (noteId, nodeId) => {
-                const r = await attempt(() => dataApi.noteMoveNode(wid, noteId, nodeId));
-                if (r) patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === noteId ? r.note : n)), thoughts: r.thoughts }));
-              }}
+              onMoveNoteNode={async (noteId, nodeId) => { await putNoteIn(noteId, nodeId); }}
               onSetDependencies={handleSetDependencies}
               onCreateNote={handleFreeNoteCreate}
               onMoveNote={handleFreeNoteMove}
@@ -265,7 +272,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onDeleteNote={askDeleteNote}
               onNoteToKnowledge={handleNoteToKnowledge}
               onThoughtToKnowledge={handleConvertItem}
-              onReviseThought={handleReviseThought}
               onPlaceObject={handlePlaceObject}
               onUnplaceObject={handleUnplaceObject}
               onAutoLayout={handleAutoLayout}

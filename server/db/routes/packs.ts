@@ -74,7 +74,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
   router.get('/workspaces/:wid/packs', wrap((req, res) => { res.json({ packs: repo.listPacks(scopeOf(req)) }); }));
   router.get('/workspaces/:wid/packs/:id', wrap((req, res) => {
     const p = repo.getPack(scopeOf(req), req.params.id);
-    if (!p) throw new RepoError('not_found', 'این بسته پیدا نشد.');
+    if (!p) throw new RepoError('not_found', 'این درخواست پیدا نشد.');
     res.json({ pack: p });
   }));
 

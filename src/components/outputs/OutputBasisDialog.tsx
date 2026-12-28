@@ -11,7 +11,7 @@ import { TruthList } from '../shared/TruthList';
 
 /**
  * «وصل کردن»: an output that rests on no truth (a text she wrote herself, or an answer brought back without its request) can never be
- * told «به‌روز نیست», so its silence promised nothing (gate 2). She names the truths it rests on, by hand (gate 5: an explicit choice,
+ * told «قدیمی», so its silence promised nothing (gate 2). She names the truths it rests on, by hand (gate 5: an explicit choice,
  * never a guess); from then on it is kept in step like any other (Context Replay reads the versions saved here).
  */
 export const OutputBasisDialog: React.FC<{
@@ -49,7 +49,7 @@ export const OutputBasisDialog: React.FC<{
     <Dialog open={!!output} onClose={busy ? undefined : close} size="md"
       title={output ? `«${output.title}» بر پایهٔ کدام موردهاست؟` : ''}
       activityKey="output_basis"
-      description={editing ? undefined : 'از این به بعد اگر یکی از این‌ها عوض شود، این خروجی «به‌روز نیست» می‌شود.'}
+      description={editing ? undefined : 'از این به بعد اگر یکی از این‌ها عوض شود، این خروجی قدیمی می‌شود.'}
       footer={<>
         <Button variant="ghost" disabled={busy} data-cancel onClick={close}>بستن</Button>
         <Button variant="primary" disabled={picked.length === 0 && !editing} loading={busy} onClick={() => void save()}>{editing ? 'ذخیره' : picked.length ? `وصل کردن (${formatNumber(picked.length)})` : 'وصل کردن'}</Button>
@@ -58,7 +58,7 @@ export const OutputBasisDialog: React.FC<{
         {error && <Alert intent="danger">{error}</Alert>}
         <TruthList items={list} nodes={nodes} label="مبنا" mode="multi" selected={picked} onToggle={toggle} autoFocus empty="چیزی در مبنا نداری." />
         {/* said at the moment it matters: only once a truth it rests on is taken off */}
-        {removed > 0 && <p className="body-sm text-text-subtle" role="status">{removed === 1 ? 'تغییر این مورد' : 'تغییر این‌ها'} دیگر خروجی را «به‌روز نیست» نمی‌کند.</p>}
+        {removed > 0 && <p className="body-sm text-text-subtle" role="status">{removed === 1 ? 'تغییر این مورد' : 'تغییر این‌ها'} دیگر خروجی را قدیمی نمی‌کند.</p>}
       </div>
     </Dialog>
   );

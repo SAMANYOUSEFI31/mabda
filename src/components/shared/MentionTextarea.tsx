@@ -33,7 +33,7 @@ interface Props {
    * quote, link, bullet, number in the row; table, code and a sub-item step under «⋯»; «پیش‌نمایش» at the end of the label row
    * (GitHub's Write / Preview); a URL pasted over words makes a link, a table copied from a spreadsheet arrives as a table, Tab /
    * Shift+Tab move a list item in and out. For a text that is READ as Markdown (a truth). `lists`: bullet and number only — for a
-   * note, which is read line by line and never formatted (NoteLines). Either way Enter on a list item continues the list.
+   * note, which is read line by line: only a list and a heading she wrote are shown as such (NoteLines, §۱۳۲). Either way Enter on a list item continues the list.
    * Left out: the plain box as before (quick boxes stay quick).
    */
   structure?: 'full' | 'lists';

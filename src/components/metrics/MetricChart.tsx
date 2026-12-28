@@ -6,7 +6,7 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Measurement, Metric } from '../../types';
 import type { DecisionMoment } from '../../core/metrics';
-import { MX } from '../../core/metricsText';
+import { MX, chartCaption } from '../../core/metricsText';
 import { chartDomain, nearestIndex, niceTicks } from '../../core/chartScale';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { tehranDay } from '../../core/tehranDate';
@@ -172,9 +172,7 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
         <tbody>{series.map((s) => <tr key={s.id}><td>{formatJalaliDate(s.at)}</td><td>{formatNumber(s.value, 2)}{unit}</td></tr>)}</tbody>
       </table>
       <figcaption className="body-sm text-text-subtle">
-        {MX.chartNote}
-        {metric.target !== undefined && <>، {MX.targetLine}: {formatNumber(metric.target, 2)}{unit}</>}
-        {inRange.length > 0 && <>، {formatNumber(inRange.length)} تصمیم روی خط زمان</>}
+        {chartCaption(metric.target === undefined ? undefined : `${formatNumber(metric.target, 2)}${unit}`, inRange.length ? formatNumber(inRange.length) : undefined)}
       </figcaption>
       {focus.length > 0 && (
         <ol className="flex flex-col gap-stack-xs">

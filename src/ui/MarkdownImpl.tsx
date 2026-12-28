@@ -57,7 +57,8 @@ function rehypeAnchors(anchors: HeadingAnchor[]) {
     let i = 0;
     const walk = (n: HNode) => {
       if (n.type === 'element' && /^h[1-6]$/.test(n.tagName ?? '') && anchors[i] && textOf(n).trim() === anchors[i].text.trim()) {
-        n.properties = { ...(n.properties ?? {}), id: anchors[i].id };
+        const { id, kind, num } = anchors[i];
+        n.properties = { ...(n.properties ?? {}), id, ...(kind ? { 'data-kind': kind } : {}), ...(num ? { 'data-num': num } : {}) };
         i++;
       }
       n.children?.forEach(walk);
@@ -153,12 +154,22 @@ const output: Components = {
 };
 
 const HeadingEnd = createContext<((id: string) => ReactNode) | undefined>(undefined);
-/** a heading of the document. `box` is its room and rule: on the heading itself, or on the line it shares with its step (`headingEnd`) */
+/** the document knows which of its headings are sections and which are items (its anchors carry `kind`) */
+const Kinds = createContext(false);
+/** an item's name, and a heading written inside an item's text: the same at any depth, under every section's size */
+const ITEM = { type: 'body', box: 'mt-stack-md', weight: 'font-bold', subtle: false };
+const INNER = { type: 'body-sm', box: 'mt-stack-xs', weight: 'font-bold', subtle: true };
+/** a heading of the document. `box` is its room and rule: on the heading itself, or on the line it shares with its step (`headingEnd`).
+ *  `Tag` and the look given here are a SECTION's at this level; an item or an inner heading has its own whatever its level */
 function docHead(Tag: 'h2' | 'h3' | 'h4' | 'h5' | 'h6', type: string, box: string, weight?: string) {
-  return function DocHead({ children, id }: { children?: ReactNode; id?: string }) {
+  return function DocHead({ children, id, ...rest }: { children?: ReactNode; id?: string; 'data-kind'?: string; 'data-num'?: string }) {
     const end = useContext(HeadingEnd)?.(id ?? '');
-    const head = <Tag id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className={cx('doc-anchor', type, !end && box, end || box === '' ? 'text-text-subtle' : 'text-text-default')}>{weight ? <span className={weight}>{children}</span> : children}</Tag>;
-    return end ? <div className={cx('flex items-center justify-between gap-inline-sm', box)}>{head}{end}</div> : head;
+    const kinds = useContext(Kinds);
+    // the document's own title is the one top-level heading with no anchor
+    const other = !kinds || rest['data-kind'] === 'node' || (!id && Tag === 'h2') ? null : rest['data-kind'] === 'object' ? ITEM : INNER;
+    const look = other ?? { type, box, weight, subtle: false };
+    const head = <Tag id={id} data-kind={rest['data-kind']} data-num={rest['data-num']} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className={cx('doc-anchor', look.type, !end && look.box, end || look.subtle ? 'text-text-subtle' : 'text-text-default')}>{look.weight ? <span className={look.weight}>{children}</span> : children}</Tag>;
+    return end ? <div className={cx('flex items-center justify-between gap-inline-sm', look.box)}>{head}{end}</div> : head;
   };
 }
 
@@ -167,11 +178,11 @@ const document: Components = {
   ...compact,
   h1: docHead('h2', 'title-1', 'border-b border-border-default pb-inset-md'),
   h2: docHead('h3', 'title-2', 'mt-stack-xl border-b border-border-subtle pb-inset-sm'),
-  // one step smaller at every level (22 · 20 · 18 · 16 bold · 14 bold · 14 subtle): h4 was 18px under an h3 of 17px
-  h3: docHead('h4', 'title-3', 'mt-stack-lg'),
-  h4: docHead('h5', 'body', 'mt-stack-md', 'font-bold'),
-  h5: docHead('h6', 'body-sm', 'mt-stack-sm', 'font-bold'),
-  h6: docHead('h6', 'body-sm', '', 'font-semibold'),
+  // sections: 22 · 20 · 18 · 17 bold from there down, each with its number; an item's name 16 bold; a heading inside its text 14 (§۱۳۰)
+  h3: docHead('h4', 'title-3', 'mt-stack-lg border-b border-border-subtle pb-inset-xs'),
+  h4: docHead('h5', 'headline', 'mt-stack-lg border-b border-border-subtle pb-inset-xs', 'font-bold'),
+  h5: docHead('h6', 'headline', 'mt-stack-lg border-b border-border-subtle pb-inset-xs', 'font-bold'),
+  h6: docHead('h6', 'headline', 'mt-stack-lg border-b border-border-subtle pb-inset-xs', 'font-bold'),
   p: ({ children }) => <p dir={blockDir(children)} className="body text-text-default">{children}</p>,
   // a line written _like this_ is document metadata (type · status · version): quiet, not body text
   // the status word becomes the item's Nuqta (shape + readable name); truth is the calm default, so its word is dropped
@@ -191,7 +202,7 @@ const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], 
 export function MarkdownImpl({ children, className, variant = 'compact', anchors, headingEnd }: { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[]; headingEnd?: (id: string) => ReactNode }) {
   return (
     <div className={cx('flex flex-col', variant === 'document' ? 'gap-stack-md' : 'gap-stack-sm', className)}>
-      <HeadingEnd.Provider value={headingEnd}><ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : variant === 'output' ? output : compact}>{children}</ReactMarkdown></HeadingEnd.Provider>
+      <Kinds.Provider value={variant === 'document' && !!anchors?.some((a) => a.kind)}><HeadingEnd.Provider value={headingEnd}><ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : variant === 'output' ? output : compact}>{children}</ReactMarkdown></HeadingEnd.Provider></Kinds.Provider>
     </div>
   );
 }

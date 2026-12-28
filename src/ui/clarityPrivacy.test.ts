@@ -28,8 +28,8 @@ const CHECKED: Record<string, string[]> = {
  */
 export const WORD_TABLES: Record<string, string> = {
   MX: 'src/core/metricsText.ts', CADENCE_FA: 'src/core/metricsText.ts', VERDICT_FA: 'src/core/metricsText.ts',
-  THINKING_FA: 'src/core/thinkingMarkers.ts', KIND_WORD: 'src/core/kinds.ts', KIND_INDEFINITE: 'src/core/kinds.ts', KIND_ASK: 'src/core/kinds.ts', KIND_EXAMPLE: 'src/core/kinds.ts', LAYOUT_FA: 'src/core/canvasScene.ts',
-  LANE_FA: 'src/core/canvasModel.ts', ATTENTION_FA: 'src/components/shared/AttentionFilter.tsx', PURPOSE_LABEL: 'src/core/specs.ts', WAITING_GROUP_FA: 'src/core/homeActions.ts', UPKEEP_ACT_FA: 'src/core/homeActions.ts',
+  THINKING_FA: 'src/core/thinkingMarkers.ts', KIND_WORD: 'src/core/kinds.ts', REACH_WORD: 'src/core/kinds.ts', KIND_INDEFINITE: 'src/core/kinds.ts', KIND_ASK: 'src/core/kinds.ts', KIND_EXAMPLE: 'src/core/kinds.ts', LAYOUT_FA: 'src/core/canvasScene.ts',
+  LANE_FA: 'src/core/canvasModel.ts', ACTS: 'src/core/itemActions.ts', ATTENTION_FA: 'src/components/shared/AttentionFilter.tsx', PURPOSE_LABEL: 'src/core/specs.ts', WAITING_GROUP_FA: 'src/core/homeActions.ts', UPKEEP_ACT_FA: 'src/core/homeActions.ts',
   // derived: Object.fromEntries(REQUEST_KINDS → label); REQUEST_KINDS is checked as a table of literal labels below
   KIND_LABEL: 'src/core/aiRequest.ts',
 };
@@ -129,7 +129,7 @@ function shape(expr: string): string | null {
   }
   // word tables and numbers
   const tables = Object.keys(WORD_TABLES).join('|');
-  if (tables) out = out.replace(new RegExp(`\\b(${tables})(\\.\\w+|\\[[^\\]]*\\])`, 'g'), '_');
+  if (tables) out = out.replace(new RegExp(`\\b(${tables})(\\.\\w+|\\[[^\\]]*\\])(\\.label\\b)?`, 'g'), '_');
   // kindWord(t) / kindIndefinite(t): a KIND_WORD read, or «مورد» (src/core/kinds.ts)
   out = out.replace(/\b(formatNumber|formatPercentValue|kindWord|kindIndefinite)\((?:[^()]|\([^()]*\))*\)/g, '_').replace(/[\w.]+\.length\b/g, '_').replace(/\b\d+\b/g, '_');
   return out.replace(/\s+as\s+const\b/g, '').replace(/\s+/g, ' ').trim();
@@ -307,7 +307,7 @@ test('every word table holds only literal words', () => {
     const at = m.index + m[0].length;
     const open = src.slice(at).search(/[{[]/) + at;
     const body = src.slice(open, closing(src, open) + 1).replace(/\/\/[^\n]*/g, '');
-    const values = name === 'REQUEST_KINDS' || name === 'ADD_KINDS' ? itemLabels(body) ?? [] : [...body.matchAll(/:\s*([^,}\n]+)/g)].map((m) => m[1].trim());
+    const values = name === 'ACTS' ? [...body.matchAll(/label: ([^,}\n]+)/g)].map((m) => m[1].trim()) : name === 'REQUEST_KINDS' || name === 'ADD_KINDS' ? itemLabels(body) ?? [] : [...body.matchAll(/:\s*([^,}\n]+)/g)].map((m) => m[1].trim());
     assert.ok(values.length > 0, name);
     for (const v of values) assert.ok(/^(['"]).*\1$/.test(v), `${name}: ${v} is not a literal`);
   }
@@ -317,7 +317,7 @@ test('the shape rules', () => {
   assert.equal(words("'ذخیره'"), true);
   assert.equal(words("copied ? 'کپی شد' : 'کپی'"), true);
   assert.equal(words('`حذف دائمی «${object.title}»`'), true);
-  assert.equal(words('`انتقال و اتصال: ${activeObj?.title ?? \'\'}`'), true);
+  assert.equal(words('`تغییر بخش: ${activeObj?.title ?? \'\'}`'), true);
   assert.equal(words('`فایل‌ها (${formatNumber(data.files.length)})`'), true);
   assert.equal(words('step === 1 ? `حذف «${o.title}»` : \'آخرین تأیید\''), true);
   assert.equal(words('object.title'), false);
@@ -328,7 +328,7 @@ test('the shape rules', () => {
 
 test('uiParts: a quoted item and everything after «:» stay a person\'s words', () => {
   assert.deepEqual(uiParts('حذف دائمی «سفر شمال»'), [{ text: 'حذف دائمی ', person: false }, { text: '«سفر شمال»', person: true }]);
-  assert.deepEqual(uiParts('انتقال و اتصال: قیمت‌گذاری'), [{ text: 'انتقال و اتصال:', person: false }, { text: ' قیمت‌گذاری', person: true }]);
+  assert.deepEqual(uiParts('تغییر بخش: قیمت‌گذاری'), [{ text: 'تغییر بخش:', person: false }, { text: ' قیمت‌گذاری', person: true }]);
   assert.deepEqual(uiParts('ذخیره'), [{ text: 'ذخیره', person: false }]);
   assert.deepEqual(uiParts('آنچه در «الف» اثر دارد'), [{ text: 'آنچه در ', person: false }, { text: '«الف»', person: true }, { text: ' اثر دارد', person: false }]);
   // an unclosed quote masks to the end

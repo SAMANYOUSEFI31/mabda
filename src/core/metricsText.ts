@@ -21,7 +21,6 @@ export const MX = {
   firstValue: 'عدد امروز (اختیاری)',
   newValue: 'عدد امروز',
   record: 'ثبت',
-  stop: 'قطع پایش',
   stopHint: 'عددهای ثبت‌شده و انتظار تصمیم‌ها می‌مانند.',
   last: 'آخرین عدد',
   // a monthly number is in it too, so the step is «عددها», not «عددهای این هفته»
@@ -68,7 +67,13 @@ export function expectationSentence(args: { metric: string; direction: MetricDir
 /** the text still says a number recorded earlier (`textNumberMismatch`); the last number stands right above it, so it is not repeated */
 export const oldNumberSentence = (written: string): string => `متن هنوز عدد قبلی «${written}» را می‌گوید.`;
 
+/** the words under a number's chart: what the marks mean, then, as a sentence of its own, the goal and how many decisions are on it */
+export const chartCaption = (target: string | undefined, decisions: string | undefined): string => {
+  const facts = [...(target === undefined ? [] : [`${MX.targetLine}: ${target}`]), ...(decisions === undefined ? [] : [`${decisions} تصمیم روی خط زمان`])];
+  return facts.length ? `${MX.chartNote} ${facts.join('، ')}.` : MX.chartNote;
+};
+
 /** all fixed texts, for the no-causal-claim test */
 export const allMetricTexts = (): string[] => [...Object.values(MX), ...Object.values(CADENCE_FA), ...Object.values(DIRECTION_FA), ...Object.values(VERDICT_FA),
   afterSentence({ decision: 'x', before: '1', after: '2', unit: 'u' }), afterSentence({ decision: 'x' }), afterSentence({ decision: 'x', after: '2' }),
-  expectationSentence({ metric: 'm', direction: 'up', target: '1', unit: 'u', by: 'd' }), expectationSentence({ metric: 'm', direction: 'down', by: 'd' }), oldNumberSentence('1')];
+  expectationSentence({ metric: 'm', direction: 'up', target: '1', unit: 'u', by: 'd' }), expectationSentence({ metric: 'm', direction: 'down', by: 'd' }), oldNumberSentence('1'), chartCaption('1', '2')];

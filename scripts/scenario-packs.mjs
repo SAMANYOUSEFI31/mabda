@@ -57,12 +57,12 @@ try {
     step(`[${width}] a real fact with a facet, then build a pack and copy it in one click`);
     await api(`/workspaces/${wid}/objects`, 'POST', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: FACT, content: `${FACT}: ۵۰ سفارش`, nodeId: 'offer', facets: ['مشتری ماهانه'] });
     await page.reload({ waitUntil: 'networkidle' });
-    await nav('مبنا', 'مبنا');
-    await page.getByRole('button', { name: 'کارهای دیگر مبنا', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
-    await page.getByRole('button', { name: 'بستهٔ تازه' }).click();
-    await page.getByLabel('نام بسته').fill('برای متن تبلیغ');
-    await page.getByLabel('دستور کوتاه همراه بسته (اختیاری)').fill('فقط از همین بسته کار کن.');
-    await page.getByRole('button', { name: 'ذخیرهٔ بسته' }).click();
+    await nav('خروجی‌ها', 'خروجی‌ها');
+    await page.getByRole('button', { name: 'بیشتر دربارهٔ خروجی‌ها', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'درخواست‌های ذخیره‌شده' }).click();
+    await page.getByRole('button', { name: 'درخواست تازه' }).click();
+    await page.getByLabel('نام درخواست').fill('برای متن تبلیغ');
+    await page.getByLabel('متن درخواست (اختیاری)').fill('فقط از همین بسته کار کن.');
+    await page.getByRole('button', { name: 'ذخیرهٔ درخواست' }).click();
     await page.getByText('برای متن تبلیغ').first().waitFor();
     await page.getByText(/واژه/).first().waitFor();
     await shot('2-pack');

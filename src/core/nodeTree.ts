@@ -237,3 +237,20 @@ export function sectionPath(nodes: TreeNode[], id: string): string[] {
   for (let cur = byId.get(id), n = 0; cur && n < 64; cur = cur.parentId ? byId.get(cur.parentId) : undefined, n++) path.unshift(cur);
   return path.slice(Math.min(primaryDepth(nodes), Math.max(0, path.length - 1))).map((n) => n.label);
 }
+
+/** does a document of these sections need their numbers? Only when one of them sits inside a main section: a flat list of
+ *  sections says its order by itself, and numbers would only weigh it down (§۱۳۰) */
+export const needsNumbers = (nodes: TreeNode[], printed: string[]): boolean => printed.some((id) => sectionPath(nodes, id).length > 1);
+
+/** each section's number, as «ساختار» writes it (۱.۲.۱.): its place among its sisters, after its parent's (decisions §۱۳۰) */
+export function sectionNumbers(nodes: TreeNode[], format: (n: number) => string): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (list: TreeNode[], above: string) => list.forEach((n, i) => {
+    if (out.has(n.id)) return;
+    const own = `${above}${format(i + 1)}.`;
+    out.set(n.id, own);
+    walk(childrenOf(nodes, n.id), own);
+  });
+  walk(childrenOf(nodes, undefined), '');
+  return out;
+}

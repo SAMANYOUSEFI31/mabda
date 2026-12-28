@@ -18,7 +18,7 @@ export const byTextAge = <T extends Parameters<typeof textMadeAt>[0]>(list: T[])
 
 /** what a row shows of a text; a text no longer than this, in a few lines, is shown whole (decisions §۱۰۷) */
 export const EXCERPT_CHARS = 240;
-const WHOLE_LINES = 4;
+export const WHOLE_LINES = 4;
 
 /** the whole text fits where its opening words would stand. By the text and not by measured pixels, so a row does not change its shape
  *  with the width of the window */
@@ -65,13 +65,13 @@ export function forStoring(next: GeneratedDeliverable, stored: GeneratedDelivera
 const keepPrevious = (next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined): GeneratedDeliverable =>
   (stored?.previous && stored.previous.content !== next.content ? { ...next, previous: stored.previous } : next);
 
-/** an earlier text on the output again, resting on what IT rested on (so «به‌روز نیست» is judged for that text); its name stays */
+/** an earlier text on the output again, resting on what IT rested on (so «قدیمی» is judged for that text); its name stays */
 export function withVersion(d: GeneratedDeliverable, v: Pick<TextVersion, 'content' | 'output'>): GeneratedDeliverable {
   const { blocks: _b, source: _s, sourcePackId: _p, checks: _c, critiqueFeedback: _f, validationFailed: _v, stillRight: _r, editedAt: _e, ...rest } = d;
   return { ...rest, ...v.output, content: v.content };
 }
 
-/** the output with her own correction (§۱۱۹). What it was made from and the day it was made stay, so «به‌روز نیست» stays too until she answers
+/** the output with her own correction (§۱۱۹). What it was made from and the day it was made stay, so «قدیمی» stays too until she answers
  *  it: correcting a word is not reading the change. What was judged or cut from the old words (criteria, blocks) no longer speaks of these */
 export function withEdit(d: GeneratedDeliverable, edit: { title: string; content: string }, at = new Date().toISOString()): GeneratedDeliverable {
   const title = edit.title.trim() || d.title;

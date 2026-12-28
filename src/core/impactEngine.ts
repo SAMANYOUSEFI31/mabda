@@ -145,7 +145,7 @@ export function answerStale<T extends Pick<GeneratedDeliverable, 'stillRight'>>(
 
 /**
  * The outputs that have a question of their own now (§۱۰۹): one whose every reason is an item she is already asked about («قدیمی»,
- * not looked at yet) waits for that answer. It stays «به‌روز نیست» in «خروجی‌ها»; it is only not asked twice. `reviews` = every «قدیمی» decided on
+ * not looked at yet) waits for that answer. It stays «قدیمی» in «خروجی‌ها»; it is only not asked twice. `reviews` = every «قدیمی» decided on
  * Home, asked or waiting behind another: an output on the second kind waits for the same first answer.
  */
 export function askedOutputs(stale: StaleAsset[], reviews: { has: (id: string) => boolean }): StaleAsset[] {
@@ -257,7 +257,7 @@ export function computeStaleAssets(
   return out;
 }
 
-/** assets that are stale after a change but were not before — the «N خروجی به‌روز نیست» number */
+/** assets that are stale after a change but were not before — the «N خروجی قدیمی شد» number */
 export function newlyStale(before: StaleAsset[], after: StaleAsset[]): StaleAsset[] {
   const was = new Map(before.map((s) => [s.deliverableId, s.signature]));
   return after.filter((s) => was.get(s.deliverableId) !== s.signature);
@@ -267,14 +267,14 @@ export function newlyStale(before: StaleAsset[], after: StaleAsset[]): StaleAsse
 export function impactMessage(impact: { count: number; items?: Array<{ title: string }> }): string {
   const items = impact.items ?? [];
   const rest = items.length === 0 ? '' : `${items.length === 1 ? `«${clipWords(items[0].title, 60)}»` : `${fa(items.length)} مورد مبنا`} به این تکیه دارد و قدیمی شد.`;
-  const outputs = impact.count > 0 ? `${fa(impact.count)} خروجی ${rest ? 'هم ' : ''}به‌روز نیست.` : '';
+  const outputs = impact.count > 0 ? `${fa(impact.count)} خروجی ${rest ? 'هم ' : ''}قدیمی شد.` : '';
   return [rest, outputs].filter(Boolean).join(' ');
 }
 
 /** the same, said BEFORE a text gives way to another: what will need a look once it does */
 export function impactAhead(items: string[], outputs: number): string {
   const rest = items.length === 0 ? '' : `${items.length === 1 ? `«${clipWords(items[0], 60)}»` : `${fa(items.length)} مورد مبنا`} به آن تکیه دارد و قدیمی می‌شود.`;
-  const made = outputs > 0 ? `${fa(outputs)} خروجی از آن ساخته شده و دیگر به‌روز نخواهد بود.` : '';
+  const made = outputs > 0 ? `${fa(outputs)} خروجی از آن ساخته شده و قدیمی می‌شود.` : '';
   return [rest, made].filter(Boolean).join(' ');
 }
 

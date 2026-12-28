@@ -59,13 +59,13 @@ try {
     const wid = 'ws_demo';
     const api = (p) => call('GET', `/workspaces/${wid}${p}`);
 
-    step(`[${width}] open «بسته‌های دانش» and start a pack for «پاسخ به مشتری»: the sections of «پشتیبانی» and «اشتراک ماهانه»`);
-    await nav('مبنا', 'مبنا');
-    await page.getByRole('button', { name: 'کارهای دیگر مبنا', exact: true }).first().click();
-    await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
-    await page.getByRole('button', { name: 'بستهٔ تازه' }).click();
+    step(`[${width}] open «درخواست‌های ذخیره‌شده» and start a pack for «پاسخ به مشتری»: the sections of «پشتیبانی» and «اشتراک ماهانه»`);
+    await nav('خروجی‌ها', 'خروجی‌ها');
+    await page.getByRole('button', { name: 'بیشتر دربارهٔ خروجی‌ها', exact: true }).last().click();
+    await page.getByRole('menuitem', { name: 'درخواست‌های ذخیره‌شده' }).click();
+    await page.getByRole('button', { name: 'درخواست تازه' }).click();
     const dlg = page.getByRole('dialog');
-    await dlg.getByLabel('نام بسته').fill('پاسخ به مشتری');
+    await dlg.getByLabel('نام درخواست').fill('پاسخ به مشتری');
     for (const label of ['پشتیبانی و پس از فروش', 'اشتراک ماهانه']) await dlg.getByRole('checkbox', { name: new RegExp(`^[\u2003– ]*${label}$`) }).evaluate((n) => n.click());
     const prev = dlg.getByTestId('pack-preview');
     await prev.getByTestId('scope-explain').waitFor();
@@ -114,7 +114,7 @@ try {
     step(`[${width}] the preview is exactly what is saved and copied`);
     await prev.getByRole('button', { name: 'متن دقیقی که کپی می‌شود' }).click();
     const shown = await prev.getByLabel('متن بسته (فقط‌خواندنی)').inputValue();
-    await dlg.getByRole('button', { name: 'ذخیرهٔ بسته' }).click();
+    await dlg.getByRole('button', { name: 'ذخیرهٔ درخواست' }).click();
     await page.waitForTimeout(800);
     const saved = (await api('/saved-packs')).packs.find((p) => p.name === 'پاسخ به مشتری');
     assert.ok(saved && saved.selection.withChildren === true && saved.selection.nodeIds.length === 2, 'saved with both sections and the switch');

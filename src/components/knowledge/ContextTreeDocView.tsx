@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { itemMenu } from '../shared/itemMenu';
 import { restatesTitle } from '../../core/persianFold';
 import { markdownGlance } from '../../core/markdownPlain';
 import { requestAdd } from '../../core/addRequest';
@@ -20,16 +21,17 @@ import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFo
 import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
-import { childrenOf, flatten, subtreeIds, primaryDepth, sectionPath, labelOf } from '../../core/nodeTree';
-import type { MenuItem } from '../../ui';
+import { childrenOf, flatten, subtreeIds, primaryDepth, sectionPath, sectionNumbers, labelOf } from '../../core/nodeTree';
 import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, knowledgeState, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { defaultReach, kindWord } from '../../core/kinds';
-import { reachOf } from '../../core/effectiveContext';
+import { exceptionsOf, reachOf } from '../../core/effectiveContext';
+import { reachSaid } from '../../core/packScope';
 import { Facts } from '../shared/Facts';
+import { SaidText } from '../shared/Names';
 import { bySection, inSection } from '../../core/truthFilter';
 import { listNames } from '../../core/said';
 
@@ -118,6 +120,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const conflictWith = useMemo(() => conflictPartners(objects, conflicts), [objects, conflicts]);
   const nodeName = (id: string) => labelOf(nodes, id, '');
   const usedBy = useMemo(() => outputsByObject(props.deliverables ?? [], objects, nodes), [props.deliverables, objects, nodes]);
+  const exceptions = props.relationships?.filter((r) => r.type === 'overrides') ?? [];
+  const setAsideIn = (obj: ContextObject) => (exceptions.some((r) => r.targetId === obj.id) ? exceptionsOf(obj, objects, nodes, exceptions, new Date()).map((b) => b.nodeId) : []);
   const marginFor = (obj: ContextObject) => {
     const reach = reachOf(obj);
     const notes: React.ReactNode[] = [];
@@ -140,12 +144,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // trace says it from the output's side. Only where something is BEHIND (at least one of them is «قدیمی»): a note under every used
     // truth is noise (coordinator, 2026-11-29: no added cognitive load); the full list stays in the detail's «اطراف» (AroundPanel)
     const used = obj.status === 'Confirmed' || obj.status === 'Needs Review' ? usedBy.get(obj.id) : undefined;
-    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>{formatNumber(used.count)} خروجی باید با این بخواند؛ {formatNumber(used.stale)} تای آن‌ها به‌روز نیست.</MarginNote>);
+    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>{formatNumber(used.count)} خروجی باید با این بخواند؛ {formatNumber(used.stale)} تای آن‌ها قدیمی شده.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     // an observation is what happened ON A DAY: the day is part of what it says (decisions §۸۳)
     if (obj.type === 'Observation' && obj.observedOn) notes.push(<MarginNote key="o">{`دیده شد ${formatJalaliDate(obj.observedOn)}`}</MarginNote>);
-    if (reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : obj.alsoIn?.length ? 'فقط در بخش‌های خودش به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
+    // where it was set aside is never the default: «همه‌جا» with a silent hole would not be true (decisions §۱۲۸)
+    const off = setAsideIn(obj);
+    if (off.length || reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}><SaidText said={reachSaid(obj, nodes, off)} /></MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
   // `here`: the section the card is listed under. An item that is ALSO in this section (decisions §۸۷) is the same item, never a copy:
@@ -184,7 +190,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     </Card>
   );
 
-  const renderNode = (node: TreeNode, path: string, depth: number, focused = false): React.ReactNode => {
+  const numbers = sectionNumbers(nodes, formatNumber);
+  const renderNode = (node: TreeNode, depth: number, focused = false): React.ReactNode => {
+    // a section's own number (nodeTree.sectionNumbers, shared with «سند», §۱۳۰): the same when one section is open alone
+    const path = focused ? '' : numbers.get(node.id) ?? '';
     // its own items, then the ones that are also here (§۸۷): one item each, its home first in the list of its home section
     const nodeObjects = [...shownObjects.filter((o) => o.nodeId === node.id), ...shownObjects.filter((o) => o.nodeId !== node.id && o.alsoIn?.includes(node.id))];
     const nodeNotes = props.notes.filter((n) => n.nodeId === node.id);
@@ -212,7 +221,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 ? <button type="button" className="mb-section-head__go" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onFocus!(node.id)}>{node.label}<Icon name="ChevronLeft" size="sm" className="mb-section-head__go-icon" /></button>
                 : node.label}
             </h3>
-            {node.description && <span className="body-sm hidden text-text-subtle sm:inline">({node.description})</span>}
+            {/* what the section is for: beside its name, and on a phone on a line of its own under it, filled or empty */}
+            {node.description && <span className="body-sm w-full text-text-subtle sm:w-auto"><span className="hidden sm:inline">(</span>{node.description}<span className="hidden sm:inline">)</span></span>}
           </div>
           <div className="mb-section-head__actions">
             {/* one main action; everything else is under «⋯». On a phone even that one folds into «⋯» beside the title: it repeated
@@ -231,32 +241,15 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               // on a phone «⋯» is the head's ONLY control (every action folds into it), so it gets the full touch size: a 20px glyph in a
               // 40 frame, like the page's own «⋯», instead of 16 in 36 that read as a faint mark beside an 18px title (icons-160 audit)
               trigger={<IconButton icon="Ellipsis" label={`کارهای بخش ${node.label}`} size={narrow ? 'md' : 'sm'} />}
-              items={[
-                // a long menu of three kinds of work: each is a group with a line and a short heading (overlays.md «منو»), so the rows
-                // can be one or two words; the last, «حذف», is alone after its own line
-                { divider: true, heading: 'این بخش' },
-                { label: 'فکر کردن', icon: 'Thought', onSelect: () => props.onOpenThinking(node.id) },
-                { label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => props.onOpenAiRequest(node.id) },
-                { label: 'خواندن', icon: 'BookOpenText', onSelect: () => props.onReadNode(node.id) },
-                ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'MessageSquare' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
-                // a section is where she writes, not only where she reads (the user, 2026-11-28): a thought or a note for THIS section
-                // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word, and the
-                // heading already says «add»: each row shows WHAT it adds, by that thing's own icon (iconography.md «افزودن»)
-                { divider: true, heading: 'افزودن' },
-                ...(narrow && !focused ? [{ label: 'افزودن به مبنا', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
-                { label: 'فکر', icon: 'Thought', onSelect: () => props.onNewThought(node.id) },
-                { label: 'یادداشت', icon: 'StickyNote', onSelect: () => requestAdd({ kind: 'note', nodeId: node.id, scoped: true }) },
-                ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
-                { label: 'زیربخش', icon: 'SubSection', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
-                { divider: true, heading: 'مدیریت بخش' },
-                ...(managedEnabled ? [{ label: 'مربی دانش', icon: 'GraduationCap' as const, onSelect: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }) }] : []),
-                { label: 'ذخیره به‌عنوان قالب', icon: 'LayoutTemplate', onSelect: () => props.onSaveAsTemplate(node.id) },
-                { label: 'تغییر نام', icon: 'Pencil', onSelect: () => props.onNodeAction({ kind: 'rename', nodeId: node.id }) },
-                // ONE row for the five moves (it was five rows: «…», up, down, out, in): the dialog has the order and the level at the top
-                { label: 'جابه‌جایی و ترتیب…', icon: 'Move', onSelect: () => props.onNodeAction({ kind: 'move', nodeId: node.id }) },
-                { divider: true },
-                { label: 'حذف', icon: 'Trash2', intent: 'danger', onSelect: () => props.onNodeAction({ kind: 'delete', nodeId: node.id }) },
-              ]}
+              items={itemMenu('section', { managed: managedEnabled, folded: narrow && !focused }, {
+                thoughts: () => props.onOpenThinking(node.id), request: () => props.onOpenAiRequest(node.id), read: () => props.onReadNode(node.id), thread: () => props.onOpenThread(node.id),
+                addBasis: () => props.onAddNewToNode(node.id), addThought: () => props.onNewThought(node.id),
+                addNote: () => requestAdd({ kind: 'note', nodeId: node.id, scoped: true }), addFile: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }),
+                addSection: () => props.onNodeAction({ kind: 'create', parentId: node.id }),
+                coach: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }), saveTemplate: () => props.onSaveAsTemplate(node.id),
+                rename: () => props.onNodeAction({ kind: 'rename', nodeId: node.id }), reorder: () => props.onNodeAction({ kind: 'move', nodeId: node.id }),
+                delete: () => props.onNodeAction({ kind: 'delete', nodeId: node.id }),
+              })}
             />
             </span>
           </div>
@@ -289,8 +282,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                   {(!node.parentId || props.effectCount(node.id) !== props.effectCount(node.parentId)) && <span className="flex items-center"><Button size="sm" variant="ghost" iconStart="Layers" onClick={() => props.onShowEffect(node.id)}>{formatNumber(props.effectCount(node.id))} چیز این‌جا به کار می‌رود</Button><InfoTip term="چیزهایی که این‌جا به کار می‌رود">خط قرمزها و تصمیم‌های «همه‌جا» و بخش‌های بالاتر این‌جا هم سر جایشان‌اند و خروجی‌های این بخش هم رعایتشان می‌کنند.</InfoTip></span>}
                 </div>
                 {established.length === 0 ? (
-                  // «جای خالی»: a hollow gap dot and why the slot matters, not a bare «nothing yet»
-                  <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>چیزی این‌جا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
+                  // «جای خالی»: a hollow gap dot; what the section is for is under its name, never after «نیست», where it reads as a list of what is missing (§۱۲۹)
+                  <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>چیزی این‌جا نیست.</span></p>
                 ) : (
                   <>
                     <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map((o) => card(o, node.id))}</MarginList></div>
@@ -347,7 +340,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               <div><Button variant="ghost" size="sm" iconStart="SubSection" onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button></div>
             </div>
           )
-          : (kids.length > 0 && <div className="flex flex-col gap-stack-lg">{kids.map((k, i) => renderNode(k, `${path}${formatNumber(i + 1)}.`, depth + 1))}</div>)}
+          : (kids.length > 0 && <div className="flex flex-col gap-stack-lg">{kids.map((k) => renderNode(k, depth + 1))}</div>)}
       </section>
     );
   };
@@ -400,7 +393,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           )}
           {above.length > 0 && aboveOpen && <FromAbove items={above} onOpen={(o) => props.onSelectObject(o)} />}
           {lookFilter}
-          {lookList || renderNode(focusNode, '', 0, true)}
+          {lookList || renderNode(focusNode, 0, true)}
         </div>
       </section>
     );
@@ -416,7 +409,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
       {lookFilter}
       {lookList || <>
       <OutlineBar nodes={nodes} counts={activeObjects.reduce((m, o) => (o.nodeId ? m.set(o.nodeId, (m.get(o.nodeId) ?? 0) + 1) : m), new Map<string, number>())} />
-      <div id="structure-tree" className="flex flex-col gap-stack-xl">{(allRoots ? roots : roots.slice(0, 2)).map((r, i) => renderNode(r, `${formatNumber(i + 1)}.`, 0))}</div>
+      <div id="structure-tree" className="flex flex-col gap-stack-xl">{(allRoots ? roots : roots.slice(0, 2)).map((r) => renderNode(r, 0))}</div>
       {/* a new main section is added where the main sections end, as a list's «+» row is (Notion, Files): it had a toolbar row of
           its own at the top of the tree, above the sections it adds to */}
       <div><Button size="sm" variant="ghost" iconStart="Plus" onClick={() => props.onNodeAction({ kind: 'create', parentId: '' })}>بخش اصلی تازه</Button></div>
@@ -460,7 +453,6 @@ const OutlineBar: React.FC<{ nodes: TreeNode[]; counts: Map<string, number> }> =
   const at = Math.max(0, all.findIndex((i) => i.id === active));
   const part = [...all.slice(0, at + 1)].reverse().find((i) => i.level === 1)?.id ?? parts[0]?.id;
   const path = active ? sectionPath(nodes, active) : [];
-  const now = path.length > 2 ? `… › ${path.slice(-2).join(' › ')}` : path.join(' › ');
   return (
     <div data-sticky="secondary" data-testid="structure-outline" className="doc-bar flex items-center gap-inline-sm">
       <Menu label="فهرست بخش‌ها" align="start" filter={{ label: 'جست‌وجوی بخش', over: 7 }} trigger={<Button size="sm" variant="secondary" iconStart="ListChecks">فهرست</Button>}
@@ -477,7 +469,7 @@ const OutlineBar: React.FC<{ nodes: TreeNode[]; counts: Map<string, number> }> =
           text: i.label,
           onSelect: () => { setTimeout(() => goTo(i.id), 60); },
         }))} />
-      <SectionScrubber items={parts} active={part} now={now} nowFull={path.join(' › ')} anchorOf={nodeAnchor} onGo={goTo} endId="structure-tree" label="جای خواندن در بخش‌ها" />
+      <SectionScrubber items={parts} active={part} path={path} anchorOf={nodeAnchor} onGo={goTo} endId="structure-tree" label="جای خواندن در بخش‌ها" names={all.map((i) => i.label)} />
     </div>
   );
 };

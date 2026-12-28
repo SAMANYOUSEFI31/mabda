@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { ContextChange, ContextObject, ContextRelationship, Contradiction, GeneratedDeliverable, Note, ThoughtKind, TreeNode } from '../../types';
+import type { ContextChange, ContextObject, ContextRelationship, Contradiction, GeneratedDeliverable, Note, TreeNode } from '../../types';
 import { draftRenames } from '../../core/knowledgeGuess';
 import { decisionRuns, structureReason } from '../../core/decisionOrder';
 import { waitingBehind } from '../../core/decisionGraph';
@@ -19,7 +19,6 @@ import { thoughtTitle } from '../../core/openDecisions';
 import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import type { AboutTarget } from '../../core/thoughtAbout';
 import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, thinkingLabel, PROVENANCE_LABEL } from '../../ui';
 import type { IconName, NuqtaState } from '../../ui';
 
@@ -28,12 +27,14 @@ import type { IconName, NuqtaState } from '../../ui';
 const GROUP_NUQTA: Partial<Record<WaitingGroup, NuqtaState>> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'revised', due: 'thought' };
 const GROUP_ICON: Partial<Record<WaitingGroup, IconName>> = { outputs: 'Package', expired: 'CalendarX', outcomes: 'CalendarDays', suggested: 'TrendingUp', numbers: 'TrendingUp', unlinked: 'Link2' };
 import { StaleReasons } from '../outputs/StaleReasons';
+import { StaleWords } from '../outputs/StaleWords';
 import { Names } from '../shared/Names';
 import { ReviewEvidence } from '../knowledge/ReviewEvidence';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { DueItems } from './DueItems';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
 import { ThinkingList } from '../thinking/ThinkingList';
+import type { ThoughtActs } from '../thinking/useThoughtMenu';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
@@ -65,6 +66,8 @@ export interface WaitingDecisionsProps {
   onOpenOutput?: (id: string) => void;
   onOutputStillRight?: (d: GeneratedDeliverable, reasons: StaleAsset['reasons']) => void;
   onRerequest?: (d: GeneratedDeliverable) => void;
+  /** «ویرایش» of an output, in the same dialog as in «خروجی‌ها» (OutputEditDialog) */
+  onEditOutput?: (d: GeneratedDeliverable) => void;
   /** what a date or a loose number asks (core/upkeep.ts, §۱۱۴); `onUpkeep` opens the form its answer is given in, one or several together */
   upkeep?: UpkeepItem[];
   onUpkeep?: (items: UpkeepItem[]) => void;
@@ -84,9 +87,11 @@ export interface WaitingDecisionsProps {
   onApproveDraft: (id: string) => Promise<unknown>;
   onRejectDraft: (id: string) => Promise<void>;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]) => Promise<boolean>;
-  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
+  /** what the «⋯» of a due assumption does: the same as in «فکر» (useThoughtMenu.tsx) */
+  acts: ThoughtActs;
   assumption?: AssumptionHandlers;
+  /** what else a thought whose day came can be answered with, the same steps as its row in «فکر» */
+  thoughtSteps?: Pick<React.ComponentProps<typeof ThinkingList>, 'onOptions' | 'optionTitles'>;
   proposals: Omit<ProposalProps, 'objects' | 'nodes' | 'keepOrder' | 'hints'>;
   onPreviewTruth?: () => void;
   onCompareIfApproved?: () => void;
@@ -99,7 +104,7 @@ export function waitingTotal(view: ReturnType<typeof thinkingSpace>): number {
 
 /**
  * «منتظر تو» (decisions §۸۳): every decision that waits for her, decided HERE, on Home, and nowhere else. A contradiction, a
- * due assumption, a rewrite of a truth, a suggestion that came from outside and a truth gone «قدیمی» are not her open thoughts: they
+ * thought whose day came, a rewrite of a truth, a suggestion that came from outside and a truth gone «قدیمی» are not her open thoughts: they
  * are an inbox. «فکر» keeps only her own thoughts, so thinking is never mixed with upkeep alarms, and the first page she opens answers
  * «what needs me now» with the means to answer it (low floor: no second place to learn).
  */
@@ -175,8 +180,10 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       <Card padding="md" className="flex flex-col gap-stack-xs" data-testid="waiting-output">
         <span className="headline flex items-start gap-inline-sm text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="Package" size="md" /></span>{p.onOpenOutput ? <button type="button" className="mb-textrow flex flex-1 items-start justify-between gap-inline-sm text-start" onClick={() => p.onOpenOutput!(d.id)}><span className="mb-textrow__say">{d.title}</span><span className="mb-lead shrink-0"><Icon name="ChevronLeft" size="sm" className="mb-flip text-icon-subtle" /></span></button> : d.title}</span>
         <StaleReasons reasons={reasons} hidden={reasonAbove} />
+        <StaleWords output={d} reasons={reasons} objects={p.allObjects ?? p.objects} changes={p.changes} />
         <div className="flex flex-wrap gap-inline-sm">
           {p.onOutputStillRight && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onOutputStillRight!(d, reasons)}>هنوز درست است</Button>}
+          {p.onEditOutput && <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onEditOutput!(d)}>ویرایش</Button>}
           {p.onRerequest && <Button size="sm" variant="ghost" iconStart="RefreshCw" onClick={() => p.onRerequest!(d)}>درخواست دوباره</Button>}
         </div>
       </Card>
@@ -204,11 +211,11 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   );
   const groups: Array<{ id: WaitingGroup; count: number; render: () => React.ReactNode }> = [
     { id: 'contradictions', count: conflictGroups.length, render: () => p.renderContradictions?.(view.contradictions) },
-    { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} onOpenObject={p.onOpenObject} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
+    { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} onConvert={p.onToKnowledge} acts={p.acts} assumption={p.assumption} {...p.thoughtSteps} inlineReview /> },
     { id: 'drafts', count: drafts.length, render: () => drafts.map(draftCard) },
     { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} notes={p.notes} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
-    // «پیش‌نویس‌ها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)
-    { id: 'reviews', count: reviews.length, render: () => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{reviews.map(reviewCard)}</ul> },
+    // «پیش‌نویس‌ها» a new text for THIS truth, «موردهای قدیمی» something it rests on: each says so in one line (decisions §۸۲)
+    { id: 'reviews', count: reviews.length, render: () => <ul className="flex flex-col gap-stack-xs" aria-label={WAITING_GROUP_FA.reviews}>{reviews.map(reviewCard)}</ul> },
     // one change can leave several outputs behind: it is said once above them, as in «خروجی‌ها» (§۱۰۴)
     { id: 'outputs', count: outputs.length, render: () => staleTogether(outputs, p.stale ?? []).map((g, _i, all) => (
       <div key={g.outputs[0].id} className="flex flex-col gap-stack-xs">
@@ -217,7 +224,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       </div>
     )) },
     ...UPKEEP_GROUPS.map((k) => ({ id: k, count: upkeepIn(k).length, render: () => (k === 'outcomes'
-      ? p.outcomes && <DueItems {...p.outcomes} assumptions={[]} decisions={p.outcomes.decisions.filter((o) => upkeepIn(k).some((u) => u.id === o.id))} heading={false} />
+      ? p.outcomes && <DueItems {...p.outcomes} decisions={p.outcomes.decisions.filter((o) => upkeepIn(k).some((u) => u.id === o.id))} heading={false} />
       : <ul className="flex flex-col divide-y divide-border-subtle" aria-label={WAITING_GROUP_FA[k]}>{upkeepIn(k).map((u) => (
         <li key={u.id} className="body flex items-start justify-between gap-inline-md py-stack-sm">
           <span className="min-w-space-0 flex-1 text-text-default">{u.title}</span>
@@ -249,7 +256,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <div className="flex items-center gap-inline-xs">
           <h2 id="home-waiting" className="title-3 text-text-default">منتظر تو ({formatNumber(count)})</h2>
-          <InfoTip term="منتظر تو">تصمیم‌هایی که فقط با تو گرفته می‌شوند: پیشنهادی که از بیرون آمده، پیش‌نویس متن تازه برای یک مورد مبنا، تناقض، مورد قدیمی، خروجی‌ای که مبنایش عوض شده، و هر چه موعدش رسیده یا عددش کم است.</InfoTip>
+          <InfoTip term="منتظر تو">تصمیم‌هایی که فقط با تو گرفته می‌شوند: پیشنهادی که از بیرون آمده، پیش‌نویس متن تازه برای یک مورد مبنا، تناقض، مورد یا خروجی‌ای که تکیه‌گاهش عوض شده، و هر چه موعدش رسیده یا عددش کم است.</InfoTip>
         </div>
         {previewItems.length > 0 && proposalsHere.length + drafts.length > 0 && <Menu label="پیش‌نمایش تأیید" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">پیش‌نمایش تأیید</Button>} items={previewItems} />}
       </div>

@@ -4,9 +4,12 @@
  */
 
 import { StaleReasons } from './StaleReasons';
+import { StaleWords } from './StaleWords';
 import { Facts } from '../shared/Facts';
 import { Names } from '../shared/Names';
 import React, { useState } from 'react';
+import { ACTS } from '../../core/itemActions';
+import { itemMenu, notHere } from '../shared/itemMenu';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import type { OutputPlace } from '../../core/outputPlace';
 import { labelOf } from '../../core/nodeTree';
@@ -60,9 +63,9 @@ interface ContextReplayCardProps {
    *  With no `onToggle` (the frozen studio's own history) it is simply open */
   open?: boolean;
   onToggle?: () => void;
-  /** «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required truths its recipe still lacks (from the gap engine) */
-  missing?: string[];
 }
+
+const FROZEN = notHere('the history of the (frozen) studio');
 
 export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   deliverable,
@@ -87,7 +90,6 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   reasonAbove = false,
   open: wantOpen = true,
   onToggle,
-  missing = [],
 }) => {
   const [showCritique, setShowCritique] = useState(false);
   const [showRawContext, setShowRawContext] = useState(false);
@@ -115,7 +117,8 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const rebuildLabel = sample ? 'ساخت از این مورد' : 'بازسازی';
+  /** the page of outputs hands every act in; the frozen studio's own history hands in only some */
+  const here = (act?: (d: GeneratedDeliverable) => void) => (act ? () => act(deliverable) : FROZEN);
   const failed = (deliverable.checks ?? []).filter((c) => !c.passed).length;
   const passedAll = !!deliverable.checks?.length && failed === 0;
   const traceId = `trace-${deliverable.id}`;
@@ -150,23 +153,15 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 label="بیشتر دربارهٔ این خروجی"
                 align="end"
                 trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
-                items={[
-                  ...(onEdit ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(deliverable) }] : []),
-                  ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); } }] : []),
-                  ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
-                  ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
+                items={itemMenu('output', { stale: !!stale, managed: canRebuild && !sample, critique: !!deliverable.critiqueFeedback, linked: usedObjects.length > 0, earlier: !!deliverable.earlierTexts }, {
+                  edit: here(onEdit),
+                  critique: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); },
+                  rebuild: () => { if (!isRebuilding) onRebuild(deliverable); },
+                  rerequest: here(onRerequest),
                   // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
-                  ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Thought' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
-                  // a piece that settles something itself belongs in «مبنا» (§۱۱۶)
-                  ...(onToBasis ? [{ label: 'به مبنا…', icon: 'BookUp' as const, onSelect: () => onToBasis(deliverable) }] : []),
-                  ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
-                  ...(onPlace ? [{ label: 'بخش و برچسب', icon: 'TagIcon' as const, onSelect: () => onPlace(deliverable) }] : []),
-                  ...(deliverable.earlierTexts && onVersions ? [{ label: 'نسخه‌های قبلی', icon: 'History' as const, onSelect: () => onVersions(deliverable) }] : []),
-                  // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                  ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.earlierTexts && onVersions) || onThinkAbout || onToBasis || onPlace || onEdit || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
-                  ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
-                  ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
-                ]}
+                  thinkAbout: onThinkAbout ? () => onThinkAbout(deliverable, stale) : FROZEN,
+                  toBasis: here(onToBasis), linkBasis: here(onLinkBasis), place: here(onPlace), versions: here(onVersions), archive: here(onArchive), delete: here(onDelete),
+                })}
               />
             </div>
           </div>
@@ -176,14 +171,15 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
             deliverable.editedAt && `ویرایش ${formatJalaliDate(deliverable.editedAt)}`,
             // who wrote it matters only where Mabda itself writes: with the managed AI off every text here is brought by her (§۱۰۷)
             ai.managedEnabled && (sample ? 'نمونهٔ دستی' : <ModeBadge value={deliverable.executionMode} />),
-            // closed, the row still says when it will never be told «به‌روز نیست» (gate 2: silence is not «به‌روز است»)
+            // closed, the row still says when it will never be told «قدیمی» (gate 2: silence is not «به‌روز است»)
             !open && !hasChecks && usedObjects.length === 0 && 'به موردی وصل نیست',
             hasChecks && (passedAll ? `${formatNumber(deliverable.checks!.length)} معیار برقرار` : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>),
           ]} />
         </div>
-        {/* «به‌روز نیست»: the reason, as a line of the row. A filled box outweighed the closed row it was about, once per row
+        {/* «قدیمی»: the reason, as a line of the row. A filled box outweighed the closed row it was about, once per row
             (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
         {stale && <div data-testid="output-stale" className={reasonAbove ? 'sr-only' : undefined}><StaleReasons reasons={stale.reasons} hidden={reasonAbove} /></div>}
+        {stale && <StaleWords output={deliverable} reasons={stale.reasons} objects={allContextObjects} changes={changes} />}
         {/* the text in the size and ink it has when it is open, so opening adds the rest of it and changes nothing else. The words
             «بقیهٔ متن» say there is more; the button is the name (one control), and its area covers them */}
         {excerpt && <div className="flex flex-col items-start gap-stack-xs">
@@ -213,7 +209,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
       {/* the trail (what it was built from) and the criteria: a closed section */}
       <div className="flex flex-col gap-stack-sm">
-        {/* §۷۶: an output on no truth is never told «به‌روز نیست», so it says so (silence is not «به‌روز است»; gate 2) and offers
+        {/* §۷۶: an output on no truth is never told «قدیمی», so it says so (silence is not «به‌روز است»; gate 2) and offers
             the one explicit way to fix it: she names its truths (OutputBasisDialog). «بر پایهٔ ۰ حقیقت» over an empty disclosure said nothing */}
         {usedObjects.length === 0 && !hasChecks ? (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-unlinked">
@@ -227,12 +223,6 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </Button>
           {usedObjects.length > 0 && <span className="body-sm text-text-subtle">{[sources.length ? builtFromSentence(sources) : '', taken ? `${formatNumber(taken)} مورد از همین متن به مبنا رفت.` : ''].filter(Boolean).join(' ')}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>}
         </div>
-        )}
-        {/* what a new request still lacks: said where the request is one tap away, not on every row */}
-        {missing.length > 0 && (
-          <p className="body-sm text-text-default" data-testid="output-missing">
-            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} مورد لازم هنوز کم است: <Names names={missing} />.
-          </p>
         )}
         {traceOpen && (
           <div id={traceId} className="flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg">
@@ -325,7 +315,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         {/* first the answer that ends the question here, then correcting the words herself, then the one that starts a new text */}
         {onStillRight && <Button variant="secondary" size="sm" iconStart="Check" onClick={() => onStillRight(deliverable, stale.reasons)}>هنوز درست است</Button>}
         {onEdit && <Button variant="ghost" size="sm" iconStart="Pencil" onClick={() => onEdit(deliverable)}>ویرایش</Button>}
-        {canRebuild ? <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
+        {canRebuild ? <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{ACTS.rebuild.label}</Button>
           : onRerequest && <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button>}
       </div>}
     </article>

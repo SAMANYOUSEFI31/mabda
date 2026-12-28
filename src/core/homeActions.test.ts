@@ -72,24 +72,20 @@ test('§۷۶: an open question is a thought, never a row of «منتظر تو» 
 
 test('§۱۱۴: every question the product has for her is in «منتظر تو», one group each, whichever tab the thing lives in', () => {
   const r = homeSections(base({
-    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'r', title: 'ر', because: ['ب'] }], proposedCount: 1, draftCount: 2, dueAssumptions: 1,
+    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'r', title: 'ر', because: ['ب'] }], proposedCount: 1, draftCount: 2, dueThoughts: 1,
     expired: [{ id: 'x', title: 'الف' }], dueDecisions: 1, suggested: [{ objectId: 's', title: 'فروش' }], monitors: [{ objectId: 'w', title: 'وزن', cadence: 'week', never: false }], unlinked: [{ id: 'm', name: 'پس‌انداز' }], deliverables: [dl('a1', 'متن', 3)], stale: [{ deliverableId: 'a1', reasons: [] }],
-  }), []);
+  }));
   assert.equal(new Set(r.waiting.map((a) => a.kind)).size, WAITING_GROUPS.length);
   assert.ok(UPKEEP_GROUPS.every((g) => WAITING_GROUPS.includes(g)));
 });
 
-test('home sections follow patterns.md §۸: waiting, then missing; empty only when both are', () => {
-  assert.equal(homeSections(base(), []).empty, true);
+test('home is what waits for her; with nothing waiting it is empty, whatever a template would ask (§۱۲۹)', () => {
+  assert.equal(homeSections(base()).empty, true);
   const r = homeSections(base({
     deliverables: [dl('a1', 'متن تبلیغ', 3)], stale: [{ deliverableId: 'a1', reasons: [{ message: 'x' }] }],
     contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], proposedCount: 2,
-  }), [
-    { key: 'price', label: 'قیمت', question: 'قیمت چقدر است؟', nodeId: 'n1', importance: 'required', status: 'missing' },
-    { key: 'tone', label: 'لحن', question: 'لحن؟', nodeId: 'n1', importance: 'required', status: 'confirmed' },
-  ]);
+  }));
   assert.deepEqual(r.waiting.map((a) => a.kind), ['contradiction', 'stale', 'proposals'], 'an output left behind asks for an answer like the rest (§۱۰۹)');
-  assert.deepEqual(r.missing.map((g) => g.key), ['price'], 'a gap already answered is not missing');
   assert.equal(r.empty, false);
 });
 
@@ -120,12 +116,12 @@ test('UX-01: both sides of home answer a gap the same way (before: the list unde
 
 test('«پایش»: one due number is one quiet sentence with «ثبت عدد» on its truth; an unlinked number asks to be linked; both below the decisions that wait', () => {
   const base = { now: new Date('2026-03-10T08:00:00Z'), stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 2, dueDecisions: 0 };
-  const r = homeSections({ ...base, monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }], unlinked: [{ id: 'm1', name: 'پس‌انداز' }] }, []);
+  const r = homeSections({ ...base, monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }], unlinked: [{ id: 'm1', name: 'پس‌انداز' }] });
   assert.equal(r.waiting[0].kind, 'proposals');
   assert.deepEqual(r.waiting.slice(1).map((a) => a.kind), ['monitor', 'unlinked']);
   const w = r.waiting.find((a) => a.id === 'monitor:w')!;
   assert.deepEqual([w.text, w.button, w.target], ['عدد «وزن من» این هفته هنوز ثبت نشده.', 'ثبت عدد', { type: 'object', id: 'w' }]);
-  assert.equal(homeSections({ ...base, monitors: [{ objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }] }, []).waiting.find((a) => a.id === 'monitor:p')!.text, 'برای «پیشرفت پایان‌نامه» هنوز عددی ثبت نشده.');
+  assert.equal(homeSections({ ...base, monitors: [{ objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }] }).waiting.find((a) => a.id === 'monitor:p')!.text, 'برای «پیشرفت پایان‌نامه» هنوز عددی ثبت نشده.');
   assert.deepEqual(r.waiting.at(-1)!.target, { type: 'link-metric', id: 'm1' });
 });
 
@@ -157,17 +153,17 @@ test('exactly one waiting draft: Home names it and opens that truth (a list of o
   assert.deepEqual(many?.target, { type: 'thinking' });
 });
 
-test('due decisions and due assumptions are two lines: each count is exactly what its line opens', () => {
-  const r = homeActions(base({ dueDecisions: 2, dueAssumptions: 3 }));
+test('due decisions and due thoughts are two lines: each count is exactly what its line opens', () => {
+  const r = homeActions(base({ dueDecisions: 2, dueThoughts: 3 }));
   const all = [...r.top, ...r.rest];
   const dec = all.find((a) => a.kind === 'due');
-  const asm = all.find((a) => a.kind === 'due-assumptions');
+  const asm = all.find((a) => a.kind === 'due-thoughts');
   assert.match(dec!.text, /^(۲|2) تصمیم/);
   assert.deepEqual(dec!.target, { type: 'due' });
-  assert.match(asm!.text, /^(۳|3) فرض/);
+  assert.match(asm!.text, /^(۳|3) فکر/);
   assert.deepEqual(asm!.target, { type: 'thinking' });
-  const onlyAssumptions = homeActions(base({ dueDecisions: 0, dueAssumptions: 1 }));
-  assert.deepEqual([...onlyAssumptions.top, ...onlyAssumptions.rest].map((a) => a.kind), ['due-assumptions']);
+  const onlyThoughts = homeActions(base({ dueDecisions: 0, dueThoughts: 1 }));
+  assert.deepEqual([...onlyThoughts.top, ...onlyThoughts.rest].map((a) => a.kind), ['due-thoughts']);
 });
 
 test('three claims that disagree on one thing are ONE row, not three rows of two', () => {
@@ -182,7 +178,7 @@ test('one row per kind of decision, each opening what it counted: many contradic
     contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }, { id: 'c2', titles: ['ج', 'د'] }, { id: 'c3', titles: ['ه', 'و'] }],
     reviews: [{ id: 'o1', title: 'الف', because: ['ب'] }, { id: 'o2', title: 'ج', because: ['ب'] }, { id: 'o3', title: 'د', because: [], reason: 'ظرفیت تیم عوض شد.' }],
     proposedCount: 9, draftCount: 1, draftOne: { id: 'o9', title: 'قیمت' },
-  }), []);
+  }));
   assert.deepEqual(r.waiting.slice(0, 3).map((a) => a.kind), ['contradiction', 'review', 'proposals'], 'the first three rows are three different decisions');
   assert.deepEqual(r.waiting[0].target, { type: 'contradictions' });
   assert.match(r.waiting[0].text, /۳ تناقض/);
@@ -191,10 +187,10 @@ test('one row per kind of decision, each opening what it counted: many contradic
 });
 
 test('a single review keeps its own sentence; one marked by hand gives its reason; an expired truth is said, never dropped silently', () => {
-  const one = homeSections(base({ reviews: [{ id: 'o3', title: 'تقویم محتوا', because: [], reason: 'ظرفیت تیم عوض شد؛ دوباره بررسی شود.' }] }), []);
+  const one = homeSections(base({ reviews: [{ id: 'o3', title: 'تقویم محتوا', because: [], reason: 'ظرفیت تیم عوض شد؛ دوباره بررسی شود.' }] }));
   assert.equal(one.waiting[0].text, '«تقویم محتوا» یک نگاه می‌خواهد: ظرفیت تیم عوض شد؛ دوباره بررسی شود.');
   assert.deepEqual(one.waiting[0].target, { type: 'object', id: 'o3' });
-  const ex = homeSections(base({ expired: [{ id: 'x', title: 'قیمت تابستان' }] }), []);
+  const ex = homeSections(base({ expired: [{ id: 'x', title: 'قیمت تابستان' }] }));
   assert.deepEqual(ex.waiting.map((a) => [a.kind, a.target]), [['expired', { type: 'object', id: 'x' }]]);
   assert.match(ex.waiting[0].text, /اعتبار «قیمت تابستان» گذشته است/);
 });
@@ -210,8 +206,8 @@ test('«منتظر تو» opens one group: the one she was sent to when it has i
 });
 
 test('the groups of «منتظر تو» follow the same consequence scores as the rest of Home (one order, §۸۳)', async () => {
-  const kindOf = { contradictions: 'contradiction', reviews: 'review', outputs: 'stale', proposals: 'proposals', drafts: 'drafts', due: 'due-assumptions', expired: 'expired', outcomes: 'due', suggested: 'suggested', numbers: 'monitor', unlinked: 'unlinked' } as const;
-  const r = homeActions({ ...base(), contradictions: [{ id: 'c', titles: ['a', 'b'] }, { id: 'd', titles: ['a', 'c'] }], reviews: [{ id: 'x', title: 'x', because: [] }, { id: 'y', title: 'y', because: [] }], proposedCount: 2, draftCount: 2, dueAssumptions: 1, dueDecisions: 1, expired: [{ id: 'e', title: 'e' }], suggested: [{ objectId: 's', title: 's' }], monitors: [{ objectId: 'w', title: 'w', cadence: 'week', never: true }], unlinked: [{ id: 'm', name: 'm' }], deliverables: [dl('a1', 'متن', 90)], stale: [{ deliverableId: 'a1', reasons: [] }] } as HomeInput);
+  const kindOf = { contradictions: 'contradiction', reviews: 'review', outputs: 'stale', proposals: 'proposals', drafts: 'drafts', due: 'due-thoughts', expired: 'expired', outcomes: 'due', suggested: 'suggested', numbers: 'monitor', unlinked: 'unlinked' } as const;
+  const r = homeActions({ ...base(), contradictions: [{ id: 'c', titles: ['a', 'b'] }, { id: 'd', titles: ['a', 'c'] }], reviews: [{ id: 'x', title: 'x', because: [] }, { id: 'y', title: 'y', because: [] }], proposedCount: 2, draftCount: 2, dueThoughts: 1, dueDecisions: 1, expired: [{ id: 'e', title: 'e' }], suggested: [{ objectId: 's', title: 's' }], monitors: [{ objectId: 'w', title: 'w', cadence: 'week', never: true }], unlinked: [{ id: 'm', name: 'm' }], deliverables: [dl('a1', 'متن', 90)], stale: [{ deliverableId: 'a1', reasons: [] }] } as HomeInput);
   const all = [...r.top, ...r.rest];
   const score = (k: string) => all.find((a) => a.kind === k)!.score;
   const scores = WAITING_GROUPS.map((g) => score(kindOf[g]));
@@ -220,12 +216,12 @@ test('the groups of «منتظر تو» follow the same consequence scores as th
 
 test('an empty Home claims only that its own lists are empty: never that all is right, current or without conflict (§۹۲)', async () => {
   const { HOME_CLEAR } = await import('./homeActions');
-  assert.equal(homeSections(base(), []).empty, true);
+  assert.equal(homeSections(base()).empty, true);
   assert.doesNotMatch(HOME_CLEAR, /همه|به‌روز|درست|تناقض|کامل/, 'what the engines cannot see is not vouched for');
   assert.match(HOME_CLEAR, /مبنا/, 'an open thought is not in «مبنا», so the sentence stays true beside one');
 });
 
-test('the line under «قدیمی‌ها» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
+test('the line under «موردهای قدیمی» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
   const at = '2026-05-01T00:00:00Z';
   const changed: ReviewNeed = { since: at, changedDependencies: [{ id: 'x', at }] };
   const marked: ReviewNeed = { since: at, changedDependencies: [], marked: { at } };

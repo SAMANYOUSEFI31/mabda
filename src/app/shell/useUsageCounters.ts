@@ -5,7 +5,6 @@
 
 import type { ImpactInfo } from '../../types/state';
 import { Contradiction, WorkstreamSpec } from '../../types';
-import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { dataApi } from '../../services/dataApi';
 import { enabledBuiltInSpecs } from '../../core/specs';
 import { impactMessage } from '../../core/impactEngine';
@@ -43,14 +42,10 @@ export function useUsageCounters(p: AppCoreScope & SearchAndFocusScope) {
   useEffect(() => { if (data?.workspace.id) setSelectedSpecId(firstOwnSpec ?? enabledLibrary[0]?.id ?? ''); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.workspace.id, firstOwnSpec]);
   const contradictions: Contradiction[] = p.contradictions; // computed once (useSearchAndFocus): the same list everywhere
-  const attentionSpec = specs.find((s) => s.id === selectedSpecId) ?? specs[0];
-  const attentionGaps = attentionSpec
-    ? calculateReadinessAndGaps(attentionSpec, workspaceContexts, data?.relationships ?? [], {}, Date.now(), p.reviewNeeds).gaps.filter((g) => g.importance === 'required')
-    : [];
 
   const showImpact = (impact: ImpactInfo) => {
     const said = impactMessage(impact);
     if (said) toast.show({ intent: 'warning', message: said, duration: 7000 });
   };
-  return { enabledLibrary, specs, contradictions, attentionSpec, attentionGaps, showImpact };
+  return { enabledLibrary, specs, contradictions, showImpact };
 }
