@@ -77,6 +77,7 @@ async function readStream(res: Response, onEvent: (e: AiStreamEvent) => void): P
     onEvent(ev);
   };
   for (;;) {
+    // eslint-disable-next-line no-await-in-loop -- one stream, read in order
     const { value, done } = await reader.read();
     if (done) break;
     buf += dec.decode(value, { stream: true });

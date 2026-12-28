@@ -17,9 +17,9 @@ const NodeDialogs = lazyNamed(() => import('../../components/structure/NodeDialo
 const QuickStartDialog = lazyNamed(() => import('../../components/structure/QuickStartDialog'), 'QuickStartDialog');
 const SectionTemplatesDialog = lazyNamed(() => import('../../components/structure/SectionTemplatesDialog'), 'SectionTemplatesDialog');
 
-export type StructureDialogsProps = Pick<ReadyScope, 'myNotes' | 'attempt' | 'data' | 'ensureLibrarySpec' | 'handleApplyTemplate' | 'handleApplyStartTemplate' | 'handleCreateObjects' | 'handleDeleteSamples' | 'handleSaveProposals' | 'handleSaveTemplate' | 'handleThoughtSectioned' | 'isOnboardingOpen' | 'isStarterOpen' | 'nodeDialog' | 'nodeOp' | 'nodes' | 'openThinkingSpace' | 'patch' | 'persistDeliverable' | 'persistLedger' | 'reload' | 'revealWhenThere' | 'setActiveTab' | 'setContextViewMode' | 'setIsImportOpen' | 'setIsOnboardingOpen' | 'setIsStarterOpen' | 'setLedger' | 'setNodeDialog' | 'setStatus' | 'setTemplateDraft' | 'stale' | 'templateDraft' | 'toast' | 'wid' | 'workspaceContexts'>;
+export type StructureDialogsProps = Pick<ReadyScope, 'myNotes' | 'attempt' | 'data' | 'ensureLibrarySpec' | 'handleApplyTemplate' | 'handleApplyStartTemplate' | 'handleCreateObjects' | 'handleDeleteSamples' | 'handleSaveProposals' | 'handleSaveTemplate' | 'handleThoughtSectioned' | 'isOnboardingOpen' | 'isStarterOpen' | 'nodeDialog' | 'nodeOp' | 'nodes' | 'openThinkingSpace' | 'patch' | 'persistDeliverable' | 'persistLedger' | 'reload' | 'revealWhenThere' | 'setActiveTab' | 'setContextViewMode' | 'setIsImportOpen' | 'setIsOnboardingOpen' | 'setIsStarterOpen' | 'setLedger' | 'setNodeDialog' | 'confirmMany' | 'setTemplateDraft' | 'stale' | 'templateDraft' | 'toast' | 'wid' | 'workspaceContexts'>;
 
-export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, handleApplyTemplate, handleApplyStartTemplate, handleCreateObjects, handleDeleteSamples, handleSaveProposals, handleSaveTemplate, handleThoughtSectioned, isOnboardingOpen, isStarterOpen, nodeDialog, nodeOp, nodes, openThinkingSpace, patch, persistDeliverable, persistLedger, reload, revealWhenThere, setActiveTab, setContextViewMode, setIsImportOpen, setIsOnboardingOpen, setIsStarterOpen, setLedger, setNodeDialog, setStatus, setTemplateDraft, stale, templateDraft, toast, wid, workspaceContexts }: StructureDialogsProps) {
+export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, handleApplyTemplate, handleApplyStartTemplate, handleCreateObjects, handleDeleteSamples, handleSaveProposals, handleSaveTemplate, handleThoughtSectioned, isOnboardingOpen, isStarterOpen, nodeDialog, nodeOp, nodes, openThinkingSpace, patch, persistDeliverable, persistLedger, reload, revealWhenThere, setActiveTab, setContextViewMode, setIsImportOpen, setIsOnboardingOpen, setIsStarterOpen, setLedger, setNodeDialog, confirmMany, setTemplateDraft, stale, templateDraft, toast, wid, workspaceContexts }: StructureDialogsProps) {
   return (
     <>
     <Deferred when={!!nodeDialog}><NodeDialogs
@@ -63,7 +63,7 @@ export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, ha
       workspaceId={wid}
       onImported={(created, ledger) => patch((d) => ({ ...d, objects: [...created.slice().reverse(), ...d.objects], ledger }))}
       onCreateObjects={(items) => { if (!data?.workspace.purpose || data.workspace.purpose === 'work') ensureLibrarySpec('main_positioning'); return handleCreateObjects(items); }} // a work workstream only in a work space
-      onConfirmMany={async (ids) => { for (const id of ids) await setStatus(id, 'Confirmed'); }}
+      onConfirmMany={confirmMany}
       nodes={nodes}
       onGoToNode={(nodeId) => { setActiveTab('context'); setContextViewMode('doc'); revealWhenThere(`node-${nodeId}`); }}
       onOpenThinking={() => openThinkingSpace()}

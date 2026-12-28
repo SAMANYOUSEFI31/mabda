@@ -32,7 +32,11 @@ async function readPdfLocally(buf: ArrayBuffer): Promise<string> {
     // stop as soon as the text is past the cap: a long PDF is never read to the end only to be refused (a phone's memory)
     let chars = 0;
     for (let n = 1; n <= doc.numPages; n++) {
-      const page = await doc.getPage(n); const tc = await page.getTextContent(); const pieces = itemsToPieces(tc.items); page.cleanup();
+      // eslint-disable-next-line no-await-in-loop -- reads one page at a time, nothing is stored
+      const page = await doc.getPage(n);
+      // eslint-disable-next-line no-await-in-loop -- the same page
+      const tc = await page.getTextContent();
+      const pieces = itemsToPieces(tc.items); page.cleanup();
       chars += pieces.reduce((t, p) => t + p.str.length, 0);
       if (chars > LIMITS.importTextChars) throw new LocalFileError(documentLimitMessage(), false);
       pages.push(pieces);

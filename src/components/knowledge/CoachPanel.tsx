@@ -21,7 +21,8 @@ interface Props {
   nodes: TreeNode[];
   seedText?: string;
   /** saves the chosen proposals as PROPOSED objects (never Confirmed) */
-  onSaveProposals: (proposals: Proposal[]) => Promise<void>;
+  /** false: none of them was stored */
+  onSaveProposals: (proposals: Proposal[]) => Promise<boolean>;
   onLedger?: (ledger: LedgerEntry[]) => void;
 }
 
@@ -65,7 +66,7 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
     const chosen = result.proposals.filter((_, i) => picked.has(i));
     if (!chosen.length) return;
     setSaving(true);
-    try { await onSaveProposals(chosen); setSaved(chosen.length); setResult({ ...result, proposals: result.proposals.filter((_, i) => !picked.has(i)) }); setPicked(new Set()); } finally { setSaving(false); }
+    try { if (!(await onSaveProposals(chosen))) return; setSaved(chosen.length); setResult({ ...result, proposals: result.proposals.filter((_, i) => !picked.has(i)) }); setPicked(new Set()); } finally { setSaving(false); }
   };
 
   const label = (id: string) => labelOf(nodes, id, id);
