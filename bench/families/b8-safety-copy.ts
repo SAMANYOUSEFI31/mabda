@@ -19,12 +19,12 @@ function handler(file: string, marker: string): string {
 }
 const clientCall = (fn: string) => read('src/services/dataApi.ts').split('\n').filter((l) => l.trimStart().startsWith(`${fn}:`)).join('\n');
 
-/** [what she would lose, server file, route marker, dataApi function] */
-const WRITES: Array<[string, string, string, string]> = [
+/** [what she would lose, server file, route marker, dataApi function; none = no page sends this write (only the sample builder does), and that is checked too] */
+const WRITES: Array<[string, string, string, string | undefined]> = [
   ['متن دانش', 'server/db/routes/objects.ts', "router.patch('/workspaces/:wid/objects/:id'", 'updateObject'],
   ['تأیید پیش‌نویس', 'server/db/routes/objects.ts', "draft/approve'", 'approveDraft'],
   ['رد پیش‌نویس', 'server/db/routes/objects.ts', "router.delete('/workspaces/:wid/objects/:id/draft'", 'rejectDraft'],
-  ['جایگزینی دانش', 'server/db/routes/objects.ts', "objects/:id/supersede'", 'supersedeObject'],
+  ['جایگزینی دانش', 'server/db/routes/objects.ts', "objects/:id/supersede'", undefined],
   ['جایگزینی با پیشنهاد', 'server/db/routes/canvas.ts', "objects/:id/replace'", 'replaceWith'],
   ['متن یادداشت', 'server/db/routes/notes-thoughts.ts', "router.patch('/workspaces/:wid/notes/:id'", 'updateNote'],
   ['متن فکر', 'server/db/routes/notes-thoughts.ts', "thoughts/:id/revise'", 'reviseThought'],
@@ -40,7 +40,7 @@ export function runB8(): FamilyResult {
   const w = aspect('قفل ۴۰۹ روی نوشتن‌های جایگزین‌کننده');
   for (const [what, file, marker, fn] of WRITES) {
     const server = /expect/i.test(handler(file, marker));
-    const client = /expected/i.test(clientCall(fn));
+    const client = fn ? /expected/i.test(clientCall(fn)) : !read('src/services/dataApi.ts').includes(`/${marker.replace(/^.*\/|'$/g, '')}\``);
     w.add(what, server && client ? 'right' : 'false', `server ${server ? '✓' : '✗'} client ${client ? '✓' : '✗'}`);
   }
   const b = aspect('برچسب دکمه ≤ ۳ واژه (بازشونده ≤ ۶)');
