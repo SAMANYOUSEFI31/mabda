@@ -1813,7 +1813,7 @@ try {
     const { ctx, page } = await open(390);
     try {
       const sent = [];
-      page.on('request', (r) => { if (r.method() === 'POST' && /\/objects$/.test(r.url())) sent.push(r.postDataJSON()); });
+      page.on('request', (r) => { if (r.method() === 'POST' && /\/(objects|together)$/.test(r.url())) sent.push(r.postDataJSON()); });
       await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
       const form = page.getByRole('dialog');
       await form.getByText('مبنا', { exact: true }).first().click();
