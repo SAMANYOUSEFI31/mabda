@@ -39,7 +39,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     outputs: outputsUsing(id, deliverables),
   });
   // ── boards: every action returns the pieces of state it touched ──
-  const applyBundle = (r: CanvasBundle) => patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, notes: r.notes, thoughts: r.thoughts, stale: r.stale, canvas: r.canvas }));
+  const applyBundle = (r: CanvasBundle) => patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, notes: r.notes, thoughts: r.thoughts, stale: r.stale, canvas: r.canvas }));
   const handleCanvasMove = async (m: MovePayload) => {
     const before = data?.objects.find((o) => o.id === m.objectId);
     const r = await attempt(() => dataApi.canvasMove(wid, m));
@@ -89,7 +89,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     applyBundle(r);
     // her own act on one note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
     const made = r.object;
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
   };
   const handleAutoLayout = async () => {
     const a = await attempt(() => dataApi.canvasReset(wid));
@@ -132,7 +132,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // what she saw is sent with it: a link added on another device since makes this a 409, never a silent drop
     const seen = livingRelations(data?.relationships ?? [], data?.thoughts ?? []).filter((x) => x.type === 'depends_on' && x.sourceId === objectId).map((x) => x.targetId);
     const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
-    if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+    if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
     return !!r;
   };
   /** «پذیرفتن بدون تغییر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
@@ -140,7 +140,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const handleAcceptReview = async (objectId: string, quiet = false, seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt) => {
     const r = await attempt(() => dataApi.acceptReview(wid, objectId, seen));
     if (!r) return;
-    patch((d) => ({ ...d, changes: r.changes, stale: r.stale, ...(r.object ? { objects: d.objects.map((o) => (o.id === r.object!.id ? r.object! : o)) } : {}) }));
+    patch((d) => ({ ...d, stale: r.stale, ...(r.object ? { objects: d.objects.map((o) => (o.id === r.object!.id ? r.object! : o)) } : {}) }));
     if (!quiet) toast.show({ intent: 'success', message: 'بی‌تغییر تأیید شد.' });
   };
 
@@ -201,7 +201,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
         const r = await must(() => dataApi.acceptReview(wid, id));
         if (r.object) put(r.object);
         if (statusBefore.get(id) === 'Needs Review') confirmed++;
-        patch((d) => ({ ...d, changes: r.changes, stale: r.stale }));
+        patch((d) => ({ ...d, stale: r.stale }));
       }
     }
     // the server's change log now holds every step (the edits' «نسخه‌ها», the confirmations): one quiet reload brings it whole
@@ -261,11 +261,11 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const had = (data?.pairJudgments ?? []).find((j) => j.key === key && !j.resolution);
     const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'separate', moveId, nodeId }));
     if (!r) return;
-    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, changes: r.changes, pairJudgments: r.pairJudgments, stale: r.stale }));
+    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
     toast.show({ intent: 'success', message: r.exception ? 'خط قرمز در این بخش و زیربخش‌هایش اعمال نمی‌شود؛ در بخش‌های دیگر می‌ماند.' : 'بخش‌ها جدا شد؛ دامنهٔ هر مورد از جای تازه‌اش پیروی می‌کند.', duration: 10000, action: { label: 'واگرد', onClick: () => {
       void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unseparate', moveId, nodeId: from, ...(r.exception?.added ? { removeException: true } : {}), ...(had ? { previous: { conflict: had.conflict, reason: had.reason } } : {}) })).then((u) => {
-        if (u) patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, changes: u.changes, pairJudgments: u.pairJudgments, stale: u.stale }));
+        if (u) patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, pairJudgments: u.pairJudgments, stale: u.stale }));
       });
     } } });
   };

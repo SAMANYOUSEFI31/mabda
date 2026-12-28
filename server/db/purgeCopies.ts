@@ -162,7 +162,7 @@ export function cleanItemPasts(repo: Repo, s: Scope, ids: string[], w: RemovedWo
   for (const c of changeRows(repo, s)) {
     if (!mine.has(c.object_id) || !anySaysRemoved([c.reason, parsed(c.before), parsed(c.after)], w)) continue;
     const reason = c.reason === null ? null : withoutRemoved(c.reason, w);
-    repo.db.prepare('UPDATE context_changes SET reason = ?, before = ?, after = ? WHERE id = ? AND user_id = ?').run(reason === ERASED ? null : reason, clean(c.before), clean(c.after), c.id, s.userId);
+    repo.rewriteChanges('UPDATE context_changes SET reason = ?, before = ?, after = ? WHERE id = ? AND user_id = ?', reason === ERASED ? null : reason, clean(c.before), clean(c.after), c.id, s.userId);
   }
   for (const o of allItems(repo, s)) {
     if (!mine.has(o.id) || !o.source || !anySaysRemoved([o.source.quote, o.source.reason], w)) continue;

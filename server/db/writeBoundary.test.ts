@@ -20,6 +20,8 @@ import { ACCOUNT_WIPE_WORDS, createDataRouter } from './routes.ts';
 import { exportWorkspace } from './workspaceBackup.ts';
 import type { SqlDatabase } from './sql/types.ts';
 import { WRITE, dump, faulty } from './faultyDb.ts';
+import { KINDS_VERSION } from '../../src/core/kinds.ts';
+import { CHANGED_HEADER, withRows, type Changed } from '../../src/core/changeLogView.ts';
 import { BOUNDARY, writeBoundary, type Boundary } from './writeBoundary.ts';
 
 const usage = { stages: [], totals: { inputTokens: 10, cachedTokens: 0, outputTokens: 5, thinkingTokens: 0, costUsd: 0.001 } };
@@ -38,8 +40,8 @@ async function boot() {
   const { app, repo } = createApp(db, { service: ai });
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
-  const call = async (method: string, path: string, body?: unknown) => {
-    const r = await fetch(base + path, { method, headers: body instanceof FormData ? {} : { 'content-type': 'application/json' }, body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body) });
+  const call = async (method: string, path: string, body?: unknown, more: Record<string, string> = {}) => {
+    const r = await fetch(base + path, { method, headers: { ...more, 'x-mabda-kinds': String(KINDS_VERSION), ...(body instanceof FormData ? {} : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body) });
     return { status: r.status, json: await r.json() as any };
   };
   await call('POST', '/bootstrap', {});
@@ -155,6 +157,48 @@ test('cut at any step, an act that answers with an error has stored nothing', as
       });
     }
   } finally { console.error = quiet; t.close(); }
+});
+
+test('every act says what it did to the change log: the log before with what it says is the log after (§۱۴۰)', async (tc) => {
+  const t = await boot();
+  const read = () => t.repo.listChanges(S);
+  try {
+    for (const [name, prepare] of Object.entries(ACTS)) {
+      await tc.test(name, async () => {
+        const req = prepare(t);
+        if (req[1].endsWith('/permanent')) (req[2] as Record<string, unknown>).seen = (await t.call('GET', req[1].replace('/permanent', '/purge-impact'))).json.impact.seen;
+        const before = read();
+        const r = await t.call(...req);
+        assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 200));
+        const wid = /^\/workspaces\/([^/?]+)/.exec(req[1])?.[1];
+        assert.equal(r.json.changed?.workspaceId, wid, 'the space of the address, and none for an act on no one space');
+        if (wid !== S.workspaceId) return;
+        const { log } = r.json.changed as Changed;
+        if (log === 'reread') return assert.ok(REREADS.includes(name), 'the whole log is sent again: only where older rows are changed or taken away');
+        assert.deepEqual(withRows(before, log), t.repo.getWorkspace('local', S.workspaceId) ? read() : before);
+      });
+    }
+  } finally { t.close(); }
+});
+test('a page opened before §۱۴۰ still gets the whole log where it always did; a page that reads `changed` is not sent it twice', async () => {
+  const t = await boot();
+  try {
+    const arrange = () => { const o = item(t); return { items: [{ id: o.id, facets: ['گروه'], expectedUpdatedAt: o.updatedAt }] }; };
+    const old = await t.call('POST', `${W}/objects/arrange`, arrange());
+    assert.deepEqual(old.json.changes, t.repo.listChanges(S));
+    const now = await t.call('POST', `${W}/objects/arrange`, arrange(), { [CHANGED_HEADER]: '1' });
+    assert.equal(now.json.changes, undefined);
+    assert.equal(now.json.changed.log.length, 1);
+  } finally { t.close(); }
+});
+const REREADS = ['حذف برای همیشه', 'A13 واگرد «به مبنا»'];
+
+test('the change log is written in one file only, so no act can change it without saying so (§۱۴۰)', () => {
+  const root = new URL('../', import.meta.url);
+  const bare = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+    .filter((f) => readFileSync(new URL(f, root), 'utf8').split('\n').some((l) => /(INSERT( OR \w+)? INTO|UPDATE|DELETE FROM) context_changes\b/.test(l) && !l.includes('rewriteChanges(')));
+  // the other two run before the server answers anyone: they build the table, and move old rows
+  assert.deepEqual(bare.sort(), ['db/assumptionMove.ts', 'db/migrations.ts', 'db/repo/changes.ts']);
 });
 
 test('every changing route is behind the boundary, and the ones that wait for something outside are these', () => {

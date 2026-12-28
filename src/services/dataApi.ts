@@ -44,6 +44,7 @@ import { SIGNED_OUT_EVENT } from './session';
 import { deadline } from './deadline';
 import { ACT_DONE_CODE, ACT_HEADER, OpenActs, actSignature, unknownOutcomeOf } from '../core/requestOutcome';
 import { clientId } from '../core/ids';
+import { CHANGED_HEADER, type Changed } from '../core/changeLogView';
 import { noteAction, visitHeader } from './activity';
 
 /**
@@ -82,8 +83,11 @@ const SERVER_UNSURE = 'unknown_outcome';
 const TOO_LATE = 'جواب سرور دیر رسید. دوباره امتحان کن.';
 const NOT_REACHED = 'به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.';
 
-/** the page hears of every stored act of a space in one place (src/app/shell/useAppCore.tsx: a state that was on its way meanwhile is older) */
-let onStored: ((workspaceId: string) => void) | undefined;
+/**
+ * What every stored act did to its space's change log, told to the page in one place, so that no handler has to pass it on.
+ * `undefined`: this answer does not say (an older server), so the log has to be read again.
+ */
+let onStored: ((workspaceId: string, changed: Changed | undefined) => void) | undefined;
 export const listenToStored = (fn: typeof onStored): (() => void) => { onStored = fn; return () => { if (onStored === fn) onStored = undefined; }; };
 const SPACE_OF = /^\/workspaces\/([^/?]+)/;
 
@@ -110,7 +114,7 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
     });
     acts.settled(act, path);
     const space = SPACE_OF.exec(path)?.[1];
-    if (space) onStored?.(decodeURIComponent(space));
+    if (space) onStored?.(decodeURIComponent(space), (r as { changed?: Changed } | null)?.changed);
     return r;
   } catch (e) {
     // «already stored» keeps the key: the same press again must hear the same, not store it a second time
@@ -135,7 +139,7 @@ async function send<T>(method: string, path: string, body: unknown, extraHeaders
   try {
     res = await fetch(base + path, {
       method, signal,
-      headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'x-mabda-user': getUserId(), 'x-mabda-kinds': String(KINDS_VERSION), ...visitHeader(), ...extraHeaders },
+      headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'x-mabda-user': getUserId(), 'x-mabda-kinds': String(KINDS_VERSION), [CHANGED_HEADER]: '1', ...visitHeader(), ...extraHeaders },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
     // the line can also drop in the middle of the answer: the status alone is not the answer
@@ -245,13 +249,13 @@ export const dataApi = {
   deleteNode: (id: string, nodeId: string, transferTo?: string, mode: 'move' | 'archive' = 'move') =>
     call<{ nodes: TreeNode[]; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; files: StoredFile[]; removal: { id: string; label: string }; stale: StaleAsset[] }>('DELETE', `${ws(id)}/nodes/${nodeId}?mode=${mode}${transferTo ? `&transferTo=${encodeURIComponent(transferTo)}` : ''}`),
   /** «واگرد»: a node removal is undone on the server (the sections, what moved, what was archived) */
-  undoRemoval: (id: string, removalId: string) => call<{ nodes: TreeNode[]; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; files: StoredFile[]; samples: ContextObject[]; changes: ContextChange[]; stale: StaleAsset[] }>('POST', `${ws(id)}/removals/${removalId}/undo`, {}),
+  undoRemoval: (id: string, removalId: string) => call<{ nodes: TreeNode[]; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; files: StoredFile[]; samples: ContextObject[]; stale: StaleAsset[] }>('POST', `${ws(id)}/removals/${removalId}/undo`, {}),
   dismissRemoval: (id: string, removalId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/removals/${removalId}`),
   archive: (id: string) => call<{ objects: ContextObject[]; restoreTo?: Record<string, string>; supersededBy?: Record<string, { id: string; title: string; active: boolean; /** «برگرداندن» puts the old text as a draft on it (a version), else it comes back as a suggestion */ draft?: boolean }>; removals: Array<{ id: string; kind: string; label: string; createdAt: string }>; deliverables: GeneratedDeliverable[] }>('GET', `${ws(id)}/archive`),
   restoreObject: (id: string, objectId: string, nodeId?: string) => call<{ object: ContextObject; /** what she got back: the item as a truth or a suggestion, or its old text as a draft on the truth in force */ as: 'truth' | 'proposal' | 'draft'; impact: ImpactInfo; stale: StaleAsset[]; thoughts?: import('../types').Thought[] }>('POST', `${ws(id)}/objects/${objectId}/restore`, nodeId ? { nodeId } : {}),
   purgeImpact: (id: string, objectId: string) => call<{ impact: PurgeImpactInfo }>('GET', `${ws(id)}/objects/${objectId}/purge-impact`),
   purgeObject: (id: string, objectId: string, copies: PurgePicks, seen: string) =>
-    call<{ purged: string; scrubbed: Record<keyof PurgePicks, number>; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; changes: ContextChange[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies, seen }),
+    call<{ purged: string; scrubbed: Record<keyof PurgePicks, number>; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies, seen }),
   archiveDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/archive`, {}),
   restoreDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/restore`, {}),
   /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */
@@ -270,9 +274,9 @@ export const dataApi = {
   createObject: (id: string, input: { /** written with the item, in one act */ dependsOn?: string[]; type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; assumption?: boolean; reviewBy?: string; record?: import('../types').DecisionRecord; facets?: string[]; examples?: import('../types').RedlineExample[]; observedOn?: string }) =>
     call<{ object: ContextObject; relationships: ContextRelationship[]; thoughts: import('../types').Thought[]; /** taken out of an output: that output goes by it now (§۱۱۶) */ deliverables?: GeneratedDeliverable[]; stale?: StaleAsset[] }>('POST', `${ws(id)}/objects`, input),
   updateObject: (id: string, objectId: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey'>> & { reach?: ContextObject['reach'] | null; validUntil?: string | null; assumption?: boolean; reviewBy?: string | null; record?: import('../types').DecisionRecord | null; facets?: string[] | null; alsoIn?: string[] | null; examples?: import('../types').RedlineExample[] | null; reason?: string; asDraft?: boolean; expectedUpdatedAt?: string }) =>
-    call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[]; changes?: ContextChange[]; relationships?: ContextRelationship[]; thoughts?: import('../types').Thought[] }>('PATCH', `${ws(id)}/objects/${objectId}`, patch),
+    call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[]; relationships?: ContextRelationship[]; thoughts?: import('../types').Thought[] }>('PATCH', `${ws(id)}/objects/${objectId}`, patch),
   /** several items labelled or moved together: all or none (decisions §۱۱۳) */
-  arrangeObjects: (id: string, items: ArrangeItem[]) => call<{ objects: ContextObject[]; stale: StaleAsset[]; changes: ContextChange[] }>('POST', `${ws(id)}/objects/arrange`, { items }),
+  arrangeObjects: (id: string, items: ArrangeItem[]) => call<{ objects: ContextObject[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/arrange`, { items }),
   /** `expectedUpdatedAt`: the version whose draft she read; the server refuses without it */
   approveDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/draft/approve`, { expectedUpdatedAt }),
   rejectDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject }>('DELETE', `${ws(id)}/objects/${objectId}/draft`, { expectedUpdatedAt }),
@@ -297,10 +301,10 @@ export const dataApi = {
   judgeAmbiguity: (id: string, objectIds: string[]) => call<{ judgments: WorkspaceState['judgments']; ledger: LedgerEntry[] }>('POST', `${ws(id)}/gap/judge`, { objectIds }),
   judgeContradictions: (id: string, objectIds?: string[]) => call<{ pairJudgments: WorkspaceState['pairJudgments']; ledger: LedgerEntry[]; judged: number; limited: boolean }>('POST', `${ws(id)}/contradictions/judge`, objectIds ? { objectIds } : {}),
   resolveContradiction: (id: string, input: { aId: string; bId: string; action: 'keep'; keepId: string } | { aId: string; bId: string; action: 'separate'; moveId: string; nodeId: string } | { aId: string; bId: string; action: 'unseparate'; moveId: string; nodeId: string; removeException?: boolean; previous?: { conflict: boolean; reason: string } } | { aId: string; bId: string; action: 'unkeep'; undoId: string }) =>
-    call<{ objects: ContextObject[]; thoughts?: import('../types').Thought[]; relationships: ContextRelationship[]; changes: import('../types').ContextChange[]; pairJudgments: WorkspaceState['pairJudgments']; stale: StaleAsset[]; impact: ImpactInfo; undoId?: string; exception?: { byId: string; targetId: string; added: boolean } }>('POST', `${ws(id)}/contradictions/resolve`, input),
+    call<{ objects: ContextObject[]; thoughts?: import('../types').Thought[]; relationships: ContextRelationship[]; pairJudgments: WorkspaceState['pairJudgments']; stale: StaleAsset[]; impact: ImpactInfo; undoId?: string; exception?: { byId: string; targetId: string; added: boolean } }>('POST', `${ws(id)}/contradictions/resolve`, input),
   changeLog: (id: string, f: { objectId?: string } = {}) => call<{ changes: import('../types').ContextChange[] }>('GET', `${ws(id)}/changes/log${f.objectId ? `?objectId=${encodeURIComponent(f.objectId)}` : ''}`),
   replaceWith: (id: string, proposalId: string, input: { replacesId: string; reason?: string; expectedUpdatedAt?: string; expectedProposalUpdatedAt?: string }) =>
-    call<{ objects: ContextObject[]; relationships: ContextRelationship[]; changes: import('../types').ContextChange[]; stale: StaleAsset[]; impact: ImpactInfo }>('POST', `${ws(id)}/objects/${proposalId}/replace`, input),
+    call<{ objects: ContextObject[]; relationships: ContextRelationship[]; stale: StaleAsset[]; impact: ImpactInfo }>('POST', `${ws(id)}/objects/${proposalId}/replace`, input),
   resetDemo: () => call<{ workspaces: Workspace[]; workspaceId: string }>('POST', '/demo/reset', {}),
   canvasMove: (id: string, input: { objectId: string; lane: string; nodeId?: string; beforeId?: string; afterId?: string; reason?: string; confirmBackward?: boolean }) => call<CanvasBundle>('POST', `${ws(id)}/canvas/decisions/move`, input),
   canvasReset: (id: string) => call<CanvasBundle>('POST', `${ws(id)}/canvas/decisions/reset`, {}),
@@ -312,17 +316,17 @@ export const dataApi = {
   freeObjectRemove: (id: string, objectId: string) => call<{ canvas: CanvasBundle['canvas'] }>('DELETE', `${ws(id)}/canvas/free/objects/${objectId}`),
   freeReset: (id: string) => call<CanvasBundle>('POST', `${ws(id)}/canvas/free/reset`, {}),
   freeNoteToKnowledge: (id: string, noteId: string, type: ContextType) => call<CanvasBundle & { object: ContextObject }>('POST', `${ws(id)}/canvas/free/notes/${noteId}/to-knowledge`, { type }),
-  setOverride: (id: string, objectId: string, targetId: string, reason: string) => call<{ relationships: ContextRelationship[]; changes: import('../types').ContextChange[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/overrides`, { targetId, reason }),
-  removeOverride: (id: string, objectId: string, targetId: string, reason?: string) => call<{ relationships: ContextRelationship[]; changes: import('../types').ContextChange[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/overrides/remove`, { targetId, reason }),
+  setOverride: (id: string, objectId: string, targetId: string, reason: string) => call<{ relationships: ContextRelationship[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/overrides`, { targetId, reason }),
+  removeOverride: (id: string, objectId: string, targetId: string, reason?: string) => call<{ relationships: ContextRelationship[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/overrides/remove`, { targetId, reason }),
   /** «واگرد» of «به حقیقت»: the just-made truth goes as if never made; its thought is open again (decisions §۶۴) */
   /** `linked`: the links the same form wrote with the item, so they are not «something since» */
-  undoCreate: (id: string, objectId: string, linked?: string[]) => call<{ objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[]; changes: import('../types').ContextChange[]; deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/undo-create`, linked?.length ? { linked } : {}),
+  undoCreate: (id: string, objectId: string, linked?: string[]) => call<{ objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[]; deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/undo-create`, linked?.length ? { linked } : {}),
   convertThinkingItem: (id: string, thoughtId: string, type: ContextObject['type'], /** what the form says, when she went through it */ form?: Partial<import('../types').ContextDraft>) => call<{ object: ContextObject; objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/promote`, { type, ...(form ? { form } : {}) }),
   reviseThought: (id: string, thoughtId: string, text: string, expectedUpdatedAt?: string, nodeId?: string, facets?: string[]) => call<{ thought: import('../types').Thought; revisions: import('../types').ThoughtRevision[]; note?: Note }>('POST', `${ws(id)}/thoughts/${thoughtId}/revise`, { text, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(nodeId !== undefined ? { nodeId } : {}), ...(facets ? { facets } : {}) }),
   /** an assumption: «رویش کار می‌کنم» on / off, or its review date (docs/decisions §۵۸) */
   setAssumptionWork: (id: string, thoughtId: string, input: { working?: boolean; reviewBy?: string | null }) => call<{ thought: import('../types').Thought; thoughts: import('../types').Thought[]; stale: StaleAsset[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/working`, input),
   /** the review of an assumption: «درست بود» (a fact), «غلط بود» (closed), «هنوز زود است» (a new date) */
-  reviewAssumption: (id: string, thoughtId: string, input: { verdict: 'right' | 'wrong' | 'later'; note?: string; reviewBy?: string }) => call<{ thought: import('../types').Thought; object?: ContextObject; objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[]; changes: import('../types').ContextChange[]; stale: StaleAsset[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/review`, input),
+  reviewAssumption: (id: string, thoughtId: string, input: { verdict: 'right' | 'wrong' | 'later'; note?: string; reviewBy?: string }) => call<{ thought: import('../types').Thought; object?: ContextObject; objects: ContextObject[]; relationships: ContextRelationship[]; thoughts: import('../types').Thought[]; stale: StaleAsset[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/review`, input),
   reclassifyThought: (id: string, thoughtId: string, kind: import('../types').ThoughtKind | null) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/reclassify`, { kind }),
   deriveThought: (id: string, input: { parentIds: string[]; nodeId: string; kind: import('../types').ThoughtKind | null; text: string }) => call<{ thought: import('../types').Thought; derivedFrom: string[] }>('POST', `${ws(id)}/thoughts/derive`, input),
   thoughtHistory: (id: string, thoughtId: string) => call<import('../types').ThoughtHistoryReport>('GET', `${ws(id)}/thoughts/${thoughtId}/history`),
@@ -338,7 +342,7 @@ export const dataApi = {
   reopenThought: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; relationships: ContextRelationship[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/reopen`, {}),
   resolveThought: (id: string, thoughtId: string, resolution: { objectId?: string; nodeId?: string }) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/resolve`, resolution),
   splitNote: (id: string, noteId: string) => call<{ nodes: TreeNode[]; created: TreeNode[]; notes: Note[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes/${noteId}/split`, {}),
-  noteOutcome: (id: string, objectId: string, text: string, verdict?: import('../types').ExpectationVerdict, asObservation = false) => call<{ change: import('../types').ContextChange; changes: import('../types').ContextChange[]; object?: ContextObject; relationships?: ContextRelationship[] }>('POST', `${ws(id)}/objects/${objectId}/outcome`, { text, ...(verdict ? { verdict } : {}), ...(asObservation ? { asObservation: true } : {}) }),
+  noteOutcome: (id: string, objectId: string, text: string, verdict?: import('../types').ExpectationVerdict, asObservation = false) => call<{ change: import('../types').ContextChange; object?: ContextObject; relationships?: ContextRelationship[] }>('POST', `${ws(id)}/objects/${objectId}/outcome`, { text, ...(verdict ? { verdict } : {}), ...(asObservation ? { asObservation: true } : {}) }),
   createMetric: (id: string, m: { name?: string; unit: string; direction: import('../types').MetricDirection; target?: number; objectId?: string; cadence?: import('../types').MetricCadence }) => call<MetricsBundle & { metric: import('../types').Metric }>('POST', `${ws(id)}/metrics`, m),
   /** «پایش»: change a monitor (unit, cadence, target …) or link a number made earlier to a truth (`objectId`) */
   updateMetric: (id: string, metricId: string, m: { unit?: string; direction?: import('../types').MetricDirection; target?: number | null; objectId?: string; cadence?: import('../types').MetricCadence | null }) => call<MetricsBundle & { metric: import('../types').Metric }>('PUT', `${ws(id)}/metrics/${metricId}`, m),
@@ -364,8 +368,8 @@ export const dataApi = {
   applyTemplate: (id: string, templateId: string, parentId?: string) => call<{ nodes?: TreeNode[]; samples?: ContextObject[]; added?: number; spec?: WorkstreamSpec }>('POST', `${ws(id)}/templates/${templateId}/apply`, { parentId }),
   applyStartTemplate: (id: string, templateId: string, parentId: string | undefined, withSamples: boolean) => call<{ nodes: TreeNode[]; samples: ContextObject[]; added: number; rootId?: string }>('POST', `${ws(id)}/start-templates/${templateId}/apply`, { parentId, withSamples }),
   deleteTemplate: (templateId: string) => call<{ ok: boolean; template?: { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string } }>('DELETE', `/templates/${templateId}`),
-  setDependencies: (id: string, objectId: string, dependsOn: string[], expectedDependsOn?: string[]) => call<{ relationships: ContextRelationship[]; changes: import('../types').ContextChange[]; stale: StaleAsset[] }>('PUT', `${ws(id)}/objects/${objectId}/dependencies`, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
-  acceptReview: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ change: import('../types').ContextChange; changes: import('../types').ContextChange[]; stale: StaleAsset[]; object?: ContextObject }>('POST', `${ws(id)}/objects/${objectId}/review-accept`, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+  setDependencies: (id: string, objectId: string, dependsOn: string[], expectedDependsOn?: string[]) => call<{ relationships: ContextRelationship[]; stale: StaleAsset[] }>('PUT', `${ws(id)}/objects/${objectId}/dependencies`, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
+  acceptReview: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ change: import('../types').ContextChange; stale: StaleAsset[]; object?: ContextObject }>('POST', `${ws(id)}/objects/${objectId}/review-accept`, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
   importMemory: (id: string, input: { text: string; sourceLabel: string; mode?: 'text' | 'memory' }) => call<{ created: ContextObject[]; found: number; skipped: number; truncated: boolean; ledger: LedgerEntry[] }>('POST', `${ws(id)}/memory/import`, input),
   threadTurn: (id: string, nodeId: string, input: { message: string; history: Array<{ role: string; content: string }> }) =>
     call<{ blocks: import('../types/ai').ContentBlock[]; markdown: string; created: ContextObject[]; ledger: LedgerEntry[] }>('POST', `${ws(id)}/threads/${encodeURIComponent(nodeId)}/turn`, input),
@@ -422,7 +426,7 @@ export type { WorkspaceState, ImpactInfo };
 export interface CanvasBundle {
   objects: ContextObject[];
   relationships: ContextRelationship[];
-  changes: import('../types').ContextChange[];
+ 
   notes: Note[];
   thoughts: import('../types').Thought[];
   stale: StaleAsset[];

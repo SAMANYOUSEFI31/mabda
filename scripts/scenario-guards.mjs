@@ -2899,6 +2899,40 @@ try {
         await shows('جملهٔ نیمه‌کاره', 'از نه تا هشت و نیم');
       });
       await nav(page, 'فکر');
+      await guard('a change that the server made is in «همهٔ تغییرها» at once, without the log being read again; an older state that comes late does not take it away (§۱۴۰)', async () => {
+        const made = (await api(A.id, 'POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'ساعت ناهار', content: '۹ تا ۵', nodeId: root[A.id] })).object;
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.getByRole('button', { name: `فضا: ${A.name}` }).first().waitFor();
+        let whole = 0; const count = (r) => { if (/\/changes\/log$/.test(r.url())) whole += 1; }; page.on('request', count);
+        // the state is read again (back to the tab), and that older answer waits until after her edit
+        let release; const gate = new Promise((r) => { release = r; }); let asked; const read = new Promise((r) => { asked = r; });
+        await page.route('**/ws_late_a/state', async (route) => { const response = await route.fetch(); asked(); await gate; await route.fulfill({ response }); }, { times: 1 });
+        await page.evaluate(() => {
+          const real = Date.now; const as = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+          as('hidden'); Date.now = () => real() + 60_000; as('visible'); Date.now = real;
+        });
+        await read;
+        await page.keyboard.press('Control+KeyK');
+        const box = page.getByRole('dialog'); await box.locator('input').first().fill(made.title);
+        await box.getByRole('option').filter({ hasText: made.title }).first().waitFor(); await page.keyboard.press('Enter');
+        await page.locator('#context-content').fill('۹ تا ۶');
+        await box.getByText('همین حالا جایگزین شود').click();
+        await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+        await box.waitFor({ state: 'detached' });
+        const late = page.waitForResponse('**/ws_late_a/state'); release(); await late;
+        await page.waitForLoadState('networkidle');
+        await nav(page, 'مبنا');
+        await page.locator('main').getByText('۹ تا ۶').first().waitFor();
+        assert.equal(await page.locator('main').getByText('۹ تا ۵').count(), 0, 'the older text came back');
+        await nav(page, 'خانه');
+        await page.getByRole('button', { name: /همهٔ تغییرهای مبنا/ }).first().click();
+        await page.getByRole('dialog').getByText('ساعت ناهار').first().waitFor();
+        await page.getByRole('dialog').getByText('ویرایش').first().waitFor();
+        assert.equal(whole, 0, 'the whole log was read again');
+        page.off('request', count);
+        await page.keyboard.press('Escape');
+        await nav(page, 'فکر');
+      });
       /** a thought of the first space set aside, answered only after she is in the second */
       const lateSetAside = async (title) => {
         await go(A); await nav(page, 'فکر');

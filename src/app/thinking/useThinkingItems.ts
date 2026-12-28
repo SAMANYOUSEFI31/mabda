@@ -174,7 +174,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     const prevReviewBy = (data?.thoughts ?? []).find((t) => t.id === thoughtId)?.reviewBy ?? null;
     const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(note?.trim() ? { note: note.trim() } : {}) }));
     if (!r) return false;
-    patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, thoughts: r.thoughts, changes: r.changes, stale: r.stale }));
+    patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, thoughts: r.thoughts, stale: r.stale }));
     if (verdict === 'later') {
       toast.show({
         intent: 'info',

@@ -27,14 +27,6 @@ export function useUsageCounters(p: AppCoreScope & SearchAndFocusScope) {
   useEffect(() => { if (isOnboardingOpen) track('dialog.quickstart'); }, [isOnboardingOpen]);
   useEffect(() => { if (isMemoryOpen) track('dialog.memory'); }, [isMemoryOpen]);
   useEffect(() => { if (isContextModalOpen) track('dialog.record'); }, [isContextModalOpen]);
-  // the change log grows on every mutation; the server is its single writer, so re-read it when objects/relations move
-  useEffect(() => {
-    if (!data) return;
-    let live = true;
-    dataApi.changeLog(data.workspace.id).then((r) => { if (live) patch((d) => ({ ...d, changes: r.changes })); }).catch(() => { /* review hints are optional */ });
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data?.workspace.id, data?.objects, data?.relationships]);
   const enabledLibrary = enabledBuiltInSpecs(data?.workspace);
   const specs: WorkstreamSpec[] = [...(data?.specs ?? []), ...enabledLibrary];
   // the workstream shown by default belongs to THIS workspace (its own first one), not to the built-in freelance sample
