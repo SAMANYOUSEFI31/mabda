@@ -32,6 +32,13 @@ export const relationsMethods = {
    * Replaces what `objectId` depends on. Cycles are allowed (a «concurrent decision»); a self-dependency is not. Either end may be an open
    * thought (decisions §۱۱۴): an open decision rests on an item, a question or another open decision by the very same relation.
    */
+  /** what a new item is tied to, said in the act that makes it: what it rests on (besides what it already does) and what rests on it */
+  tieNew(this: Repo, s: Scope, id: string, said: { dependsOn?: unknown; affects?: unknown }, meta?: ChangeMeta): void {
+    const ids = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
+    const rests = ids(said.dependsOn);
+    if (rests.length) this.setDependencies(s, id, [...this.dependenciesOf(s, id), ...rests], meta);
+    for (const other of new Set(ids(said.affects))) this.setDependencies(s, other, [...this.dependenciesOf(s, other), id], meta);
+  },
   setDependencies(this: Repo, s: Scope, objectId: string, dependsOn: string[], meta?: ChangeMeta): { relationships: ContextRelationship[]; change?: ContextChange } {
     const o = this.getObject(s, objectId);
     const thought = o ? undefined : this.getThought(s, objectId);

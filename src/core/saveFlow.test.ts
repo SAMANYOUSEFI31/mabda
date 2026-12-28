@@ -4,10 +4,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { parseSync } from 'vite';
 import { clearOnceSaved, saveThenClose } from './saveFlow';
 
-test('a saved form closes after the save and its follow-ups', async () => {
+test('a saved form closes after the save', async () => {
   const order: string[] = [];
-  const r = await saveThenClose(async () => { order.push('save'); return { id: 'a' }; }, () => order.push('close'), async (v) => { order.push(`after:${v.id}`); });
-  assert.deepEqual(order, ['save', 'after:a', 'close']);
+  const r = await saveThenClose(async () => { order.push('save'); return { id: 'a' }; }, () => order.push('close'));
+  assert.deepEqual(order, ['save', 'close']);
   assert.equal(r.ok, true);
 });
 

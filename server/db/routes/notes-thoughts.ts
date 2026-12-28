@@ -7,18 +7,18 @@ import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 import { headingSections } from '../../../src/core/thinkingMarkers.ts';
 
 export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
-  const { repo, router, scopeOf, body, metaOf, wrap } = ctx;
+  const { repo, router, scopeOf, body, metaOf, wrap, wrapJoin } = ctx;
   /** the note row a thought is kept in, as it is after the change (its section may have followed the thought) */
   const recordOf = (s: ReturnType<typeof scopeOf>, t: { sourceNoteId?: string }) => { const note = t.sourceNoteId ? repo.getNote(s, t.sourceNoteId) : undefined; return note ? { note } : {}; };
-  router.post('/workspaces/:wid/notes', wrap((req, res) => {
+  router.post('/workspaces/:wid/notes', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const note = repo.createNote(s, String(body(req).nodeId), String(body(req).content ?? ''), { asNote: body(req).as === 'note' });
-    res.json({ note, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    return { own: { note }, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
-  router.post('/workspaces/:wid/notes/:id/move-node', wrap((req, res) => {
+  router.post('/workspaces/:wid/notes/:id/move-node', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const note = repo.moveNoteToNode(s, req.params.id, String(body(req).nodeId ?? ''));
-    res.json({ note, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    return { own: { note }, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
   router.post('/workspaces/:wid/thoughts/:id/revise', wrap((req, res) => {
     const b = body(req); const s = scopeOf(req);
@@ -67,9 +67,9 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (typeof was.content !== 'string' || typeof was.updatedAt !== 'string') throw new RepoError('invalid', 'یادداشت پیدا نشد.');
     res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? '')), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
-  router.post('/workspaces/:wid/thoughts/:id/reopen', wrap((req, res) => {
+  router.post('/workspaces/:wid/thoughts/:id/reopen', wrapJoin((req) => {
     const s = scopeOf(req);
-    res.json({ thought: repo.reopenThought(s, req.params.id), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    return { own: { thought: repo.reopenThought(s, req.params.id) }, state: () => ({ relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
   /** what an open decision rests on: the same relation as an item's (§۱۱۴), with the same guard against a list made from an older copy */
   router.put('/workspaces/:wid/thoughts/:id/dependencies', wrap((req, res) => {
@@ -113,11 +113,12 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const children = Array.isArray(b.children) ? b.children : [];
     res.json(repo.splitThought(scopeOf(req), req.params.id, children));
   }));
-  router.post('/workspaces/:wid/thoughts/:id/promote', wrap((req, res) => {
+  router.post('/workspaces/:wid/thoughts/:id/promote', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     const object = repo.toBasis(s, { thoughtId: req.params.id }, b.type, { form: b.form, meta: metaOf(b) });
-    res.json({ object, objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    repo.tieNew(s, object.id, b, metaOf(b));
+    return { own: { object }, state: () => ({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
   router.patch('/workspaces/:wid/notes/:id', wrap((req, res) => {
     const s = scopeOf(req);
@@ -128,7 +129,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   }));
   // a deleted note is handed back (with its place) so «برگرداندن» can put it exactly where it was
   // `?thoughts=remove`: the note's OPEN thoughts go with it; by default they stay and say «یادداشت حذف شد»
-  router.delete('/workspaces/:wid/notes/:id', wrap((req, res) => {
+  router.delete('/workspaces/:wid/notes/:id', wrapJoin((req) => {
     const s = scopeOf(req);
     const note = repo.getNote(s, req.params.id);
     const earlier = note && repo.earlierTextOf(s, note.id);
@@ -138,7 +139,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     // a question read from a «؟» has no marker in the text, so the note has to say which of its lines were thoughts for «واگرد»
     const questions = removeThoughts ? repo.listThoughts(s).filter((t) => t.sourceNoteId === req.params.id && t.inferred && t.sourceLineKey).map((t) => t.sourceLineKey!) : [];
     const r = repo.deleteNote(s, req.params.id, { removeThoughts });
-    res.json({ ok: true, note: note && { ...note, ...(earlier ? { earlier } : {}), ...(versions.length ? { versions } : {}), ...(questions.length ? { questions } : {}) }, position, ...r, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    return { own: { ok: true, note: note && { ...note, ...(earlier ? { earlier } : {}), ...(versions.length ? { versions } : {}), ...(questions.length ? { questions } : {}) }, position, ...r }, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
   router.post('/workspaces/:wid/notes/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); res.json({ note: repo.restoreNote(s, b.note as never, b.position as never), thoughts: repo.listThoughts(s, { includeResolved: true }) }); }));
 

@@ -14,8 +14,13 @@ export const UNKNOWN_OUTCOME_WORDS = 'جواب سرور نرسید و معلوم
 const WORDS = new Set(['content', 'text', 'title', 'name', 'label', 'instruction', 'note']);
 /** «واگرد» and «برگرداندن» carry words too, but not ones she has in a box now */
 const BRINGS_BACK = /\/(restore|undo[^/]*|keep-both)$|\/versions\//;
-export const unknownOutcomeOf = (path: string, body: unknown): string =>
-  body && typeof body === 'object' && !BRINGS_BACK.test(path) && Object.entries(body).some(([k, v]) => WORDS.has(k) && typeof v === 'string' && v.trim()) ? UNKNOWN_OUTCOME_WORDS : UNKNOWN_OUTCOME;
+const carriesWords = (path: string, body: unknown): boolean => {
+  if (!body || typeof body !== 'object' || BRINGS_BACK.test(path)) return false;
+  const { acts } = body as { acts?: unknown };
+  if (Array.isArray(acts)) return (acts as Array<{ path: string; body?: unknown }>).some((a) => carriesWords(a.path, a.body));
+  return Object.entries(body).some(([k, v]) => WORDS.has(k) && typeof v === 'string' && !!v.trim());
+};
+export const unknownOutcomeOf = (path: string, body: unknown): string => (carriesWords(path, body) ? UNKNOWN_OUTCOME_WORDS : UNKNOWN_OUTCOME);
 
 /** the header that names one act (server/db/onceOnly.ts) */
 export const ACT_HEADER = 'x-mabda-act';
@@ -44,7 +49,8 @@ const MAKES = /^\/workspaces\/[^/]+\/[^/]+$/;
 /** the acts whose outcome is still unknown on this page: the same act pressed again goes under the key it had */
 export class OpenActs {
   private readonly open = new Map<string, { key: string; path: string; at: number }>();
-  constructor(private readonly newKey: () => string, private readonly now: () => number = () => Date.now()) {}
+  /** `known`: told each question that was open and has its answer now, so what said «معلوم نیست» can be taken back */
+  constructor(private readonly newKey: () => string, private readonly now: () => number = () => Date.now(), private readonly known: (key: string) => void = () => {}) {}
   keyFor(signature: string): string {
     const was = this.open.get(signature);
     return was && this.now() - was.at < ACT_LIFE_MS ? was.key : this.newKey();
@@ -56,8 +62,7 @@ export class OpenActs {
   }
   /** answered. Whatever was still open on the same thing is past too: she has gone on from there, so the same words later are a new act */
   settled(signature: string, path = '') {
-    this.open.delete(signature);
-    if (path && !MAKES.test(path)) for (const [s, o] of this.open) if (o.path === path) this.open.delete(s);
+    for (const [s, o] of this.open) if (s === signature || (path && !MAKES.test(path) && o.path === path)) { this.open.delete(s); this.known(o.key); }
   }
 }
 
@@ -73,24 +78,4 @@ export function rowsOnce<T extends object>(next: T, was: T): T {
     if (once.length !== v.length) (fixed ??= { ...out })[k] = once;
   }
   return (fixed ?? next) as T;
-}
-
-/**
- * Several new things under one press, saved one by one: it stops at the first that is not stored, so the caller keeps her text, and the
- * next press goes on from there. What the earlier press stored is not made again, as long as it is still there.
- */
-export class Group<T> {
-  private stored = new Map<string, string>();
-  async save(items: readonly T[], one: (item: T) => Promise<string | undefined>, stillThere: (id: string) => boolean): Promise<boolean> {
-    for (const item of items) {
-      const words = JSON.stringify(item);
-      const was = this.stored.get(words);
-      if (was && stillThere(was)) continue;
-      const id = await one(item);
-      if (!id) return false;
-      this.stored.set(words, id);
-    }
-    this.stored.clear();
-    return true;
-  }
 }

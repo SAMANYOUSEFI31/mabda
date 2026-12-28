@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Group } from '../../core/requestOutcome';
 import { isActiveContext } from '../../core/contextStatus';
 import { persianFold } from '../../core/persianFold';
 import { createPortal } from 'react-dom';
@@ -18,7 +17,7 @@ import { itemMenu, notHere } from '../shared/itemMenu';
 import { ChangeSectionDialog } from '../shared/ChangeSectionDialog';
 import { useThoughtMenu } from '../thinking/useThoughtMenu';
 import type { ThoughtActs } from '../thinking/useThoughtMenu';
-import { moveEffect } from '../../core/canvasModel';
+import { laneOf, moveEffect } from '../../core/canvasModel';
 import { itemsMoveEffect } from '../../core/scopeMove';
 import { saidText } from '../../core/said';
 import type { Lane } from '../../core/canvasModel';
@@ -73,24 +72,21 @@ export interface CanvasProps {
   // each says whether it was stored: a message of success, a step for «واگرد» or a closing box comes only after `true` (§۱۳۵)
   onMove: (m: MovePayload) => Promise<boolean>;
   onConnect: (c: { fromId: string; toId: string; type: 'depends_on' | 'supersedes'; reason?: string; confirmed?: boolean }) => Promise<boolean>;
-  onSetDependencies: (objectId: string, dependsOn: string[]) => Promise<boolean>;
   /** «استثنای آن است»: the first card sets the second aside in its own section (and below) */
   onOverride?: (byId: string, targetId: string, reason?: string) => Promise<boolean>;
-  onRemoveOverride?: (byId: string, targetId: string) => Promise<boolean>;
   /** a provenance link to a thought: go to it */
   onOpenNote?: (noteId: string, nodeId: string) => void;
-  /** a thought dropped into another section's frame changes its section */
-  onMoveNoteNode?: (noteId: string, nodeId: string) => Promise<boolean>;
   /** false: not stored; her text stays in the box */
   onCreateNote: (n: { content: string; x: number; y: number; nodeId?: string }) => Promise<boolean>;
-  onMoveNote: (id: string, x: number, y: number) => void;
+  /** the cards of a canvas file: all of them or none */
+  onCreateNotes: (list: Array<{ content: string; x: number; y: number }>) => Promise<boolean>;
+  /** what a gesture does, and its «واگرد»: all of it or none (§۱۵۴) */
+  onActions: (actions: CanvasAction[]) => Promise<boolean>;
   onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean | void>;
   onDeleteNote: (id: string) => Promise<void>;
   onNoteToKnowledge: (id: string, type: ContextType) => Promise<void>;
   /** a card that is a thought goes by the thought's own way, the same as in «فکر»: then it closes there too (§۹۳) */
   onThoughtToKnowledge: (item: NoteThinkingItem, type: ContextType) => Promise<void>;
-  onPlaceObject: (id: string, x: number, y: number) => Promise<boolean>;
-  onUnplaceObject: (id: string) => Promise<boolean>;
   onAutoLayout: () => Promise<void>;
   onAcceptReview: (id: string) => Promise<void>;
   onOpenObject: (o: ContextObject) => void;
@@ -500,16 +496,18 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const toggleConnect = useCallback(() => { setConnectMode((v) => !v); setConnectFrom(null); }, []);
   // ── the free canvas: section frames ──
   const labelOfNode = (id: string) => labelOf(p.nodes, id, '');
-  const placeMany = (list: Array<{ id: string; x: number; y: number }>) => {
-    for (const m of list) { const it = byId.get(m.id); if (!it) continue; if (it.noteId) p.onMoveNote(it.noteId, m.x, m.y); else if (it.objectId) void p.onPlaceObject(it.objectId, m.x, m.y); }
-  };
   const toAction = (m: { id: string; x: number; y: number }): CanvasAction | undefined => { const it = byId.get(m.id); return it?.noteId ? { type: 'moveNote', noteId: it.noteId, x: m.x, y: m.y } : it?.objectId ? { type: 'placeObject', objectId: it.objectId, x: m.x, y: m.y } : undefined; };
-  const tidy = () => {
+  /** a gesture is done and can be taken back, or it did not happen: there is no step for «واگرد» of what was not stored */
+  const gesture = async (label: string, undoWith: CanvasAction[], redoWith: CanvasAction[]): Promise<boolean> => {
+    if (!(await p.onActions(redoWith))) return false;
+    push({ label, undo: undoWith, redo: redoWith });
+    return true;
+  };
+  const tidy = async () => {
     const next = tidyFree(scene.items, p.nodes);
     if (!next.length) { toast.show({ intent: 'info', message: 'بوم مرتب است.' }); return; }
     const was = next.map((m) => ({ id: m.id, x: byId.get(m.id)!.x, y: byId.get(m.id)!.y }));
-    placeMany(next);
-    push({ label: 'مرتب کردن بوم', undo: was.map(toAction).filter(Boolean) as CanvasAction[], redo: next.map(toAction).filter(Boolean) as CanvasAction[] });
+    if (!(await gesture('مرتب کردن بوم', was.map(toAction).filter(Boolean) as CanvasAction[], next.map(toAction).filter(Boolean) as CanvasAction[]))) return;
     toast.show({ intent: 'success', message: 'مرتب شد: هر بخش در یک قاب.', action: { label: 'واگرد', onClick: () => void undoRef.current() } });
   };
   const moveFrame = (f: ReturnType<typeof freeFrames>[number], dx0: number, dy0: number) => {
@@ -519,8 +517,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const next = shiftFrame(f, scene.items, dx, dy);
     const was = next.map((m) => ({ id: m.id, x: byId.get(m.id)!.x, y: byId.get(m.id)!.y }));
     if (next.every((m, i) => m.x === was[i].x && m.y === was[i].y)) return;
-    placeMany(next);
-    push({ label: `جابه‌جایی بخش «${f.label}»`, undo: was.map(toAction).filter(Boolean) as CanvasAction[], redo: next.map(toAction).filter(Boolean) as CanvasAction[] });
+    void gesture(`جابه‌جایی بخش «${f.label}»`, was.map(toAction).filter(Boolean) as CanvasAction[], next.map(toAction).filter(Boolean) as CanvasAction[]);
   };
   const startFrameDrag = (e: React.PointerEvent, f: ReturnType<typeof freeFrames>[number]) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return; // a finger or a mouse drags the header; the menu / dialog is the no-drag way
@@ -550,10 +547,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     if (!nodeId || nodeId === from) return false;
     setBusy(true);
     try {
-      if (item.noteId && p.onMoveNoteNode) {
-        if (!(await p.onMoveNoteNode(item.noteId, nodeId))) return false;
-        if (at) p.onMoveNote(item.noteId, at.x, at.y);
-        push({ label: 'بخشِ یادداشت', undo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId: from }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y } as CanvasAction] : [])], redo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: at.x, y: at.y } as CanvasAction] : [])] });
+      if (item.noteId) {
+        const to = (node: string, xy?: { x: number; y: number }): CanvasAction[] => [{ type: 'moveNoteNode', noteId: item.noteId!, nodeId: node }, ...(xy ? [{ type: 'moveNote' as const, noteId: item.noteId!, x: xy.x, y: xy.y }] : [])];
+        if (!(await gesture('بخشِ یادداشت', to(from, at && item), to(nodeId, at)))) return false;
         toast.show({ intent: 'success', message: `رفت به «${labelOfNode(nodeId)}». با «واگرد» برمی‌گردد.` });
       } else if (item.thought) {
         // a thought with no line of its own in a note: its section is changed on the thought itself, which says so and offers «واگرد»
@@ -561,8 +557,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       } else if (item.objectId) {
         const o = objectById.get(item.objectId);
         if (!o) return false;
-        if (at) void p.onPlaceObject(item.objectId, at.x, at.y);
-        if (!(await request({ objectId: o.id, lane: o.status === 'Confirmed' ? 'confirmed' : 'thinking', nodeId }))) return false;
+        // its place on the board and its section are one gesture, and «واگرد» takes both back
+        const to = (node: string, xy?: { x: number; y: number }): CanvasAction[] => [{ type: 'move', objectId: o.id, lane: laneOf(o), nodeId: node }, ...(xy ? [{ type: 'placeObject' as const, objectId: o.id, x: xy.x, y: xy.y }] : [])];
+        if (!(await gesture(`بخشِ «${o.title}»`, to(o.nodeId, at && item), to(nodeId, at)))) return false;
         // a card dropped in another section is done at once («واگرد» takes it back), so what the place changed is said right after
         const lines = itemsMoveEffect([o], nodeId, p.objects, p.nodes, p.relationships, new Date()).redLines;
         if (lines.length) toast.show({ intent: 'info', message: lines.map(saidText).join(' ') });
@@ -589,28 +586,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
   // ── history ──
   const [busy, setBusy] = useState(false);
-  /** false at the first step that was not stored; every step sets a state, so the same press again finishes it */
-  const exec = useCallback(async (actions: CanvasAction[]): Promise<boolean> => {
-    for (const a of actions) {
-      let done = true;
-      if (a.type === 'move') done = await p.onMove({ objectId: a.objectId, lane: a.lane, nodeId: a.nodeId, beforeId: a.beforeId, afterId: a.afterId, confirmBackward: true });
-      else if (a.type === 'setDependencies') done = await p.onSetDependencies(a.objectId, a.targetIds);
-      else if (a.type === 'moveNoteNode') done = (await p.onMoveNoteNode?.(a.noteId, a.nodeId)) ?? false;
-      else if (a.type === 'removeOverride') done = (await p.onRemoveOverride?.(a.objectId, a.targetId)) ?? false;
-      else if (a.type === 'addOverride') done = (await p.onOverride?.(a.objectId, a.targetId, a.reason)) ?? false;
-      else if (a.type === 'moveNote') p.onMoveNote(a.noteId, a.x, a.y);
-      else if (a.type === 'placeObject') done = await p.onPlaceObject(a.objectId, a.x, a.y);
-      else done = await p.onUnplaceObject(a.objectId);
-      if (!done) return false;
-    }
-    return true;
-  }, [p]);
   const push = useCallback((e: HistoryEntry) => setHist((h) => record(h, e)), []);
-  const doUndo = useCallback(async () => { const r = undo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { if (await exec(r.entry.undo)) toast.show({ intent: 'success', message: `برگشت: ${r.entry.label}` }); else setHist(hist); } finally { setBusy(false); } }, [hist, exec, toast]);
+  const doUndo = useCallback(async () => { const r = undo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { if (await p.onActions(r.entry.undo)) toast.show({ intent: 'success', message: `برگشت: ${r.entry.label}` }); else setHist(hist); } finally { setBusy(false); } }, [hist, p, toast]);
   // the toast's «واگرد» runs the undo of the moment it is pressed (the same as Ctrl+Z), not of the render that showed it
   const undoRef = useRef(doUndo);
   undoRef.current = doUndo;
-  const doRedo = useCallback(async () => { const r = redo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { if (!(await exec(r.entry.redo))) setHist(hist); } finally { setBusy(false); } }, [hist, exec]);
+  const doRedo = useCallback(async () => { const r = redo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { if (!(await p.onActions(r.entry.redo))) setHist(hist); } finally { setBusy(false); } }, [hist, p]);
 
   const [linkDrag, setLinkDrag] = useState<{ fromId: string; x: number; y: number } | null>(null);
   const [pending, setPending] = useState<Pending>(null);
@@ -675,8 +656,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       const fix = clearOf(partsOf({ x: nx, y: ny, w: item.w, h: item.h }), frames.filter((f) => f.nodeId !== item.nodeId).flatMap((f) => f.parts));
       nx = Math.max(0, Math.round(nx + fix.dx)); ny = Math.max(0, Math.round(ny + fix.dy));
     }
-    if (item.kind === 'note' && item.noteId) { const was = { x: item.x, y: item.y }; p.onMoveNote(item.noteId, nx, ny); push({ label: 'جابه‌جایی یادداشت', undo: [{ type: 'moveNote', noteId: item.noteId, ...was }], redo: [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }] }); }
-    else if (item.objectId) { const was = { x: item.x, y: item.y }; void p.onPlaceObject(item.objectId, nx, ny); push({ label: 'جابه‌جایی کارت', undo: [{ type: 'placeObject', objectId: item.objectId, ...was }], redo: [{ type: 'placeObject', objectId: item.objectId, x: nx, y: ny }] }); }
+    if (item.kind === 'note' && item.noteId) { const was = { x: item.x, y: item.y }; void gesture('جابه‌جایی یادداشت', [{ type: 'moveNote', noteId: item.noteId, ...was }], [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }]); }
+    else if (item.objectId) { const was = { x: item.x, y: item.y }; void gesture('جابه‌جایی کارت', [{ type: 'placeObject', objectId: item.objectId, ...was }], [{ type: 'placeObject', objectId: item.objectId, x: nx, y: ny }]); }
   };
   const startDrag = (e: React.PointerEvent, item: SceneItem) => {
     if (e.pointerType === 'touch') { onCardDown(e, item); return; } // a finger: hold, then drag (below)
@@ -805,8 +786,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       if (e.shiftKey && layout === 'free' && (item.noteId || item.objectId)) { // Shift + arrow moves a free card by a step
         const step = 24; const dir = dirs[e.key]; const d = dir === 'up' ? [0, -step] : dir === 'down' ? [0, step] : dir === 'left' ? [-step, 0] : [step, 0];
         const nx = Math.max(0, item.x + d[0]), ny = Math.max(0, item.y + d[1]);
-        if (item.noteId) { p.onMoveNote(item.noteId, nx, ny); push({ label: 'جابه‌جایی یادداشت', undo: [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y }], redo: [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }] }); }
-        else { void p.onPlaceObject(item.objectId!, nx, ny); push({ label: 'جابه‌جایی کارت', undo: [{ type: 'placeObject', objectId: item.objectId!, x: item.x, y: item.y }], redo: [{ type: 'placeObject', objectId: item.objectId!, x: nx, y: ny }] }); }
+        if (item.noteId) void gesture('جابه‌جایی یادداشت', [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y }], [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }]);
+        else void gesture('جابه‌جایی کارت', [{ type: 'placeObject', objectId: item.objectId!, x: item.x, y: item.y }], [{ type: 'placeObject', objectId: item.objectId!, x: nx, y: ny }]);
         return;
       }
       const to = neighbourInDirection(scene.items, item.id, dirs[e.key]);
@@ -915,15 +896,13 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(toJsonCanvas(cards, links), null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'mabda.canvas'; a.click(); URL.revokeObjectURL(url);
   };
-  const imported = useRef(new Group<{ content: string; x: number; y: number }>());
   const importCanvas = async (file?: File) => {
     if (!file) return;
     if (fileInput.current) fileInput.current.value = '';
     try {
       const r = fromJsonCanvas(await file.text());
-      // the same file picked again after a stop goes on from the card that was not stored
-      const all = await imported.current.save(r.cards.map((c) => ({ content: c.text, x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)) })), async (n) => ((await p.onCreateNote(n)) ? 'stored' : undefined), () => true);
-      if (!all) return; // the message is already shown
+      if (!r.cards.length) { toast.show({ intent: 'info', message: 'در این فایل کارت متنی نبود.' }); return; }
+      if (!(await p.onCreateNotes(r.cards.map((c) => ({ content: c.text, x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)) }))))) return; // none was stored, and the message said why
       toast.show({ intent: 'success', message: `${formatNumber(r.cards.length)} یادداشت در بوم فکر گذاشته شد${r.skipped ? ` (${formatNumber(r.skipped)} مورد از نوع دیگر نیامد)` : ''}.` });
       setLayout('free');
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof Error ? e.message : 'ورود فایل ناموفق بود.' }); }
@@ -965,7 +944,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       confirm: () => void request({ objectId: o!.id, lane: 'confirmed' }), unconfirm: () => void request({ objectId: o!.id, lane: 'thinking' }),
       makeSection: () => { select(it.id); openFromItems(sectionNameFromThought(note!.content), [it]); },
       connect: () => connectFromHere(o!.id), around: () => enterLineage(o!.id),
-      onBoard: () => { void p.onPlaceObject(o!.id, 40, 40); setLayout('free'); }, offBoard: () => void p.onUnplaceObject(o!.id),
+      onBoard: () => { void p.onActions([{ type: 'placeObject', objectId: o!.id, x: 40, y: 40 }]); setLayout('free'); }, offBoard: () => void p.onActions([{ type: 'unplaceObject', objectId: o!.id }]),
     });
     return [...own, ...card];
   };
@@ -1166,9 +1145,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       <CanvasInspector
         scene={scene} selection={selection} selectedEdge={edge(selectedEdge)} objects={p.lineageObjects ?? p.objects} nodes={p.nodes} relationships={p.relationships} deliverables={p.deliverables} lod={lod} now={now}
         canMoveStatus={false} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} onChangeSection={(id) => openMoveTo(scene.items.find((i) => i.objectId === id))} onConnect={connectFromHere} onAcceptReview={p.onAcceptReview} reviewNeeds={p.reviewNeeds} changes={p.changes}
-        onPlace={mode === 'thinking' ? (id) => { void p.onPlaceObject(id, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); } : undefined}
+        onPlace={mode === 'thinking' ? (id) => { void p.onActions([{ type: 'placeObject', objectId: id, x: 40 + (placedIds.size % 4) * 260, y: 40 + Math.floor(placedIds.size / 4) * 150 }]); setLayout('free'); } : undefined}
         notes={p.notes} thoughts={p.thoughts} onLineage={mode === 'truth' && !lineage ? enterLineage : undefined} onOpenNote={p.onOpenNote}
-        onUnplace={mode === 'thinking' ? (id) => void p.onUnplaceObject(id) : undefined} placed={!!sel1?.objectId && placedIds.has(sel1.objectId)} onClear={clearSelection} onSelect={(id) => select(id)}
+        onUnplace={mode === 'thinking' ? (id) => void p.onActions([{ type: 'unplaceObject', objectId: id }]) : undefined} placed={!!sel1?.objectId && placedIds.has(sel1.objectId)} onClear={clearSelection} onSelect={(id) => select(id)}
         onMakeSection={canMakeSection && selection.length > 1 ? () => openFromItems() : undefined}
       />
     </aside>
@@ -1350,7 +1329,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       {mode === 'thinking' && (
         <Dialog open={anchorOpen} onClose={() => setAnchorOpen(false)} size="sm" title="کارت مبنا را کنار فکرها بیاور"
           description="خودِ کارت مبنا است، نه کپی."
-          footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onPlaceObject(anchorId, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); setAnchorOpen(false); }}>گذاشتن روی بوم</Button></>}>
+          footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onActions([{ type: 'placeObject', objectId: anchorId, x: 40 + (placedIds.size % 4) * 260, y: 40 + Math.floor(placedIds.size / 4) * 150 }]); setLayout('free'); setAnchorOpen(false); }}>گذاشتن روی بوم</Button></>}>
           <Select label="کدام کارت؟" value={anchorId} onChange={(e) => setAnchorId(e.target.value)} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...placeable(p.objects.filter((o) => o.status === 'Confirmed' && !o.sample), p.canvas.free).map((o) => ({ value: o.id, label: o.title }))]} />
         </Dialog>
       )}

@@ -6,6 +6,7 @@
 import { ContextDraft, ContextObject } from '../../types';
 import { dataApi } from '../../services/dataApi';
 import { formatNumber } from '../../ui';
+import { withTogether } from '../../core/sharedLists';
 import { resolveNodeId } from '../../core/nodeTree';
 import type { AppCoreScope } from '../shell/useAppCore';
 
@@ -42,13 +43,10 @@ export function useStarters(p: AppCoreScope) {
   };
 
   const handleCreateObjects = async (drafts: ContextDraft[]): Promise<ContextObject[]> => {
-    const out: ContextObject[] = [];
-    for (const dr of drafts) {
-      const r = await dataApi.createObject(wid, { type: dr.type, status: dr.status, provenance: dr.provenance, title: dr.title, content: dr.content, nodeId: resolveNodeId(nodes, dr.nodeId), ...(dr.slotKey ? { slotKey: dr.slotKey } : {}) });
-      out.push(r.object);
-    }
-    patch((d) => ({ ...d, objects: [...out.slice().reverse(), ...d.objects] }));
-    return out;
+    // the box says the reason itself, so the error goes to it
+    const r = await dataApi.together(wid, (add) => { for (const dr of drafts) add(dr.title, () => dataApi.createObject(wid, { type: dr.type, status: dr.status, provenance: dr.provenance, title: dr.title, content: dr.content, nodeId: resolveNodeId(nodes, dr.nodeId), ...(dr.slotKey ? { slotKey: dr.slotKey } : {}) })); });
+    patch((d) => withTogether(d, r));
+    return r.acts.map((a) => a.object!);
   };
   return { handleDeleteSamples, handleSaveTemplate, handleApplyTemplate, handleApplyStartTemplate, handleCreateObjects };
 }

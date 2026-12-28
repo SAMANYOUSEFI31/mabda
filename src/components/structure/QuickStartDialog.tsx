@@ -22,7 +22,8 @@ interface Props {
   workspaceId: string;
   onImported: (created: ContextObject[], ledger: LedgerEntry[]) => void;
   onCreateObjects: (drafts: ContextDraft[]) => Promise<ContextObject[]>;
-  onConfirmMany: (ids: string[]) => Promise<void>;
+  /** false: none of them was confirmed, and the message said why */
+  onConfirmMany: (ids: string[]) => Promise<boolean>;
   onSampleDone: (d: GeneratedDeliverable) => void;
   /** the workspace's nodes: the summary names where things went */
   nodes: TreeNode[];
@@ -97,7 +98,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
 
   const confirm = async () => {
     setBusy(true); setError(null);
-    try { await onConfirmMany([...picked]); setStep('pack'); } catch (e) { fail(e); } finally { setBusy(false); }
+    try { if (await onConfirmMany([...picked])) setStep('pack'); } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
   useEffect(() => {
