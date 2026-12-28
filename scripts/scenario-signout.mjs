@@ -141,6 +141,18 @@ try {
     await signInPage(one); await nothingOf(one, a);
     await ctx.close();
   });
+  guard('a person invited by a link reaches a space of her own on a phone, and is still in it when the page is loaded again', async () => {
+    const name = 'زندگی من', post = (path, body, cookie) => fetch(`${BASE}/api${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+    const owner = (await post('/join', { code: OWNER })).headers.getSetCookie()[0].split(';')[0];
+    const { link } = await (await post('/owner/people', { name: 'دعوت‌شده' }, owner)).json();
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fa-IR', hasTouch: true, isMobile: true }); ctx.setDefaultTimeout(25_000);
+    const page = await ctx.newPage(); await page.goto(`${BASE}/${new URL(link).hash}`);
+    await page.getByText('پیش از شروع، دعوت‌شده').waitFor(); await page.getByRole('main').getByRole('button').first().click(); // her yes to what the page tells her
+    await page.getByLabel('نام فضا', { exact: true }).fill(name); await page.getByRole('button', { name: 'افزودن فضا' }).click();
+    for (let i = 0; i < 2; i++) { await page.getByText(`خانه: ${name}`).first().waitFor(); if (!i) await page.reload(); }
+    assert.ok(!page.url().includes('join'), 'the invitation stays in the address: whoever sees it can use it');
+    await ctx.close();
+  });
   await Promise.all(running);
 } finally {
   await browser?.close();
