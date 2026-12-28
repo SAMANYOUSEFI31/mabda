@@ -147,12 +147,6 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
   };
 }
 
-/** «۳ فکر باز» on a node: open thoughts + what waits for approval, in THAT node (not its children — they have their own) */
-export function openThoughtCount(input: { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[] }, nodeId: string): number {
-  const v = thinkingSpace({ ...input, nodes: [] });
-  return v.waiting.filter((w) => w.object.nodeId === nodeId).length + v.due.filter((t) => t.nodeId === nodeId).length + v.thoughts.filter((t) => t.nodeId === nodeId).length;
-}
-
 /** the thoughts that are closed (went to «مبنا», became a section, set aside, reviewed as wrong), newest first, in the same scope as the open ones and by the same kinds (§۱۲۵: what narrows the open ones narrows these) */
 export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 'nodes'>, filter: Pick<SpaceFilter, 'nodeId' | 'own' | 'kinds'> = {}): NoteThinkingItem[] {
   const ks = filter.kinds?.length ? new Set(filter.kinds) : null;

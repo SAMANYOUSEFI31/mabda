@@ -13,7 +13,6 @@
  */
 
 import type { ContextType, TreeNode } from '../types';
-import { defaultNodeId } from './nodeTree';
 import { KIND_ORDER } from './kinds';
 
 export const TEMPLATE_SCHEMA = 1;
@@ -96,11 +95,6 @@ export function planNodes(t: StartTemplate, existing: TreeNode[], underId: strin
   };
   walk(t.nodes, underId, base);
   return out;
-}
-
-/** where a sample goes: its template node when that was just created, else a node of the workspace by that id, else the default place */
-export function sampleNode(sample: TemplateSample, created: Map<string, string>, nodes: TreeNode[]): string {
-  return created.get(sample.node) ?? (nodes.some((n) => n.id === sample.node) ? sample.node : defaultNodeId(nodes));
 }
 
 /** a template as a plain JSON file (the inverse of `parseTemplate`) */

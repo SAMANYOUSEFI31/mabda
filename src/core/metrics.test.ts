@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { asksVerdict, CADENCE_DAYS, linkDefault, metricLabel, monitorOf, monitorsDue, unlinkedMetrics, decisionMoments, expectationRows, expectationsDue, isIsoDate, latestOf, metricsPackSection, metricsWithoutRecentNumber, parseMeasurementCsv, parseNumber, proposedMeasurements, readExpectation, seriesOf, suggestVerdict, verdictOf, verdictTally } from './metrics.ts';
-import { chartCaption, allMetricTexts, afterSentence, expectationSentence, MX } from './metricsText.ts';
+import { asksVerdict, CADENCE_DAYS, linkDefault, metricLabel, monitorOf, monitorsDue, unlinkedMetrics, decisionMoments, expectationRows, isIsoDate, latestOf, metricsPackSection, parseMeasurementCsv, parseNumber, proposedMeasurements, readExpectation, seriesOf, suggestVerdict, verdictOf } from './metrics.ts';
+import { CADENCE_FA, DIRECTION_FA, MX, VERDICT_FA, afterSentence, chartCaption, expectationSentence, oldNumberSentence } from './metricsText.ts';
 import { buildContextPack } from './contextPack.ts';
 import type { ContextChange, ContextObject, Measurement, Metric, MetricExpectation } from '../types/index.ts';
 
@@ -28,12 +28,6 @@ test('series: only Confirmed numbers are drawn, counted, or the «latest»; prop
   assert.deepEqual(seriesOf('m', all).map((x) => x.id), ['a', 'c']);
   assert.equal(latestOf('m', all)?.value, 12, 'the proposed 99 never becomes the latest number');
   assert.deepEqual(proposedMeasurements(all).map((x) => x.id), ['b']);
-});
-
-test('quiet marker: a metric with no confirmed number in a week is named, nothing else happens', () => {
-  const ms = [metric({ id: 'a' }), metric({ id: 'b' }), metric({ id: 'c', archived: true })];
-  const all = [msr('1', 'a', 1, '2026-03-08'), msr('2', 'b', 1, '2026-02-01'), msr('3', 'b', 1, '2026-03-09', 'Proposed')];
-  assert.deepEqual(metricsWithoutRecentNumber(ms, all, NOW).map((m) => m.id), ['b']);
 });
 
 test('CSV: «name, number[, date[, note]]»; header skipped; unknown metric / bad number / bad date are reported, never guessed', () => {
@@ -103,8 +97,6 @@ test('rows, due list and the plain tally; a verdict the user wrote is read back 
   const rows = expectationRows(objs, ms, orders, changes, NOW);
   assert.deepEqual(rows.map((r) => r.decision.id), ['met1', 'today', 'later'], 'proposed, sample and expectation-less decisions are not rows');
   assert.equal(verdictOf('met1', changes)?.verdict, 'met');
-  assert.deepEqual(expectationsDue(rows, NOW).map((r) => r.decision.id), ['today'], 'judged ones and future ones are not due');
-  assert.deepEqual(verdictTally(rows), { met: 1, partial: 0, missed: 0, open: 2 });
   // an outcome without a verdict (a free-text note) is not a verdict
   assert.equal(verdictOf('today', [chg('today', 'outcome_noted', '2026-03-10T08:00:00Z')]), undefined);
 });
@@ -140,6 +132,11 @@ test('the pack keeps metrics out of the facts: they are their own section, after
 
 // ── the vocabulary: «پس از» and «انتظار در برابر نتیجه», never a cause ─────────────────────────────────────────
 const CAUSAL = /(?<![؀-ۿ])(اثر|تاثیر|تأثیر|علت|باعث|موجب|ناشی|به‌دلیل|به دلیل|بخاطر|به‌خاطر|سبب|نتیجهٔ این تصمیم|به لطف|مدیون)/;
+
+/** all fixed texts, for the no-causal-claim test */
+const allMetricTexts = (): string[] => [...Object.values(MX), ...Object.values(CADENCE_FA), ...Object.values(DIRECTION_FA), ...Object.values(VERDICT_FA),
+  afterSentence({ decision: 'x', before: '1', after: '2', unit: 'u' }), afterSentence({ decision: 'x' }), afterSentence({ decision: 'x', after: '2' }),
+  expectationSentence({ metric: 'm', direction: 'up', target: '1', unit: 'u', by: 'd' }), expectationSentence({ metric: 'm', direction: 'down', by: 'd' }), oldNumberSentence('1'), chartCaption('1', '2')];
 
 test('no UI sentence claims a cause: the words «اثر», «علت», «تأثیر», «باعث» … appear in none of the fixed or generated texts', () => {
   for (const s of allMetricTexts()) assert.doesNotMatch(s, CAUSAL, `causal wording in: ${s}`);

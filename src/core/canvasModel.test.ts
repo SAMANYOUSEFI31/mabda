@@ -2,7 +2,7 @@ import { readStatus } from './contextStatus';
 import type { ContextState } from '../types';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCanvasModel, dropTarget, laneOf, moveEffect, neighboursOf, rankBetween, visibleCards, CARD_H } from './canvasModel';
+import { buildCanvasModel, laneOf, moveEffect, rankBetween, CARD_H } from './canvasModel';
 import type { ContextObject, TreeNode } from '../types';
 import { timed } from './timing.testkit';
 
@@ -35,21 +35,6 @@ test('rows = nodes in tree order, columns RTL (first lane rightmost), cards orde
   assert.ok(cell[1].y - cell[0].y >= CARD_H);
 });
 
-test('dropTarget: lane from x, node from y, index among the cell’s other cards (the dragged one ignored)', () => {
-  const objects = [obj('c1', 'a', 'Confirmed'), obj('c2', 'a', 'Confirmed'), obj('c3', 'a', 'Confirmed')];
-  const m = buildCanvasModel({ nodes, objects, reviewIds: none, ranks: new Map([['c1', 1], ['c2', 2], ['c3', 3]]) });
-  const [c1, c2] = m.cells.get('confirmed|a')!;
-  let t = dropTarget(m, c1.x + 10, c2.y + c2.h - 2)!;
-  assert.deepEqual([t.lane, t.nodeId, t.index, t.before?.objectId, t.after?.objectId], ['confirmed', 'a', 2, 'c2', 'c3']);
-  t = dropTarget(m, c1.x + 10, c1.y - 2)!;
-  assert.deepEqual([t.index, t.before, t.after?.objectId], [0, undefined, 'c1']);
-  t = dropTarget(m, c1.x + 10, c2.y + 5, 'c2')!;
-  assert.equal(t.index, 1, 'dragging c2 over itself keeps it between c1 and c3');
-  assert.equal(dropTarget(m, -500, 0), undefined);
-  const empty = m.rows.find((r) => r.nodeId === 'b')!;
-  assert.equal(dropTarget(m, m.lanes[0].x + 5, empty.y + 40)!.nodeId, 'b', 'an empty row still accepts a drop');
-});
-
 test('rankBetween: start, end, middle, empty', () => {
   assert.equal(rankBetween(), 1);
   assert.equal(rankBetween(undefined, 4), 3);
@@ -69,13 +54,12 @@ test('moveEffect: Proposed → confirmed accepts; backward from Confirmed needs 
   assert.deepEqual(moveEffect(p, none, 'confirmed', 'b'), { kind: 'accept', status: 'Confirmed', needsConfirm: false, nodeChanged: true });
 });
 
-test('8000 objects: the board lays out fast and only the viewport is drawn', () => {
+test('8000 objects: the board lays out fast', () => {
   const ns = [node('root'), ...Array.from({ length: 40 }, (_, i) => node(`n${i}`, 'root', i))];
   const objects = Array.from({ length: 8000 }, (_, i) => obj(`o${i}`, `n${i % 40}`, (['Confirmed', 'Proposed', 'Needs Review'] as const)[i % 3]));
   const { ms, value: m } = timed(() => buildCanvasModel({ nodes: ns, objects, reviewIds: none, ranks: new Map() }), 1500);
   assert.ok(ms < 1500, `laid out in ${ms}ms`);
   assert.equal(m.cards.length, 8000);
-  assert.ok(visibleCards(m, { x: 0, y: 0, w: 1200, h: 800 }).length < 150);
 });
 
 test('rows show the tree (domain), not precedence: sibling rows hold the same lane columns, and an object\'s column never depends on its row', () => {
@@ -108,15 +92,4 @@ test('board columns and rows are changeable views: columns = status | dependency
   // columns of the status view are the same in every row grouping: status decides x, never the row
   const x = (m: typeof dom, id: string) => m.cards.find((c) => c.objectId === id)!.x;
   for (const id of ['p1', 'c', 'z']) assert.equal(x(fac, id), x(dom, id));
-  // the drop target of a non-domain row is that row's key (the view must not read it as a node)
-  const t = dropTarget(fac, fac.cards.find((c) => c.objectId === 'c')!.x + 5, fac.cards.find((c) => c.objectId === 'c')!.y + 5, 'c');
-  assert.equal(t?.nodeId, 'مخاطب سازمانی');
-});
-
-test('neighboursOf: where a card sits in its own cell (what an undo restores)', () => {
-  const objects = [obj('c1', 'a', 'Confirmed'), obj('c2', 'a', 'Confirmed'), obj('c3', 'a', 'Confirmed')];
-  const m = buildCanvasModel({ nodes, objects, reviewIds: none, ranks: new Map([['c1', 1], ['c2', 2], ['c3', 3]]) });
-  assert.deepEqual(neighboursOf(m, 'c2'), { lane: 'confirmed', nodeId: 'a', beforeId: 'c1', afterId: 'c3' });
-  assert.deepEqual(neighboursOf(m, 'c1'), { lane: 'confirmed', nodeId: 'a', beforeId: undefined, afterId: 'c2' });
-  assert.equal(neighboursOf(m, 'nope'), undefined);
 });

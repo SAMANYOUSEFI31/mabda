@@ -3,10 +3,9 @@
  * persistence, identity and promotion are handled by the Thought repository.
  */
 
-import type { ContextDraft, ContextType, ObjectSource } from '../types';
-import { guessTitle } from './knowledgeGuess';
-import { MARKER_OF, THINKING_FA, isQuestionLine, markerOf, parseThinking } from './thinkingMarkers';
-import type { NoteThinkingItem, ThinkingKind } from './thinkingMarkers';
+import type { ContextType } from '../types';
+import { THINKING_FA, isQuestionLine, markerOf } from './thinkingMarkers';
+import type { ThinkingKind } from './thinkingMarkers';
 import { KIND_ORDER } from './kinds';
 
 export const THOUGHT_KINDS: ThinkingKind[] = ['idea', 'question', 'assumption', 'open_decision'];
@@ -48,36 +47,6 @@ export function composeThought(text: string, kind: ThinkingKind | null): string 
   // one thought over several lines: every line but the last ends with a hard break, so the note keeps them together (a blank line
   // is written as a lone `\`, which parseThinking reads back as an empty line of the same thought)
   return body.map((l, i) => (i < body.length - 1 ? `${l.replace(/\\\s*$/, '')}\\` : l)).join('\n');
-}
-
-/**
- * The target meaning is chosen explicitly. A raw assumption is suggested as a plain fact; one she works on reaches «حقیقت» only by its review (decisions §۵۸).
- * Always PROPOSED, with the stable Thought identity and its original Material reference.
- */
-export function thoughtToDraft(item: NoteThinkingItem, workspaceId: string, now: string, type: ContextType): ContextDraft {
-  if (!item.id) throw new Error('Thought identity is required before promotion.');
-  if (!promotionTypesForThought(item.kind).includes(type)) throw new Error('The selected Knowledge type does not match this Thought.');
-  const source: ObjectSource = {
-    kind: item.noteId ? 'note' : 'user', thoughtId: item.id, ...(item.noteId ? { noteId: item.noteId } : {}),
-    ...(item.sourceLineKey ? { lineKey: item.sourceLineKey } : { lineKey: item.hash }),
-    quote: item.text, at: now,
-  };
-  return {
-    workspaceId, type, status: 'Proposed', provenance: 'User Input',
-    title: guessTitle(item.text), content: item.text, nodeId: item.nodeId, source,
-  };
-}
-
-/**
- * Legacy text rewrite retained for old line-derived records; current section promotion leaves the source Note unchanged.
- */
-export function resolveThoughtLine(content: string, item: Pick<NoteThinkingItem, 'line' | 'text'> & { endLine?: number }, sectionLabel: string): string {
-  const lines = content.split(/\r?\n/);
-  if (item.line < 0 || item.line >= lines.length) return content;
-  // a thought of several lines becomes ONE plain record line (its lines are joined with a space)
-  const end = parseThinking(content).find((i) => i.line === item.line)?.endLine ?? item.endLine ?? item.line;
-  lines.splice(item.line, end - item.line + 1, `${item.text.replace(/\s*\n\s*/g, ' ')} ✓ (بخش «${sectionLabel.replace(/[»\n]+/g, ' ').trim()}» از همین ساخته شد)`);
-  return lines.join('\n');
 }
 
 /** a name for the section made from a thought: the first sentence, short */

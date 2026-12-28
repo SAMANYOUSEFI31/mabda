@@ -5,7 +5,7 @@
  * The items are split like a real workspace: knowledge, thoughts, notes, outputs, files and sections.
  * «response time» = what one keystroke costs: `searchIndex` over the ready index (the index itself is built once per data change).
  */
-import { buildSearchIndex, searchIndex, totalHits } from '../src/core/globalSearch.ts';
+import { buildSearchIndex, groupOrder, searchIndex } from '../src/core/globalSearch.ts';
 import type { ContextObject, Note, StoredFile, Thought, TreeNode } from '../src/types/index.ts';
 
 const TOTAL = Number(process.env.BENCH_ITEMS ?? 5000);
@@ -62,7 +62,7 @@ for (const [name, q] of queries) {
   searchIndex(index, q); // warm-up
   const ms: number[] = [];
   let hits = 0;
-  for (let i = 0; i < RUNS; i++) { const s = performance.now(); const g = searchIndex(index, q); ms.push(performance.now() - s); hits = totalHits(g); }
+  for (let i = 0; i < RUNS; i++) { const s = performance.now(); const g = searchIndex(index, q); ms.push(performance.now() - s); hits = groupOrder(g).reduce((n, k) => n + g[k].length, 0); }
   worst = Math.max(worst, pct(ms, 0.95));
   console.log(name.padEnd(26), String(hits).padStart(6), pct(ms, 0.5).toFixed(2).padStart(8), pct(ms, 0.95).toFixed(2).padStart(8), Math.max(...ms).toFixed(2).padStart(8));
 }

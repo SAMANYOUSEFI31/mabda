@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupLines, insertSoftBreak, joinToPrevious, splitFromPrevious } from './batchLines.ts';
-import { composeThoughtBatch, isBatch, parseThoughtBatch } from './thoughtBatch.ts';
+import { composeThoughtBatch, parseThoughtBatch } from './thoughtBatch.ts';
 import { parseKnowledgeBatch } from './knowledgeBatch.ts';
 import { continuationLines, markLine, parseThinking, thinkingOf } from './thinkingMarkers.ts';
-import { composeThought, resolveThoughtLine } from './thoughts.ts';
+import { composeThought } from './thoughts.ts';
 import { optionsOf } from './decisionOptions.ts';
 
 test('Enter = فکر بعدی، Shift+Enter = خط تازه در همان فکر (خط تورفته)', () => {
@@ -29,7 +29,7 @@ test('پیش‌نمایش: فکر چندخطی یکی است؛ سؤال از آ�
   const r = parseThoughtBatch('[فرض] مشتری‌ها جوانند\n  ولی کم‌درآمدند\nقیمت چقدر باشد\n  برای سه ماهه؟\nساده');
   assert.deepEqual(r.map((x) => [x.kind, x.how]), [['assumption', 'marker'], ['question', 'question'], [null, 'default']]);
   assert.equal(r[0].text, 'مشتری‌ها جوانند\nولی کم‌درآمدند');
-  assert.equal(isBatch('یک فکر\n  با ادامه'), false, 'one thought over two lines is not a batch');
+  assert.equal(parseThoughtBatch('یک فکر\n  با ادامه').length, 1, 'one thought over two lines is not a batch');
 });
 
 test('ذخیره: هر خط جز آخرین با \\ تمام می‌شود و دوباره همان فکر خوانده می‌شود (رفت‌وبرگشت)', () => {
@@ -51,15 +51,10 @@ test('یادداشت‌ها و فکرهای موجود سالم می‌مانن�
   assert.ok(items.every((i) => i.endLine === undefined));
 });
 
-test('composeThought چندخطی، علامت‌زدن و تبدیل به بخش فقط همان فکر را عوض می‌کند', () => {
+test('composeThought چندخطی، علامت‌زدن فقط همان فکر را عوض می‌کند', () => {
   const content = `${composeThought('الف\nب', 'idea')}\n[ایده] دیگری`;
   assert.equal(content, '[ایده] الف\\\nب\n[ایده] دیگری');
   assert.equal(markLine(content, 0, 'question').split('\n')[0], '[سؤال] الف\\');
-  const item = parseThinking(content)[0];
-  const done = resolveThoughtLine(content, item, 'قیمت');
-  assert.equal(done.split('\n').length, 2, 'two lines of the thought became one record line');
-  assert.ok(done.startsWith('الف ب ✓'));
-  assert.ok(done.endsWith('[ایده] دیگری'));
 });
 
 test('گزینه‌های تصمیم بعد از آخرین خط یک پرسش چندخطی شروع می‌شوند', () => {

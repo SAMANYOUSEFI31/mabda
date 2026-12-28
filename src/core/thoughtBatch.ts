@@ -41,9 +41,6 @@ export function parseThoughtBatch(text: string, defaultKind: ThinkingKind | null
   return out;
 }
 
-/** one thought (or none): the old single-thought behaviour; two or more: show the preview */
-export const isBatch = (text: string, mode: SplitMode = 'line') => mode !== 'one' && parseThoughtBatch(text, 'idea', mode).length > 1;
-
 export interface BatchPick { text: string; kind: ThinkingKind | null; nodeId: string }
 export interface NotePayload { nodeId: string; content: string }
 

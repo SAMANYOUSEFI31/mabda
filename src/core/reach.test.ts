@@ -12,7 +12,8 @@ import { governingRedLines } from './governingRedLines';
 import { governanceOf } from './coGoverning';
 import { detectContradictions } from './contextEngine';
 import { influenceOf } from './influence';
-import { reachSentence } from './packScope';
+import { reachSaid } from './packScope';
+import { saidText } from './said';
 import { REACH_RULE, buildAiRequest } from './aiRequest';
 import { connectOptions } from './connectRules';
 import { contextDoc } from './contextMarkdown';
@@ -61,10 +62,10 @@ test('warnings read the same rule: another item of the section meets the red lin
 });
 
 test('the sentence names every place it is not applied, and always the sub-sections', () => {
-  assert.equal(reachSentence(line, nodes), 'در «فروش» و زیربخش‌هایش به کار می‌رود.');
+  assert.equal(saidText(reachSaid(line, nodes)), 'در «فروش» و زیربخش‌هایش به کار می‌رود.');
   const off = exceptionsOf(line, [line, deal()], nodes, rels, NOW).map((b) => b.nodeId);
-  assert.equal(reachSentence(line, nodes, off), 'در «فروش» و زیربخش‌هایش به کار می‌رود، جز در «عمده».');
-  assert.equal(reachSentence({ ...line, reach: 'global' }, nodes, off), 'همه‌جا به کار می‌رود، جز در «عمده».');
+  assert.equal(saidText(reachSaid(line, nodes, off)), 'در «فروش» و زیربخش‌هایش به کار می‌رود، جز در «عمده».');
+  assert.equal(saidText(reachSaid({ ...line, reach: 'global' }, nodes, off)), 'همه‌جا به کار می‌رود، جز در «عمده».');
   const inf = influenceOf('line', [line, deal()], nodes, rels, [], NOW)!;
   assert.deepEqual(inf.shapes.scope.nodeIds, ['sales', 'shop']);
   assert.equal(influenceOf('line', [line, deal({ status: 'Proposed' })], nodes, rels, [], NOW)!.shapedBy.exceptions.length, 0);

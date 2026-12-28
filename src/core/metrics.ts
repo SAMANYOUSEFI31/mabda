@@ -169,12 +169,6 @@ export function monitorsDue(metrics: Metric[], measurements: Measurement[], obje
   return out.sort((a, b) => (a.last?.at ?? '').localeCompare(b.last?.at ?? '') || a.metric.id.localeCompare(b.metric.id));
 }
 
-/** active metrics that have no confirmed number in the last `days` days — a quiet marker, never a reminder */
-export function metricsWithoutRecentNumber(metrics: Metric[], measurements: Measurement[], now: Date | string | number, days = 7): Metric[] {
-  const cutoff = day(new Date(new Date(now).getTime() - days * 86_400_000).toISOString());
-  return metrics.filter((m) => !m.archived).filter((m) => (latestOf(m.id, measurements)?.at ?? '') < cutoff);
-}
-
 // ── decisions on the time line ─────────────────────────────────────────────
 
 export interface DecisionMoment { id: string; title: string; /** YYYY-MM-DD */ at: string }
@@ -265,20 +259,6 @@ export function expectationRows(objects: ContextObject[], metrics: Metric[], mea
     rows.push({ decision: o, ...(moment ? { moment } : {}), expectation: exp, ...(metrics.find((m) => m.id === exp.metricId) ? { metric: metrics.find((m) => m.id === exp.metricId)! } : {}), reading: readExpectation(exp, moment?.at ?? o.createdAt, measurements, now), ...(v ? { verdict: v.verdict, verdictAt: v.at } : {}) });
   }
   return rows.sort((a, b) => a.expectation.by.localeCompare(b.expectation.by) || a.decision.id.localeCompare(b.decision.id));
-}
-
-/** expectations whose date has come and that nobody has judged yet — the «بازبینی تصمیم» list */
-export const expectationsDue = (rows: ExpectationRow[], now: Date | string | number): ExpectationRow[] => {
-  const t = day(new Date(now).toISOString());
-  return rows.filter((r) => !r.verdict && r.expectation.by <= t);
-};
-
-export interface VerdictTally { met: number; partial: number; missed: number; open: number }
-/** the plain count shown on Home: judged ones by verdict, the rest still open */
-export function verdictTally(rows: ExpectationRow[]): VerdictTally {
-  const t: VerdictTally = { met: 0, partial: 0, missed: 0, open: 0 };
-  for (const r of rows) { if (r.verdict) t[r.verdict]++; else t.open++; }
-  return t;
 }
 
 // ── quick entry: CSV ────────────────────────────────────────────────────────

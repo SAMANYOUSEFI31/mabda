@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { composeThoughtBatch, isBatch, parseThoughtBatch } from './thoughtBatch.ts';
+import { composeThoughtBatch, parseThoughtBatch } from './thoughtBatch.ts';
 import { parseThinking } from './thinkingMarkers.ts';
 
 test('هر خط یک فکر؛ خالی و تیتر نادیده؛ نقطه‌ها برداشته می‌شوند', () => {
@@ -14,8 +14,8 @@ test('نوع: برچسب صریح، سپس ؟، سپس پیش‌فرض؛ فرض 
 });
 
 test('یک خط = رفتار قدیمی؛ چند خط = پیش‌نمایش', () => {
-  assert.equal(isBatch('فقط یک فکر'), false);
-  assert.equal(isBatch('یکی\nدوتا'), true);
+  assert.equal(parseThoughtBatch('فقط یک فکر').length, 1);
+  assert.equal(parseThoughtBatch('یکی\nدوتا').length, 2);
 });
 
 test('هر بخش یک یادداشت؛ هر خط با برچسب خودش و دوباره خوانده می‌شود', () => {

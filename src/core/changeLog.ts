@@ -67,17 +67,6 @@ export const sectionGone = (from: string, withSubsections = false): string =>
 /** the undo of a removal, said with the removal's own name */
 export const broughtBack = (removal: string): string => `${removal} — برگردانده شد.`;
 
-const REASON_TAIL = /\n*\[دلیل جایگزینی: ([\s\S]*)\]\s*$/;
-/**
- * Old versions of the app glued the replacement reason to the END of the object's text («[دلیل جایگزینی: …]»).
- * Splits it off: returns the clean text and the reason (undefined when there is none).
- */
-export function splitSupersedeReason(content: string): { content: string; reason?: string } {
-  const m = REASON_TAIL.exec(content);
-  if (!m) return { content };
-  return { content: content.slice(0, m.index), reason: m[1].trim() };
-}
-
 /** «imported» says no more than «created»: where a text came from is hers to know (decisions §۱۶۳) */
 export const CHANGE_KIND_FA: Record<ContextChangeKind, string> = {
   created: 'ثبت شد', edited: 'ویرایش شد', status_changed: 'وضعیت عوض شد', superseded: 'جایگزین شد', archived: 'بایگانی شد',

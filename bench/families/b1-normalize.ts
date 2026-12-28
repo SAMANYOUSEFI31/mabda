@@ -11,7 +11,6 @@ import { persianFold } from '../../src/core/persianFold';
 import { tokenize } from '../../src/core/retrieval';
 import { titleTokens } from '../../src/core/contextEngine';
 import { normalizeForDuplicate } from '../../src/core/quickCapture';
-import { titleSimilarity } from '../../src/core/textDiff';
 
 const key = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
 
@@ -57,7 +56,6 @@ export function runB1(): FamilyResult {
     one.add(`titleTokens ${a}`, eqSet(titleTokens(a), titleTokens(b)) ? 'right' : 'miss');
     one.add(`retrieval ${a}`, tokenize(a).join(' ') === tokenize(b).join(' ') ? 'right' : 'miss');
     one.add(`duplicate ${a}`, normalizeForDuplicate(a) === normalizeForDuplicate(b) ? 'right' : 'miss');
-    one.add(`titleSimilarity ${a}`, titleSimilarity(a, b) === 1 ? 'right' : 'miss');
   }
   return { code: 'B1', name: 'زبان فارسی و یک نرمال‌ساز', aspects: [fold, coll, stem, one] };
 }

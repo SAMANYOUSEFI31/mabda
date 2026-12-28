@@ -169,13 +169,6 @@ export function thinkingOf(notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]): No
 const SOFT = 0.6;
 const sameLine = (a: string, b: string) => jaccard(titleTokens(a), titleTokens(b)) >= SOFT;
 
-/** Resolve a legacy line reference by hash/text; persisted Thoughts use their stable ID first. */
-export function findItem<T extends ThinkingItem>(items: T[], ref: { kind?: ThinkingKind; hash?: string; text?: string }): T | undefined {
-  const exact = ref.hash ? items.find((i) => i.hash === ref.hash && (!ref.kind || i.kind === ref.kind)) : undefined;
-  if (exact || !ref.text) return exact;
-  return items.find((i) => (!ref.kind || i.kind === ref.kind) && sameLine(i.text, ref.text!));
-}
-
 /** has this item been turned into an object? (the object's `source` carries the note id and the line hash; an edited line still matches softly) */
 export function convertedTo(item: NoteThinkingItem, objects: Pick<ContextObject, 'id' | 'status' | 'source'>[]): string | undefined {
   if (item.id) return item.status === 'resolved' ? item.id : objects.find((o) => o.source?.thoughtId === item.id && o.status !== 'Archived')?.id;

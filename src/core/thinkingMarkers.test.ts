@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canSplit, convertedTo, findItem, headingSections, lineHash, parseThinking, thinkingOf } from './thinkingMarkers';
+import { canSplit, convertedTo, headingSections, lineHash, parseThinking, thinkingOf } from './thinkingMarkers';
 
 test('the four markers (Persian and Latin) at the start of a line are thinking items; the text is kept as written', () => {
   const items = parseThinking('[ایده] اشتراک هدیه برای عید\n[سؤال] آیا دانه را آسیاب‌شده بفرستیم؟\n[فرض] مشتری‌ها پیام‌رسان را بیشتر می‌خوانند\n[تصمیم باز] قیمت کارگاه گروهی\n[Idea] gift box\n[Question] shipping day?\n[Assumption] churn is low\n[Open Decision] pricing tier');
@@ -40,10 +40,6 @@ test('thinkingOf: keys are note id + hash; a repeated line gets #2; notes are no
 
 test('soft matching: a small edit of the line still finds the item and its conversion mark; a different line does not', () => {
   const old = parseThinking('[فرض] مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند')[0];
-  const edited = parseThinking('[فرض] مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند، مخصوصاً جوان‌ها');
-  assert.equal(findItem(edited, { kind: 'assumption', hash: old.hash, text: old.text })?.text.includes('جوان‌ها'), true);
-  assert.equal(findItem(parseThinking('[فرض] قیمت ثابت می‌ماند'), { kind: 'assumption', hash: old.hash, text: old.text }), undefined);
-  assert.equal(findItem(edited, { kind: 'question', hash: old.hash, text: old.text }), undefined, 'the kind must match');
   const item = thinkingOf([{ id: 'n1', nodeId: 'a', content: '[فرض] مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند، مخصوصاً جوان‌ها' }])[0];
   const obj = { id: 'o1', status: 'Proposed' as const, source: { kind: 'note' as const, noteId: 'n1', lineKey: old.hash, quote: old.text, at: '' } };
   assert.equal(convertedTo(item, [obj]), 'o1', 'converted ✓ survives the edit');

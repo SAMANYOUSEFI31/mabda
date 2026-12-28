@@ -107,10 +107,6 @@ export function standingOver(scope: ScopeSeeds, objects: ContextObject[], nodes:
 /** how an object relates to the picked sections: where it was written, in words the user knows */
 export type Relation = 'global' | 'own' | 'above' | 'below' | 'whole';
 
-export function relationOf(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, scope: ScopeSeeds, nodes: TreeNode[]): Relation {
-  return relationAt(o, scope, nodes).relation;
-}
-
 /** the relation and the one place of the item it comes from: an item in more than one section (§۸۷) relates by its nearest place */
 function relationAt(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, scope: ScopeSeeds, nodes: TreeNode[]): { relation: Relation; place: string } {
   if (reachOf(o) === 'global') return { relation: 'global', place: o.nodeId };
@@ -184,7 +180,6 @@ function whereSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'
 export function reachSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[] = []): Said {
   return [...whereSaid(o, nodes, except, ' به کار می‌رود'), '.'];
 }
-export const reachSentence = (o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[] = []): string => saidText(reachSaid(o, nodes, except));
 
 /**
  * «درخواست برای ابزار دیگر» → «فکرهای باز»: the open thoughts she can add, by the SAME scope as the knowledge (with

@@ -8,7 +8,6 @@ import {  ContextObject,
   Contradiction,
   GapItem,
   ReadinessResult,
-  TreeNode,
   WorkstreamSpec,
 } from '../types';
 import { foldList, latinDigits, persianFold, persianKeys } from './persianFold';
@@ -17,20 +16,6 @@ import { isActiveContext, isStale } from './contextStatus';
 import { governanceOf } from './coGoverning';
 import { deedOf } from './redLineSentence';
 import type { GovernanceInput } from './coGoverning';
-
-/**
- * Returns parent chain for a node to resolve context inheritance:
- * e.g. a node → [node, its parent, … its root] (the tree is the workspace's own)
- */
-export function getAncestorNodeIds(nodeId: string, nodes: TreeNode[]): string[] {
-  const result: string[] = [nodeId];
-  let current = nodes.find((n) => n.id === nodeId);
-  while (current && current.parentId) {
-    result.push(current.parentId);
-    current = nodes.find((n) => n.id === current?.parentId);
-  }
-  return result;
-}
 
 
 /** What the decision layer said about one object version: is it too vague to build on? */

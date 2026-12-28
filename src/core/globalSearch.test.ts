@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSearchIndex, expandQuery, flattenGroups, groupOrder, searchIndex, totalHits, snippetFor } from './globalSearch';
+import { buildSearchIndex, expandQuery, groupOrder, searchIndex, snippetFor } from './globalSearch';
 import type { ContextObject, TreeNode } from '../types';
 import { timed } from './timing.testkit';
 
@@ -27,6 +27,9 @@ const idx = () => buildSearchIndex({
   notes: [{ id: 'n1', nodeId: 'brand', content: 'یادداشت: باید دربارهٔ قیمت‌گذاری رقبا فکر کنم\nخط دوم' }],
 });
 
+/** the hits in the order the search box shows them */
+const inOrder = (g: ReturnType<typeof searchIndex>) => groupOrder(g).flatMap((k) => g[k]);
+
 test('a few letters find it: the last word counts as a prefix', () => {
   const g = searchIndex(idx(), 'قیم');
   assert.equal(g.object[0].id, 'a', 'the title match comes first');
@@ -46,7 +49,7 @@ test('Persian normalisation: Arabic ي/ك, ZWNJ, digits and hamza do not matter'
 test('groups: nodes, knowledge, assets and notes each come back; samples, archived and superseded never', () => {
   const g = searchIndex(idx(), 'قیمت');
   assert.ok(g.asset.length === 0 && g.note.length === 1, 'the note mentions قیمت‌گذاری; the asset does not mention قیمت');
-  const all = flattenGroups(g).map((h) => h.id);
+  const all = inOrder(g).map((h) => h.id);
   for (const hidden of ['d', 'e', 's']) assert.ok(!all.includes(hidden), hidden);
   assert.equal(searchIndex(idx(), 'پاییز').asset[0].id, 'dl1');
   assert.ok(searchIndex(idx(), 'تلگرام').object.some((h) => h.id === 'p' && /پیشنهاد/.test(h.subtitle ?? '') && h.state === 'proposed'), 'a Proposed item is found and labelled');
@@ -69,7 +72,7 @@ test('ranking: more of the typed words matched comes first, then BM25, then a st
 
 test('commands: an empty query lists them; a few letters of a word of the title or a keyword select them', () => {
   const empty = searchIndex(idx(), '');
-  assert.ok(empty.command.length >= 5 && totalHits(empty) === empty.command.length);
+  assert.ok(empty.command.length >= 5 && inOrder(empty).length === empty.command.length);
   assert.equal(searchIndex(idx(), 'ثبت').command[0].id, 'record');
   assert.ok(searchIndex(idx(), 'درخو').command.some((c) => c.id === 'ai-request'));
   assert.ok(searchIndex(idx(), 'پرامپ').command.some((c) => c.id === 'ai-request'), 'a keyword');
@@ -79,8 +82,8 @@ test('commands: an empty query lists them; a few letters of a word of the title 
 });
 
 test('nothing matches → empty groups; a one-letter query does not flood the list', () => {
-  assert.equal(totalHits(searchIndex(idx(), 'ZZZZ')), 0);
-  assert.equal(totalHits(searchIndex(idx(), 'ا')), 0);
+  assert.equal(inOrder(searchIndex(idx(), 'ZZZZ')).length, 0);
+  assert.equal(inOrder(searchIndex(idx(), 'ا')).length, 0);
 });
 
 test('expandQuery: prefix first, then substring (3+ letters), else as typed', () => {
@@ -102,7 +105,7 @@ test('a big workspace: found with a few letters, fast, limited per group', () =>
 test('the group with the best hit comes first, so the thing you named is the first row; commands stay on top', () => {
   const ix = buildSearchIndex({ nodes: [...nodes, { id: 'sup', label: 'پشتیبانی', parentId: 'business', description: 'ساعت و زمان پاسخ به مشتری', order: 5 }], objects: [o('h', { title: 'ساعت پاسخگویی', content: 'نه تا شش' })] });
   const g = searchIndex(ix, 'ساعت پاسخ');
-  assert.equal(flattenGroups(g)[0].id, 'h', 'the object whose title you typed beats a node whose description mentions the words');
+  assert.equal(inOrder(g)[0].id, 'h', 'the object whose title you typed beats a node whose description mentions the words');
   assert.deepEqual(groupOrder(g).slice(0, 2), ['object', 'node']);
   const c = searchIndex(ix, 'ثبت');
   assert.equal(groupOrder(c)[0], 'command');
@@ -136,7 +139,7 @@ test('a note that is only marked thoughts is not listed again as a note, and a m
 
 test('a thought with no kind is found like any thought (free writing is a thought, decisions §۸۴; before: it was skipped)', () => {
   const index = buildSearchIndex({ nodes: [], objects: [], thoughts: [{ id: 't1', nodeId: '', text: 'شاید بسته‌بندی کاغذی بهتر باشد', status: 'open', kind: null }] });
-  assert.equal(totalHits(searchIndex(index, 'کاغذی')), 1);
+  assert.equal(inOrder(searchIndex(index, 'کاغذی')).length, 1);
 });
 
 test('a hit found by its label says which label (§۱۰۵); one whose own words match does not repeat it', () => {

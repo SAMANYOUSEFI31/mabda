@@ -1,4 +1,4 @@
-import { expectationRows, expectationsDue, suggestVerdict, verdictTally } from './metrics.ts';
+import { expectationRows, suggestVerdict } from './metrics.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDemo, tehranAt } from './demoData';
@@ -10,7 +10,7 @@ import { buildCanvasModel, CARD_H, CARD_W } from './canvasModel';
 import { buildScene, NOTE_H, NOTE_W } from './canvasScene';
 import { freeFrames } from './canvasFrames';
 import { DEFAULT_TREE_NODES } from './specs';
-import { thoughtsDue, decisionsDue, isEstablished, rejectedOptions, withAssumptions } from './assumptions';
+import { thoughtsDue, decisionsDue, rejectedOptions, withAssumptions } from './assumptions';
 import type { Thought } from '../types';
 import { recentSince } from './tehranDate';
 import { canSplit, convertedTo, thinkingOf } from './thinkingMarkers';
@@ -214,7 +214,7 @@ test('assumptions and a decision record: no assumption in «حقیقت»; two in
   assert.ok(demoThoughts[1].reviewBy! > '2026-03-10', 'the other one is due later');
   assert.ok(thinkingOf(d.notes).some((i) => i.noteId === 'dnote_7' && i.kind === 'assumption' && i.text === demoThoughts[1].text), 'the later one is the note line itself');
   const msg = withAssumptions(d.objects, demoThoughts).find((o) => o.id === 'dm_assume_msg')!;
-  assert.equal(isEstablished(msg), false, 'what the engines see: flagged, never knowledge');
+  assert.equal(msg.assumption, true, 'what the engines see: flagged, never knowledge');
   assert.deepEqual(rejectedOptions(d.objects).map((r) => [r.objectId, r.title]), [['dm_ws_group', 'تخفیف ۱۵ درصد روی قیمت کارگاه']]);
   assert.deepEqual(decisionsDue(d.objects, d.changes, NOW).map((o) => o.id).sort(), ['dm_price2', 'dm_ws_group'], 'the decision whose metric expectation date is today is due too');
 });
@@ -265,10 +265,8 @@ test('metrics in the showcase: three metrics, twelve numbers, four decisions wit
   assert.equal(suggestVerdict(by.get('dm_channel')!.reading), 'met', 'what the numbers say agrees with what the user judged');
   assert.equal(by.get('dm_budget')!.verdict, 'missed');
   assert.equal(suggestVerdict(by.get('dm_budget')!.reading), 'missed');
-  assert.deepEqual(expectationsDue(rows, NOW).map((r) => r.decision.id), ['dm_price2'], 'one is due today and not judged');
   assert.equal(suggestVerdict(by.get('dm_price2')!.reading), 'partial');
   assert.equal(by.get('dm_pack')!.reading.state, 'open');
-  assert.deepEqual(verdictTally(rows), { met: 1, partial: 0, missed: 1, open: 2 });
   // each decision has a moment on the time line, taken from the Change table
   assert.ok(rows.every((r) => !!r.moment), 'every expectation decision has a decision day');
 });
