@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Group } from '../../core/requestOutcome';
 import { isActiveContext } from '../../core/contextStatus';
 import { persianFold } from '../../core/persianFold';
 import { createPortal } from 'react-dom';
@@ -50,6 +51,7 @@ import { promotionTypesForThought, sectionNameFromThought } from '../../core/tho
 import { GUTTER, PAD } from '../../core/swimlane';
 import { WaitingAside } from '../knowledge/WaitingAside';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
+import { clearOnceSaved } from '../../core/saveFlow';
 
 export interface MovePayload { objectId: string; lane: Lane; nodeId?: string; beforeId?: string; afterId?: string; reason?: string; confirmBackward?: boolean }
 export interface CanvasProps {
@@ -68,25 +70,27 @@ export interface CanvasProps {
   reviewNeeds?: Map<string, import('../../core/decisionGraph').ReviewNeed>;
   changes?: import('../../types').ContextChange[];
   staleAssetIds: Set<string>;
-  onMove: (m: MovePayload) => Promise<void>;
-  onConnect: (c: { fromId: string; toId: string; type: 'depends_on' | 'supersedes'; reason?: string; confirmed?: boolean }) => Promise<void>;
-  onSetDependencies: (objectId: string, dependsOn: string[]) => Promise<void>;
+  // each says whether it was stored: a message of success, a step for «واگرد» or a closing box comes only after `true` (§۱۳۵)
+  onMove: (m: MovePayload) => Promise<boolean>;
+  onConnect: (c: { fromId: string; toId: string; type: 'depends_on' | 'supersedes'; reason?: string; confirmed?: boolean }) => Promise<boolean>;
+  onSetDependencies: (objectId: string, dependsOn: string[]) => Promise<boolean>;
   /** «استثنای آن است»: the first card sets the second aside in its own section (and below) */
-  onOverride?: (byId: string, targetId: string, reason?: string) => Promise<void>;
-  onRemoveOverride?: (byId: string, targetId: string) => Promise<void>;
+  onOverride?: (byId: string, targetId: string, reason?: string) => Promise<boolean>;
+  onRemoveOverride?: (byId: string, targetId: string) => Promise<boolean>;
   /** a provenance link to a thought: go to it */
   onOpenNote?: (noteId: string, nodeId: string) => void;
   /** a thought dropped into another section's frame changes its section */
-  onMoveNoteNode?: (noteId: string, nodeId: string) => Promise<void>;
-  onCreateNote: (n: { content: string; x: number; y: number; nodeId?: string }) => Promise<void>;
+  onMoveNoteNode?: (noteId: string, nodeId: string) => Promise<boolean>;
+  /** false: not stored; her text stays in the box */
+  onCreateNote: (n: { content: string; x: number; y: number; nodeId?: string }) => Promise<boolean>;
   onMoveNote: (id: string, x: number, y: number) => void;
   onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean | void>;
   onDeleteNote: (id: string) => Promise<void>;
   onNoteToKnowledge: (id: string, type: ContextType) => Promise<void>;
   /** a card that is a thought goes by the thought's own way, the same as in «فکر»: then it closes there too (§۹۳) */
   onThoughtToKnowledge: (item: NoteThinkingItem, type: ContextType) => Promise<void>;
-  onPlaceObject: (id: string, x: number, y: number) => Promise<void>;
-  onUnplaceObject: (id: string) => Promise<void>;
+  onPlaceObject: (id: string, x: number, y: number) => Promise<boolean>;
+  onUnplaceObject: (id: string) => Promise<boolean>;
   onAutoLayout: () => Promise<void>;
   onAcceptReview: (id: string) => Promise<void>;
   onOpenObject: (o: ContextObject) => void;
@@ -541,28 +545,29 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     ...(frames.length > 1 ? [{ divider: true } as const, ...frames.filter((o) => o.nodeId !== f.nodeId).map((o) => ({ label: `گذاشتن کنار «${o.label}»`, icon: 'ChevronDown' as const, onSelect: () => { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }))] : []),
   ];
   /** a card or thought dropped into another section's frame (or moved by the menu) changes ITS section; clear message, Undo */
-  const changeSection = async (item: SceneItem, nodeId: string, at?: { x: number; y: number }) => {
+  const changeSection = async (item: SceneItem, nodeId: string, at?: { x: number; y: number }): Promise<boolean> => {
     const from = item.nodeId ?? '';
-    if (!nodeId || nodeId === from) return;
+    if (!nodeId || nodeId === from) return false;
     setBusy(true);
     try {
       if (item.noteId && p.onMoveNoteNode) {
-        await p.onMoveNoteNode(item.noteId, nodeId);
+        if (!(await p.onMoveNoteNode(item.noteId, nodeId))) return false;
         if (at) p.onMoveNote(item.noteId, at.x, at.y);
         push({ label: 'بخشِ یادداشت', undo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId: from }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y } as CanvasAction] : [])], redo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: at.x, y: at.y } as CanvasAction] : [])] });
         toast.show({ intent: 'success', message: `رفت به «${labelOfNode(nodeId)}». با «واگرد» برمی‌گردد.` });
       } else if (item.thought) {
         // a thought with no line of its own in a note: its section is changed on the thought itself, which says so and offers «واگرد»
-        await p.thoughtActs.onRevise(item.thought, item.thought.text, item.thought.kind, undefined, nodeId);
+        return await p.thoughtActs.onRevise(item.thought, item.thought.text, item.thought.kind, undefined, nodeId);
       } else if (item.objectId) {
         const o = objectById.get(item.objectId);
-        if (!o) return;
+        if (!o) return false;
         if (at) void p.onPlaceObject(item.objectId, at.x, at.y);
-        await request({ objectId: o.id, lane: o.status === 'Confirmed' ? 'confirmed' : 'thinking', nodeId });
+        if (!(await request({ objectId: o.id, lane: o.status === 'Confirmed' ? 'confirmed' : 'thinking', nodeId }))) return false;
         // a card dropped in another section is done at once («واگرد» takes it back), so what the place changed is said right after
         const lines = itemsMoveEffect([o], nodeId, p.objects, p.nodes, p.relationships, new Date()).redLines;
         if (lines.length) toast.show({ intent: 'info', message: lines.map(saidText).join(' ') });
       }
+      return true;
     } finally { setBusy(false); }
   };
   function pickForConnect(itemId: string) {
@@ -584,24 +589,28 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
   // ── history ──
   const [busy, setBusy] = useState(false);
-  const exec = useCallback(async (actions: CanvasAction[]) => {
+  /** false at the first step that was not stored; every step sets a state, so the same press again finishes it */
+  const exec = useCallback(async (actions: CanvasAction[]): Promise<boolean> => {
     for (const a of actions) {
-      if (a.type === 'move') await p.onMove({ objectId: a.objectId, lane: a.lane, nodeId: a.nodeId, beforeId: a.beforeId, afterId: a.afterId, confirmBackward: true });
-      else if (a.type === 'setDependencies') await p.onSetDependencies(a.objectId, a.targetIds);
-      else if (a.type === 'moveNoteNode') await p.onMoveNoteNode?.(a.noteId, a.nodeId);
-      else if (a.type === 'removeOverride') await p.onRemoveOverride?.(a.objectId, a.targetId);
-      else if (a.type === 'addOverride') await p.onOverride?.(a.objectId, a.targetId, a.reason);
+      let done = true;
+      if (a.type === 'move') done = await p.onMove({ objectId: a.objectId, lane: a.lane, nodeId: a.nodeId, beforeId: a.beforeId, afterId: a.afterId, confirmBackward: true });
+      else if (a.type === 'setDependencies') done = await p.onSetDependencies(a.objectId, a.targetIds);
+      else if (a.type === 'moveNoteNode') done = (await p.onMoveNoteNode?.(a.noteId, a.nodeId)) ?? false;
+      else if (a.type === 'removeOverride') done = (await p.onRemoveOverride?.(a.objectId, a.targetId)) ?? false;
+      else if (a.type === 'addOverride') done = (await p.onOverride?.(a.objectId, a.targetId, a.reason)) ?? false;
       else if (a.type === 'moveNote') p.onMoveNote(a.noteId, a.x, a.y);
-      else if (a.type === 'placeObject') await p.onPlaceObject(a.objectId, a.x, a.y);
-      else await p.onUnplaceObject(a.objectId);
+      else if (a.type === 'placeObject') done = await p.onPlaceObject(a.objectId, a.x, a.y);
+      else done = await p.onUnplaceObject(a.objectId);
+      if (!done) return false;
     }
+    return true;
   }, [p]);
   const push = useCallback((e: HistoryEntry) => setHist((h) => record(h, e)), []);
-  const doUndo = useCallback(async () => { const r = undo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { await exec(r.entry.undo); toast.show({ intent: 'success', message: `برگشت: ${r.entry.label}` }); } finally { setBusy(false); } }, [hist, exec, toast]);
+  const doUndo = useCallback(async () => { const r = undo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { if (await exec(r.entry.undo)) toast.show({ intent: 'success', message: `برگشت: ${r.entry.label}` }); else setHist(hist); } finally { setBusy(false); } }, [hist, exec, toast]);
   // the toast's «واگرد» runs the undo of the moment it is pressed (the same as Ctrl+Z), not of the render that showed it
   const undoRef = useRef(doUndo);
   undoRef.current = doUndo;
-  const doRedo = useCallback(async () => { const r = redo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { await exec(r.entry.redo); } finally { setBusy(false); } }, [hist, exec]);
+  const doRedo = useCallback(async () => { const r = redo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { if (!(await exec(r.entry.redo))) setHist(hist); } finally { setBusy(false); } }, [hist, exec]);
 
   const [linkDrag, setLinkDrag] = useState<{ fromId: string; x: number; y: number } | null>(null);
   const [pending, setPending] = useState<Pending>(null);
@@ -631,25 +640,23 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   }, [lineage, scene.items, size.w, reveal, shapeKey]);
   const dragEnabled = layout === 'free';
 
-  const request = useCallback(async (payload: MovePayload) => {
+  /** true: done, or asked in its own box */
+  const request = useCallback(async (payload: MovePayload): Promise<boolean> => {
     const o = objectById.get(payload.objectId);
-    if (!o) return;
+    if (!o) return false;
     const eff = moveEffect(o, p.reviewIds, payload.lane, payload.nodeId ?? o.nodeId);
-    if (eff.needsConfirm) { setReason(''); setPending({ kind: 'backward', payload, title: o.title }); return; }
-    if (eff.kind === 'accept') { setReason(''); setPending({ kind: 'accept', payload, title: o.title }); return; }
-    await run(payload);
+    if (eff.needsConfirm) { setReason(''); setPending({ kind: 'backward', payload, title: o.title }); return true; }
+    if (eff.kind === 'accept') { setReason(''); setPending({ kind: 'accept', payload, title: o.title }); return true; }
+    return run(payload);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [objectById, p.reviewIds, scene]);
   const run = async (payload: MovePayload) => {
     setBusy(true);
-    try {
-      await p.onMove(payload);
-    } finally { setBusy(false); }
+    try { return await p.onMove(payload); } finally { setBusy(false); }
   };
   const confirmPending = async () => {
     if (!pending) return;
-    await run({ ...pending.payload, ...(reason.trim() ? { reason: reason.trim() } : {}), ...(pending.kind === 'backward' ? { confirmBackward: true } : {}) });
-    setPending(null);
+    await clearOnceSaved(() => run({ ...pending.payload, ...(reason.trim() ? { reason: reason.trim() } : {}), ...(pending.kind === 'backward' ? { confirmBackward: true } : {}) }), () => setPending(null));
   };
 
   /** stage coordinates of a pointer from the CURRENT view (a drag can pan the board under the finger, so no closure over `view`) */
@@ -776,12 +783,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       const reasonPart = why ? { reason: why } : {};
       const undo = connectionUndo(opt, p.relationships);
       if (opt.type === 'depends_on') {
-        await p.onConnect({ fromId: opt.fromId, toId: opt.toId, type: 'depends_on', ...reasonPart });
+        if (!(await p.onConnect({ fromId: opt.fromId, toId: opt.toId, type: 'depends_on', ...reasonPart }))) return;
         if (undo.type === 'setDependencies') push({ label: 'خط تازه', undo: [undo], redo: [{ type: 'setDependencies', objectId: opt.fromId, targetIds: [...new Set([...undo.targetIds, opt.toId])] }] });
       } else if (opt.type === 'supersedes') {
-        await p.onConnect({ fromId: opt.fromId, toId: opt.toId, type: 'supersedes', ...reasonPart, confirmed: true });
+        if (!(await p.onConnect({ fromId: opt.fromId, toId: opt.toId, type: 'supersedes', ...reasonPart, confirmed: true }))) return;
       } else if (p.onOverride) {
-        await p.onOverride(opt.fromId, opt.toId, why || undefined);
+        if (!(await p.onOverride(opt.fromId, opt.toId, why || undefined))) return;
         push({ label: 'کنار گذاشتن', undo: [{ type: 'removeOverride', objectId: opt.fromId, targetId: opt.toId }], redo: [{ type: 'addOverride', objectId: opt.fromId, targetId: opt.toId, reason: why }] });
       }
       toast.show({ intent: 'success', message: opt.type === 'supersedes' ? 'جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.' : 'وصل شد. با «واگرد» برمی‌گردد.' });
@@ -909,12 +916,15 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(toJsonCanvas(cards, links), null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'mabda.canvas'; a.click(); URL.revokeObjectURL(url);
   };
+  const imported = useRef(new Group<{ content: string; x: number; y: number }>());
   const importCanvas = async (file?: File) => {
     if (!file) return;
     if (fileInput.current) fileInput.current.value = '';
     try {
       const r = fromJsonCanvas(await file.text());
-      for (const c of r.cards) await p.onCreateNote({ content: c.text, x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)) });
+      // the same file picked again after a stop goes on from the card that was not stored
+      const all = await imported.current.save(r.cards.map((c) => ({ content: c.text, x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)) })), async (n) => ((await p.onCreateNote(n)) ? 'stored' : undefined), () => true);
+      if (!all) return; // the message is already shown
       toast.show({ intent: 'success', message: `${formatNumber(r.cards.length)} یادداشت در بوم فکر گذاشته شد${r.skipped ? ` (${formatNumber(r.skipped)} مورد از نوع دیگر نیامد)` : ''}.` });
       setLayout('free');
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof Error ? e.message : 'ورود فایل ناموفق بود.' }); }
@@ -1405,7 +1415,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       </Dialog>
 
       <Dialog open={!!newNote} onClose={busy ? undefined : () => setNewNote(null)} dirty={Boolean(newNote?.content.trim())} size="sm" title="یادداشت آزاد روی بوم"
-        footer={<><Button variant="ghost" data-cancel onClick={() => setNewNote(null)}>انصراف</Button><Button variant="primary" disabled={!newNote?.content.trim()} loading={busy} onClick={async () => { if (!newNote) return; setBusy(true); try { await p.onCreateNote({ content: newNote.content.trim(), x: newNote.x, y: newNote.y, nodeId: newNote.nodeId }); setNewNote(null); setLayout('free'); } finally { setBusy(false); } }}>ذخیره</Button></>}>
+        footer={<><Button variant="ghost" data-cancel onClick={() => setNewNote(null)}>انصراف</Button><Button variant="primary" disabled={!newNote?.content.trim()} loading={busy} onClick={async () => { if (!newNote) return; setBusy(true); try { await clearOnceSaved(() => p.onCreateNote({ content: newNote.content.trim(), x: newNote.x, y: newNote.y, nodeId: newNote.nodeId }), () => { setNewNote(null); setLayout('free'); }); } finally { setBusy(false); } }}>ذخیره</Button></>}>
         {newNote && (
           <div className="flex flex-col gap-stack-md">
             <Textarea label="یادداشت خام" rows={4} value={newNote.content} onChange={(e) => setNewNote({ ...newNote, content: e.target.value })} hint="کنار یادداشت‌های «فکر» هم هست. ایده، سؤال یا فرض: «افزودن فکر»." />

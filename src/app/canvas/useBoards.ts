@@ -31,7 +31,7 @@ export const replaceAsk = (title: string, reach: { items: string[]; outputs: num
 });
 
 export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { ai, attempt, data, deliverables, openContext, patch, reload, showImpact, toast, wid, workspaceContexts } = p;
+  const { ai, attempt, data, deliverables, openContext, patch, reload, showImpact, showNow, toast, wid, workspaceContexts } = p;
   /** what a new text for this item would leave behind, for the question asked before it */
   const reachOfChange = (id: string) => ({
     items: wouldAsk(id, data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []).map((x) => data!.objects.find((o) => o.id === x)!.title),
@@ -42,21 +42,24 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const handleCanvasMove = async (m: MovePayload) => {
     const before = data?.objects.find((o) => o.id === m.objectId);
     const r = await attempt(() => dataApi.canvasMove(wid, m));
-    if (!r) return;
+    if (!r) return false;
     applyBundle(r);
     const after = r.objects.find((o) => o.id === m.objectId);
     if (before?.status === 'Proposed' && after?.status === 'Confirmed') {
       const used = deliverables.filter((d) => d.usedContext?.some((u) => u.id === m.objectId)).length;
       toast.show({ intent: 'success', message: used ? `«${after.title}» تأیید شد؛ ${formatNumber(used)} خروجی تو از آن استفاده می‌کنند.` : `«${after.title}» تأیید شد و حالا در مبناست.` });
     }
+    return true;
   };
   const handleCanvasConnect = async (c: Parameters<typeof dataApi.canvasConnect>[1]) => {
     const r = await attempt(() => dataApi.canvasConnect(wid, c));
     if (r) applyBundle(r);
+    return !!r;
   };
-  const handleFreeNoteCreate = async (n: { content: string; x: number; y: number; nodeId?: string }) => {
+  const handleFreeNoteCreate = async (n: { content: string; x: number; y: number; nodeId?: string }): Promise<boolean> => {
     const r = await attempt(() => dataApi.freeNoteCreate(wid, n));
     if (r) applyBundle(r);
+    return !!r;
   };
   const handleFreeNoteMove = (id: string, x: number, y: number) => {
     patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.map((i) => (i.itemRef === `note:${id}` ? { ...i, x, y } : i)) } }));
@@ -69,10 +72,12 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // (a section moved or tidied sends many at once), and laying it over them put those cards back where they were
     const mine = r?.canvas.free.find((i) => i.itemRef === `obj:${id}`);
     if (mine) patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.map((i) => (i.itemRef === mine.itemRef ? mine : i)) } }));
+    return !!r;
   };
   const handleUnplaceObject = async (id: string) => {
     const r = await attempt(() => dataApi.freeObjectRemove(wid, id));
     if (r) patch((d) => ({ ...d, canvas: r.canvas }));
+    return !!r;
   };
   const handleNoteToKnowledge = async (id: string, type: ContextType) => {
     // an observation's day is hers to say: the form opens, filled in (§۹۸)
@@ -93,45 +98,46 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
 
   /** «جایگزینی» / «رد» for the unapproved rewrite of a confirmed knowledge */
   /** resolves true once the server took it; a 409 (another tab changed it first) or a dropped line leaves the dialog where it was */
-  const handleApproveDraft = async (objectId: string): Promise<boolean> => {
-    const o0 = workspaceContexts.find((o) => o.id === objectId);
+  /** both take the item as it was on her screen: an open dialog keeps its text while the state behind it is read again, so the newest version is not proof that she read it */
+  const handleApproveDraft = async (shown: ContextObject): Promise<boolean> => {
+    const objectId = shown.id;
     // the approved text gives way to the new one: it stays in the history but no «واگرد» puts it back, so ask first (patterns.md §۴)
     // and say what leans on it (what will need a look: items and outputs)
-    if (o0 && !(await askConfirm(replaceAsk(o0.title, reachOfChange(objectId))))) return false;
-    const seen = o0?.updatedAt;
-    const r = await attempt(() => dataApi.approveDraft(wid, objectId, seen));
+    if (!(await askConfirm(replaceAsk(shown.title, reachOfChange(objectId))))) return false;
+    const r = await attempt(() => dataApi.approveDraft(wid, objectId, shown.updatedAt), showNow(objectId));
     if (!r) return false;
     patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale }));
     showImpact(r.impact);
     void reload(wid);
     return true;
   };
-  const handleRejectDraft = async (objectId: string) => {
+  const handleRejectDraft = async (shown: ContextObject): Promise<boolean> => {
+    const objectId = shown.id;
     // the draft she saw: one saved since in another tab is not thrown away in silence (409)
-    const seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt;
-    const r = await attempt(() => dataApi.rejectDraft(wid, objectId, seen));
-    if (!r) return;
+    const r = await attempt(() => dataApi.rejectDraft(wid, objectId, shown.updatedAt), showNow(objectId));
+    if (!r) return false;
     patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)) }));
     // «رد» like a proposal's: at once, and «واگرد» puts the same text back as the same waiting rewrite (patterns.md §۴). Rejecting
     // used to throw the text away with no way back, one tap from «جایگزینی»
-    const gone = workspaceContexts.find((o) => o.id === objectId);
-    const draft = gone?.draft;
+    const draft = shown.draft;
     toast.show({ intent: 'info', message: 'پیش‌نویس رد شد؛ متن تأییدشده همان ماند.', ...(draft ? { duration: 10000, action: { label: 'واگرد', onClick: () => {
       void attempt(() => dataApi.updateObject(wid, objectId, { title: draft.title, content: draft.content, ...(draft.examples ? { examples: draft.examples } : {}), ...(draft.reason ? { reason: draft.reason } : {}), asDraft: true, expectedUpdatedAt: r.object.updatedAt })).then((u) => {
         if (u) patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === objectId ? u.object : o)), stale: u.stale }));
       });
     } } } : {}) });
+    return true;
   };
   const handleSetDependencies = async (objectId: string, dependsOn: string[]) => {
     // what she saw is sent with it: a link added on another device since makes this a 409, never a silent drop
     const seen = livingRelations(data?.relationships ?? [], data?.thoughts ?? []).filter((x) => x.type === 'depends_on' && x.sourceId === objectId).map((x) => x.targetId);
     const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
     if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+    return !!r;
   };
   /** «پذیرفتن بدون تغییر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
    *  the one «قدیمی» state (decisionGraph.needsReview) disappears everywhere at once */
-  const handleAcceptReview = async (objectId: string, quiet = false) => {
-    const r = await attempt(() => dataApi.acceptReview(wid, objectId));
+  const handleAcceptReview = async (objectId: string, quiet = false, seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt) => {
+    const r = await attempt(() => dataApi.acceptReview(wid, objectId, seen));
     if (!r) return;
     patch((d) => ({ ...d, changes: r.changes, stale: r.stale, ...(r.object ? { objects: d.objects.map((o) => (o.id === r.object!.id ? r.object! : o)) } : {}) }));
     if (!quiet) toast.show({ intent: 'success', message: 'بی‌تغییر تأیید شد.' });
@@ -143,12 +149,13 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   // Optimistic (motion.md «علت پیش از نتیجه»: the answer to a press within 100ms): the new status shows on the press, the server's
   // copy replaces it when it arrives, and a failure puts the item back as it was (the error says why, «دوباره» is the same press).
   // On a slow mobile network the press used to show nothing for a whole round trip (236ms at 150ms RTT, audit round 4)
-  const setStatus = async (id: string, status: ContextObject['status'], reason?: string) => {
+  /** `shownAt`: the version on her screen, when she decided in a dialog (else the row itself is the live one) */
+  const setStatus = async (id: string, status: ContextObject['status'], reason?: string, shownAt?: string) => {
     const before = workspaceContexts.find((o) => o.id === id);
-    const seen = before?.updatedAt;
+    const seen = shownAt ?? before?.updatedAt;
     const here = (d: { workspace: { id: string } }) => d.workspace.id === wid;
     if (before) patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id ? { ...o, status } : o)) } : d));
-    const r = await attempt(() => dataApi.updateObject(wid, id, { status, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
+    const r = await attempt(() => dataApi.updateObject(wid, id, { status, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }), showNow(id));
     if (!r) {
       // only what this press changed goes back (a reload after a conflict already holds the stored copy)
       if (before) patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id && o.status === status && o.updatedAt === before.updatedAt ? before : o)) } : d));
@@ -199,13 +206,15 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // the server's change log now holds every step (the edits' «نسخه‌ها», the confirmations): one quiet reload brings it whole
     void reload(wid);
     toast.show({ intent: 'success', message: confirmed ? 'تصمیم همزمان تأیید شد.' : 'ذخیره شد.' });
+    return true;
   };
 
   /** «بایگانی» is the default way to take knowledge away: history, versions and sources stay; «واگرد» puts it back as it was */
   const handleArchiveContext = async (id: string) => {
     const o0 = workspaceContexts.find((x) => x.id === id);
     const impact = await setStatus(id, 'Archived');
-    if (impact) showImpact(impact);
+    if (!impact) return; // not stored: `setStatus` said why, and «بایگانی شد» would be false
+    showImpact(impact);
     if (o0) toast.show({ intent: 'success', message: `«${o0.title}» بایگانی شد؛ تاریخچه‌اش می‌ماند.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
   };
 

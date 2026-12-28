@@ -9,6 +9,7 @@ import { titleAfter } from '../../core/knowledgeGuess';
 import { planDecisions, unitBonds, unitOf } from '../../core/decisionGraph';
 import { Alert, Button, Card, Dialog, StatusBadge, TextField, Textarea, TypeBadge, knowledgeState } from '../../ui';
 import { joinNames } from '../../core/said';
+import { clearOnceSaved } from '../../core/saveFlow';
 import { WaitingAside } from './WaitingAside';
 
 export interface TogetherEdit { id: string; title: string; content: string }
@@ -28,7 +29,7 @@ interface Props {
   onClose: () => void;
   /** the one act of this surface: the edits she made here, then every member that is not truth yet becomes truth (and what was
    *  read again with the others' new text counts as looked at). Rejects (with the step that failed) so the dialog can stay open */
-  onDecide: (ids: string[], edits: TogetherEdit[]) => Promise<void>;
+  onDecide: (ids: string[], edits: TogetherEdit[]) => Promise<boolean>;
   /** one member in its own full form (kind, section, links, history); this surface closes first */
   onOpenOne: (id: string) => void;
 }
@@ -81,7 +82,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
     const unseen = typeof IntersectionObserver === 'undefined' ? undefined : bonds.find((b) => !seen.has(b.id) && refs.current.has(b.id));
     if (unseen) { const el = refs.current.get(unseen.id)!; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); return; }
     setBusy(true); setError(null);
-    try { await onDecide(ids, edits); onClose(); } catch { setError('همه با هم تأیید نشدند. آنچه انجام شد ماند؛ دوباره بزن تا بقیه هم انجام شود.'); } finally { setBusy(false); }
+    try { await clearOnceSaved(() => onDecide(ids, edits), onClose); } catch { setError('همه با هم تأیید نشدند. آنچه انجام شد ماند؛ دوباره بزن تا بقیه هم انجام شود.'); } finally { setBusy(false); }
   };
 
   if (!unit || !unit.concurrent) return null;

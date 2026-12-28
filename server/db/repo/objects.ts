@@ -28,7 +28,7 @@ export const objectsMethods = {
     const cur = this.getObjectAny(s, id);
     if (!cur?.draft) throw new RepoError('not_found', 'پیش‌نویسی برای تأیید نیست.');
     const d = cur.draft;
-    this.setDraft(s, id, null);
+    // writing the text ends the draft in the same transaction (updateObject)
     return this.updateObject(s, id, { title: d.title, content: d.content, examples: d.examples ?? null }, { ...meta, reason: meta?.reason ?? d.reason });
   },
 
@@ -109,15 +109,25 @@ export const objectsMethods = {
     this.snapshot(s, o, o.createdAt);
   },
 
-  /** impact of a mutation = the outputs that are behind and the items that need a look after it, but not before */
+  /**
+   * Impact of a mutation = the outputs that are behind and the items that need a look after it, but not before. It reads the whole space
+   * twice, so inside another `withImpact` it reads nothing and says nothing: the act that began it reports the impact of all of it
+   * (labelling twenty items was twenty such readings, each thrown away).
+   */
   withImpact<T>(this: Repo, s: Scope, run: () => T): { value: T; impact: ImpactResult } {
-    const dels = this.listDeliverables(s);
-    const look = () => { const objects = this.listObjects(s); return { objects, stale: this.computeStale(s, dels), reviews: needsReview(objects, this.listRelationships(s), this.listChanges(s)) }; };
-    const before = look();
-    const value = run();
-    const after = look();
-    const items = newlyAsked(before.reviews, after.reviews).map((id) => ({ id, title: after.objects.find((o) => o.id === id)!.title }));
-    return { value, impact: { ...this.describeImpact(newlyStale(before.stale, after.stale), dels), items } };
+    if (this.impactDepth > 0) return { value: run(), impact: { count: 0, assets: [], items: [] } };
+    // one unit with the readings around it: a fault in the second reading is not told as a failed write that in fact stayed
+    return this.db.transaction(() => {
+      const dels = this.listDeliverables(s);
+      const look = () => { const objects = this.listObjects(s); return { objects, stale: this.computeStale(s, dels), reviews: needsReview(objects, this.listRelationships(s), this.listChanges(s)) }; };
+      const before = look();
+      this.impactDepth += 1;
+      let value: T;
+      try { value = run(); } finally { this.impactDepth -= 1; }
+      const after = look();
+      const items = newlyAsked(before.reviews, after.reviews).map((id) => ({ id, title: after.objects.find((o) => o.id === id)!.title }));
+      return { value, impact: { ...this.describeImpact(newlyStale(before.stale, after.stale), dels), items } };
+    })() as { value: T; impact: ImpactResult };
   },
 
   /** stale assets with every reason: changed versions AND decisions they rest on (depends_on) that changed unreviewed */
@@ -215,15 +225,18 @@ export const objectsMethods = {
       const same = title === cur.title && content === cur.content && JSON.stringify(examples ?? null) === JSON.stringify(cur.examples ?? null);
       const { title: _t, content: _c, examples: _e, asDraft: _d, ...rest } = patch;
       void _t; void _c; void _e; void _d;
-      this.setDraft(s, id, same ? null : { title, content, ...(examples ? { examples } : {}), at: now(), ...(meta?.reason ? { reason: meta.reason } : {}) });
-      return this.updateObject(s, id, rest, { ...meta, reason: undefined });
+      return this.db.transaction(() => {
+        this.setDraft(s, id, same ? null : { title, content, ...(examples ? { examples } : {}), at: now(), ...(meta?.reason ? { reason: meta.reason } : {}) });
+        return this.updateObject(s, id, rest, { ...meta, reason: undefined });
+      })();
     }
     // writing the text (title, text or examples) directly replaces it AND whatever draft was waiting (a draft never survives a
     // direct replace); archiving or replacing the item ends the edit too (a draft must not wait on something no longer in use)
-    if (cur.draft && ('content' in patch || 'title' in patch || 'examples' in patch || patch.status === 'Archived' || patch.status === 'Superseded')) this.setDraft(s, id, null);
+    const endsDraft = !!cur.draft && ('content' in patch || 'title' in patch || 'examples' in patch || patch.status === 'Archived' || patch.status === 'Superseded');
     if (patch.nodeId) this.requireNode(s, patch.nodeId);
     if (patch.type && !CONTEXT_TYPES.includes(patch.type)) throw new RepoError('invalid', 'نوع باید واقعیت، مشاهده، تصمیم، اصل یا خط قرمز باشد.');
     const { value, impact } = this.withImpact(s, () => this.db.transaction(() => {
+      if (endsDraft) this.setDraft(s, id, null);
       const next: ContextObject = { ...cur, ...(patch as Partial<ContextObject>), title: (patch.title ?? cur.title).trim() || cur.title, updatedAt: now() };
       if (!next.slotKey?.trim()) delete next.slotKey; else next.slotKey = next.slotKey.trim();
       // scope: only when the patch mentions it (null / '' clears); invalid values are ignored
@@ -314,10 +327,12 @@ export const objectsMethods = {
     // «هنوز درست است» on a truth whose STORED status says «Needs Review» puts it back to Confirmed: it only wrote the Change before,
     // so the card stayed in «فکر» and the margin kept counting it after the green «بی‌تغییر تأیید شد» (one state, one definition:
     // src/core/decisionGraph.ts needsReview). The Change below is the record of it; no second status record is written
-    if (o.status === 'Needs Review') this.db.prepare('UPDATE context_objects SET status=?, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?').run('Confirmed', new Date().toISOString(), objectId, s.workspaceId, s.userId);
-    this.recordChange(s, { objectId, fromVersion: o.version, toVersion: o.version, kind: 'review_accepted', meta: { actor: 'user', ...meta } });
-    const all = this.listChanges(s, { objectId });
-    return all[all.length - 1];
+    return this.db.transaction(() => {
+      if (o.status === 'Needs Review') this.db.prepare('UPDATE context_objects SET status=?, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?').run('Confirmed', new Date().toISOString(), objectId, s.workspaceId, s.userId);
+      this.recordChange(s, { objectId, fromVersion: o.version, toVersion: o.version, kind: 'review_accepted', meta: { actor: 'user', ...meta } });
+      const all = this.listChanges(s, { objectId });
+      return all[all.length - 1];
+    })();
   },
 
   /**

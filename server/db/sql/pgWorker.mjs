@@ -62,7 +62,7 @@ parentPort.on('message', async (req) => {
   const reply = (msg) => { current = id; answer(msg); };
   try {
     if (req.op === 'end') { await client?.end().catch(() => {}); return reply({ ok: true }); }
-    const verb = typeof req.sql === 'string' ? req.sql.trim().split(/\s+/)[0].toUpperCase() : '';
+    const verb = typeof req.sql === 'string' ? (/^\s*([a-z]+)/i.exec(req.sql)?.[1] ?? '').toUpperCase() : '';
     if (broken) {
       if (verb === 'ROLLBACK' && !/TO\s+SAVEPOINT/i.test(req.sql)) { broken = false; inTx = false; return reply({ ok: true, rows: [], changes: 0 }); }
       return reply({ ok: false, message: 'the connection to Postgres was lost inside a transaction; nothing of it was saved', code: 'MABDA_LOST' });
@@ -80,7 +80,7 @@ parentPort.on('message', async (req) => {
     if (verb === 'BEGIN') inTx = true;
     else if (verb === 'COMMIT' || (verb === 'ROLLBACK' && !/TO\s+SAVEPOINT/i.test(req.sql))) inTx = false;
     const last = Array.isArray(res) ? res[res.length - 1] : res;
-    reply({ ok: true, rows: last?.rows ?? [], changes: last?.rowCount ?? 0 });
+    reply({ ok: true, rows: last?.rows ?? [], changes: last?.rowCount ?? 0, command: last?.command });
   } catch (e) {
     reply({ ok: false, message: e?.message ?? String(e), code: e?.code });
   }

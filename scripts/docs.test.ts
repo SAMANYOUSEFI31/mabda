@@ -199,7 +199,7 @@ test('every table holds a concept the glossary defines, or something she never m
     files: 'فایل', file_chunks: 'فایل', deliverables: 'خروجی', text_versions: 'نسخهٔ قبلی', context_packs: 'درخواست', saved_packs: 'درخواست ذخیره‌شده', templates: 'قالب', metrics: 'پایش', measurements: 'پایش',
   };
   const noConcept = ['file_usage', 'specs', 'canvas_view_items', 'removal_batches', 'contradiction_judgments', 'context_judgments', 'intelligence_embeddings', 'intelligence_suggestions', 'intelligence_reactions',
-    'accounts', 'auth_sessions', 'auth_codes', 'activity_events', 'client_errors', 'usage_events', 'chat_sessions', 'ledger', 'daily_usage', 'mcp_tokens', 'kv', 'schema_migrations'];
+    'accounts', 'auth_sessions', 'auth_codes', 'activity_events', 'client_errors', 'usage_events', 'chat_sessions', 'ledger', 'daily_usage', 'mcp_tokens', 'done_acts', 'kv', 'schema_migrations'];
   const db = openDatabase(':memory:', {});
   assert.deepEqual(db.tables().filter((n) => !n.startsWith('sqlite_')).sort(), [...Object.keys(concept), ...noConcept].sort());
   db.close();

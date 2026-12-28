@@ -30,7 +30,10 @@ import { registerBackupRoutes } from './routes/backup.ts';
 import { AiError, toAiError } from '../ai/errors.ts';
 import { AuthError } from '../auth/accounts.ts';
 import { FileExtractError } from '../files/extract.ts';
+import { ActDone } from './doneActs.ts';
 import { RepoError } from './repo.ts';
+import { COMMIT_UNKNOWN, LOCK_BUSY } from './sql/postgres.ts';
+import { UNKNOWN_OUTCOME } from '../../src/core/requestOutcome.ts';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 
@@ -64,6 +67,7 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
   // ── errors ───────────────────────────────────────────────────────────
   router.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof AuthError) return void res.status(err.code === 'unauthenticated' ? 401 : 400).json({ error: { code: err.code, message: err.message } });
+    if (err instanceof ActDone) return void res.status(409).json({ error: { code: err.code, message: err.message } });
     if (err instanceof RepoError) return void res.status(err.code === 'not_found' ? 404 : err.code === 'forbidden' ? 403 : err.code === 'conflict' ? 409 : 400).json({ error: { code: err.code, message: err.message } });
     if (err instanceof FileExtractError) return void res.status(422).json({ error: { code: err.scan ? 'unreadable_scan' : 'unreadable', message: err.message } });
     if (err instanceof multer.MulterError) return void res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: { code: err.code, message: err.code === 'LIMIT_FILE_SIZE' ? 'حجم فایل بیشتر از ۲۵ مگابایت است.' : 'ارسال فایل نامعتبر بود.' } });
@@ -72,6 +76,9 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
     // anything that is not a known, explained refusal is a fault: it is reported (no user text: server/diagnostics.ts)
     if (!(err instanceof AiError) && !(err as { type?: string })?.type?.startsWith?.('entity.')) {
       deps.onServerError?.(req, err);
+      // the link to the database died while the commit was on its way: nobody can say «انجام نشد» here, so it is not said
+      if ((err as { code?: string })?.code === COMMIT_UNKNOWN) return void res.status(500).json({ error: { code: 'unknown_outcome', message: UNKNOWN_OUTCOME, retryable: true } });
+      if ((err as { code?: string })?.code === LOCK_BUSY) return void res.status(503).json({ error: { code: 'busy', message: 'سرور مشغول ذخیرهٔ کار دیگری بود و این کار انجام نشد. چند ثانیه دیگر دوباره بزن.', retryable: true } });
       return void res.status(500).json({ error: { code: 'internal', message: 'انجام نشد؛ مشکلی در سرور پیش آمد و گزارشش ثبت شد. دوباره امتحان کن.', retryable: true } });
     }
     const a = toAiError(err);

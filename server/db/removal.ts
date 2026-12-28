@@ -22,7 +22,7 @@ import type { Repo, Scope } from './repo.ts';
  */
 
 const now = () => nowIso();
-/** after an erase for good: the write-ahead log is folded into the file and emptied, so the old pages do not linger in it */
+/** after an erase for good: the storage itself is cleaned, after the commit and apart from it (SqlDatabase.flushErased) */
 const flushErased = (repo: Repo, tables?: string[]) => repo.db.flushErased(tables);
 const rows = <T = Record<string, unknown>>(repo: Repo, sql: string, ...args: unknown[]) => repo.db.prepare(sql).all(...args) as T[];
 
@@ -98,11 +98,13 @@ export function undoCreate(repo: Repo, s: Scope, id: string, linked: readonly st
     || !!repo.db.prepare('SELECT 1 FROM metrics WHERE object_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId);
   if (busy) throw new RepoError('invalid', 'از آن موقع تغییر کرده یا به کار رفته؛ اگر نمی‌خواهی‌اش، بایگانی‌اش کن.');
   const thoughtId = o.source?.thoughtId;
-  if (thoughtId) { const t = repo.getThought(s, thoughtId); if (t && t.status !== 'open' && t.resolvedObjectId === id) repo.reopenThought(s, thoughtId); }
-  // the output it was taken from went by it since that same act (§۱۱۶)
-  untieFromOutput(repo, s, o);
-  repo.db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
-  purgeObject(repo, s, id, {}, { undo: true });
+  repo.transaction(() => {
+    if (thoughtId) { const t = repo.getThought(s, thoughtId); if (t && t.status !== 'open' && t.resolvedObjectId === id) repo.reopenThought(s, thoughtId); }
+    // the output it was taken from went by it since that same act (§۱۱۶)
+    untieFromOutput(repo, s, o);
+    repo.db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
+    purgeObject(repo, s, id, {}, { undo: true });
+  });
 }
 
 export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[]; items?: string[] } = {}, opts: { undo?: boolean; seen?: string } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number; items: number } } {
@@ -528,11 +530,13 @@ export const restoreDeliverable = (repo: Repo, s: Scope, id: string) => patchDel
 /** an output is throwaway: it goes. Knowledge that came from it keeps its own source label; its history lines stay */
 export function deleteDeliverable(repo: Repo, s: Scope, id: string) {
   if (!repo.getDeliverable(s, id)) throw new RepoError('not_found', 'خروجی پیدا نشد.');
-  const versions = repo.listTextVersions(s, 'output', id);
-  repo.db.prepare("DELETE FROM text_versions WHERE owner_kind = 'output' AND owner_id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
-  repo.db.prepare('DELETE FROM deliverables WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
-  repo.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND item_ref = ?").run(s.workspaceId, s.userId, `asset:${id}`);
-  return versions;
+  return repo.transaction(() => {
+    const versions = repo.listTextVersions(s, 'output', id);
+    repo.db.prepare("DELETE FROM text_versions WHERE owner_kind = 'output' AND owner_id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
+    repo.db.prepare('DELETE FROM deliverables WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+    repo.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND item_ref = ?").run(s.workspaceId, s.userId, `asset:${id}`);
+    return versions;
+  });
 }
 
 // ───────────────────────────── workspaces and the whole account ─────────────────────────────

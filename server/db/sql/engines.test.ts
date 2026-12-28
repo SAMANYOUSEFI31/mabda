@@ -14,6 +14,9 @@ import { PostgresDatabase } from './postgres.ts';
 import { copyDatabase, readDumpFile, loadRows, writeDump } from './dump.ts';
 import { migrate, LATEST_VERSION } from '../migrations.ts';
 import { Repo } from '../repo.ts';
+import { createApp } from '../../app.ts';
+import { UNKNOWN_OUTCOME } from '../../../src/core/requestOutcome.ts';
+import type { AddressInfo } from 'node:net';
 import { restoreIntoIfAsked } from '../../backup.ts';
 import type { SqlDatabase } from './types.ts';
 
@@ -165,6 +168,75 @@ test('Postgres: a dropped connection is opened again; one lost inside a transact
     put.run(U, 'last', '1');
     assert.deepEqual(pg.prepare("SELECT key FROM kv WHERE key <> 'x' ORDER BY key").all().map((r) => (r as { key: string }).key), ['after', 'before', 'last']);
   } finally { pg.close(); }
+});
+
+test('Postgres: two servers on one database (a deploy): a check made in a transaction still holds when it writes (§۱۳۵)', pgOnly, () => {
+  const schema = `e_${crypto.randomBytes(5).toString('hex')}`;
+  const a = new PostgresDatabase(PG!, { schema }); migrate(a);
+  const b = new PostgresDatabase(PG!, { schema, timeoutMs: 1200 }); // its own connection: the other server
+  try {
+    const { repo, s, id } = fill(a);
+    const other = new Repo(b);
+    const seen = repo.getObject(s, id)!.updatedAt;
+    const edit = (r: Repo, content: string) => r.db.transaction(() => { if (r.getObject(s, id)!.updatedAt !== seen) throw new Error('conflict'); return r.updateObject(s, id, { content }); })();
+    a.transaction(() => {
+      assert.equal(repo.getObject(s, id)!.updatedAt, seen); // the check
+      assert.throws(() => edit(other, 'از سرور دیگر'), /another server is writing/); // it has to wait for this one to end
+      repo.updateObject(s, id, { content: 'از این سرور' });
+    })();
+    assert.throws(() => edit(other, 'از سرور دیگر'), /conflict/);
+    assert.equal(repo.getObject(s, id)!.content, 'از این سرور');
+  } finally { b.close(); a.close(); }
+});
+
+test('Postgres: a failed statement whose error was swallowed inside a transaction: the quiet rollback is told, not taken for a save', pgOnly, () => {
+  const pg = freshPg();
+  try {
+    const put = pg.prepare('INSERT INTO kv (user_id, key, value) VALUES (?, ?, ?)');
+    assert.throws(() => pg.transaction(() => { put.run(U, 'a', '1'); try { put.run(U, 'a', '2'); } catch { /* swallowed */ } })(), /nothing of it was saved/);
+    assert.equal((pg.prepare('SELECT COUNT(*) AS n FROM kv').get() as { n: number }).n, 0);
+  } finally { pg.close(); }
+});
+
+test('Postgres: the link dies on COMMIT: the person is told it is unknown, not that it failed', pgOnly, async () => {
+  const pg = freshPg();
+  const { app, repo } = createApp(pg, {});
+  const server = app.listen(0);
+  const bridge = (pg as unknown as { bridge: { call: (r: { sql?: string }) => unknown } }).bridge;
+  const call = bridge.call.bind(bridge);
+  const quiet = console.error; console.error = () => undefined;
+  try {
+    repo.saveWorkspace('local', { id: 'w1', name: 'x', createdAt: '2026-12-28T00:00:00Z' } as never);
+    const s = { userId: 'local', workspaceId: 'w1' };
+    const nodeId = repo.listNodes(s)[0].id;
+    bridge.call = (r) => { const out = call(r); if (r.sql !== 'COMMIT') return out; bridge.call = call; return { ok: false, message: 'Connection terminated unexpectedly' }; };
+    const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/workspaces/w1/objects`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 't', content: 'c', nodeId }) });
+    const j = await r.json() as { error: { code: string; message: string } };
+    assert.equal(r.status, 500); assert.equal(j.error.code, 'unknown_outcome'); assert.equal(j.error.message, UNKNOWN_OUTCOME);
+    assert.equal(repo.listObjects(s).length, 1, 'here it was in fact stored');
+  } finally { console.error = quiet; server.closeAllConnections(); server.close(); pg.close(); }
+});
+
+test('Postgres: another server holds the lock too long: she is told nothing was done and to press again, and the next press works (§۱۳۵)', pgOnly, async () => {
+  const schema = `e_${crypto.randomBytes(5).toString('hex')}`;
+  const a = new PostgresDatabase(PG!, { schema }); migrate(a);
+  const b = new PostgresDatabase(PG!, { schema, timeoutMs: 1500 });
+  const mine = new Repo(a), s = { userId: 'local', workspaceId: 'w1' };
+  mine.saveWorkspace('local', { id: 'w1', name: 'x', createdAt: '2026-12-28T00:00:00Z' } as never);
+  const nodeId = mine.listNodes(s)[0].id;
+  const server = createApp(b, {}).app.listen(0);
+  const quiet = console.error; console.error = () => undefined;
+  const add = async () => { const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/workspaces/w1/objects`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 't', content: 'c', nodeId }) }); return { status: r.status, body: await r.json() as { error?: { code: string; message: string } } }; };
+  try {
+    a.query("SELECT pg_advisory_lock(hashtext('mabda ' || current_schema()))");
+    const t = Date.now(), r = await add();
+    assert.equal(r.status, 503); assert.equal(r.body.error!.code, 'busy'); assert.match(r.body.error!.message, /انجام نشد. چند ثانیه دیگر دوباره بزن/);
+    assert.ok(Date.now() - t < 1500, 'refused by the lock, before the connection itself is given up on');
+    a.query("SELECT pg_advisory_unlock(hashtext('mabda ' || current_schema()))");
+    assert.equal(mine.listObjects(s).length, 0, 'nothing was stored');
+    assert.ok((await add()).status < 300);
+    assert.equal(mine.listObjects(s).length, 1);
+  } finally { console.error = quiet; server.closeAllConnections(); server.close(); b.close(); a.close(); }
 });
 
 test('Postgres: after a timeout, every later statement gets its own answer (never the late answer of the one given up on)', pgOnly, () => {

@@ -61,7 +61,7 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
         addAction={pageAction}
       />
 
-      <RenameSpaceDialog open={renaming} name={currentWorkspace.name} onClose={() => setRenaming(false)} onRename={async (name) => { await updateWorkspace((w) => ({ ...w, name, slug: name.toLowerCase().replace(/\s+/g, '-') })); }} />
+      <RenameSpaceDialog open={renaming} name={currentWorkspace.name} onClose={() => setRenaming(false)} onRename={(name) => updateWorkspace((w) => ({ ...w, name, slug: name.toLowerCase().replace(/\s+/g, '-') }))} />
       <WelcomeTour request={tourAgain} />
       <Shortcuts onGoTab={(tab) => setActiveTab(tab, { restore: true })} onGoSpace={(i) => { const ws = liveWorkspaces[i]; if (ws) { setChatScope(undefined); setCurrentWorkspaceId(ws.id); } }} />
       {/* Main Content Area */}

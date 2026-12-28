@@ -727,11 +727,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
      12px at 600 (a short laptop, a tablet with its keyboard up, a phone on its side) to 80px from ~870; the air below is the same, up
      to the 24px of the sides. So a 1366×768 laptop gives the room to the dialog's body, a tall monitor keeps the calm top margin, and
      everything between moves smoothly. --dialog-room is what the dialog may take */
-  .mb-dialog-layer{--dialog-air:clamp(var(--space-3), calc(var(--space-3) + (var(--app-h) - var(--space-40) * 3.75) / 4), var(--space-20));--dialog-room:calc(var(--app-h) - var(--dialog-air) - min(var(--dialog-air), var(--space-6)));
+  .mb-dialog-layer{--dialog-gap:clamp(var(--space-3), calc(var(--space-3) + (var(--app-h) - var(--space-40) * 3.75) / 4), var(--space-20));--dialog-air:max(var(--dialog-gap), var(--toast-air, 0px));--dialog-room:calc(var(--app-h) - var(--dialog-air) - min(var(--dialog-air), var(--space-6)));
     align-items:flex-start;padding:var(--space-6);padding-block:var(--dialog-air) min(var(--dialog-air), var(--space-6))}
   .mb-dialog__top{padding-block:clamp(var(--space-3), calc(var(--space-3) + (var(--app-h) - var(--space-40) * 3.75) / 20), var(--space-5)) clamp(var(--space-2), calc(var(--space-2) + (var(--app-h) - var(--space-40) * 3.75) / 20), var(--space-4))}
   .mb-dialog-layer.is-alert{align-items:center;padding-block-start:var(--space-6)}
-  .mb-dialog-layer.is-top{align-items:flex-start;--dialog-air:calc(var(--app-h) * .12);padding-block-start:var(--dialog-air)}
+  .mb-dialog-layer.is-top{align-items:flex-start;--dialog-gap:calc(var(--app-h) * .12);padding-block-start:var(--dialog-air)}
   .mb-dialog{max-block-size:min(var(--dialog-room), calc(var(--space-40) * 5));border-radius:var(--dialog-radius);border-block-end:var(--border-width-thin) solid var(--border-default);padding-block-end:0;animation:mb-pop var(--duration-moderate) var(--ease-enter)}
   .mb-dialog-layer.is-side .mb-dialog{animation:mb-panel var(--duration-moderate) var(--ease-enter)}
   .mb-dialog--sm{max-inline-size:var(--dialog-width-sm)}.mb-dialog--md{max-inline-size:var(--dialog-width-md)}.mb-dialog--lg{max-inline-size:var(--dialog-width-lg)}.mb-dialog--xl{max-inline-size:var(--dialog-width-xl)}
@@ -1096,11 +1096,16 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* on a phone the month sits inside the field's own width: no side frame, so seven days stay as close to 44px as the field allows */
 @layer components{@media (max-width:767px){.mb-cal.mb-popover__panel{padding-inline:0;border-inline:0;border-radius:0}}}
 /* while a dialog or sheet is open the toast moves to the top edge: at the bottom it would cover the sheet's footer and its main
-   button (on a phone) or the dialog's footer (on a short laptop); the dialog hangs below a fixed top gap, so the toast fits above it */
+   button (on a phone) or the dialog's footer (on a short laptop); the dialog hangs below a fixed top gap, so a one-line toast fits
+   above it, and a longer one takes the room it needs (--toast-air): the dialog's title and × are never under it */
+@layer components{@media (min-width:768px){html:has(.mb-toast-slot){--toast-air:calc(var(--toast-room, 0px) + var(--inset-md) * 2 + var(--safe-top))}}}
 @layer components{html:has(.mb-dialog-layer:not([data-state=closed]):not(.is-inline)) .mb-toast-stack{inset-block-end:auto;inset-block-start:calc(var(--inset-md) + var(--safe-top))}}
-/* a phone sheet reaches the top (a form opens at the «full» stop), so there the toast sits just above the sheet's footer: over the
-   end of the body, which scrolls, never over the title, the × or the main button. --dialog-foot is the footer's height (Overlay.tsx) */
-@layer components{@media (max-width:767px){html:has(.mb-dialog-layer:not([data-state=closed]):not(.is-inline):not(.is-alert)) .mb-toast-stack{inset-block-start:auto;inset-block-end:calc(var(--dialog-foot, var(--safe-bottom)) + var(--inset-md))}}}
+/* a phone sheet reaches the top (a form opens at the «full» stop), so there the toast sits just above the sheet's footer: never
+   over the title, the × or the main button. --dialog-foot is the footer's height (Overlay.tsx). The body gives it that much room
+   (--toast-room), so no control of the sheet lies under it either: a refused approval names choices that are IN the body. At most a
+   third of the screen: with the keyboard up the body keeps its lines */
+@layer components{@media (max-width:767px){html:has(.mb-dialog-layer:not([data-state=closed]):not(.is-inline):not(.is-alert)) .mb-toast-stack{inset-block-start:auto;inset-block-end:calc(var(--dialog-foot, var(--safe-bottom)) + var(--inset-md))}
+html:has(.mb-toast-slot) .mb-dialog-layer:not([data-state=closed]):not(.is-inline):not(.is-alert) .mb-dialog__body{margin-block-end:min(calc(var(--toast-room, 0px) + var(--inset-md) * 2), calc(var(--app-h) / 3))}}}
 /* «پرش به محتوا» (accessibility.md, WCAG 2.4.1): out of sight until it has focus, then a plain chip at the start edge above everything */
 @layer components{
 .mb-skip{position:fixed;inset-block-start:var(--space-2);inset-inline-start:var(--space-2);z-index:var(--layer-tooltip);padding:var(--inset-sm) var(--inset-md);border-radius:var(--radius-control);background:var(--surface-overlay);color:var(--text-default);box-shadow:var(--shadow-overlay);translate:0 calc(-100% - var(--space-4));opacity:0}

@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Dialog, TextField } from '../../ui';
+import { clearOnceSaved } from '../../core/saveFlow';
 
 /** the longest a space's name may be: the bar and the menu show it whole or end it in «…», and a name is a name, not a sentence */
 export const SPACE_NAME_MAX = 60;
@@ -13,7 +14,7 @@ export const SPACE_NAME_MAX = 60;
  * «تغییر نام این فضا». One field with the current name already in it (selected, so typing replaces it); the same «نام فضا» word and
  * the same empty-name message as the new-space form. The name is the only thing it changes: the space's kind, tree and colour stay.
  */
-export function RenameSpaceDialog({ open, name, onClose, onRename }: { open: boolean; name: string; onClose: () => void; onRename: (name: string) => void | Promise<void> }) {
+export function RenameSpaceDialog({ open, name, onClose, onRename }: { open: boolean; name: string; onClose: () => void; onRename: (name: string) => Promise<boolean> }) {
   const [value, setValue] = useState(name);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ export function RenameSpaceDialog({ open, name, onClose, onRename }: { open: boo
     if (!next) { setError('نام فضا را بنویس.'); document.getElementById('rename-space-name')?.focus(); return; }
     if (next === name) { onClose(); return; }
     setBusy(true);
-    try { await onRename(next); onClose(); } finally { setBusy(false); }
+    try { await clearOnceSaved(() => onRename(next), onClose); } finally { setBusy(false); }
   };
   return (
     <Dialog

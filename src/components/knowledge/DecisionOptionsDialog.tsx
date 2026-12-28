@@ -14,6 +14,7 @@ import { governingRedLines } from '../../core/governingRedLines';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { joinNames } from '../../core/said';
+import { clearOnceSaved } from '../../core/saveFlow';
 
 interface Props {
   open: boolean;
@@ -25,9 +26,9 @@ interface Props {
   nodes: TreeNode[];
   relationships: ContextRelationship[];
   /** saves the changed note text (an option added or taken away) */
-  onChangeNote: (content: string) => Promise<void>;
+  onChangeNote: (content: string) => Promise<boolean>;
   /** «انتخاب»: a PROPOSED decision with the record; the others stay with their reasons */
-  onChoose: (p: { question: string; chosen: DecisionOption; others: Array<{ title: string; reason: string }> }) => Promise<void>;
+  onChoose: (p: { question: string; chosen: DecisionOption; others: Array<{ title: string; reason: string }> }) => Promise<boolean>;
   /** opens the AI request (kind: decision) with this text, for the person to read and edit first */
   onAskAi: (text: string) => void;
 }
@@ -55,11 +56,12 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
   const question = stripAbout(item.text) || item.text;
   const title = (id: string) => p.objects.find((o) => o.id === id)?.title ?? id;
 
-  const run = async (fn: () => Promise<void>) => { setBusy(true); setError(null); try { await fn(); } catch { setError('انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); } };
-  const add = () => run(async () => { await p.onChangeNote(addOption(p.noteContent, item.endLine ?? item.line, draft, p.objects, p.nodes)); setDraft(''); });
+  /** false = not stored: said here, and what she wrote stays */
+  const run = async (fn: () => Promise<boolean>) => { setBusy(true); setError(null); try { if (!(await fn())) setError('انجام نشد. دوباره امتحان کن.'); } catch { setError('انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); } };
+  const add = () => run(() => clearOnceSaved(() => p.onChangeNote(addOption(p.noteContent, item.endLine ?? item.line, draft, p.objects, p.nodes)), () => setDraft('')));
   const others = chosen ? options.filter((o) => o.line !== chosen.line) : [];
   const ready = !!chosen && others.every((o) => (reasons[o.line] ?? '').trim());
-  const confirm = () => chosen && run(async () => { await p.onChoose({ question, chosen, others: others.map((o) => ({ title: o.title, reason: reasons[o.line] ?? '' })) }); p.onClose(); });
+  const confirm = () => chosen && run(() => clearOnceSaved(() => p.onChoose({ question, chosen, others: others.map((o) => ({ title: o.title, reason: reasons[o.line] ?? '' })) }), p.onClose));
 
   return (
     <Dialog

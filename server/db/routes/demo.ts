@@ -10,7 +10,7 @@ import { RepoError } from '../repo.ts';
 import { isDevelopment } from '../../runMode.ts';
 
 export function registerDemoRoutes(ctx: RouteContext): void {
-  const { repo, clock, router, scopeOf, body, wrap, userOf } = ctx;
+  const { repo, clock, router, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
   router.post('/demo/reset', wrap((req, res) => {
     // the sample is the owner's tool now that a new space starts from a template (decisions §۶۵ب): a tester cannot build one
     if (req.mabdaUser?.role === 'tester') throw new RepoError('forbidden', 'فضای نمونه فقط برای صاحب محصول است.');
@@ -19,7 +19,7 @@ export function registerDemoRoutes(ctx: RouteContext): void {
   }));
 
   // the long-use sample «زندگی من»: eight weeks of one person's use, told through these same routes (docs/current/operations/life-sample.md); replaces that space
-  router.post('/demo/life/reset', wrap(async (req, res) => {
+  router.post('/demo/life/reset', wrapAsync(async (req, res) => {
     // a bulk rebuild: the owner (or the one local person) only, and only when the host has switched it on
     const role = req.mabdaUser?.role;
     if (role !== 'owner' && role !== 'local') throw new RepoError('forbidden', 'ساختن نمونهٔ کامل فقط برای صاحب محصول است.');

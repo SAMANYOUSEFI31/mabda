@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useRef } from 'react';
 import type { Arrange } from '../../components/knowledge/ArrangeBar';
 import { requestAdd } from '../../core/addRequest';
 import type { SearchHit } from '../../core/globalSearch';
@@ -68,10 +69,15 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id, linked)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, changes: u.changes, deliverables: u.deliverables, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
   };
 
-  const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[] }): Promise<ContextObject | undefined> => {
+  const toldNewer = useRef(new Set<string>());
+  const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[]; /** the version the form was opened on */ shownAt?: string }): Promise<ContextObject | undefined> => {
     const existing = draft.id ? workspaceContexts.find((o) => o.id === draft.id) : undefined;
     if (existing) {
-      const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, ...(draft.alsoIn !== undefined ? { alsoIn: draft.alsoIn.length ? draft.alsoIn : null } : {}), examples: draft.examples ?? null, ...(draft.type === 'Observation' ? { observedOn: draft.observedOn ?? null } : {}), expectedUpdatedAt: existing.updatedAt, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }));
+      // the form was opened on this version; a newer one stored meanwhile is told once (409), her text stays, and the next press is
+      // her answer to that: it goes over the newest one, whose text stays in the history
+      const opened = `${existing.id}@${opts?.shownAt}`;
+      const seen = opts?.shownAt && !toldNewer.current.has(opened) ? opts.shownAt : existing.updatedAt;
+      const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, ...(draft.alsoIn !== undefined ? { alsoIn: draft.alsoIn.length ? draft.alsoIn : null } : {}), examples: draft.examples ?? null, ...(draft.type === 'Observation' ? { observedOn: draft.observedOn ?? null } : {}), expectedUpdatedAt: seen, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }), () => { toldNewer.current.add(opened); });
       if (!r) return undefined;
       patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, r.object.id, r.changes) }));
       // one line that says what the save DID (decisions §۶۰): a draft kept aside, the text replaced, or just saved. The button

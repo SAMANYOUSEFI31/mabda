@@ -10,7 +10,7 @@ import type { NodeDialogState } from '../../components/structure/NodeDialogs';
 import type { PackTarget } from '../../components/context/ContextPackDialog';
 import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, WorkstreamSpec } from '../../types';
 import { approvalsOf } from '../../core/versionHistory';
-import { dataApi, DataApiError } from '../../services/dataApi';
+import { dataApi, DataApiError, isNewerElsewhere } from '../../services/dataApi';
 import { defaultNodeId } from '../../core/nodeTree';
 import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
@@ -21,6 +21,7 @@ import { switchPage } from '../../ui/pageTransition';
 import { errText } from '../shared';
 import type { WaitingGroup } from '../../core/homeActions';
 import type { SpaceKind } from '../../core/thinkingSpace';
+import { rowsOnce } from '../../core/requestOutcome';
 
 export type AppCoreScope = ReturnType<typeof useAppCore>;
 
@@ -79,6 +80,16 @@ export function useAppCore() {
       if (wanted.current === id) setLoadError(errText(e));
     }
   }, [setWs]);
+  /** the stored state read again in the background: a failure keeps what is on screen and says nothing, since she did not ask for it */
+  const refresh = useCallback(async (id: string): Promise<WorkspaceState | undefined> => {
+    try {
+      const st = await dataApi.state(id);
+      if (wanted.current !== id) return undefined;
+      setData(st);
+      setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w)));
+      return st;
+    } catch { return undefined; }
+  }, [setWs]);
   // switching spaces keeps the page she was on until the new one arrives (patterns.md §5: nothing jumps, no full-screen wait)
   useEffect(() => { if (currentWorkspaceId) { void reload(currentWorkspaceId); rememberLastSpace(currentWorkspaceId); } }, [currentWorkspaceId, reload]);
   // back to a tab that was hidden for a while (the laptop after the phone, the phone after a call): the space is read again,
@@ -90,28 +101,37 @@ export function useAppCore() {
       const id = wanted.current;
       if (!id || !hiddenAt || Date.now() - hiddenAt < 30_000) return;
       hiddenAt = 0;
-      dataApi.state(id).then((st) => { if (wanted.current === id) { setData(st); setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w))); } }).catch(() => {});
+      void refresh(id);
     };
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
-  }, [setWs]);
+  }, [refresh]);
 
   /** archived workspaces are out of the menu (nothing is deleted); the list the app works with is the live one */
   const liveWorkspaces = workspaces.filter((w) => !w.archivedAt);
   const currentWorkspace = (data?.workspace.id === currentWorkspaceId ? data.workspace : undefined) ?? liveWorkspaces.find((w) => w.id === currentWorkspaceId) ?? liveWorkspaces[0];
   // the workspace she was in was archived or deleted: go to another one (or to the empty start)
   useEffect(() => { if (boot.status === 'ready' && currentWorkspaceId && !liveWorkspaces.some((w) => w.id === currentWorkspaceId)) { setData(null); setCurrentWorkspaceId(openingSpace(liveWorkspaces)); } }, [workspaces, currentWorkspaceId, boot.status]); // eslint-disable-line react-hooks/exhaustive-deps
-  const patch = (fn: (d: WorkspaceState) => WorkspaceState) => setData((d) => (d ? fn(d) : d));
+  // each row once: after a lost answer the state is read again, and the answer that comes to the second press brings the same new row
+  const patch = (fn: (d: WorkspaceState) => WorkspaceState) => setData((d) => (d ? rowsOnce(fn(d), d) : d));
   const wid = currentWorkspaceId;
   const selectedWorkspaceRef = useRef(wid);
   selectedWorkspaceRef.current = wid;
 
-  /** run an API call; failures are shown (never swallowed, never replaced by fake data) */
-  const attempt = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
+  /**
+   * run an API call; failures are shown (never swallowed, never replaced by fake data). `onConflict` gets the stored state when the item
+   * was newer than the one she acted on
+   */
+  const attempt = async <T,>(fn: () => Promise<T>, onConflict?: (now: WorkspaceState) => void): Promise<T | undefined> => {
     try { return await fn(); } catch (e) {
-      toast.show({ intent: 'danger', message: errText(e) });
+      const stored = e instanceof DataApiError && e.outcome === 'stored';
+      toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
+      // already stored the first time: the screen takes what is there. Nothing went wrong, so it does not look like an error
       // a conflict (409): the stored copy is newer than the one she edited, so the screen takes the stored one
-      if (e instanceof DataApiError && e.status === 409 && wid) void reload(wid);
+      // an unknown outcome: the act may have been stored, so the screen asks what is there instead of guessing
+      if (e instanceof DataApiError && (e.status === 409 || e.outcome === 'unknown') && wid) {
+        void refresh(wid).then((now) => { if (now && isNewerElsewhere(e)) onConflict?.(now); });
+      }
       return undefined;
     }
   };
@@ -131,17 +151,18 @@ export function useAppCore() {
   /** a request was copied in this space: the answer's way back (Home's line) opens the import bound to THAT request (`packId`) */
   const [pendingExternalWorkspace, setPendingExternalWorkspace] = useState<{ wid: string; packId?: string } | null>(null);
 
-  const updateWorkspace = async (fn: (w: Workspace) => Workspace, id = wid) => {
+  const updateWorkspace = async (fn: (w: Workspace) => Workspace, id = wid): Promise<boolean> => {
     const cur = workspacesRef.current.find((w) => w.id === id);
-    if (!cur) return;
+    if (!cur) return false;
     const next = fn(cur);
     setWs(workspacesRef.current.map((w) => (w.id === id ? next : w)));
     patch((d) => (d.workspace.id === id ? { ...d, workspace: next } : d));
     const saved = await attempt(() => dataApi.saveWorkspace(next));
-    if (saved !== undefined) return;
+    if (saved !== undefined) return true;
     // not saved: the screen goes back to what the server still holds (only where nothing newer was set meanwhile)
     setWs(workspacesRef.current.map((w) => (w.id === id && w === next ? cur : w)));
     patch((d) => (d.workspace.id === id && d.workspace === next ? { ...d, workspace: cur } : d));
+    return false;
   };
 
   // UI state
@@ -338,5 +359,12 @@ export function useAppCore() {
     // from inside an open form (its links, search over it): unsaved text there asks first, the same question as ×
     if (leaveForm.current && !same) leaveForm.current(go); else go();
   };
-  return { myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  /** an item decided on in its open dialog turned out newer: the dialog shows the text there is now, so the next press is about that one */
+  const showNow = (id: string) => (now: WorkspaceState) => {
+    if (!isContextModalOpen || selectedContextObject?.id !== id) return;
+    const o = now.objects.find((x) => x.id === id);
+    if (!o || o.status === 'Archived') return leaveContext();
+    setSelectedContextObject(o); setOpening((n) => n + 1);
+  };
+  return { showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }
