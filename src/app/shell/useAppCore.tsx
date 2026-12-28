@@ -10,7 +10,7 @@ import type { NodeDialogState } from '../../components/structure/NodeDialogs';
 import type { PackTarget } from '../../components/context/ContextPackDialog';
 import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, WorkstreamSpec } from '../../types';
 import { approvalsOf } from '../../core/versionHistory';
-import { dataApi, DataApiError } from '../../services/dataApi';
+import { dataApi, DataApiError, isNewerElsewhere } from '../../services/dataApi';
 import { defaultNodeId } from '../../core/nodeTree';
 import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
@@ -124,11 +124,13 @@ export function useAppCore() {
    */
   const attempt = async <T,>(fn: () => Promise<T>, onConflict?: (now: WorkspaceState) => void): Promise<T | undefined> => {
     try { return await fn(); } catch (e) {
-      toast.show({ intent: 'danger', message: errText(e) });
+      const stored = e instanceof DataApiError && e.outcome === 'stored';
+      toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
+      // already stored the first time: the screen takes what is there. Nothing went wrong, so it does not look like an error
       // a conflict (409): the stored copy is newer than the one she edited, so the screen takes the stored one
       // an unknown outcome: the act may have been stored, so the screen asks what is there instead of guessing
       if (e instanceof DataApiError && (e.status === 409 || e.outcome === 'unknown') && wid) {
-        void refresh(wid).then((now) => { if (now && e.status === 409) onConflict?.(now); });
+        void refresh(wid).then((now) => { if (now && isNewerElsewhere(e)) onConflict?.(now); });
       }
       return undefined;
     }
@@ -149,17 +151,18 @@ export function useAppCore() {
   /** a request was copied in this space: the answer's way back (Home's line) opens the import bound to THAT request (`packId`) */
   const [pendingExternalWorkspace, setPendingExternalWorkspace] = useState<{ wid: string; packId?: string } | null>(null);
 
-  const updateWorkspace = async (fn: (w: Workspace) => Workspace, id = wid) => {
+  const updateWorkspace = async (fn: (w: Workspace) => Workspace, id = wid): Promise<boolean> => {
     const cur = workspacesRef.current.find((w) => w.id === id);
-    if (!cur) return;
+    if (!cur) return false;
     const next = fn(cur);
     setWs(workspacesRef.current.map((w) => (w.id === id ? next : w)));
     patch((d) => (d.workspace.id === id ? { ...d, workspace: next } : d));
     const saved = await attempt(() => dataApi.saveWorkspace(next));
-    if (saved !== undefined) return;
+    if (saved !== undefined) return true;
     // not saved: the screen goes back to what the server still holds (only where nothing newer was set meanwhile)
     setWs(workspacesRef.current.map((w) => (w.id === id && w === next ? cur : w)));
     patch((d) => (d.workspace.id === id && d.workspace === next ? { ...d, workspace: cur } : d));
+    return false;
   };
 
   // UI state

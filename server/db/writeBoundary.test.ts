@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,9 +14,10 @@ import Database from 'better-sqlite3';
 import { createApp } from '../app.ts';
 import type { AiService } from '../ai/service.ts';
 import { openDatabase } from './database.ts';
-import { deleteDeliverable, undoCreate } from './removal.ts';
+import { deleteDeliverable, removeNode, undoCreate } from './removal.ts';
 import { Repo } from './repo.ts';
-import { createDataRouter } from './routes.ts';
+import { ACCOUNT_WIPE_WORDS, createDataRouter } from './routes.ts';
+import { exportWorkspace } from './workspaceBackup.ts';
 import type { SqlDatabase } from './sql/types.ts';
 import { WRITE, dump, faulty } from './faultyDb.ts';
 import { BOUNDARY, writeBoundary, type Boundary } from './writeBoundary.ts';
@@ -38,7 +39,7 @@ async function boot() {
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
   const call = async (method: string, path: string, body?: unknown) => {
-    const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const r = await fetch(base + path, { method, headers: body instanceof FormData ? {} : { 'content-type': 'application/json' }, body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body) });
     return { status: r.status, json: await r.json() as any };
   };
   await call('POST', '/bootstrap', {});
@@ -102,9 +103,24 @@ const ACTS: Record<string, (t: Env) => Req> = {
   'پایان گفتگو (پس از جواب مدل)': () => ['POST', `${W}/threads/business/finish`, { transcript: [{ role: 'user', content: 'x' }] }],
   'مربی (پس از جواب مدل)': () => ['POST', `${W}/coach`, { text: 'x' }],
   'ابهام (پس از جواب مدل)': (t) => ['POST', `${W}/gap/judge`, { objectIds: [item(t).id, item(t).id] }],
+  'برچسب چند مورد با هم': (t) => ['POST', `${W}/objects/arrange`, { items: [item(t), item(t), item(t)].map((o) => ({ id: o.id, facets: ['گروه'], expectedUpdatedAt: o.updatedAt })) }],
+  'واگرد حذف بخش': (t) => { const node = t.repo.createNode(S, { label: `بخش ${++n}` } as never); item(t, { nodeId: node.id }); item(t, { nodeId: node.id }); const r = removeNode(t.repo, S, node.id, { mode: 'archive' }); return ['POST', `${W}/removals/${r.removal!.id}/undo`, {}]; },
+  'فکر از چند فکر': (t) => ['POST', `${W}/thoughts/derive`, { parentIds: [thought(t).id, thought(t).id], nodeId: 'business', kind: 'idea', text: 'ادامه' }],
+  'خرد کردن فکر': (t) => ['POST', `${W}/thoughts/${thought(t).id}/split`, { children: [{ text: 'تکهٔ یک', kind: 'idea' }, { text: 'تکهٔ دو', kind: 'question' }] }],
+  'کنار گذاشتن فکر': (t) => ['POST', `${W}/thoughts/${thought(t).id}/set-aside`, {}],
+  'بخش‌بندی یادداشت': (t) => ['POST', `${W}/notes/${t.repo.createNote(S, 'business', `## بخش الف ${++n}\nمتن\n## بخش ب ${n}\nمتن`, { asNote: true }).id}/split`, {}],
+  'برگرداندن یادداشت': (t) => { const note = t.repo.createNote(S, 'business', `[فکر] رفته ${++n}`); t.repo.deleteNote(S, note.id); return ['POST', `${W}/notes/restore`, { note }]; },
+  'استثنا': (t) => { const node = t.repo.createNode(S, { label: `بخش ${++n}`, parentId: 'business' } as never); const a = item(t, { type: 'Constraint' }), b = item(t, { type: 'Decision', nodeId: node.id }); return ['POST', `${W}/objects/${b.id}/overrides`, { targetId: a.id, reason: 'اینجا نه' }]; },
+  'بوم: وصل کردن': (t) => ['POST', `${W}/canvas/connect`, { fromId: item(t).id, toId: item(t).id, type: 'supersedes', confirmed: true }],
+  'بوم: یادداشت به مبنا': (t) => ['POST', `${W}/canvas/free/notes/${t.repo.createNote(S, 'business', `روی بوم ${++n}`, { asNote: true }).id}/to-knowledge`, { type: 'Fact' }],
+  'عددها از CSV': (t) => { const m = t.repo.createMetric(S, { name: `سنجه ${++n}`, unit: 'عدد', direction: 'up' } as never); return ['POST', `${W}/measurements/batch`, { entries: [{ metricId: m.id, value: 1 }, { metricId: m.id, value: 2 }] }]; },
+  'حذف نمونه‌ها': (t) => { item(t, { provenance: 'Sample', isSample: true }); return ['POST', `${W}/samples/delete`, {}]; },
+  'فرستادن فایل': () => { const f = new FormData(); f.append('nodeId', 'business'); f.append('file', new Blob(['متن فایل برای آزمون']), 'a.txt'); return ['POST', `${W}/files`, f]; },
+  'بازگرداندن پشتیبان یک فضا': (t) => ['POST', '/backup/restore', { backup: exportWorkspace(t.repo, S, new Date()) }],
   'فضای تازه': () => ['PUT', '/workspaces/ws_cut', { id: 'ws_cut', name: 'فضای تازه', slug: 'cut', type: 'project', createdAt: new Date().toISOString(), startTemplate: readyTemplate }],
   'بایگانی فضا': () => ['POST', `${W}/archive`, { archive: true }],
   'حذف فضا': (t) => ['DELETE', W, { confirmName: t.repo.getWorkspace('local', 'ws_studio')!.name }],
+  'پاک کردن همه‌چیز': () => ['POST', '/account/delete-all', { confirm: ACCOUNT_WIPE_WORDS }],
 };
 const { ALL_START_TEMPLATES } = await import('../../src/core/spaceTemplates.ts');
 const { BLANK_START } = await import('../../src/core/specs.ts');
@@ -275,6 +291,19 @@ const WAITS_OUTSIDE = [
   'POST /workspaces/:wid/threads/:nodeId/finish',
   'POST /workspaces/:wid/threads/:nodeId/turn',
 ];
+
+test('a route that waits outside stores through `store`, so its act is remembered with it', () => {
+  // these need no key: the same request again leaves the same thing (the first run, a sample built again), or stores nothing of hers
+  const NO_KEY = ['/bootstrap', '/demo/life/reset', '/workspaces/:wid/imports/parse', '/workspaces/:wid/memory/document/preview'];
+  const dir = new URL('./routes/', import.meta.url);
+  const bare: string[] = [];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) for (const part of readFileSync(new URL(f, dir), 'utf8').split(/\n(?= {2}router\.)/)) {
+    const path = /^ {2}router\.\w+\('([^']+)'.*wrapAsync\(async/.exec(part)?.[1];
+    if (path && !/\bstore\(|, store\)/.test(part)) bare.push(path);
+    if (path) assert.ok(!part.includes('repo.transaction('), `${path}: a transaction beside \`store\` does not remember the act`);
+  }
+  assert.deepEqual(bare.sort(), NO_KEY);
+});
 
 test('a group is weighed once: labelling many items does not weigh the whole space for each', () => {
   const db = openDatabase(':memory:');

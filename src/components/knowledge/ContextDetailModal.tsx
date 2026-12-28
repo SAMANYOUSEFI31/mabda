@@ -115,7 +115,7 @@ interface ContextDetailModalProps {
   onSetDependencies?: (objectId: string, dependsOn: string[]) => Promise<void> | void;
   /** a NEW piece of knowledge: «چند حقیقت با هم» turns this same box into the batch entry, with what she wrote still in it; every
    *  item is a proposal (KnowledgeBatchBody) */
-  onProposeBatch?: (items: BatchProposal[]) => Promise<void>;
+  onProposeBatch?: (items: BatchProposal[]) => Promise<boolean>;
   /** the open thoughts (derived from notes): the ones that name this knowledge are listed as «فکرهای باز دربارهٔ این» */
   thoughts?: NoteThinkingItem[];
   onOpenThinking?: () => void;
@@ -509,7 +509,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     setSaving(true);
     try {
       const n = batch.lines.length;
-      await onProposeBatch(batch.proposals()); dropUnsent();
+      if (!(await onProposeBatch(batch.proposals()))) return;
+      dropUnsent();
       if (goesOn) onAgain!(batch.node || nodeId, n, switchable); else onClose();
     } finally { setSaving(false); }
   };

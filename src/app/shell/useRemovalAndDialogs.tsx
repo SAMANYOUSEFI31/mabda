@@ -21,6 +21,8 @@ import { pathTo } from '../../core/nodeFocus';
 import { labelOf } from '../../core/nodeTree';
 import { track } from '../../services/usage';
 import { useRef, useState } from 'react';
+import { Group } from '../../core/requestOutcome';
+import type { BatchProposal } from '../../components/knowledge/KnowledgeBatchDialog';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
 import type { SearchAndFocusScope } from './useSearchAndFocus';
@@ -170,18 +172,19 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     return true;
   };
-  const handleProposeBatch = async (items: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string; observedOn?: string }>) => {
-    let done = 0;
-    const usedNodes = new Set<string>();
-    for (const it of items) {
+  const batch = useRef(new Group<BatchProposal>());
+  /** false: one of them was not stored. The box stays open with her text, and the next press goes on from there (`Group`) */
+  const handleProposeBatch = async (items: BatchProposal[]): Promise<boolean> => {
+    const usedNodes = new Set(items.map((it) => it.nodeId).filter(Boolean));
+    const done = items.length;
+    const all = await batch.current.save(items, async (it) => {
       const r = await attempt(() => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: new Date().toISOString() }, ...(it.observedOn ? { observedOn: it.observedOn } : {}) }));
-      if (r) {
-        patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
-        if (r.object.nodeId) usedNodes.add(r.object.nodeId);
-        done += 1;
-      }
-    }
-    if (done) {
+      if (!r) return undefined;
+      patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
+      if (r.object.nodeId) usedNodes.add(r.object.nodeId);
+      return r.object.id;
+    }, (id) => workspaceContexts.some((o) => o.id === id));
+    if (all && done) {
       const onlyNode = usedNodes.size === 1 ? [...usedNodes][0] : undefined;
       const nodeName = onlyNode ? labelOf(nodes, onlyNode, '') : '';
       toast.show({
@@ -193,6 +196,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
         ...(activeTab !== 'home' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode, ['waiting']) } } : {}),
       });
     }
+    return all;
   };
   /** an AI answer that UPDATES existing knowledge: a draft on it (asDraft) — the text she approved stays until she approves this */
   const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason: string }) => {

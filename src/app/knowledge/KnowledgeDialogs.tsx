@@ -118,7 +118,7 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
     <Deferred when={!!optionsItem}><DecisionOptionsDialog
       open={!!optionsItem} onClose={() => setOptionsItemKey(null)} item={optionsItem} noteContent={optionsNote?.content ?? ''}
       objects={workspaceContexts} nodes={nodes} relationships={data?.relationships ?? []}
-      onChangeNote={async (content) => { if (optionsNote) await handleUpdateNote(optionsNote.id, content); }}
+      onChangeNote={async (content) => { if (optionsNote && !(await handleUpdateNote(optionsNote.id, content))) throw new Error('not saved'); }}
       onChoose={handleChooseOption}
       onAskAi={(text) => { setOptionsItemKey(null); setAiRequest({ scopeNodeId: optionsItem?.nodeId ?? '', kind: 'decision', request: text }); }}
     /></Deferred>

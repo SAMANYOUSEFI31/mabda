@@ -5,11 +5,12 @@
  * instead of a second write; while it is still running, the second one waits for it. Only answers of acts that were stored are kept: an
  * act that failed stored nothing (server/db/writeBoundary.ts), so it is simply done again.
  *
- * Kept in this process's memory, not in the database: the answers are the person's own words, and a table of them would be one more
- * place an erase for good has to reach. So a restart between the act and its repeat forgets the key (named in the decision).
+ * The answers are kept in this process's memory, not in the database: they are the person's own words, and a table of them would be one
+ * more place an erase for good has to reach. The key alone is stored with the act (server/db/doneActs.ts), so when the answer is gone (a
+ * restart, another server) the repeat is told that the act was already stored; it is never done twice.
  */
 import type { Request, RequestHandler } from 'express';
-import { ACT_HEADER, ACT_LIFE_MS } from '../../src/core/requestOutcome.ts';
+import { ACT_HEADER, ANSWER_LIFE_MS } from '../../src/core/requestOutcome.ts';
 
 const MOST_BYTES = 32 * 1024 * 1024;
 interface Kept { status: number; body: string; at: number }
@@ -17,7 +18,7 @@ interface Kept { status: number; body: string; at: number }
 export class AnswerStore {
   private readonly kept = new Map<string, Kept>();
   private bytes = 0;
-  constructor(private readonly most = MOST_BYTES, private readonly life = ACT_LIFE_MS, private readonly now: () => number = () => Date.now()) {}
+  constructor(private readonly most = MOST_BYTES, private readonly life = ANSWER_LIFE_MS, private readonly now: () => number = () => Date.now()) {}
   private drop(id: string) { const k = this.kept.get(id); if (k) { this.bytes -= k.body.length * 2; this.kept.delete(id); } }
   get(id: string): Kept | undefined {
     const k = this.kept.get(id);
@@ -44,6 +45,7 @@ export function onceOnly(personOf: (req: Request) => string, store = new AnswerS
     const person = personOf(req);
     const id = key && /^[A-Za-z0-9_-]{8,64}$/.test(key) ? `${person} ${key}` : undefined;
     if (id) {
+      res.locals.act = { person, key: key! };
       const was = store.get(id);
       if (was) { res.locals.repeated = true; return void res.status(was.status).type('application/json').send(was.body); }
       const waiting = running.get(id);

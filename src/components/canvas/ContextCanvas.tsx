@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Group } from '../../core/requestOutcome';
 import { isActiveContext } from '../../core/contextStatus';
 import { persianFold } from '../../core/persianFold';
 import { createPortal } from 'react-dom';
@@ -77,7 +78,8 @@ export interface CanvasProps {
   onOpenNote?: (noteId: string, nodeId: string) => void;
   /** a thought dropped into another section's frame changes its section */
   onMoveNoteNode?: (noteId: string, nodeId: string) => Promise<void>;
-  onCreateNote: (n: { content: string; x: number; y: number; nodeId?: string }) => Promise<void>;
+  /** false: not stored; her text stays in the box */
+  onCreateNote: (n: { content: string; x: number; y: number; nodeId?: string }) => Promise<boolean>;
   onMoveNote: (id: string, x: number, y: number) => void;
   onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean | void>;
   onDeleteNote: (id: string) => Promise<void>;
@@ -908,12 +910,15 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(toJsonCanvas(cards, links), null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = 'mabda.canvas'; a.click(); URL.revokeObjectURL(url);
   };
+  const imported = useRef(new Group<{ content: string; x: number; y: number }>());
   const importCanvas = async (file?: File) => {
     if (!file) return;
     if (fileInput.current) fileInput.current.value = '';
     try {
       const r = fromJsonCanvas(await file.text());
-      for (const c of r.cards) await p.onCreateNote({ content: c.text, x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)) });
+      // the same file picked again after a stop goes on from the card that was not stored
+      const all = await imported.current.save(r.cards.map((c) => ({ content: c.text, x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)) })), async (n) => ((await p.onCreateNote(n)) ? 'stored' : undefined), () => true);
+      if (!all) return; // the message is already shown
       toast.show({ intent: 'success', message: `${formatNumber(r.cards.length)} یادداشت در بوم فکر گذاشته شد${r.skipped ? ` (${formatNumber(r.skipped)} مورد از نوع دیگر نیامد)` : ''}.` });
       setLayout('free');
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof Error ? e.message : 'ورود فایل ناموفق بود.' }); }
@@ -1403,7 +1408,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       </Dialog>
 
       <Dialog open={!!newNote} onClose={busy ? undefined : () => setNewNote(null)} dirty={Boolean(newNote?.content.trim())} size="sm" title="یادداشت آزاد روی بوم"
-        footer={<><Button variant="ghost" data-cancel onClick={() => setNewNote(null)}>انصراف</Button><Button variant="primary" disabled={!newNote?.content.trim()} loading={busy} onClick={async () => { if (!newNote) return; setBusy(true); try { await p.onCreateNote({ content: newNote.content.trim(), x: newNote.x, y: newNote.y, nodeId: newNote.nodeId }); setNewNote(null); setLayout('free'); } finally { setBusy(false); } }}>ذخیره</Button></>}>
+        footer={<><Button variant="ghost" data-cancel onClick={() => setNewNote(null)}>انصراف</Button><Button variant="primary" disabled={!newNote?.content.trim()} loading={busy} onClick={async () => { if (!newNote) return; setBusy(true); try { if (!(await p.onCreateNote({ content: newNote.content.trim(), x: newNote.x, y: newNote.y, nodeId: newNote.nodeId }))) return; setNewNote(null); setLayout('free'); } finally { setBusy(false); } }}>ذخیره</Button></>}>
         {newNote && (
           <div className="flex flex-col gap-stack-md">
             <Textarea label="یادداشت خام" rows={4} value={newNote.content} onChange={(e) => setNewNote({ ...newNote, content: e.target.value })} hint="کنار یادداشت‌های «فکر» هم هست. ایده، سؤال یا فرض: «افزودن فکر»." />

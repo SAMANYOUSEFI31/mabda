@@ -101,7 +101,8 @@ interface Props {
   nodes: TreeNode[];
   defaultNodeId?: string;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
-  onPropose: (items: BatchProposal[]) => Promise<void>;
+  /** false: not all of them were stored; the text stays */
+  onPropose: (items: BatchProposal[]) => Promise<boolean>;
 }
 
 /** «چند دانش با هم» without an AI, on its own (the palette): paste lines → look (type and section per line) → confirm. Everything lands as a proposal. */
@@ -113,7 +114,7 @@ export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, de
   const save = async () => {
     if (!batch.lines.length || busy) return;
     setBusy(true);
-    try { await onPropose(batch.proposals()); setText(''); onClose(); } finally { setBusy(false); }
+    try { if (!(await onPropose(batch.proposals()))) return; setText(''); onClose(); } finally { setBusy(false); }
   };
   return (
     <Dialog

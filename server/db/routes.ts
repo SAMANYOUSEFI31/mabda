@@ -30,6 +30,7 @@ import { registerBackupRoutes } from './routes/backup.ts';
 import { AiError, toAiError } from '../ai/errors.ts';
 import { AuthError } from '../auth/accounts.ts';
 import { FileExtractError } from '../files/extract.ts';
+import { ActDone } from './doneActs.ts';
 import { RepoError } from './repo.ts';
 import { COMMIT_UNKNOWN } from './sql/postgres.ts';
 import { UNKNOWN_OUTCOME } from '../../src/core/requestOutcome.ts';
@@ -66,6 +67,7 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
   // ── errors ───────────────────────────────────────────────────────────
   router.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof AuthError) return void res.status(err.code === 'unauthenticated' ? 401 : 400).json({ error: { code: err.code, message: err.message } });
+    if (err instanceof ActDone) return void res.status(409).json({ error: { code: err.code, message: err.message } });
     if (err instanceof RepoError) return void res.status(err.code === 'not_found' ? 404 : err.code === 'forbidden' ? 403 : err.code === 'conflict' ? 409 : 400).json({ error: { code: err.code, message: err.message } });
     if (err instanceof FileExtractError) return void res.status(422).json({ error: { code: err.scan ? 'unreadable_scan' : 'unreadable', message: err.message } });
     if (err instanceof multer.MulterError) return void res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: { code: err.code, message: err.code === 'LIMIT_FILE_SIZE' ? 'حجم فایل بیشتر از ۲۵ مگابایت است.' : 'ارسال فایل نامعتبر بود.' } });

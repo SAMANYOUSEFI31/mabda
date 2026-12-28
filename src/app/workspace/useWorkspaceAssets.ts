@@ -14,7 +14,7 @@ import { tehranDay } from '../../core/tehranDate';
 import { currentSpecIds, purposeOf, starterSpecIds } from '../../core/specs';
 import { chooseStartTemplate } from '../../core/spaceTemplates';
 import { templateTree } from '../../core/startTemplate';
-import { dataApi, DataApiError } from '../../services/dataApi';
+import { dataApi, DataApiError, isNewerElsewhere } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { ledgerEntryFromUsage } from '../../core/ledger';
 import { titleFromMarkdown } from '../../core/blocks';
@@ -64,9 +64,9 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       sayTextUndo(toast, 'خروجی ذخیره شد.', () => void attempt(() => put({ ...withVersion(saved, { content: base.content, output: textOf(base) }), title: base.title }, saved)));
       return 'saved';
     } catch (e) {
-      if (e instanceof DataApiError && e.status === 409) { await reload(wid); return 'changed'; }
+      if (isNewerElsewhere(e)) { await reload(wid); return 'changed'; }
       await attempt(() => Promise.reject(e));
-      return 'failed';
+      return e instanceof DataApiError && e.outcome === 'stored' ? 'saved' : 'failed';
     }
   };
   // ── «نسخه‌های قبلی» of a note or an output (§۱۱۷) ──────────────────────────────────────────────────────

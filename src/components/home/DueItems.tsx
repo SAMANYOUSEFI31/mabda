@@ -13,7 +13,7 @@ import { Badge, Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caut
 interface Props {
   decisions: ContextObject[];
   /** «نتیجه چه شد؟» → a Change (`outcome_noted`) */
-  onOutcome: (id: string, text: string, verdict?: ExpectationVerdict, asObservation?: boolean) => Promise<void | boolean>;
+  onOutcome: (id: string, text: string, verdict?: ExpectationVerdict, asObservation?: boolean) => Promise<boolean>;
   /** «هنوز زود است»: not judged yet; the decision is looked at again later (its review date moves). Not a verdict */
   onTooEarly?: (id: string) => Promise<void | boolean>;
   /** expectation of a metric, read against the numbers (a decision that carries one, in words or a number, gets the three-button verdict: asksVerdict) */
@@ -60,7 +60,7 @@ export const DueItems: React.FC<Props> = ({ decisions, onOutcome, onTooEarly, ex
                 {judged ? (
                   <div className="flex flex-wrap gap-inline-xs" role="group" aria-label={MX.verdictQuestion}>
                     {(['met', 'partial', 'missed'] as const).map((v) => (
-                      <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { await onOutcome(o.id, note.trim(), v, !!note.trim() && keep[o.id] === true); setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>
+                      <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { if (await onOutcome(o.id, note.trim(), v, !!note.trim() && keep[o.id] === true)) setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>
                     ))}
                     {/* three verdicts cover what can be concluded; what could not be concluded YET is not a fourth verdict but a later
                         look, like «هنوز فرض است» (decisions §۴۹) */}
@@ -69,7 +69,7 @@ export const DueItems: React.FC<Props> = ({ decisions, onOutcome, onTooEarly, ex
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-inline-xs">
-                    <Button size="sm" variant="secondary" loading={busy === `o${o.id}`} disabled={!note.trim()} onClick={() => run(`o${o.id}`, async () => { await onOutcome(o.id, note.trim(), undefined, keep[o.id] === true); setText((tt) => ({ ...tt, [o.id]: '' })); })}>افزودن نتیجه</Button>
+                    <Button size="sm" variant="secondary" loading={busy === `o${o.id}`} disabled={!note.trim()} onClick={() => run(`o${o.id}`, async () => { if (await onOutcome(o.id, note.trim(), undefined, keep[o.id] === true)) setText((tt) => ({ ...tt, [o.id]: '' })); })}>افزودن نتیجه</Button>
                     {onTooEarly && <Button size="sm" variant="ghost" loading={busy === `t${o.id}`} onClick={() => run(`t${o.id}`, () => onTooEarly(o.id))}>هنوز زود است</Button>}
                   </div>
                 )}

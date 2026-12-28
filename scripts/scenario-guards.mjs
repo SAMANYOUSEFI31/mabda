@@ -2587,12 +2587,29 @@ try {
       await guard('an answer lost twice: said as unknown, her text stays, and the next press does not make a second one (§۱۳۵)', async () => {
         await loseAnswers('**/notes', 2);
         const box = await writeNote('جواب دو بار گم شد'); await save(box);
-        await page.getByText('معلوم نیست این کار ذخیره شد یا نه').first().waitFor();
+        await page.getByText('نوشته‌ات سر جایش است؛ دوباره بزن').first().waitFor();
         assert.equal(await box.getByRole('textbox').first().inputValue(), 'جواب دو بار گم شد');
         await save(box);
         await box.waitFor({ state: 'hidden' });
         assert.equal((await notes()).filter((n) => n.content.includes('دو بار گم شد')).length, 1);
         await page.unroute('**/notes');
+      });
+      await guard('several added together and one not stored: the text stays, and the next press goes on from there (§۱۳۵)', async () => {
+        let at = 0;
+        await page.route('**/objects', async (route) => { if (route.request().method() === 'POST' && ++at === 2) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal', message: 'انجام نشد. دوباره امتحان کن.' } }) }); return route.continue(); });
+        await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+        const box = page.getByRole('dialog');
+        await box.getByRole('radio', { name: /مبنا/ }).click();
+        await box.getByRole('button', { name: 'چند مورد', exact: true }).click();
+        const text = 'گروهی یک\nگروهی دو\nگروهی سه';
+        await box.getByRole('textbox').first().fill(text);
+        await box.getByRole('button', { name: /افزودن ۳ پیشنهاد/ }).click();
+        await page.getByText('انجام نشد. دوباره امتحان کن.').first().waitFor();
+        assert.equal(await box.getByRole('textbox').first().inputValue(), text);
+        await box.getByRole('button', { name: /افزودن ۳ پیشنهاد/ }).click();
+        await box.waitFor({ state: 'hidden' });
+        assert.deepEqual((await api('GET', '/state')).objects.map((o) => o.title).filter((t) => t.startsWith('گروهی')).sort(), ['گروهی دو', 'گروهی سه', 'گروهی یک']);
+        await page.unroute('**/objects');
       });
       await guard('a draft replaced in another tab is not approved from an old dialog; the dialog then shows the new one (§۱۳۵)', async () => {
         const o = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت پایه', content: 'صد تومان', nodeId })).object;
@@ -2608,7 +2625,7 @@ try {
         await page.waitForResponse((r) => r.url().endsWith('/state'));
         await box.getByRole('button', { name: 'جایگزینی' }).first().click();
         await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: 'جایگزینی' }).last().click();
-        await page.getByText('در دستگاه یا زبانهٔ دیگری تغییر کرده').first().waitFor();
+        await page.getByText('پس چیزی تأیید یا رد نشد').first().waitFor();
         const now = (await api('GET', '/state')).objects.find((x) => x.id === o.id);
         assert.equal(now.content, 'صد تومان', 'the text she had not read is not approved');
         await page.getByRole('dialog').first().getByText('سیصد تومان').first().waitFor();

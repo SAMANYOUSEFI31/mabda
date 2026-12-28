@@ -42,7 +42,7 @@ import type { UsageSummary } from '../types/ai';
 import { getUserId } from './apiClient';
 import { SIGNED_OUT_EVENT } from './session';
 import { deadline } from './deadline';
-import { ACT_HEADER, OpenActs, UNKNOWN_OUTCOME, actSignature } from '../core/requestOutcome';
+import { ACT_DONE_CODE, ACT_HEADER, OpenActs, actSignature, unknownOutcomeOf } from '../core/requestOutcome';
 import { clientId } from '../core/ids';
 import { noteAction, visitHeader } from './activity';
 
@@ -52,11 +52,14 @@ import { noteAction, visitHeader } from './activity';
  */
 export class DataApiError extends Error {
   constructor(message: string, public readonly status: number, public readonly retryable: boolean, public readonly code?: string,
-    /** a write whose answer never came: it may have been stored (src/core/requestOutcome.ts) */ public readonly outcome?: 'unknown') {
+    /** a write whose answer never came: it may have been stored (src/core/requestOutcome.ts); `stored`: it was, the first time, and its answer is gone */ public readonly outcome?: 'unknown' | 'stored') {
     super(message);
     this.name = 'DataApiError';
   }
 }
+
+/** the stored one is newer than the one she acted on (a 409 that is not «already stored») */
+export const isNewerElsewhere = (e: unknown): e is DataApiError => e instanceof DataApiError && e.status === 409 && e.outcome !== 'stored';
 
 const base = '/api';
 
@@ -93,17 +96,19 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
   try {
     const r = await send<T>(method, path, body, headers, opts).catch(async (e) => {
       // a file is not pushed up a weak line twice unasked, and the owner's tools are outside the server's memory of acts
-      if (!lost(e) || offline || (e as DataApiError).code === SERVER_UNSURE || body instanceof FormData || path.startsWith('/owner')) throw e;
+      if (!lost(e) || offline || body instanceof FormData || path.startsWith('/owner')) throw e;
       await new Promise((go) => setTimeout(go, AGAIN_AFTER_MS));
       if (opts.signal?.aborted) throw e;
       return send<T>(method, path, body, headers, { ...opts, timeoutMs: Math.min(opts.timeoutMs ?? AGAIN_WITHIN_MS, AGAIN_WITHIN_MS) });
     });
-    acts.settled(act);
+    acts.settled(act, path);
     return r;
   } catch (e) {
+    // «already stored» keeps the key: the same press again must hear the same, not store it a second time
+    if (e instanceof DataApiError && e.outcome === 'stored') { acts.unknown(act, key, path); throw e; }
     if (!lost(e)) { acts.settled(act); throw e; }
     if (offline) throw new DataApiError(NOT_REACHED, 0, true);
-    acts.unknown(act, key);
+    acts.unknown(act, key, path);
     throw e;
   }
 }
@@ -114,7 +119,7 @@ async function send<T>(method: string, path: string, body: unknown, extraHeaders
   const signal = g.signal;
   const write = method !== 'GET';
   /** no answer: a read is simply not there; a write may have been stored */
-  const noAnswer = (status: number, read: string) => (write ? new DataApiError(UNKNOWN_OUTCOME, status, true, undefined, 'unknown') : new DataApiError(read, status, true));
+  const noAnswer = (status: number, read: string) => (write ? new DataApiError(unknownOutcomeOf(path, body), status, true, undefined, 'unknown') : new DataApiError(read, status, true));
   let res: Response;
   let answer: unknown;
   let readable = true;
@@ -142,8 +147,9 @@ async function send<T>(method: string, path: string, body: unknown, extraHeaders
       : res.status === 413 ? 'حجم فایل یا متن از سقف مجاز سرور بیشتر است.' : `خطای سرور (${res.status}). دوباره امتحان کن.`;
     // not signed in (any more): the sign-in screen takes over (src/app/shell/SessionGate.tsx)
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-    // the server itself could not tell (its link to the database died on the commit): unknown too, but it kept no answer to repeat
-    throw new DataApiError(message, res.status, res.status >= 500, typeof error?.code === 'string' ? error.code : undefined, error?.code === SERVER_UNSURE ? 'unknown' : undefined);
+    // the server itself could not tell (its link to the database died on the commit): unknown too, and safe to ask again under the same key
+    if (error?.code === SERVER_UNSURE) throw noAnswer(res.status, NOT_REACHED);
+    throw new DataApiError(message, res.status, res.status >= 500, typeof error?.code === 'string' ? error.code : undefined, error?.code === ACT_DONE_CODE ? 'stored' : undefined);
   }
   return answer as T;
 }

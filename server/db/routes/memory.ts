@@ -42,7 +42,7 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
     res.json(r);
   }));
 
-  router.post('/workspaces/:wid/memory/import', wrapAsync(async (req, res) => {
+  router.post('/workspaces/:wid/memory/import', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const ws = repo.getWorkspace(s.userId, s.workspaceId)!;
     const text = String(body(req).text ?? '').trim();
@@ -60,7 +60,7 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
     const nodes = repo.listNodes(s).map((n) => ({ id: n.id, label: n.label }));
     const r = await ai.extract(aiUserOf(req), { kind: plain ? 'note' : 'memory', text, nodeId: defaultNodeId(repo.listNodes(s)), nodes }, ctl.signal);
     const at = nowIso();
-res.json(repo.transaction(() => {
+    res.json(store(() => {
       const created = r.objects.slice(0, repo.objectSlots(s)).map((o) => repo.createObject(s, { type: o.type, status: 'Proposed', provenance: 'Imported', title: o.title, content: o.content, nodeId: o.nodeId, source: { kind: 'paste', label: sourceName, at, ...(o.quote ? { quote: o.quote } : {}) } }));
       repo.addDailyUsage(s, today(), 'judge', 1);
       repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: plain ? 'وارد کردن متن چسبانده‌شده' : `وارد کردن حافظهٔ ${label}`, mode: 'memory_import', usage: r.usage, id: newId('led') }));
@@ -72,7 +72,7 @@ res.json(repo.transaction(() => {
    * «پیشنهاد دانش از این خروجی»: an output is NOT a Context type. The existing extraction path reads its text and makes
    * Proposed Facts/Decisions/Constraints, each with a verified quote from the output; the user confirms them one by one.
    */
-  router.post('/workspaces/:wid/deliverables/:id/extract', wrapAsync(async (req, res) => {
+  router.post('/workspaces/:wid/deliverables/:id/extract', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const del = repo.getDeliverable(s, req.params.id);
     if (!del) throw new RepoError('not_found', 'دارایی پیدا نشد.');
@@ -82,7 +82,7 @@ res.json(repo.transaction(() => {
     const nodes = repo.listNodes(s).map((n) => ({ id: n.id, label: n.label }));
     const r = await ai.extract(aiUserOf(req), { kind: 'note', text: del.content, nodeId: defaultNodeId(repo.listNodes(s)), nodes }, ctl.signal);
     const at = nowIso();
-res.json(repo.transaction(() => {
+    res.json(store(() => {
       const created = r.objects.slice(0, repo.objectSlots(s)).map((o) => repo.createObject(s, { type: o.type, status: 'Proposed', provenance: 'Asset Derived', title: o.title, content: o.content, nodeId: o.nodeId, source: { kind: 'asset', label: del.title, at, ...(o.quote ? { quote: o.quote } : {}) } }));
       repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: `پیشنهاد دانش از «${del.title}»`, mode: 'asset_extract', usage: r.usage, id: newId('led') }));
       return { created, found: r.objects.length, skipped: r.objects.length - created.length, ledger: repo.listLedger(s) };

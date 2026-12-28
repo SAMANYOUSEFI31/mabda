@@ -54,9 +54,10 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const r = await attempt(() => dataApi.canvasConnect(wid, c));
     if (r) applyBundle(r);
   };
-  const handleFreeNoteCreate = async (n: { content: string; x: number; y: number; nodeId?: string }) => {
+  const handleFreeNoteCreate = async (n: { content: string; x: number; y: number; nodeId?: string }): Promise<boolean> => {
     const r = await attempt(() => dataApi.freeNoteCreate(wid, n));
     if (r) applyBundle(r);
+    return !!r;
   };
   const handleFreeNoteMove = (id: string, x: number, y: number) => {
     patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.map((i) => (i.itemRef === `note:${id}` ? { ...i, x, y } : i)) } }));

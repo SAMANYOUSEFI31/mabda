@@ -10,7 +10,7 @@ import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerJudgmentsRoutes(ctx: RouteContext): void {
   const { repo, ai, router, scopeOf, body, wrapAsync, userOf, today } = ctx;
-  router.post('/workspaces/:wid/gap/judge', wrapAsync(async (req, res) => {
+  router.post('/workspaces/:wid/gap/judge', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const ids = Array.isArray(body(req).objectIds) ? (body(req).objectIds as unknown[]).map(String) : [];
     const have = repo.listJudgments(s);
@@ -24,7 +24,7 @@ export function registerJudgmentsRoutes(ctx: RouteContext): void {
       const ctl = new AbortController();
       res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });
       const r = await ai.judgeAmbiguity(aiUserOf(req), todo.map((o) => ({ id: o.id, title: o.title, content: o.content })), ctl.signal);
-      return void res.json(repo.transaction(() => {
+      return void res.json(store(() => {
         for (const o of todo) { const j = r.judgments[o.id]; if (j) repo.saveJudgment(s, o.id, o.version, j); }
         repo.addDailyUsage(s, today(), 'judge', todo.length);
         // the decision-layer call is free for the user (PRD P3) but its real tokens/cost are in the ledger

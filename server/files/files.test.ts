@@ -115,3 +115,15 @@ test('retrieval: only relevant chunks of READY files, inside the budget', async 
   void pending;
 });
 
+
+test('the result of processing is not stored: the file says so and can be processed again, never «در حال پردازش» for good (§۱۳۵)', async () => {
+  const repo = mk();
+  const svc = new FileService(repo, ok, () => NOW);
+  const { file } = await svc.upload(S, { name: 'a.txt', mime: 'text/plain', buffer: Buffer.from('متن فایل') });
+  const add = repo.addLedger.bind(repo);
+  repo.addLedger = (() => { throw new Error('cut on purpose'); }) as never;
+  await assert.rejects(svc.process(S, file.id, 'u'), /cut on purpose/);
+  assert.equal(repo.getFile(S, file.id)!.status, 'failed'); assert.equal(repo.listObjects(S).filter((o) => o.source?.kind === 'file').length, 0);
+  repo.addLedger = add;
+  assert.equal((await svc.process(S, file.id, 'u')).file.status, 'ready');
+});

@@ -4,7 +4,6 @@
  */
 import { placeError } from '../core/formErrors';
 import { deadline } from './deadline';
-import { UNKNOWN_OUTCOME } from '../core/requestOutcome';
 import { clearDeviceData } from '../core/deviceData';
 import { clearActivitySession } from './activity';
 
@@ -74,6 +73,8 @@ export function forgetInviteCode() {
 
 const SIGN_IN_TO_SEE = 'جواب سرور نرسید و معلوم نیست انجام شد یا نه. با همین شماره و رمز وارد شو؛ اگر نشد، دوباره امتحان کن.';
 
+const NEW_PASSWORD_UNSURE = 'جواب سرور نرسید و معلوم نیست رمز عوض شد یا نه. دوباره بزن؛ اگر گفت رمز فعلی درست نیست، رمز تازه از همان بار اول ذخیره شده است.';
+
 export const sessionApi = {
   current: () => send<SessionInfo>('GET', '/session'),
   join: (code: string) => send<SessionInfo>('POST', '/join', { code }),
@@ -86,7 +87,7 @@ export const sessionApi = {
   signUp: (input: { phone: string; name: string; password: string; code?: string }) => send<SessionInfo>('POST', '/auth/signup', input, SIGN_IN_TO_SEE),
   reset: (input: { phone: string; code: string; password: string }) => send<SessionInfo>('POST', '/auth/reset', input, SIGN_IN_TO_SEE),
   /** signed in: a phone and a password on this account (or a new password); `currentPassword` when it already has one */
-  setCredentials: (input: { phone: string; password: string; currentPassword?: string; code?: string }) => send<SessionInfo>('POST', '/account/credentials', input, UNKNOWN_OUTCOME),
+  setCredentials: (input: { phone: string; password: string; currentPassword?: string; code?: string }) => send<SessionInfo>('POST', '/account/credentials', input, NEW_PASSWORD_UNSURE),
   sendAccountCode: (phone: string) => send<{ sent: true; resendSeconds: number }>('POST', '/account/code', { phone }),
   signOutOthers: () => send<{ ended: number }>('POST', '/account/sign-out-others', {}),
 };

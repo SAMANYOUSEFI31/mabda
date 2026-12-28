@@ -964,6 +964,21 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 43,
+    name: 'done_acts: the key of each act, stored with the act, so the same act sent again is never done twice (decisions §۱۳۵). Additive (docs/architecture.md §۱۲): a new, empty table with no words of anyone; a build before it ignores it',
+    up(db) {
+      db.exec(`
+        CREATE TABLE done_acts (
+          user_id TEXT NOT NULL,
+          act_key TEXT NOT NULL,       -- made by the page at the press; random, says nothing about the act
+          at TEXT NOT NULL,            -- rows older than a day go at the next act
+          PRIMARY KEY (user_id, act_key)
+        );
+        CREATE INDEX idx_done_acts_at ON done_acts(at);
+      `);
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

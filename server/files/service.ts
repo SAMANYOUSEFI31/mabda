@@ -9,8 +9,10 @@ import type { UsageSummary } from '../../src/types/ai.ts';
 import type { ExtractRequest, ExtractResult } from '../ai/service.ts';
 import type { FileExcerpt } from '../ai/context.ts';
 import { RepoError } from '../db/repo.ts';
+import { ActDone } from '../db/doneActs.ts';
 import type { Repo, Scope } from '../db/repo.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
+import type { Store } from '../db/writeBoundary.ts';
 import { extractText } from './extract.ts';
 
 export type Extractor = (aiUser: string, req: ExtractRequest) => Promise<ExtractResult>;
@@ -51,12 +53,12 @@ export class FileService {
     return { period, used, ...this.chargeOf(s, used, 0) };
   }
 
-  async upload(s: Scope, f: { name: string; mime: string; buffer: Buffer; nodeId?: string }): Promise<UploadResult> {
+  async upload(s: Scope, f: { name: string; mime: string; buffer: Buffer; nodeId?: string }, store: Store = (fn) => this.repo.transaction(fn)): Promise<UploadResult> {
     this.repo.assertWorkspace(s);
     const text = await extractText(f.buffer, f.name);
     this.repo.assertRoom(s.userId, text.length * 2); // the file's text and the pieces it is cut into
     const tokens = estimateTokens(text);
-    return this.repo.transaction(() => {
+    return store(() => {
       const file = this.repo.createFile(s, { name: f.name, mime: f.mime, sizeBytes: f.buffer.length, nodeId: f.nodeId, rawText: text, tokens });
       const period = periodOf(this.clock());
       const charge = this.chargeOf(s, this.repo.fileUsage(s, period), tokens);
@@ -71,7 +73,7 @@ export class FileService {
     return this.chargeOf(s, this.repo.fileUsage(s, periodOf(this.clock())), file.tokens);
   }
 
-  async process(s: Scope, fileId: string, userId: string): Promise<ProcessResult> {
+  async process(s: Scope, fileId: string, userId: string, store: Store = (fn) => this.repo.transaction(fn)): Promise<ProcessResult> {
     const file = this.repo.getFile(s, fileId);
     if (!file) throw new RepoError('not_found', 'فایل پیدا نشد.');
     if (file.status === 'ready') throw new RepoError('invalid', 'این فایل قبلاً پردازش شده است.');
@@ -95,7 +97,7 @@ export class FileService {
       throw e;
     }
 
-    const created: ContextObject[] = this.repo.db.transaction(() => {
+    const keep = () => store(() => {
       this.repo.saveChunks(s, fileId, chunkText(fileId, text));
       // the object limit: keep what fits (never fail the whole file over it)
       const objs = res.objects.slice(0, this.repo.objectSlots(s)).map((o) => this.repo.createObject(s, { type: o.type, status: 'Proposed', provenance: 'Imported', title: o.title, content: o.content, nodeId: o.nodeId, source: { kind: 'file', label: file.name, at: nowIso() } }));
@@ -104,7 +106,13 @@ export class FileService {
       if (!this.repo.isDemo(s)) this.repo.addFileUsage(s, period, file.tokens);
       this.repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: `پردازش فایل: ${file.name}`, mode: 'file_processing', usage: res.usage, now: this.clock() }));
       return objs;
-    })();
+    });
+    let created: ContextObject[];
+    try { created = keep(); } catch (e) {
+      // nothing of it was stored, so it does not go on saying «در حال پردازش»; stored by another server meanwhile, it is ready
+      if (!(e instanceof ActDone)) this.repo.setFileStatus(s, fileId, 'failed', { error: 'نتیجه ذخیره نشد؛ دوباره پردازش کن.' });
+      throw e;
+    }
     return { file: this.repo.getFile(s, fileId)!, created, charge, usage: res.usage, truncated: res.truncated };
   }
 
