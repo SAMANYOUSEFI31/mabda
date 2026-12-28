@@ -5,7 +5,7 @@
  */
 import { changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
-import { ChangeMeta, RepoError, Scope, newId, now, rowToNode } from './shared.ts';
+import { among, ChangeMeta, RepoError, Scope, newId, now, rowToNode } from './shared.ts';
 import { canCreateUnder, canDelete, canMove, canRename, defaultNodeId, movedNodeTree, nextOrder } from '../../../src/core/nodeTree.ts';
 import { DEFAULT_START } from '../../../src/core/specs.ts';
 import { planNodes } from '../../../src/core/startTemplate.ts';
@@ -27,8 +27,9 @@ export const nodesMethods = {
     return nodeId;
   },
 
-  listNodes(this: Repo, s: Scope): TreeNode[] {
-    return (this.db.prepare('SELECT * FROM tree_nodes WHERE workspace_id = ? AND user_id = ? ORDER BY ord, id').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map(rowToNode);
+  listNodes(this: Repo, s: Scope, ids?: string[]): TreeNode[] {
+    const some = among('id', ids);
+    return (this.db.prepare(`SELECT * FROM tree_nodes WHERE workspace_id = ? AND user_id = ?${some.sql} ORDER BY ord, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>).map(rowToNode);
   },
 
   /** a node under `parentId`, or a new ROOT when `parentId` is empty (the tree may have several roots; the first one is the default place) */

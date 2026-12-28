@@ -4,6 +4,8 @@ import { workspacesMethods } from './workspaces.ts';
 import { nodesMethods } from './nodes.ts';
 import { objectsMethods } from './objects.ts';
 import { changesMethods, type LogJournal } from './changes.ts';
+import type { Scope } from './shared.ts';
+import { checkBefore, watched } from '../changeSet.ts';
 import { canvasMethods } from './canvas.ts';
 import { relationsMethods } from './relations.ts';
 import { thoughtsMethods } from './thoughts.ts';
@@ -23,6 +25,10 @@ import { stateMethods } from './state.ts';
 
 export * from './shared.ts';
 
+/** in test runs a list that several readers share cannot be changed by one of them: such a line is an error there, not a wrong answer later */
+const SHARED_IS_FROZEN = process.env.MABDA_CHECK_LINKS === '1';
+const frozen = <T>(v: T): T => { if (Array.isArray(v)) v.forEach((r) => Object.freeze(r)); return Object.freeze(v); };
+
 /**
  * The one entrance to the data. The domains live in their own files (one per concern, see docs/current/engineering/architecture.md → نقشهٔ پوشه‌ها) and are
  * mixed into this class, so `repo.createObject(...)`, `repo.transaction(...)` and every cross-domain call are unchanged.
@@ -30,7 +36,23 @@ export * from './shared.ts';
 export class Repo {
   /** the storage adapter (SQLite or Postgres, server/db/sql); a raw better-sqlite3 handle is wrapped */
   readonly db: SqlDatabase;
-  constructor(db: SqlLike) { this.db = asSql(db); }
+  /** every row an act writes to is noted here, whichever code writes it (server/db/changeSet.ts) */
+  constructor(db: SqlLike) {
+    this.db = watched(asSql(db), {
+      act: () => this.journal?.touched,
+      before: (table) => { if (this.journal?.touched) checkBefore(this, this.journal.touched, table); this.journal?.reads.clear(); },
+    });
+  }
+  /**
+   * A whole list read inside an act is read once until something is written: the same act asks for the same lists several times (what it
+   * touched, what is stale, what it answers). Outside an act every reading is a fresh one.
+   */
+  once<T>(s: Scope, name: string, ids: string[] | undefined, read: () => T): T {
+    const reads = this.journal?.reads; if (!reads || ids) return read();
+    const key = `${name} ${s.workspaceId} ${s.userId}`;
+    if (!reads.has(key)) reads.set(key, SHARED_IS_FROZEN ? frozen(read()) : read());
+    return reads.get(key) as T;
+  }
 
   /** how deep we are in `withImpact` (objects.ts): only the outermost one reads the whole space */
   impactDepth = 0;

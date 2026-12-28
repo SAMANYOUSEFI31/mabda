@@ -7,7 +7,7 @@ import { recordErased } from '../erasures.ts';
 import { type ThoughtEvent, type ThoughtSaid, addThought, changeThought, sayThought } from '../thoughtRow.ts';
 import { changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
-import { RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
+import { among, RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
 import { thoughtNextLookDays } from '../../../src/core/assumptions.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
@@ -32,9 +32,10 @@ function linkNamed(repo: Repo, s: Scope, thoughtId: string, text: string, at: st
 
 type ClosedAs = NonNullable<Thought['closedAs']>;
 /** how each closed thought that became no item was closed: the last closing in its history (a thought closed again was opened between) */
-function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedAs> {
-  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','kept_as_note','resolved')${thoughtId ? ' AND thought_id = ?' : ''} ORDER BY at, id`)
-    .all(...[s.workspaceId, s.userId, ...(thoughtId ? [thoughtId] : [])]) as Array<{ thought_id: string; event_kind: string; after_value: string | null }>;
+function closings(repo: Repo, s: Scope, ids?: string[]): Map<string, ClosedAs> {
+  const some = among('thought_id', ids);
+  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','kept_as_note','resolved')${some.sql} ORDER BY at, id`)
+    .all(s.workspaceId, s.userId, ...some.args) as Array<{ thought_id: string; event_kind: string; after_value: string | null }>;
   const out = new Map<string, ClosedAs>();
   for (const r of rows) {
     if (r.event_kind === 'set_aside') out.set(r.thought_id, { how: 'set_aside' });
@@ -48,18 +49,19 @@ function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedA
 const withClosing = (t: Thought, how: ClosedAs | undefined): Thought => (how && t.status === 'resolved' && !t.resolvedObjectId && !t.resolvedRemoved && !t.refutedAt ? { ...t, closedAs: how } : t);
 
 export const thoughtsMethods = {
-  listThoughts(this: Repo, s: Scope, opts: { includeResolved?: boolean } = {}): Thought[] {
+  listThoughts(this: Repo, s: Scope, opts: { includeResolved?: boolean; ids?: string[] } = {}): Thought[] {
+    const some = among('id', opts.ids), theirs = among('thought_id', opts.ids);
     const status = opts.includeResolved ? '' : " AND status = 'open'";
-    const rows = this.db.prepare(`SELECT * FROM thoughts WHERE workspace_id = ? AND user_id = ?${status} ORDER BY created_at, id`).all(s.workspaceId, s.userId) as Array<Record<string, unknown>>;
+    const rows = this.db.prepare(`SELECT * FROM thoughts WHERE workspace_id = ? AND user_id = ?${status}${some.sql} ORDER BY created_at, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>;
     const aboutMap = new Map<string, { objectIds: string[]; nodeIds: string[] }>();
-    const aboutRows = this.db.prepare('SELECT thought_id, target_kind, target_id FROM thought_about WHERE workspace_id = ? AND user_id = ?').all(s.workspaceId, s.userId) as Array<{ thought_id: string; target_kind: string; target_id: string }>;
+    const aboutRows = this.db.prepare(`SELECT thought_id, target_kind, target_id FROM thought_about WHERE workspace_id = ? AND user_id = ?${theirs.sql}`).all(s.workspaceId, s.userId, ...theirs.args) as Array<{ thought_id: string; target_kind: string; target_id: string }>;
     for (const a of aboutRows) {
       let cur = aboutMap.get(a.thought_id);
       if (!cur) { cur = { objectIds: [], nodeIds: [] }; aboutMap.set(a.thought_id, cur); }
       if (a.target_kind === 'object') cur.objectIds.push(a.target_id);
       else if (a.target_kind === 'node') cur.nodeIds.push(a.target_id);
     }
-    const closed = opts.includeResolved ? closings(this, s) : undefined;
+    const closed = opts.includeResolved ? closings(this, s, opts.ids) : undefined;
     return rows.map((r) => withClosing(rowToThought(r, aboutMap.get(r.id as string)), closed?.get(r.id as string)));
   },
 
@@ -72,7 +74,7 @@ export const thoughtsMethods = {
       objectIds: aboutRows.filter((a) => a.target_kind === 'object').map((a) => a.target_id),
       nodeIds: aboutRows.filter((a) => a.target_kind === 'node').map((a) => a.target_id),
     };
-    return withClosing(rowToThought(r, about), r.status === 'resolved' ? closings(this, s, id).get(id) : undefined);
+    return withClosing(rowToThought(r, about), r.status === 'resolved' ? closings(this, s, [id]).get(id) : undefined);
   },
 
   insertThought(this: Repo, s: Scope, input: { id?: string; nodeId: string; kind: ThoughtKind | null; text: string; sourceNoteId?: string; sourceLine?: number; sourceLineKey?: string; sourceQuote?: string; inferred?: boolean; status?: Thought['status']; resolvedObjectId?: string; at?: string; about?: Array<{ kind: 'object' | 'node'; id: string }>; working?: boolean; reviewBy?: string }): Thought {

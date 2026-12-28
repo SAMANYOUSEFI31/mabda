@@ -7,6 +7,7 @@
  *  · permanent delete — the words to look for (so «also found in …» can be listed) and how to scrub a line out of a note
  */
 
+import { nowDate } from './clock';
 import { saidText } from './said';
 import type { Said } from './said';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../types';
@@ -51,7 +52,7 @@ export function nodeRemovalPlan(input: {
   const files = input.files ?? [];
   const thoughts = input.thoughts ?? [];
   const rels = input.relationships ?? [];
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   const label = (nid: string) => labelOf(nodes, nid, nid);
   const branch = subtreeIds(nodes, id);
   const removed = mode === 'archive' ? branch : [id];

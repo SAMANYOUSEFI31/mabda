@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate, nowMs } from '../../core/clock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { defaultNodeId, labelOf } from '../../core/nodeTree';
 import { logUi } from '../../services/activity';
@@ -297,7 +298,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
 
   const cut = res ? cutBy(res.method, { whole, count: blocks.length }) : null;
   const mark = (id: string, done: string, outcome: Outcome = 'saved') => { setBeforeMerge(null); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done, outcome } : b))); };
-  const at = () => new Date().toISOString();
+  const at = () => nowDate().toISOString();
   const titleOf = (id?: string) => objects.find((o) => o.id === id)?.title ?? '';
   const defaultSectionLabel = labelOf(nodes, defaultNodeId(nodes), '');
 
@@ -315,7 +316,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     const forOutput = b.kind === 'asset' && res?.packDeliverableId && res.packSpecId;
     const asset: GeneratedDeliverable = {
       id: clientId('del_paste'), workspaceId, workstreamId: forOutput ? res!.packSpecId! : 'external',
-      deliverableId: forOutput ? res!.packDeliverableId! : `external_${Date.now()}`, title: b.title, content: b.markdown,
+      deliverableId: forOutput ? res!.packDeliverableId! : `external_${nowMs()}`, title: b.title, content: b.markdown,
       executionMode: 'auto', usedContext: res?.usedContext ?? [], rebuildCount: 0, createdAt: at(),
       source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() }, ...(res?.packId ? { sourcePackId: res.packId } : {}),
     };

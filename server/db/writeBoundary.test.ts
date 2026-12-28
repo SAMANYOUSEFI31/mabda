@@ -22,7 +22,9 @@ import type { SqlDatabase } from './sql/types.ts';
 import { WRITE, dump, faulty } from './faultyDb.ts';
 import { KINDS_VERSION } from '../../src/core/kinds.ts';
 import { ACT_HEADER } from '../../src/core/requestOutcome.ts';
-import { CHANGED_HEADER, LogView, withRows, type Changed } from '../../src/core/changeLogView.ts';
+import { SpaceView } from '../../src/core/spaceView.ts';
+import type { WorkspaceState } from '../../src/types/state.ts';
+import { CHANGED_HEADER, LogView, READS_ROWS, withRows, type Changed } from '../../src/core/changeLogView.ts';
 import { BOUNDARY, writeBoundary, type Boundary } from './writeBoundary.ts';
 
 const usage = { stages: [], totals: { inputTokens: 10, cachedTokens: 0, outputTokens: 5, thinkingTokens: 0, costUsd: 0.001 } };
@@ -182,6 +184,32 @@ test('every act says what it did to the change log: the log before with what it 
     }
   } finally { t.close(); }
 });
+test('every act says every row it changed: the page before with what it says is the page as stored, in the same order (§۱۵۵)', async (tc) => {
+  const t = await boot();
+  const state = async (): Promise<WorkspaceState> => (await t.call('GET', `${W}/state`)).json;
+  /** everything but the log, which has its own test above, what is computed from the lists, and the number of the reading */
+  const page = ({ changes: _c, seq: _s, stale: _computed, ...rest }: WorkspaceState) => rest;
+  try {
+    for (const [name, prepare] of Object.entries(ACTS)) {
+      await tc.test(name, async () => {
+        const req = prepare(t);
+        if (req[1].endsWith('/permanent')) (req[2] as Record<string, unknown>).seen = (await t.call('GET', req[1].replace('/permanent', '/purge-impact'))).json.impact.seen;
+        const view = new SpaceView();
+        if (!t.repo.getWorkspace('local', S.workspaceId)) return void assert.equal((await t.call(req[0], req[1], req[2])).status, 200); // the act before took the space away
+        const was = await state();
+        const before = view.read(was, was.seq);
+        const r = await t.call(req[0], req[1], req[2], { [CHANGED_HEADER]: READS_ROWS });
+        assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 200));
+        const space = (r.json.changed as Changed | undefined)?.space;
+        if (!space) return assert.ok(['بازگرداندن پشتیبان یک فضا', 'فضای تازه', 'حذف فضا', 'پاک کردن همه‌چیز'].includes(name), 'only an act on no space, on another one, or that takes the space away');
+        view.add(space);
+        if (space.workspaceId !== S.workspaceId) return;
+        assert.deepEqual(page(view.withAct(before, space)!), page(new SpaceView().read(await state())));
+        assert.deepEqual(page(view.read(was, was.seq)), page(view.withAct(before, space)!), 'an older reading that comes late gets the act back');
+      });
+    }
+  } finally { t.close(); }
+});
 test('a page opened before §۱۴۰ still gets the whole log where it always did; a page that reads `changed` is not sent it twice', async () => {
   const t = await boot();
   try {
@@ -193,6 +221,16 @@ test('a page opened before §۱۴۰ still gets the whole log where it always did
     assert.equal(now.json.changed.log.length, 1);
   } finally { t.close(); }
 });
+test('a page opened before §۱۵۵ gets its lists as it always did and is told no rows; a new page is told them', async () => {
+  const t = await boot();
+  try {
+    const add = (header: Record<string, string>) => t.call('POST', `${W}/objects`, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: `مورد ${++n}`, content: 'متن', nodeId: 'business' }, header);
+    const [none, one, two] = [await add({}), await add({ [CHANGED_HEADER]: '1' }), await add({ [CHANGED_HEADER]: READS_ROWS })];
+    for (const r of [none, one]) { assert.ok(r.json.relationships && r.json.object && r.json.thoughts, 'what it reads is there'); assert.equal(r.json.changed.space, undefined); }
+    assert.deepEqual(two.json.changed.space.kinds.objects.rows.map((o: { id: string }) => o.id), [two.json.object.id]);
+  } finally { t.close(); }
+});
+
 test('the same request sent again after a lost answer says the same rows, and the page shows them once; a change made elsewhere meanwhile stays to be read (§۱۳۵, §۱۴۰)', async () => {
   const t = await boot();
   try {

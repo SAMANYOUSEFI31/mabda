@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AiErrorInfo, ContextDraft, ContextObject, GeneratedDeliverable, LedgerEntry, TreeNode } from '../../types';
 import type { PackInfo } from '../../types/state';
@@ -126,7 +127,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
       const d: GeneratedDeliverable = {
         id: clientId('del_first'), workspaceId, workstreamId: 'main_positioning', deliverableId: 'del_positioning_statement', title: 'جملهٔ موقعیت‌یابی اختصاصی', content: r.markdown,
         blocks: r.blocks, plan: r.plan, usage: r.usage, validationFailed: r.validationFailed, executionMode: 'auto', usedContext: r.usedContext, usedFileChunks: r.usedFileChunks,
-        critiqueFeedback: r.critiqueFeedback, rebuildCount: 0, createdAt: new Date().toISOString(),
+        critiqueFeedback: r.critiqueFeedback, rebuildCount: 0, createdAt: nowDate().toISOString(),
       };
       setSample(d);
       onSampleDone(d);

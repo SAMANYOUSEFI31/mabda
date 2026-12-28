@@ -8,6 +8,7 @@
  * One item per kind goes to the top (three different kinds beat three stale outputs); the rest are listed in «همه».
  */
 
+import { nowDate } from './clock';
 import type { ContextObject, GapItem } from '../types';
 import type { ReviewNeed } from './decisionGraph';
 import type { UpkeepKind } from './upkeep';
@@ -178,7 +179,7 @@ export function gapAnswer(gap: Pick<GapItem, 'key' | 'label' | 'nodeId'>, answer
 
 /** answering a gap: a new truth already bound to that gap (its slot), in its place, for her to write and save. A gap
  *  says nothing about its kind («حساسیت‌ها» is not a decision), so it starts as «واقعیت», the plainest; she can change it there */
-export function gapDraft(gap: Pick<GapItem, 'key' | 'label' | 'nodeId'>, workspaceId: string, now = new Date().toISOString()): ContextObject {
+export function gapDraft(gap: Pick<GapItem, 'key' | 'label' | 'nodeId'>, workspaceId: string, now = nowDate().toISOString()): ContextObject {
   return {
     id: '', workspaceId, type: 'Fact', status: 'Confirmed', provenance: 'User Input',
     title: gap.label, content: '', nodeId: gap.nodeId, slotKey: gap.key, version: 1, createdAt: now, updatedAt: now,

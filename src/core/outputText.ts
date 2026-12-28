@@ -2,6 +2,7 @@
  * An output's TEXT, apart from its record. «درخواست دوباره» puts a new answer on the same output, so the record is older than the
  * text in it: the day shown, the order of the list and «what changed since it was built» all go by the text (decisions §۱۰۴). Pure.
  */
+import { nowDate } from './clock';
 import type { EarlierOutputText, GeneratedDeliverable, TextVersion } from '../types';
 import { markdownExcerpt, markdownPlain } from './markdownPlain';
 import { persianFold } from './persianFold';
@@ -84,7 +85,7 @@ export function withVersion(d: GeneratedDeliverable, v: Pick<TextVersion, 'conte
 
 /** the output with her own correction (§۱۱۹). What it was made from and the day it was made stay, so «قدیمی» stays too until she answers
  *  it: correcting a word is not reading the change. What was judged or cut from the old words (criteria, blocks) no longer speaks of these */
-export function withEdit(d: GeneratedDeliverable, edit: { title: string; content: string }, at = new Date().toISOString()): GeneratedDeliverable {
+export function withEdit(d: GeneratedDeliverable, edit: { title: string; content: string }, at = nowDate().toISOString()): GeneratedDeliverable {
   const title = edit.title.trim() || d.title;
   if (edit.content === d.content) return { ...d, title };
   const { blocks: _b, checks: _c, critiqueFeedback: _f, validationFailed: _v, ...rest } = d;

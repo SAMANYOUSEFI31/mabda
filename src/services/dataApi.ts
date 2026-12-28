@@ -44,7 +44,8 @@ import { SIGNED_OUT_EVENT } from './session';
 import { deadline } from './deadline';
 import { ACT_DONE_CODE, ACT_HEADER, OpenActs, actSignature, unknownOutcomeOf } from '../core/requestOutcome';
 import { clientId } from '../core/ids';
-import { CHANGED_HEADER, type Changed } from '../core/changeLogView';
+import { CHANGED_HEADER, READS_ROWS, type Changed } from '../core/changeLogView';
+import { heardTime } from '../core/clock';
 import type { SharedLists } from '../core/sharedLists';
 import { noteAction, visitHeader } from './activity';
 
@@ -121,7 +122,7 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
     });
     acts.settled(act, path);
     const space = SPACE_OF.exec(path)?.[1];
-    if (space) onStored?.(decodeURIComponent(space), (r as { changed?: Changed } | null)?.changed);
+    if (space && !(method === 'DELETE' && SPACE_OF.exec(path)![0] === path)) onStored?.(decodeURIComponent(space), (r as { changed?: Changed } | null)?.changed);
     return r;
   } catch (e) {
     // «already stored» keeps the key: the same press again must hear the same, not store it a second time
@@ -147,9 +148,10 @@ async function send<T>(method: string, path: string, body: unknown, extraHeaders
   try {
     res = await fetch(base + path, {
       method, signal,
-      headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'x-mabda-user': getUserId(), 'x-mabda-kinds': String(KINDS_VERSION), [CHANGED_HEADER]: '1', ...visitHeader(), ...extraHeaders },
+      headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'x-mabda-user': getUserId(), 'x-mabda-kinds': String(KINDS_VERSION), [CHANGED_HEADER]: READS_ROWS, ...visitHeader(), ...extraHeaders },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
+    heardTime(res.headers.get('date'));
     // the line can also drop in the middle of the answer: the status alone is not the answer
     const text = await res.text();
     try { answer = JSON.parse(text); } catch { readable = false; }

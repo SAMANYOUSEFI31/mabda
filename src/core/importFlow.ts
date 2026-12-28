@@ -4,6 +4,7 @@
  * - merges multiple blocks into ONE item while preserving a shared kind (not forcing «فکر» when everything is an output or fact);
  * - treats outputs (asset) as first-class actionable items in batch apply, and treats duplicate/ignored items as settled for «تمام».
  */
+import { nowMs } from './clock';
 import type { ParsedBlock, ParsedKind } from './answerParser';
 import { isContextKind, isThoughtKind } from './answerParser';
 import type { BlockMapping, MapAction } from './answerMapping';
@@ -38,7 +39,7 @@ export function mergeImportBlocks(blocks: readonly ParsedBlock[], rawText: strin
   const sharedKind: ParsedKind = kinds.length === 1 ? kinds[0] : 'thought';
   const kindGuessed = kinds.length === 1 ? blocks.every((b) => Boolean(b.kindGuessed)) : true;
   const title = blocks[0]?.title?.trim() || rawImportTitle(whole);
-  return { id: `m_${Date.now()}`, kind: sharedKind, title, markdown: whole, method, path: [], kindGuessed };
+  return { id: `m_${nowMs()}`, kind: sharedKind, title, markdown: whole, method, path: [], kindGuessed };
 }
 
 /** what a note keeps: the text as it came, every line of it; a title that was a heading outside the text stands over it */

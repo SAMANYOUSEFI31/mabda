@@ -8,6 +8,7 @@
  *
  * Pure: the server (server/activity.ts) and the browser (src/services/activity.ts) both clean with these functions.
  */
+import { nowDate } from './clock';
 import { tehranDay, daysBetween } from './tehranDate.ts';
 
 export type ActivityKind = 'action' | 'ui';
@@ -293,7 +294,7 @@ function activeMinutesOf(evs: ActivityEvent[]): number {
 
 /** Every measure, from raw events. `clientErrors` per person come from the error reports (server/diagnostics.ts). */
 export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opts: { now?: Date; clientErrors?: Record<string, number> } = {}): Kpis {
-  const now = opts.now ?? new Date();
+  const now = opts.now ?? nowDate();
   const byUser = new Map<string, ActivityEvent[]>();
   for (const e of [...events].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))) {
     if (!byUser.has(e.userId)) byUser.set(e.userId, []);

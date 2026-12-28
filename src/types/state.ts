@@ -6,6 +6,8 @@ import type { UsageSummary } from './ai';
 
 /** GET /api/workspaces/:id/state — everything the screens read. The browser keeps no copy of its own. */
 export interface WorkspaceState {
+  /** its place among the acts of the space (src/core/spaceView.ts); absent from an older server */
+  seq?: number;
   workspace: Workspace;
   nodes: TreeNode[];
   objects: ContextObject[];

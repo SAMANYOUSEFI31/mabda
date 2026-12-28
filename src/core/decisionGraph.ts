@@ -10,6 +10,7 @@
  *                      import). «هنوز درست است» / «پذیرفتن بدون تغییر» writes a `review_accepted` Change, which clears both
  */
 
+import { nowDate, nowMs } from './clock';
 import type { ContextChange, ContextObject, ContextRelationship, ContextState } from '../types';
 import { isBaselineChange, isContentChange } from './changeLog';
 import { stronglyConnected } from './graphAlgo';
@@ -139,7 +140,7 @@ export interface ReviewNeed {
 /** THE review state («قدیمی»). Superseded/Archived dependencies still count (their replacement is exactly what changed). */
 /*  An item whose «معتبر تا» has passed is not asked about: it is «گذشته» (displayState) and waits in Home's own «اعتبار گذشته» row;
  *  counting it here too made one item «قدیمی» and «گذشته» at once. */
-export function needsReview(objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[], now: Date | string | number = Date.now()): Map<string, ReviewNeed> {
+export function needsReview(objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[], now: Date | string | number = nowMs()): Map<string, ReviewNeed> {
   const deps = new Map<string, string[]>();
   // a suggestion (Proposed) is not truth: a relation to one — however it was drawn — neither flags nor is flagged
   const proposed = new Set(objects.filter((o) => o.status === 'Proposed').map((o) => o.id));
@@ -217,7 +218,7 @@ export function newlyAsked(before: Map<string, ReviewNeed>, after: Map<string, R
   return [...askedReviews(after)].filter(([id, n]) => n.changedDependencies.length > 0 && !before.has(id)).map(([id]) => id);
 }
 /** the same, before the change is made: what would be asked about if the text of `id` changed now */
-export function wouldAsk(id: string, objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[], now: string = new Date().toISOString()): string[] {
+export function wouldAsk(id: string, objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[], now: string = nowDate().toISOString()): string[] {
   const next = { objectId: id, kind: 'edited', at: now, before: {}, after: { content: '' } } as unknown as ContextChange;
   return newlyAsked(needsReview(objects, relationships, changes, now), needsReview(objects, relationships, [...changes, next], now));
 }

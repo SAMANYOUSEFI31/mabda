@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate, nowMs } from '../../core/clock';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ContextChange,
@@ -133,7 +134,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
     orderedDeliverables[0];
   const isCustomSpec = !LIBRARY.some((s) => s.id === currentSpec.id);
 
-  const readiness = calculateReadinessAndGaps(currentSpec, allContextObjects, [], judgments, Date.now(), reviews);
+  const readiness = calculateReadinessAndGaps(currentSpec, allContextObjects, [], judgments, nowMs(), reviews);
 
   // Gap ambiguity: ask the decision layer once per object version (cached on the server)
   const judgeRequested = useRef<Set<string>>(new Set());
@@ -225,7 +226,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
       );
 
       const newDeliverable: GeneratedDeliverable = {
-        id: isRebuild && rebuildTarget ? rebuildTarget.id : `del_run_${Date.now()}`,
+        id: isRebuild && rebuildTarget ? rebuildTarget.id : `del_run_${nowMs()}`,
         workspaceId: currentWorkspace.id,
         workstreamId: isRebuild && rebuildTarget ? rebuildTarget.workstreamId : currentSpec.id,
         deliverableId: runSpec.id,
@@ -241,7 +242,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
         checks: result.checks,
         critiqueFeedback: result.critiqueFeedback,
         rebuildCount: isRebuild && rebuildTarget ? rebuildTarget.rebuildCount + 1 : 0,
-        createdAt: new Date().toISOString(),
+        createdAt: nowDate().toISOString(),
       };
 
       onSaveDeliverable(newDeliverable, result.usage, isRebuild ? 'rebuild' : 'new');

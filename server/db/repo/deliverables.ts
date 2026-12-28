@@ -4,7 +4,7 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
-import { RepoError, Scope, claimId } from './shared.ts';
+import { among, RepoError, Scope, claimId } from './shared.ts';
 import type { AnsweredChange, GeneratedDeliverable } from '../../../src/types/index.ts';
 import type { PackRequest } from './packs.ts';
 import { textOf } from '../../../src/core/outputText.ts';
@@ -23,8 +23,10 @@ export const deliverablesMethods = {
   /** `madeFrom` and `askedAt` are always read from the request's record, so a copy that was ever stored with the output never counts */
   withOrigins(this: Repo, s: Scope, dels: GeneratedDeliverable[]): GeneratedDeliverable[] {
     const origin = new Map<string, Pick<GeneratedDeliverable, 'madeFrom' | 'askedAt'>>();
-    if (dels.some((d) => d.sourcePackId)) {
-      for (const r of this.db.prepare('SELECT id, request, created_at FROM context_packs WHERE workspace_id = ? AND user_id = ?').all(s.workspaceId, s.userId) as Array<{ id: string; request: string | null; created_at: string }>) {
+    const packs = [...new Set(dels.flatMap((d) => d.sourcePackId ?? []))];
+    if (packs.length) {
+      const some = among('id', packs.length > 100 ? undefined : packs);
+      for (const r of this.db.prepare(`SELECT id, request, created_at FROM context_packs WHERE workspace_id = ? AND user_id = ?${some.sql}`).all(s.workspaceId, s.userId, ...some.args) as Array<{ id: string; request: string | null; created_at: string }>) {
         origin.set(r.id, { askedAt: r.created_at });
         if (r.request) try {
           const q = JSON.parse(r.request) as Partial<PackRequest> | null;
@@ -32,12 +34,13 @@ export const deliverablesMethods = {
         } catch { /* a record that cannot be read says nothing */ }
       }
     }
-    const versions = this.countTextVersions(s, 'output');
+    const versions = this.countTextVersions(s, 'output', dels.length > 100 ? undefined : dels.map((d) => d.id));
     return dels.map(({ madeFrom: _stored, askedAt: _copied, ...d }) => { const from = d.sourcePackId ? origin.get(d.sourcePackId) : undefined; return this.withVersionCount(from ? { ...d, ...from } : d, versions); });
   },
 
-  listDeliverables(this: Repo, s: Scope): GeneratedDeliverable[] {
-    return this.withOrigins(s, (this.db.prepare('SELECT data FROM deliverables WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC, id').all(s.workspaceId, s.userId) as Array<{ data: string }>).map((r) => JSON.parse(r.data)));
+  listDeliverables(this: Repo, s: Scope, ids?: string[]): GeneratedDeliverable[] {
+    const some = among('id', ids);
+    return this.once(s, 'deliverables', ids, () => this.withOrigins(s, (this.db.prepare(`SELECT data FROM deliverables WHERE workspace_id = ? AND user_id = ?${some.sql} ORDER BY created_at DESC, id`).all(s.workspaceId, s.userId, ...some.args) as Array<{ data: string }>).map((r) => JSON.parse(r.data))));
   },
 
   getDeliverable(this: Repo, s: Scope, id: string): GeneratedDeliverable | undefined {

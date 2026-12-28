@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from './clock';
 import type { ContentBlock, ContextObject, ContextType } from '../types';
 
 const KIND_TO_TYPE: Partial<Record<ContentBlock['kind'], ContextType>> = {
@@ -21,7 +22,7 @@ export function titleFromMarkdown(markdown: string, max = 60): string {
  * A block → a *Proposed* Context draft (never Confirmed, never an established fact).
  * The user reviews it in the Context dialog and saves it explicitly (F13: nothing enters active context without approval).
  */
-export function contextDraftFromBlock(block: ContentBlock, workspaceId: string, now = new Date().toISOString()): ContextObject {
+export function contextDraftFromBlock(block: ContentBlock, workspaceId: string, now = nowDate().toISOString()): ContextObject {
   const p = block.proposal;
   return {
     id: '',
