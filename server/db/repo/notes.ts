@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
 import type { Note, TextVersion, Thought } from '../../../src/types/index.ts';
@@ -183,7 +184,7 @@ export const notesMethods = {
       this.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND view = 'free' AND item_ref = ?").run(s.workspaceId, s.userId, `note:${id}`);
       this.db.prepare('DELETE FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
       this.db.prepare("DELETE FROM text_versions WHERE owner_kind = 'note' AND owner_id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
-      this.db.prepare('DELETE FROM notes WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+      if (this.db.prepare('DELETE FROM notes WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId).changes) recordErased(this.db, s.userId, { kind: 'note', id, workspaceId: s.workspaceId });
     })();
     return { keptThoughts: kept, removedThoughts: removed };
   },

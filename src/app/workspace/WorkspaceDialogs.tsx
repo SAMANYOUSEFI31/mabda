@@ -25,7 +25,7 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
   const [purpose, setPurpose] = useState<WorkspacePurpose>('personal');
   return (
     <>
-    <DangerDialog open={demoDelete} onClose={() => setDemoDelete(false)} title="فضای نمونه حذف شود؟" description="همه‌چیز فضای نمونه پاک می‌شود. ساختگی است و فضاهای دیگرت دست نمی‌خورند؛ هر وقت خواستی دوباره بسازش." confirmLabel="حذف فضای نمونه" onConfirm={handleDeleteDemo} />
+    <DangerDialog madeUp open={demoDelete} onClose={() => setDemoDelete(false)} title="فضای نمونه حذف شود؟" description="همه‌چیز فضای نمونه پاک می‌شود. ساختگی است و فضاهای دیگرت دست نمی‌خورند؛ هر وقت خواستی دوباره بسازش." confirmLabel="حذف فضای نمونه" onConfirm={handleDeleteDemo} />
     {/* Account Modal (F1 - Mobile OTP, JSON Data Export, 30-day Deletion) */}
     <Deferred when={isAccountModalOpen}><AccountModal
       isOpen={isAccountModalOpen}

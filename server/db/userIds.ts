@@ -19,8 +19,14 @@ export function idsOf(...collections: Array<ReadonlyArray<{ id?: unknown }> | { 
 }
 
 /**
+ * Fields that hold a person's words (or ours), never a pointer: a text that happens to be exactly an id stays that text. Everything
+ * else is looked at, so a field added later cannot leave a pointer to the original behind.
+ */
+const WORDS: ReadonlySet<string> = new Set(['title', 'content', 'text', 'name', 'label', 'description', 'reason', 'quote', 'note', 'markdown', 'instruction', 'template', 'request', 'question', 'expectation', 'rejectedReason', 'facets', 'examples', 'summary', 'unit', 'slug', 'target', 'reference', 'guardrails', 'acceptanceCriteria', 'strengths', 'improvementsMade', 'checklistPassed', 'reasoningNotes', 'message']);
+
+/**
  * A deep copy of `value` where every string that IS one of `ids`, or is `<kind>:<id>` (a board's item ref), gets `suffix`.
- * Object keys that are ids are renamed the same way. Free text is never rewritten.
+ * Object keys that are ids are renamed the same way. Free text is never rewritten (WORDS).
  */
 export function remapIds<T>(value: T, ids: ReadonlySet<string>, suffix: string): T {
   if (!suffix || !ids.size) return value;
@@ -30,10 +36,10 @@ export function remapIds<T>(value: T, ids: ReadonlySet<string>, suffix: string):
     if (i > 0 && i < 12 && /^[a-z]+$/.test(s.slice(0, i)) && ids.has(s.slice(i + 1))) return `${s.slice(0, i + 1)}${s.slice(i + 1)}${suffix}`;
     return s;
   };
-  const walk = (v: unknown): unknown => {
-    if (typeof v === 'string') return map(v);
-    if (Array.isArray(v)) return v.map(walk);
-    if (v && typeof v === 'object' && !(v instanceof Date)) return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [map(k), walk(x)]));
+  const walk = (v: unknown, words = false): unknown => {
+    if (typeof v === 'string') return words ? v : map(v);
+    if (Array.isArray(v)) return v.map((x) => walk(x, words));
+    if (v && typeof v === 'object' && !(v instanceof Date)) return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [map(k), walk(x, WORDS.has(k))]));
     return v;
   };
   return walk(value) as T;

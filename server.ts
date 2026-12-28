@@ -16,7 +16,8 @@ import { resolveAuthMode } from './server/auth/http.ts';
 import { signInOptionsFromEnv } from './server/auth/signin.ts';
 import { smsFromEnv } from './server/auth/sms.ts';
 import { rescueAtStart } from './server/rescueCutNotes.ts';
-import { backupDirFor, restoreIfAsked, restoreIntoIfAsked, restoresIntoOpenDatabase, scheduleDailyBackups } from './server/backup.ts';
+import { backupDirFor, scheduleDailyBackups } from './server/backup.ts';
+import { restoreIfAsked, restoreIntoIfAsked, restoreNote, restoresIntoOpenDatabase } from './server/restore.ts';
 import { isDevelopment, missingBuild } from './server/runMode.ts';
 import { decommissionLegacyByok } from './server/ai/decommission.ts';
 
@@ -44,9 +45,9 @@ const restoreAfterOpen = restoresIntoOpenDatabase(process.env, onPostgres);
 
 // SQLite: a .sqlite backup named in MABDA_RESTORE_FROM replaces the database file once, before it is opened
 if (!restoreAfterOpen) {
-  const restore = restoreIfAsked(DEFAULT_DB_PATH);
+  const restore = await restoreIfAsked(DEFAULT_DB_PATH);
   if (restore.error) { console.error(`[backup] ${restore.error}`); process.exit(1); }
-  if (restore.restored) console.log(`[backup] restored the database from ${restore.restored}`);
+  if (restore.restored) console.log(`[backup] restored the database from ${restore.restored}${restoreNote(restore)}`);
 }
 
 const db = openDatabase();
@@ -56,7 +57,7 @@ console.log(`[db] ${db.dialect === 'postgres' ? 'Postgres (DATABASE_URL)' : `SQL
 if (restoreAfterOpen) {
   const restore = await restoreIntoIfAsked(db);
   if (restore.error) { console.error(`[backup] ${restore.error}`); process.exit(1); }
-  if (restore.restored) console.log(`[backup] restored ${restore.rows} rows from ${restore.restored}`);
+  if (restore.restored) console.log(`[backup] restored ${restore.rows} rows from ${restore.restored}${restoreNote(restore)}`);
 }
 
 const backupDir = backupDirFor(DEFAULT_DB_PATH);

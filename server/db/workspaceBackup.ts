@@ -47,7 +47,13 @@ export function workspaceTables(repo: Repo): string[] {
     .filter((t) => !LEFT_OUT.has(t) && (() => { const c = columnsOf(repo, t).map((x) => x.name); return c.includes('workspace_id') && c.includes('user_id'); })());
 }
 
+/** one moment of the space: every table is read in one snapshot, so a write that lands meanwhile (another server on the same database,
+ * as during a deploy) is wholly in the file or wholly not */
 export function exportWorkspace(repo: Repo, s: Scope, now: Date = new Date()): WorkspaceBackup {
+  return repo.db.readSnapshot(() => readWorkspace(repo, s, now));
+}
+
+function readWorkspace(repo: Repo, s: Scope, now: Date): WorkspaceBackup {
   const ws = repo.getWorkspace(s.userId, s.workspaceId);
   if (!ws) throw new RepoError('not_found', 'فضا پیدا نشد.');
   const tables: WorkspaceBackup['tables'] = {};
@@ -59,7 +65,70 @@ export function exportWorkspace(repo: Repo, s: Scope, now: Date = new Date()): W
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, schemaVersion: currentVersion(repo.db), exportedAt: now.toISOString(), workspace: ws, weeklyReview: kv?.value ?? null, tables };
 }
 
-/** values that are JSON text are remapped inside; other strings as a whole (an id, or `obj:<id>`) */
+/**
+ * Columns that hold words, by table: brought back letter for letter. A note that is exactly an id stays that note, and a note that
+ * is a piece of JSON keeps its spaces and its long numbers.
+ * POINTS is every other text column: ids, JSON with ids in it, dates and fixed values; an id there follows the copy's new ids.
+ * Together they are the whole schema: `workspaceBackup.test.ts` is red until a new column is put in one of them.
+ */
+export const WORDS: Readonly<Record<string, readonly string[]>> = {
+  context_changes: ['actor_label', 'reason'],
+  context_judgments: ['reason'],
+  context_object_versions: ['title', 'content'],
+  context_objects: ['title', 'content', 'facets', 'examples', 'draft'],
+  context_packs: ['title'],
+  contradiction_judgments: ['reason'],
+  file_chunks: ['text'],
+  files: ['name', 'summary', 'error', 'raw_text'],
+  measurements: ['note'],
+  metrics: ['name', 'unit'],
+  note_earlier_texts: ['content'],
+  notes: ['content'],
+  removal_batches: ['label'],
+  saved_packs: ['name', 'instruction', 'template'],
+  text_versions: ['content'],
+  thought_revisions: ['before_text', 'after_text'],
+  thoughts: ['text', 'source_line_key', 'source_quote', 'facets'],
+  tree_nodes: ['label', 'description'],
+};
+export const POINTS: Readonly<Record<string, readonly string[]>> = {
+  canvas_view_items: ['view', 'item_ref', 'lane'],
+  chat_sessions: ['id', 'data', 'updated_at'],
+  context_changes: ['id', 'object_id', 'kind', 'actor', 'before', 'after', 'at'],
+  context_judgments: ['object_id', 'kind', 'created_at'],
+  context_object_versions: ['object_id', 'type', 'created_at'],
+  context_objects: ['id', 'type', 'status', 'provenance', 'node_id', 'superseded_by_id', 'created_at', 'updated_at', 'source', 'slot_key', 'reach', 'valid_until', 'review_by', 'decision_record', 'observed_on', 'also_in'],
+  context_packs: ['id', 'spec_id', 'deliverable_id', 'refs', 'created_at', 'request'],
+  context_relationships: ['id', 'source_id', 'target_id', 'type', 'created_at'],
+  contradiction_judgments: ['pair_key', 'a_id', 'b_id', 'resolution', 'created_at'],
+  daily_usage: ['day', 'kind'],
+  deliverables: ['id', 'data', 'created_at'],
+  file_chunks: ['file_id'],
+  file_usage: ['period'],
+  files: ['id', 'node_id', 'mime', 'status', 'created_at', 'content_hash'],
+  ledger: ['id', 'data', 'created_at'],
+  measurements: ['id', 'metric_id', 'at', 'source', 'status', 'decision_id', 'created_at'],
+  metrics: ['id', 'direction', 'created_at', 'updated_at', 'object_id', 'cadence'],
+  note_earlier_texts: ['note_id', 'backup_day', 'proof', 'created_at'],
+  notes: ['id', 'node_id', 'created_at', 'updated_at', 'source_file_id'],
+  removal_batches: ['id', 'kind', 'payload', 'created_at', 'undone_at'],
+  saved_packs: ['id', 'selection', 'created_at', 'updated_at', 'kind'],
+  specs: ['id', 'data', 'created_at'],
+  text_versions: ['id', 'owner_kind', 'owner_id', 'data', 'written_at', 'kept_at'],
+  thought_about: ['thought_id', 'target_kind', 'target_id', 'created_at'],
+  thought_derivations: ['parent_id', 'child_id', 'created_at'],
+  thought_events: ['id', 'thought_id', 'event_kind', 'before_value', 'after_value', 'actor', 'at'],
+  thought_revisions: ['thought_id', 'at'],
+  thoughts: ['id', 'node_id', 'kind', 'status', 'source_note_id', 'resolved_object_id', 'created_at', 'updated_at', 'source_state', 'working_since', 'review_by', 'refuted_at'],
+  tree_nodes: ['id', 'parent_id'],
+};
+/** an event of a thought says in one pair of columns either words or a pointer; its kind decides */
+const eventWords = (kind: unknown, column: string): boolean => kind === 'created' || kind === 'revised' || ((kind === 'confirmed' || kind === 'refuted') && column === 'before_value');
+/** only a declared pointer follows the new ids: a column nobody has declared is brought back as it was written */
+const isPointer = (table: string, column: string, row: Record<string, unknown>): boolean =>
+  !!POINTS[table]?.includes(column) && !(table === 'thought_events' && (column === 'before_value' || column === 'after_value') && eventWords(row.event_kind, column));
+
+/** a pointer: an id, `<kind>:<id>`, or JSON with ids in it (words inside the JSON are left alone there too, userIds.ts) */
 const remapCell = (v: unknown, ids: ReadonlySet<string>, suffix: string, map: Map<string, string>): unknown => {
   if (typeof v !== 'string') return v;
   if (map.has(v)) return map.get(v);
@@ -119,7 +188,7 @@ export function restoreWorkspace(repo: Repo, userId: string, raw: unknown, now: 
       const cols = columnsOf(repo, t).map((c) => c.name).filter((c) => c !== 'user_id' && c !== 'workspace_id' && c in rows[0]);
       const ins = repo.db.prepare(`INSERT INTO ${q(t)} (${[...cols, 'user_id', 'workspace_id'].map(q).join(', ')}) VALUES (${[...cols, 'u', 'w'].map(() => '?').join(', ')})`);
       for (const r of rows) {
-        const row = Object.fromEntries(cols.map((c) => [c, remapCell(r[c], ids, suffix, map)]));
+        const row = Object.fromEntries(cols.map((c) => [c, isPointer(t, c, r) ? remapCell(r[c], ids, suffix, map) : r[c]]));
         if (t === 'contradiction_judgments') pairRow(row);
         ins.run(...cols.map((c) => row[c]), userId, wsId);
       }
