@@ -15,7 +15,7 @@ import { pairsToJudge } from '../../../src/core/contradictionCandidates.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerContradictionsRoutes(ctx: RouteContext): void {
-  const { repo, ai, router, scopeOf, body, metaOf, wrap, wrapAsync, userOf, stale, today } = ctx;
+  const { repo, ai, router, scopeOf, body, metaOf, wrap, wrapJoin, wrapAsync, userOf, stale, today } = ctx;
   router.post('/workspaces/:wid/contradictions/judge', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const objects = repo.engineObjects(s);
@@ -41,7 +41,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
   }));
 
   /** the user's decision on a pair: keep one (the other becomes Superseded) or keep both and move one to another node */
-  router.post('/workspaces/:wid/contradictions/resolve', wrap((req, res) => {
+  router.post('/workspaces/:wid/contradictions/resolve', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     const aId = String(b.aId ?? ''), bId = String(b.bId ?? '');
@@ -122,7 +122,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
       if (prev && typeof prev.reason === 'string') repo.savePairJudgment(s, x, y, { conflict: prev.conflict !== false, reason: prev.reason });
       else repo.deletePairJudgment(s, aId, bId);
     } else throw new RepoError('invalid', 'اقدام نامعتبر است.');
-    res.json({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), relationships: repo.listRelationships(s), changes: repo.listChanges(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact, ...(undoId ? { undoId } : {}), ...(exception ? { exception } : {}) });
+    return { own: { impact, ...(undoId ? { undoId } : {}), ...(exception ? { exception } : {}) }, state: () => ({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), relationships: repo.listRelationships(s), changes: repo.listChanges(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s) }) };
   }));
 
   const coachQuota = (s: Scope) => {

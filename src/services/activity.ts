@@ -93,6 +93,8 @@ function toClarity(name: UiEventName, p: Record<string, string | number | boolea
  */
 export function noteAction(method: string, path: string, status: number, body?: unknown) {
   if (method === 'GET' || typeof window === 'undefined') return;
+  const acts = (body as { acts?: Array<{ method: string; path: string; body?: unknown }> } | undefined)?.acts;
+  if (acts && status >= 200 && status < 300) { for (const a of acts) noteAction(a.method, path.replace(/\/together$/, a.path), status, a.body); return; }
   try {
     const route = routeTemplate(method, path);
     if (status >= 200 && status < 300) {

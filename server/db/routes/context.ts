@@ -26,7 +26,7 @@ export function makeRouteContext(deps: DataRouterDeps) {
   const clock = deps.clock ?? currentDate;
   const files = deps.files ?? new FileService(repo, (aiUser, req) => ai.extract(aiUser, req));
   const router = express.Router();
-  const { wrap, wrapAsync } = writeBoundary(repo);
+  const { wrap, wrapAsync, wrapJoin } = writeBoundary(repo);
   // the same act sent again after a lost answer gets the answer it had (before the line below: what is kept is what was sent)
   router.use(onceOnly(userIdOf));
   // a client that does not say it knows «اصل» and «مشاهده» (an older build still open) reads them as «تصمیم» and «واقعیت»
@@ -62,7 +62,7 @@ export function makeRouteContext(deps: DataRouterDeps) {
   // daily allowances and «today» follow the Tehran day (src/core/tehranDate.ts), not the UTC one
   const today = () => tehranDay(clock());
 
-  return { repo, ai, clock, files, router, scopeOf, body, ACTORS, metaOf, wrap, wrapAsync, deps, userOf: userIdOf, ACCOUNT_WIPE_WORDS, stale, today };
+  return { repo, ai, clock, files, router, scopeOf, body, ACTORS, metaOf, wrap, wrapAsync, wrapJoin, deps, userOf: userIdOf, ACCOUNT_WIPE_WORDS, stale, today };
 }
 
 export type RouteContext = ReturnType<typeof makeRouteContext>;

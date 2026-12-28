@@ -6,14 +6,13 @@
 export type SaveOutcome<T> = { ok: true; value: T } | { ok: false };
 
 /**
- * Runs `save`; `close` is called only when it returned a value. `after` (the follow-up writes that need the saved id) runs before
- * the close, so a dialog never disappears while something it started is still on its way.
+ * Runs `save`; `close` is called only when it returned a value. There is no follow-up write to wait for: what the form says beside the
+ * item is stored with it, in one act (docs/decisions §۱۵۴).
  */
-export async function saveThenClose<T>(save: () => Promise<T | undefined | void>, close: () => void, after?: (value: T) => Promise<void>): Promise<SaveOutcome<T>> {
+export async function saveThenClose<T>(save: () => Promise<T | undefined | void>, close: () => void): Promise<SaveOutcome<T>> {
   let value: T | undefined | void;
   try { value = await save(); } catch { return { ok: false }; }
   if (value === undefined || value === null) return { ok: false };
-  if (after) await after(value as T);
   close();
   return { ok: true, value: value as T };
 }

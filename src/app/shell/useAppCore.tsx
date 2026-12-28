@@ -10,7 +10,9 @@ import type { NodeDialogState } from '../../components/structure/NodeDialogs';
 import type { PackTarget } from '../../components/context/ContextPackDialog';
 import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, WorkstreamSpec } from '../../types';
 import { approvalsOf } from '../../core/versionHistory';
-import { dataApi, DataApiError, isNewerElsewhere, listenToStored } from '../../services/dataApi';
+import { dataApi, DataApiError, isNewerElsewhere, listenToKnown, listenToStored } from '../../services/dataApi';
+import type { AddAct, Together } from '../../services/dataApi';
+import { withTogether } from '../../core/sharedLists';
 import { defaultNodeId } from '../../core/nodeTree';
 import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
@@ -84,6 +86,7 @@ export function useAppCore() {
   const readState = useCallback(async (id: string): Promise<WorkspaceState> => {
     for (;;) {
       const acts = answered.get(id), read = ++reads.current, asked = log.asking(id);
+      // eslint-disable-next-line no-await-in-loop -- a read asked again, nothing is stored
       const st = await dataApi.state(id);
       if (wanted.current !== id) return st; // she is in another space by now, so the caller drops it
       if (acts !== answered.get(id) || (shown.current.id === id && shown.current.read > read)) continue;
@@ -208,10 +211,14 @@ export function useAppCore() {
    * run an API call; failures are shown (never swallowed, never replaced by fake data). `onConflict` gets the stored state when the item
    * was newer than the one she acted on
    */
+  const open = useRef(new Map<string, string>()).current;
+  // «معلوم نیست ذخیره شد یا نه» is true only until the same act has its answer
+  useEffect(() => listenToKnown((question) => { const said = open.get(question); if (said) { open.delete(question); appToast.dismiss(said); } }), [appToast, open]);
   const attempt = async <T,>(fn: () => Promise<T>, onConflict?: (now: WorkspaceState) => void): Promise<T | undefined> => {
     try { return await fn(); } catch (e) {
       const stored = e instanceof DataApiError && e.outcome === 'stored';
-      toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
+      const said = toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
+      if (e instanceof DataApiError && e.question) { const before = open.get(e.question); if (before) appToast.dismiss(before); open.set(e.question, said); }
       // already stored the first time: the screen takes what is there. Nothing went wrong, so it does not look like an error
       // a conflict (409): the stored copy is newer than the one she edited, so the screen takes the stored one
       // an unknown outcome: the act may have been stored, so the screen asks what is there instead of guessing
@@ -220,6 +227,13 @@ export function useAppCore() {
       }
       return undefined;
     }
+  };
+
+  /** several acts under one press: all stored and shown, or none (docs/decisions §۱۵۴). Nothing back: not stored, and the message said which one and why */
+  const together = async (write: (add: AddAct) => void, onConflict?: (now: WorkspaceState) => void): Promise<Together | undefined> => {
+    const r = await attempt(() => dataApi.together(wid, write), onConflict);
+    if (r) patch((d) => withTogether(d, r));
+    return r;
   };
 
   const createSection = async (label: string, parentId?: string): Promise<string | null> => {
@@ -450,5 +464,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

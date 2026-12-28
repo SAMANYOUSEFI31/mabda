@@ -11,7 +11,7 @@ import { formatNumber } from '../../ui';
 import { optionsOf, recordOfChoice } from '../../core/decisionOptions';
 import { sectionNameFromThought } from '../../core/thoughts';
 import { useMemo, useRef, useState } from 'react';
-import { Group } from '../../core/requestOutcome';
+import { labelOf } from '../../core/nodeTree';
 import { labelsOf } from '../../core/labels';
 import type { ThoughtActs } from '../../components/thinking/useThoughtMenu';
 import type { ContextObject, Note } from '../../types';
@@ -24,7 +24,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
+  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -58,9 +58,8 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));
     return true;
   };
-  const group = useRef(new Group<{ nodeId: string; content: string }>());
   const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
-    if (!(await group.current.save(notes, (n) => addRow(n.nodeId, n.content), (id) => !!data?.notes.some((n) => n.id === id)))) return false;
+    if (!(await together((add) => { for (const n of notes) add(labelOf(nodes, n.nodeId, 'فکرها'), () => dataApi.createNote(wid, n.nodeId, n.content)); }))) return false;
     if (quiet) return true;
     toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد.`, ...seeThoughts() });
     return true;

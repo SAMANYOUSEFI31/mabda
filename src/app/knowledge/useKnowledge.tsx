@@ -9,6 +9,10 @@ import { requestAdd } from '../../core/addRequest';
 import type { SearchHit } from '../../core/globalSearch';
 import { ContextDraft, ContextObject } from '../../types';
 import { dataApi } from '../../services/dataApi';
+import type { SaveItemOptions } from '../../components/knowledge/ContextDetailModal';
+import { livingRelations } from '../../core/openDecisions';
+import { affectPlan, restsOn } from '../../core/relationPlan';
+import { monitorActs } from '../metrics/monitorActs';
 import { track } from '../../services/usage';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
@@ -18,7 +22,7 @@ import { impactMessage } from '../../core/impactEngine';
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { activeTab, attempt, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, openThought, setAllChangesOpen, patch, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, together, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, openThought, setAllChangesOpen, patch, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -69,16 +73,33 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
   };
 
   const toldNewer = useRef(new Set<string>());
-  const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[]; /** the version the form was opened on */ shownAt?: string }): Promise<ContextObject | undefined> => {
+  const handleSaveContextObject = async (draft: ContextDraft, opts?: SaveItemOptions): Promise<ContextObject | undefined> => {
+    /** the item and everything its form says beside it: one act, so a link or a monitor that could not be stored is never lost in silence */
+    const store = async (item: () => Promise<unknown>, existingId?: string, onConflict?: () => void) => {
+      let monitorSaid: string | undefined;
+      const r = await together((add) => {
+        const made = add(draft.title, item);
+        const id = existingId ?? made('object');
+        if (existingId) {
+          const living = livingRelations(data?.relationships ?? [], data?.thoughts ?? []);
+          // what she saw is sent with each list: a link added on another device since makes this a 409, never a silent drop
+          const steps = [...(opts?.dependsOn ? [{ objectId: id, dependsOn: opts.dependsOn }] : []), ...(opts?.affects ? affectPlan(id, opts.affects, living) : [])];
+          for (const x of steps) add('پیوندها', () => dataApi.setDependencies(wid, x.objectId, x.dependsOn, restsOn(x.objectId, living)));
+        }
+        if (opts?.monitor) monitorSaid = monitorActs(add, wid, id, opts.monitor.draft, opts.monitor.current);
+      }, onConflict);
+      if (r && monitorSaid) toast.show({ intent: 'success', message: monitorSaid });
+      return r && { object: r.acts[0].object!, impact: r.impact };
+    };
+    const ties = { dependsOn: opts?.dependsOn ?? [], affects: opts?.affects ?? [] };
     const existing = draft.id ? workspaceContexts.find((o) => o.id === draft.id) : undefined;
     if (existing) {
       // the form was opened on this version; a newer one stored meanwhile is told once (409), her text stays, and the next press is
       // her answer to that: it goes over the newest one, whose text stays in the history
       const opened = `${existing.id}@${opts?.shownAt}`;
       const seen = opts?.shownAt && !toldNewer.current.has(opened) ? opts.shownAt : existing.updatedAt;
-      const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, ...(draft.alsoIn !== undefined ? { alsoIn: draft.alsoIn.length ? draft.alsoIn : null } : {}), examples: draft.examples ?? null, ...(draft.type === 'Observation' ? { observedOn: draft.observedOn ?? null } : {}), expectedUpdatedAt: seen, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }), () => { toldNewer.current.add(opened); });
+      const r = await store(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, ...(draft.alsoIn !== undefined ? { alsoIn: draft.alsoIn.length ? draft.alsoIn : null } : {}), examples: draft.examples ?? null, ...(draft.type === 'Observation' ? { observedOn: draft.observedOn ?? null } : {}), expectedUpdatedAt: seen, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }), existing.id, () => { toldNewer.current.add(opened); });
       if (!r) return undefined;
-      patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale,  }));
       // one line that says what the save DID (decisions §۶۰): a draft kept aside, the text replaced, or just saved. The button
       // named the choice before the press; this names the result after it, with the outputs it touched in the same line
       const sameDraft = !!existing.draft && !!r.object.draft && r.object.draft.content === existing.draft.content && r.object.draft.title === existing.draft.title;
@@ -95,19 +116,17 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     // the form of a thought on its way to «مبنا»: the same act as «به مبنا», so it closes the thought and has the same «واگرد»
     const thoughtId = draft.status === 'Confirmed' ? draft.source?.thoughtId : undefined;
     if (thoughtId) {
-      const gone = await attempt(() => dataApi.convertThinkingItem(wid, thoughtId, draft.type, draft));
+      const gone = await store(() => dataApi.convertThinkingItem(wid, thoughtId, draft.type, draft, ties));
       if (!gone) return undefined;
-      patch((d) => ({ ...d, objects: gone.objects, relationships: gone.relationships, thoughts: gone.thoughts }));
-      sayWentToTruth(gone.object);
+      sayWentToTruth(gone.object, [...ties.dependsOn, ...ties.affects]);
       return gone.object;
     }
-    const r = await attempt(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, ...(draft.observedOn ? { observedOn: draft.observedOn } : {}), record: draft.record, facets: draft.facets, examples: draft.examples }));
+    const r = await store(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, ...(draft.observedOn ? { observedOn: draft.observedOn } : {}), record: draft.record, facets: draft.facets, examples: draft.examples, ...ties }));
     if (!r) return undefined;
-    patch((d) => ({ ...d, objects: [r.object, ...d.objects], ...(draft.source?.thoughtId ? { relationships: r.relationships, thoughts: r.thoughts } : {}), ...(r.deliverables && r.stale ? { deliverables: r.deliverables, stale: r.stale } : {}) }));
     track('action.record');
     // from her note or her output, by the same «به مبنا»: the same words and the same «واگرد» as every other way there; what it was
     // taken from stays as it is
-    if (r.object.status === 'Confirmed' && (draft.source?.kind === 'note' || draft.source?.outputId)) { sayWentToTruth(r.object, opts?.linked); return r.object; }
+    if (r.object.status === 'Confirmed' && (draft.source?.kind === 'note' || draft.source?.outputId)) { sayWentToTruth(r.object, [...ties.dependsOn, ...ties.affects]); return r.object; }
     // what was made and where it is, the same sentence a new thought gets (a proposal is named as one: it is not a truth yet)
     // quiet while «ثبت پشت‌سرهم» keeps the box open: its footer counts what was saved (the same as «افزودن ← فکر», §۴۸)
     if (!opts?.quiet) {

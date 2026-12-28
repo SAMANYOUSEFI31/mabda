@@ -77,6 +77,7 @@ const ACTS: Record<string, (t: Env) => Req> = {
   'رد پیش‌نویس': (t) => { const o = drafted(t); return ['DELETE', `${W}/objects/${o.id}/draft`, { expectedUpdatedAt: o.updatedAt }]; },
   'جایگزین کردن': (t) => ['POST', `${W}/objects/${item(t).id}/supersede`, { type: 'Fact', provenance: 'User Input', title: 'جانشین', content: 'متن', nodeId: 'business' }],
   'پیشنهاد به جای مورد': (t) => { const a = item(t); return ['POST', `${W}/objects/${item(t, { status: 'Proposed' }).id}/replace`, { replacesId: a.id }]; },
+  'چند کار با یک زدن': (t) => { const o = item(t); return ['POST', `${W}/together`, { acts: [{ method: 'POST', path: '/objects', body: { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'یکی از دو', content: 'متن', nodeId: 'business' } }, { method: 'PATCH', path: `/objects/${o.id}`, body: { content: 'متن دیگر' } }] }]; },
   'وابستگی‌ها': (t) => { const a = item(t), b = item(t); return ['PUT', `${W}/objects/${a.id}/dependencies`, { dependsOn: [b.id] }]; },
   'نتیجهٔ تصمیم با مشاهده': (t) => ['POST', `${W}/objects/${item(t, { type: 'Decision' }).id}/outcome`, { text: 'خوب شد', asObservation: true }],
   'برگرداندن از بایگانی': (t) => { const o = item(t); t.repo.updateObject(S, o.id, { status: 'Archived' }); return ['POST', `${W}/objects/${o.id}/restore`, {}]; },

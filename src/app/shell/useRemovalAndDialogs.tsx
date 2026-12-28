@@ -21,7 +21,6 @@ import { pathTo } from '../../core/nodeFocus';
 import { labelOf } from '../../core/nodeTree';
 import { track } from '../../services/usage';
 import { useRef, useState } from 'react';
-import { Group } from '../../core/requestOutcome';
 import type { BatchProposal } from '../../components/knowledge/KnowledgeBatchDialog';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
@@ -38,7 +37,7 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
-  const { activeTab, appToast, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, putNoteIn, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
+  const { activeTab, appToast, askDeleteNote, attempt, canvasReveal, together, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNotesCreate, handleCanvasActions, handleNoteToKnowledge, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -109,14 +108,8 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   };
 
   /** Context Coach proposals are saved as PROPOSED objects only */
-  const handleSaveProposals = async (ps: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string }>) => {
-    const out: ContextObject[] = [];
-    for (const p of ps) {
-      const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: { kind: 'coach', at: new Date().toISOString() } }));
-      if (r) out.push(r.object);
-    }
-    if (out.length) patch((d) => ({ ...d, objects: [...out.slice().reverse(), ...d.objects] }));
-  };
+  const handleSaveProposals = async (ps: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string }>): Promise<boolean> =>
+    !!(await together((add) => { for (const p of ps) add(p.title, () => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: { kind: 'coach', at: new Date().toISOString() } })); }));
   /** inbox: confirm / reject a suggestion (confirming is the ONLY way an AI suggestion becomes a fact) */
   const handleAcceptProposal = async (o: ContextObject, reason?: string) => {
     if (proposalBusy.current.has(o.id)) return;
@@ -175,19 +168,13 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     return true;
   };
-  const batch = useRef(new Group<BatchProposal>());
-  /** false: one of them was not stored. The box stays open with her text, and the next press goes on from there (`Group`) */
+  /** false: none of them was stored; the box stays open with her text and the message says which line and why */
   const handleProposeBatch = async (items: BatchProposal[]): Promise<boolean> => {
-    const usedNodes = new Set(items.map((it) => it.nodeId).filter(Boolean));
     const done = items.length;
-    const all = await batch.current.save(items, async (it) => {
-      const r = await attempt(() => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: new Date().toISOString() }, ...(it.observedOn ? { observedOn: it.observedOn } : {}) }));
-      if (!r) return undefined;
-      patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
-      if (r.object.nodeId) usedNodes.add(r.object.nodeId);
-      return r.object.id;
-    }, (id) => workspaceContexts.some((o) => o.id === id));
-    if (all && done) {
+    const all = await together((add) => { for (const it of items) add(it.title, () => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: new Date().toISOString() }, ...(it.observedOn ? { observedOn: it.observedOn } : {}) })); });
+    if (!all) return false;
+    const usedNodes = new Set(all.acts.map((a) => a.object!.nodeId).filter(Boolean));
+    if (done) {
       const onlyNode = usedNodes.size === 1 ? [...usedNodes][0] : undefined;
       const nodeName = onlyNode ? labelOf(nodes, onlyNode, '') : '';
       toast.show({
@@ -199,7 +186,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
         ...(activeTab !== 'home' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode, ['waiting']) } } : {}),
       });
     }
-    return all;
+    return true;
   };
   /** an AI answer that UPDATES existing knowledge: a draft on it (asDraft) — the text she approved stays until she approves this */
   const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason: string }) => {
@@ -267,22 +254,14 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
                 return !!r;
               }}
-              onRemoveOverride={async (byId, targetId) => {
-                const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));
-                if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
-                return !!r;
-              }}
               onOpenNote={openNoteRow}
-              onMoveNoteNode={putNoteIn}
-              onSetDependencies={handleSetDependencies}
               onCreateNote={handleFreeNoteCreate}
-              onMoveNote={handleFreeNoteMove}
+              onCreateNotes={handleFreeNotesCreate}
+              onActions={handleCanvasActions}
               onUpdateNote={handleUpdateNote}
               onDeleteNote={askDeleteNote}
               onNoteToKnowledge={handleNoteToKnowledge}
               onThoughtToKnowledge={handleConvertItem}
-              onPlaceObject={handlePlaceObject}
-              onUnplaceObject={handleUnplaceObject}
               onAutoLayout={handleAutoLayout}
               onAcceptReview={(id) => handleAcceptReview(id, true)}
               onOpenObject={(obj) => openContext(obj)}

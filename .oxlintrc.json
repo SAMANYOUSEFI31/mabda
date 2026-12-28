@@ -1,6 +1,6 @@
 {
-  "plugins": ["react"],
+  "plugins": ["react", "eslint"],
   "categories": { "correctness": "off" },
-  "rules": { "react/rules-of-hooks": "error", "react/exhaustive-deps": "error" },
+  "rules": { "react/rules-of-hooks": "error", "react/exhaustive-deps": "error", "eslint/no-await-in-loop": "error" },
   "options": { "reportUnusedDisableDirectives": "error" }
 }
