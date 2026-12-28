@@ -29,6 +29,14 @@ test('two readings that come in the wrong order: the older one is dropped, even 
   assert.equal(ids(v.read(first, [a, b])), 'b');
 });
 
+test('a change made on another device before her edit here takes its own place at the next reading', () => {
+  const v = new LogView();
+  v.read(v.asking('w'), [a]);
+  v.add('w', [c]); // b happened elsewhere, before c
+  assert.equal(ids(v.now), 'ac');
+  assert.equal(ids(v.read(v.asking('w'), [a, b, c])), 'abc');
+});
+
 test('a row erased for good does not come back from what was kept beside the reading', () => {
   const v = new LogView();
   v.read(v.asking('w'), [a]);

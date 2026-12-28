@@ -21,7 +21,8 @@ import { exportWorkspace } from './workspaceBackup.ts';
 import type { SqlDatabase } from './sql/types.ts';
 import { WRITE, dump, faulty } from './faultyDb.ts';
 import { KINDS_VERSION } from '../../src/core/kinds.ts';
-import { CHANGED_HEADER, withRows, type Changed } from '../../src/core/changeLogView.ts';
+import { ACT_HEADER } from '../../src/core/requestOutcome.ts';
+import { CHANGED_HEADER, LogView, withRows, type Changed } from '../../src/core/changeLogView.ts';
 import { BOUNDARY, writeBoundary, type Boundary } from './writeBoundary.ts';
 
 const usage = { stages: [], totals: { inputTokens: 10, cachedTokens: 0, outputTokens: 5, thinkingTokens: 0, costUsd: 0.001 } };
@@ -189,6 +190,26 @@ test('a page opened before §۱۴۰ still gets the whole log where it always did
     const now = await t.call('POST', `${W}/objects/arrange`, arrange(), { [CHANGED_HEADER]: '1' });
     assert.equal(now.json.changes, undefined);
     assert.equal(now.json.changed.log.length, 1);
+  } finally { t.close(); }
+});
+test('the same request sent again after a lost answer says the same rows, and the page shows them once; a change made elsewhere meanwhile stays to be read (§۱۳۵, §۱۴۰)', async () => {
+  const t = await boot();
+  try {
+    const view = new LogView();
+    const whole = () => view.read(view.asking(S.workspaceId), t.repo.listChanges(S));
+    whole();
+    const mine = item(t), hers = item(t);
+    whole();
+    // another tab or phone changes one item; this page is not told
+    await t.call('PATCH', `${W}/objects/${hers.id}`, { content: 'از گوشی' });
+    const press = () => t.call('PATCH', `${W}/objects/${mine.id}`, { content: 'از این‌جا' }, { [ACT_HEADER]: 'act_same_press', [CHANGED_HEADER]: '1' });
+    const first = await press(), again = await press();
+    assert.deepEqual(again.json.changed, first.json.changed);
+    const had = view.now.length;
+    for (const r of [first, again]) view.add(S.workspaceId, r.json.changed.log);
+    assert.equal(view.now.length, had + 1, 'once, not twice');
+    assert.ok(!view.now.some((c) => c.objectId === hers.id && c.kind === 'edited'), 'the answer claims nothing about the other change');
+    assert.deepEqual(whole(), t.repo.listChanges(S), 'the next reading has both, in the order they happened');
   } finally { t.close(); }
 });
 const REREADS = ['حذف برای همیشه', 'A13 واگرد «به مبنا»'];
