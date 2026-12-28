@@ -1678,7 +1678,7 @@ try {
           for (const o of document.querySelectorAll('.mb-page :is(h1,h2,h3,p,button,a)')) { const q = o.getBoundingClientRect(); if (q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom)) throw new Error(`${n}: over «${o.textContent.slice(0, 30)}»`); }
 
         }, name);
-        // §۱۴۳: the drawing that stands in an empty place, with the same answer to a hand; only a finger that goes up or down is the page's
+        // §۱۴۵: the drawing that stands in an empty place, with the same answer to a hand; only a finger that goes up or down is the page's
         await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
         const body = end.locator('[data-body]').last();
         const poses = () => end.evaluate((f) => [...f.querySelectorAll('[data-body]')].map((b) => b.getAttribute('transform') ?? b.style.transform).join());

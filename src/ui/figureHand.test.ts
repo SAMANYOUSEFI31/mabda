@@ -59,7 +59,7 @@ test('what the lead has gone over is one arc, up to the whole circle', () => {
 
 test('life at rest ends by itself: a few short stirs, never an endless motion beside words (WCAG 2.2.2)', () => { assert.ok(LIFE.empty.stirs <= 3 && STIRS.every >= 5000); });
 
-test('one drawing, two places (§۱۴۳): under her own words it never stirs by itself, and a finger that scrolls is the page\'s; nothing else differs', () => {
+test('one drawing, two places (§۱۴۵): under her own words it never stirs by itself, and a finger that scrolls is the page\'s; nothing else differs', () => {
   assert.deepEqual(LIFE.end, { stirs: 0, scrolls: true }); assert.deepEqual(LIFE.empty, { stirs: 3, scrolls: false });
   assert.doesNotMatch(readFileSync('src/ui/components.css', 'utf8').match(/\.mb-page-end[^}]*\}/g)!.join(''), /pointer-events/, 'a drawing that looks like the one in an empty place answers like it');
 });
