@@ -7,6 +7,7 @@ import { recordErased } from './erasures.ts';
 import { cleanEarlierTexts, cleanItemPasts, copiesMark, dropQuotesOf, findCopies, removedWords } from './purgeCopies.ts';
 import type { Copies } from './purgeCopies.ts';
 import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
+import { broughtBack, sectionGone } from '../../src/core/changeLog.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
@@ -431,7 +432,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
       }
       for (const x of notes.filter((x) => ownNodes.has(x.nodeId))) { batch.notes[x.id] = x.nodeId; repo.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const x of thoughts.filter((x) => ownNodes.has(x.nodeId))) { batch.thoughts[x.id] = x.nodeId; }
-      if (plan.target) repo.carryThoughts(s, Object.keys(batch.thoughts), plan.target);
+      if (plan.target) repo.carryThoughts(s, Object.keys(batch.thoughts), plan.target, sectionGone(here.label, allNodes.find((n) => n.id === plan.target)?.label ?? '', 'فکر', true));
       for (const x of files.filter((x) => x.nodeId && ownNodes.has(x.nodeId))) { batch.files[x.id] = x.nodeId!; repo.db.prepare('UPDATE files SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const smp of repo.listSampleObjects(s).filter((x) => ownNodes.has(x.nodeId))) { batch.samples.push(smp as unknown as Record<string, unknown>); }
       repo.deleteSamples(s, [...ownNodes]);
@@ -486,10 +487,10 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
     // what moves back is written down like any other move: knowledge gets its Change, a thought its «moved» event
     for (const [id, to] of Object.entries(b.mode === 'move' && b.target ? b.objects : {})) {
       const o = repo.getObjectAny(s, id);
-      if (o && o.nodeId === b.target) changeObject(repo, s, id, { nodeId: to }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` }, before: { nodeId: b.target }, after: { nodeId: to } });
+      if (o && o.nodeId === b.target) changeObject(repo, s, id, { nodeId: to }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: broughtBack(row.label) }, before: { nodeId: b.target }, after: { nodeId: to } });
     }
     back('notes', b.notes);
-    for (const [id, to] of Object.entries(b.target ? b.thoughts ?? {} : {})) if (repo.getThought(s, id)?.nodeId === b.target) repo.carryThoughts(s, [id], to);
+    for (const [id, to] of Object.entries(b.target ? b.thoughts ?? {} : {})) if (repo.getThought(s, id)?.nodeId === b.target) repo.carryThoughts(s, [id], to, broughtBack(row.label));
     back('files', b.files);
     // a child section goes back under the removed one only if it is still where the removal put it (a later move of hers is newer)
     for (const c of b.children) repo.db.prepare('UPDATE tree_nodes SET parent_id = ?, ord = ? WHERE workspace_id = ? AND user_id = ? AND id = ? AND parent_id = ?').run(c.parentId ?? null, c.order, s.workspaceId, s.userId, c.id, b.target ?? '');
@@ -511,9 +512,9 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
       if (!cur) continue;
       const next = [...new Set([...(cur.alsoIn ?? []), ...before])].filter((p) => p !== cur.nodeId && live.has(p));
       if (next.length === (cur.alsoIn ?? []).length) continue;
-      changeObject(repo, s, oid, { alsoIn: next }, { fromVersion: cur.version, toVersion: cur.version, kind: 'edited', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` }, before: { alsoIn: cur.alsoIn ?? [] }, after: { alsoIn: next } });
+      changeObject(repo, s, oid, { alsoIn: next }, { fromVersion: cur.version, toVersion: cur.version, kind: 'edited', meta: { actor: 'user', reason: broughtBack(row.label) }, before: { alsoIn: cur.alsoIn ?? [] }, after: { alsoIn: next } });
     }
-    repo.recordChange(s, { objectId: `node:${b.rootId}`, fromVersion: 0, toVersion: 0, kind: 'node_restored', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` } });
+    repo.recordChange(s, { objectId: `node:${b.rootId}`, fromVersion: 0, toVersion: 0, kind: 'node_restored', meta: { actor: 'user', reason: broughtBack(row.label) } });
     repo.db.prepare('UPDATE removal_batches SET undone_at = ? WHERE id = ? AND user_id = ?').run(now(), batchId, s.userId);
     return { nodes: repo.listNodes(s) };
   })();

@@ -121,9 +121,10 @@ export interface ThoughtHistoryEntry {
     objectId?: string;
     sourceNoteId?: string;
     sourceQuote?: string;
-    /** «moved»: the section before and after */
+    /** «moved»: the section before and after, and why when she did not move the thought itself (its section was removed) */
     beforeNodeId?: string;
     afterNodeId?: string;
+    reason?: string;
     /** review_date / working: the date; confirmed / refuted: her note (evidence or why) */
     reviewBy?: string;
     note?: string;
