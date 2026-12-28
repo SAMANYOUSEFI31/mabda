@@ -131,7 +131,7 @@ test('the reset route: owner or the one local person only; off in production unl
       try { return (await fetch(`http://127.0.0.1:${port}/api/demo/life/reset`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status; } finally { srv.close(); }
     } finally { process.env = old; }
   };
-  assert.equal(await call({ mode: 'local' }, { NODE_ENV: 'test' }), 200);
+  assert.equal(await call({ mode: 'local' }, { NODE_ENV: 'development' }), 200);
   assert.equal(await call({ mode: 'local' }, { NODE_ENV: 'production' }), 403, 'production needs MABDA_ALLOW_SAMPLES');
   assert.equal(await call({ mode: 'local' }, { NODE_ENV: 'production', MABDA_ALLOW_SAMPLES: '1' }), 200);
 });
