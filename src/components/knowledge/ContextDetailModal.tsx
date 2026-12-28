@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { isActiveContext } from '../../core/contextStatus';
 import { Names, SaidText } from '../shared/Names';
 import { WaitingAside } from './WaitingAside';
 import { MoveEffectNote } from '../shared/MoveEffectNote';
@@ -421,7 +422,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const partners = useMemo(() => conflictPartners(allObjects, conflicts), [allObjects, conflicts]);
   const conflictWith = object ? partners.get(object.id) : undefined;
   // the other live items under this title (§۹۴); one already named as a contradiction above is not named twice
-  const namesakes = object && ['Confirmed', 'Needs Review', 'Proposed'].includes(object.status) ? sameTitled(object, allObjects).filter((o) => !conflictWith?.some((c) => c.id === o.id)) : [];
+  const namesakes = object && isActiveContext(object) ? sameTitled(object, allObjects).filter((o) => !conflictWith?.some((c) => c.id === o.id)) : [];
   // the red lines that apply where this will stand (§۹۵); one already said above as a contradiction is not explained twice
   // «در: …» with another section chosen and not saved yet: what the move changes is said there, before «ذخیره»
   const moveSaid = useMemo(() => (object?.id && nodeId !== object.nodeId ? itemsMoveEffect([object], nodeId, allObjects, nodes, relationships ?? [], new Date()) : null), [object, nodeId, allObjects, nodes, relationships]);
@@ -430,7 +431,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // a section may set it aside only below it, or anywhere else when it applies everywhere (overrideProblem); by what is saved, not by a
   // reach chosen a moment ago
   const asideBlocked = useMemo(() => new Set(!object ? [] : nodes.filter((n) => placesOf(object).includes(n.id) || setAsideIn.some((b) => b.nodeId === n.id) || (reachOf(object) !== 'global' && !ancestorIds(nodes, n.id).includes(object.nodeId))).map((n) => n.id)), [object, nodes, setAsideIn]);
-  const canAside = !!object?.id && !!onSetAside && (object.status === 'Confirmed' || object.status === 'Needs Review') && asideBlocked.size < nodes.length;
+  const canAside = !!object?.id && !!onSetAside && object.status === 'Confirmed' && asideBlocked.size < nodes.length;
   const [asideOpen, setAsideOpen] = useState(false);
   const asideBtn = useRef<HTMLButtonElement>(null);
   const reachShown = hasReachChoice(type) || setAsideIn.length > 0;

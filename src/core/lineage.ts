@@ -66,7 +66,7 @@ export function lineageOf(input: { centerId: string; objects: ContextObject[]; r
   const links = edges.filter((e) => drawn.has(e.from) && drawn.has(e.to)).map((e) => ({ from: e.to, to: e.from, redundant: redundant.has(`${e.to}>${e.from}`) })).sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
   return {
     centerId: center.id, upstream: up.levels, downstream: down.levels, links, hidden: { upstream: up.hidden, downstream: down.hidden },
-    ifApproved: isUnapproved(center) ? down.everyone.filter((id) => byId.get(id)?.status === 'Confirmed' || byId.get(id)?.status === 'Needs Review') : [],
+    ifApproved: isUnapproved(center) ? down.everyone.filter((id) => byId.get(id)?.status === 'Confirmed') : [],
   };
 }
 

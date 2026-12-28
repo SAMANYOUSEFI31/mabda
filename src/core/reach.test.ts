@@ -43,7 +43,7 @@ test('a proposal never switches off a confirmed red line; its approval does; Â«Ù
   assert.deepEqual(linesAt('bulk', deal()), []);
   assert.deepEqual(linesAt('bulk2', deal()), [], 'and below it');
   assert.deepEqual(linesAt('shop', deal()), ['line'], 'only there');
-  assert.deepEqual(linesAt('bulk', deal({ status: 'Needs Review' })), []);
+  assert.deepEqual(linesAt('bulk', deal({ status: 'Confirmed', reviewMark: true })), []);
   for (const gone of [{ status: 'Archived' }, { status: 'Superseded' }, { validUntil: '2026-01-02' }] as Array<Partial<ContextObject>>) assert.deepEqual(linesAt('bulk', deal(gone)), ['line'], JSON.stringify(gone));
   assert.deepEqual(governingRedLines(['bulk'], [line], nodes, rels, NOW).map((i) => i.object.id), ['line'], 'removed');
   assert.deepEqual(waitingExceptions(deal({ status: 'Proposed' }), [line], nodes, rels).map((x) => x.id), ['line']);

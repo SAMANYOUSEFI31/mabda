@@ -17,7 +17,7 @@ export function governingRedLines(places: string[], objects: ContextObject[], no
   for (const place of places) {
     for (const i of inForce(effectiveFor(place, objects, nodes, relationships, now))) {
       const o = i.object;
-      if (o.type !== 'Constraint' || o.sample || (o.status !== 'Confirmed' && o.status !== 'Needs Review') || seen.has(o.id)) continue;
+      if (o.type !== 'Constraint' || o.sample || o.status !== 'Confirmed' || seen.has(o.id)) continue;
       seen.add(o.id);
       out.push(i);
     }

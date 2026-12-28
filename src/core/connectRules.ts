@@ -35,7 +35,7 @@ export interface ConnectOption {
 }
 
 const dead = (o: ContextObject) => o.status === 'Superseded' || o.status === 'Archived';
-const pending = (o: ContextObject) => o.status === 'Proposed' || o.status === 'Needs Review';
+const pending = (o: ContextObject) => o.status === 'Proposed';
 const short = (s: string) => (s.length > 40 ? `${s.slice(0, 40)}…` : s);
 
 /** every way to connect `a` to `b` (a = where the person started, b = where she ended) */

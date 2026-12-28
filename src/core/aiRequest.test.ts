@@ -77,7 +77,7 @@ test('an assumption is apart from facts, with the rule; the question kind leaves
 
 test('samples, Proposed and Needs Review never come as fact — each is left out with its reason', () => {
   const objects = [...base().objects,
-    o('s_1', { sample: true, title: 'نمونه' }), o('p_1', { status: 'Proposed', title: 'پیشنهادی' }), o('n_1', { status: 'Needs Review', title: 'بازبینی' }),
+    o('s_1', { sample: true, title: 'نمونه' }), o('p_1', { status: 'Proposed', title: 'پیشنهادی' }), o('n_1', { status: 'Confirmed', reviewMark: true, title: 'بازبینی' }),
     o('x_1', { status: 'Archived' }), o('x_2', { status: 'Superseded' })];
   const r = buildAiRequest(base({ objects }));
   for (const id of ['s_1', 'p_1', 'n_1']) assert.ok(!r.markdown.includes(`${id}@`), id);
@@ -92,7 +92,7 @@ test('samples, Proposed and Needs Review never come as fact — each is left out
 });
 
 test('«قدیمی» is the one definition (decisionGraph.needsReview): a truth whose base changed is not fact; one marked and accepted is', () => {
-  const objects = [...base().objects, o('n_1', { status: 'Needs Review', title: 'علامت‌خورده و پذیرفته' })];
+  const objects = [...base().objects, o('n_1', { status: 'Confirmed', reviewMark: true, title: 'علامت‌خورده و پذیرفته' })];
   // f_price rests on something that changed; n_1 was marked and then «هنوز درست است»: the review map is the one truth
   const r = buildAiRequest(base({ objects, reviews: new Set(['f_price']) }));
   assert.ok(!r.markdown.includes('f_price@'), 'a stale truth never comes as fact');

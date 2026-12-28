@@ -17,7 +17,7 @@ test('the contradiction engine overrides the stored status, everywhere the same'
 });
 
 test('stored statuses map to the dot names; past wins over a conflict', () => {
-  assert.equal(displayState({ id: 'x', status: 'Needs Review' }), 'stale');
+  assert.equal(displayState({ id: 'x', status: 'Confirmed', reviewMark: true }), 'stale');
   assert.equal(displayState({ id: 'x', status: 'Proposed' }), 'proposed');
   assert.equal(displayState({ id: 'x', status: 'Archived' }, new Map([['x', 1]])), 'past');
   assert.equal(conflictPartners([obj('s', 'اجاره ۱', { sample: true }), obj('t', 'اجاره ۲', { sample: true })]).size, 0);

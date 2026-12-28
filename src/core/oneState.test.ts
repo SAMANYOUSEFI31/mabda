@@ -41,7 +41,7 @@ test('readiness reads the one «قدیمی»: a stale required truth is not sett
   const stale = calculateReadinessAndGaps(spec, [it], [], {}, NOW, { has: (id) => id === 'x' });
   assert.ok(stale.score < plain.score);
   assert.match(stale.gaps.find((g) => g.key === req.key)!.question, /قدیمی است/);
-  const accepted = calculateReadinessAndGaps(spec, [{ ...it, status: 'Needs Review' }], [], {}, NOW, { has: () => false });
+  const accepted = calculateReadinessAndGaps(spec, [{ ...it, status: 'Confirmed', reviewMark: true }], [], {}, NOW, { has: () => false });
   assert.equal(accepted.score, plain.score);
 });
 

@@ -3,7 +3,7 @@
  * A Change is append-only; its `reason` lives only here — never in an object's text and never in a model prompt.
  */
 
-import type { ContextChange, ContextChangeActor, ContextChangeKind, ContextObject, ObjectSource } from '../types';
+import type { ContextChange, ContextChangeActor, ContextChangeKind, ContextObject, ObjectSource, ContextState } from '../types';
 
 export const TRACKED_FIELDS = ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'status', 'reach', 'validUntil', 'assumption', 'reviewBy', 'record', 'facets', 'examples', 'observedOn', 'alsoIn'] as const;
 export type TrackedField = (typeof TRACKED_FIELDS)[number];
@@ -22,7 +22,7 @@ export function diffFields(a: Partial<ContextObject>, b: Partial<ContextObject>,
 }
 
 /** the kind a status transition is recorded as */
-export function statusChangeKind(from: ContextObject['status'], to: ContextObject['status']): ContextChangeKind {
+export function statusChangeKind(from: ContextState, to: ContextState): ContextChangeKind {
   if (from === 'Proposed' && to === 'Confirmed') return 'proposal_accepted';
   if (from === 'Proposed' && to === 'Archived') return 'proposal_rejected';
   if (to === 'Archived') return 'archived';
@@ -79,7 +79,7 @@ export const CHANGE_KIND_FA: Record<ContextChangeKind, string> = {
 };
 export const ACTOR_FA: Record<ContextChangeActor, string> = { user: 'خودت', mcp: 'ابزار دیگر', chat: 'گفتگو', coach: 'مربی دانش', import: 'ورود', system: 'سامانه' };
 
-const IN_BASIS: ReadonlyArray<unknown> = ['Confirmed', 'Needs Review'] satisfies ContextObject['status'][];
+const IN_BASIS: ReadonlyArray<unknown> = ['Confirmed', 'Needs Review'] satisfies ContextState[];
 /**
  * «تغییرهای مبنا»: the changes of what is confirmed, newest first. A suggestion that came, was edited or was refused never was in the
  * basis (Home says so above them: «تا تأیید نکنی، به مبنا نمی‌روند»), so it changed nothing there; from its approval on, it did.

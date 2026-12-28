@@ -19,7 +19,7 @@
 import type { ContextObject, Contradiction } from '../types';
 import { normalizeFa } from './contextEngine';
 
-const live = (o: ContextObject) => o.status === 'Confirmed' || o.status === 'Needs Review';
+const live = (o: ContextObject) => o.status === 'Confirmed';
 /** one title written two ways is one title: the shared fold (ی/ي، ـهٔ، hamza, digits, half-space) and end punctuation ignored */
 const norm = (s: string) => normalizeFa(s).replace(/[\s.!?؟،,؛;:…«»"'()]+$/u, '').trim();
 

@@ -63,5 +63,5 @@ test('Gap «مبهم» comes from the decision layer (per object version), never
   assert.equal(judged?.status, 'ambiguous');
   assert.match(judged!.question, /مخاطب مشخص نشده/);
   assert.equal(gapOf([{ ...long, version: 2 }], { a: { version: 1, ambiguous: true, reason: 'x' } }), undefined, 'a judgment of an older version is ignored');
-  assert.equal(gapOf([obj({ id: 'a', status: 'Needs Review' })])?.status, 'ambiguous', 'the user\'s own «Needs Review» still counts');
+  assert.equal(gapOf([obj({ id: 'a', status: 'Confirmed', reviewMark: true })])?.status, 'ambiguous', 'the user\'s own «Needs Review» still counts');
 });

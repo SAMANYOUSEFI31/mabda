@@ -26,11 +26,11 @@ export const ROW_PAD = 14;
 export const ROW_HEAD = 30;
 const LANE_GAP = 28;
 
-const onBoard = (o: ContextObject) => o.status === 'Confirmed' || o.status === 'Proposed' || o.status === 'Needs Review';
+const onBoard = (o: ContextObject) => o.status === 'Confirmed' || o.status === 'Proposed';
 
-/** Proposed and Needs Review are still in thought; Confirmed is settled (a changed dependency adds a badge, not a column) */
+/** Proposed is still in thought; Confirmed is settled («قدیمی» adds a badge, not a column) */
 export function laneOf(o: Pick<ContextObject, 'status' | 'id'>): Lane {
-  return o.status === 'Proposed' || o.status === 'Needs Review' ? 'thinking' : 'confirmed';
+  return o.status === 'Proposed' ? 'thinking' : 'confirmed';
 }
 
 /** a rank strictly between two neighbours (either may be missing: start / end of a column) */
@@ -117,7 +117,7 @@ export function buildCanvasModel(input: CanvasInput): CanvasModel {
   for (const o of onB) {
     const col = colOf(o);
     const rk = rowOf(o);
-    const card: CanvasCard = { id: `o:${o.id}`, objectId: o.id, lane: laneOf(o), col, nodeId: o.nodeId, rank: input.ranks.get(o.id) ?? fallbackRank(o), x: 0, y: 0, w: CARD_W, h: CARD_H, review: input.reviewIds.has(o.id) || o.status === 'Needs Review' };
+    const card: CanvasCard = { id: `o:${o.id}`, objectId: o.id, lane: laneOf(o), col, nodeId: o.nodeId, rank: input.ranks.get(o.id) ?? fallbackRank(o), x: 0, y: 0, w: CARD_W, h: CARD_H, review: input.reviewIds.has(o.id) };
     const k = cellKey(col, rk);
     cells.set(k, [...(cells.get(k) ?? []), card]);
   }

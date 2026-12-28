@@ -13,7 +13,7 @@ import {  ContextObject,
 } from '../types';
 import { foldList, persianFold } from './persianFold';
 import { isExpired, isValidKnowledge } from './validity';
-import { isActiveContext } from './contextStatus';
+import { isActiveContext, isStale } from './contextStatus';
 import { governanceOf } from './coGoverning';
 import { deedOf } from './redLineSentence';
 import type { GovernanceInput } from './coGoverning';
@@ -149,8 +149,6 @@ export function calculateReadinessAndGaps(
    *  Proposed or assumption (0.3) or confirmed-but-ambiguous (0.5) item partly, so a high score alone never says «all confirmed» (no false certainty) */
   let settledRequired = 0;
 
-  // a stored «Needs Review» she accepted again (review_accepted) is truth: with `reviews`, the stored mark alone no longer counts
-  const confirmedNow = (o: ContextObject) => o.status === 'Confirmed' || (!!reviews && o.status === 'Needs Review' && !reviews.has(o.id));
 
   // 1. Check Required Contexts
   for (const req of spec.requiredContext) {
@@ -171,7 +169,7 @@ export function calculateReadinessAndGaps(
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });
-    } else if ((reviews ? reviews.has(found.id) && (found.status === 'Confirmed' || found.status === 'Needs Review') : found.status === 'Needs Review') || judged?.ambiguous) {
+    } else if (isStale(found, reviews) || judged?.ambiguous) {
       const stale = !judged?.ambiguous;
       gaps.push({
         key: req.key,
@@ -185,10 +183,10 @@ export function calculateReadinessAndGaps(
         dependsOn: req.dependsOn,
       });
       // a ladder that never inverts: what she confirmed (even if unclear) weighs more than what nobody confirmed yet
-      if (confirmedNow(found) && !stale) {
+      if (found.status === 'Confirmed' && !stale) {
         confirmedRequiredCount += found.assumption ? READINESS_WEIGHT.unconfirmed : READINESS_WEIGHT.ambiguous;
       }
-    } else if (confirmedNow(found) && !found.assumption) {
+    } else if (found.status === 'Confirmed' && !found.assumption) {
       confirmedRequiredCount += READINESS_WEIGHT.settled;
       settledRequired += 1;
     } else {

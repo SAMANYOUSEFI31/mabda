@@ -7,17 +7,13 @@
  * What «مبنا» is narrowed by (decisions §۱۱۳): kind, state and label, ONE choice for all four views, as «بخش» is. A view changes how
  * things are shown, never which. Search stays the table's own: it looks for one thing, a filter gathers a group. Pure.
  */
-import type { ContextObject, ContextStatus, ContextType, TreeNode } from '../types';
+import type { ContextObject, ContextState, ContextType, TreeNode } from '../types';
+import { stateOf, type Reviews } from './contextStatus';
 import { flatten, subtreeIds } from './nodeTree';
 import { addLabel, hasLabel, labelsOf } from './labels';
 
-export interface TruthFilter { type?: ContextType; state?: ContextStatus; label?: string }
-type Item = Pick<ContextObject, 'id' | 'type' | 'status' | 'nodeId' | 'facets' | 'alsoIn'>;
-type Reviews = { has: (id: string) => boolean } | undefined;
-
-/** the state as every view says it: «قدیمی» is the one rule's answer (decisionGraph.needsReview), not the stored word */
-export const stateOf = (o: Pick<ContextObject, 'id' | 'status'>, reviews: Reviews): ContextStatus =>
-  reviews && (o.status === 'Confirmed' || o.status === 'Needs Review') ? (reviews.has(o.id) ? 'Needs Review' : 'Confirmed') : o.status;
+export interface TruthFilter { type?: ContextType; state?: ContextState; label?: string }
+type Item = Pick<ContextObject, 'id' | 'type' | 'status' | 'reviewMark' | 'nodeId' | 'facets' | 'alsoIn'>;
 
 export const inTruthFilter = (o: Item, f: TruthFilter, reviews?: Reviews): boolean =>
   (!f.type || o.type === f.type) && (!f.state || stateOf(o, reviews) === f.state) && hasLabel(o, f.label);
@@ -32,11 +28,11 @@ export function inSection(nodes: TreeNode[], sectionId: string | null | undefine
 }
 
 export interface FilterChoice<T extends string> { value: T; count: number }
-export interface TruthFilterChoices { types: FilterChoice<ContextType>[]; states: FilterChoice<ContextStatus>[]; labels: FilterChoice<string>[] }
+export interface TruthFilterChoices { types: FilterChoice<ContextType>[]; states: FilterChoice<ContextState>[]; labels: FilterChoice<string>[] }
 
 /** what can be chosen: only what is there, each with the number it leaves beside the other filters. One value for all of them separates
  *  nothing, so that field is empty (not offered); a value already chosen always stays, so the way out never disappears */
-export function truthFilterChoices(objects: readonly Item[], f: TruthFilter, reviews: Reviews, order: { types: readonly ContextType[]; states: readonly ContextStatus[] }): TruthFilterChoices {
+export function truthFilterChoices(objects: readonly Item[], f: TruthFilter, reviews: Reviews | undefined, order: { types: readonly ContextType[]; states: readonly ContextState[] }): TruthFilterChoices {
   const n = (patch: TruthFilter) => objects.filter((o) => inTruthFilter(o, { ...f, ...patch }, reviews)).length;
   const types = order.types.filter((t) => t === f.type || objects.some((o) => o.type === t));
   const states = order.states.filter((x) => x === f.state || objects.some((o) => stateOf(o, reviews) === x));

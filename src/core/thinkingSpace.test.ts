@@ -16,7 +16,7 @@ const notes = [
 
 test('the thinking space: what is not truth yet, from the data that exists — suggestions, reviews, drafts; open thoughts, assumptions among them', () => {
   const objects = [
-    o('a'), o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Needs Review' }), o('d', { draft: { title: 'x', content: 'نسخهٔ تازه', at: '2026-01-02' }, nodeId: 'offer' }),
+    o('a'), o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Confirmed', reviewMark: true }), o('d', { draft: { title: 'x', content: 'نسخهٔ تازه', at: '2026-01-02' }, nodeId: 'offer' }),
     o('f', { status: 'Archived' }), { ...o('g', { status: 'Proposed' }), sample: true },
   ];
   const v = thinkingSpace({ objects, notes, nodes: DEFAULT_TREE_NODES });
@@ -102,7 +102,7 @@ test('the showcase in the thinking space: open questions, an assumption and the 
 
 test('one logic for every filter: «همه (N)» is exactly what «همه» lists, each chip is exactly what it lists, in every section and in «همهٔ بخش‌ها»', () => {
   const objects = [
-    o('a'), o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Needs Review', nodeId: 'brand' }),
+    o('a'), o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Confirmed', reviewMark: true, nodeId: 'brand' }),
     o('d', { draft: { title: 'x', content: 'نسخهٔ تازه', at: '2026-01-02' }, nodeId: 'offer' }),
   ];
   const base = { objects, notes, nodes: DEFAULT_TREE_NODES };

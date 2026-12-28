@@ -86,7 +86,7 @@ test('deeper sections roll into their parent row until it is opened; opened = it
 });
 
 test('row counters and the one-counted-line-per-pair-of-rows data that the zoomed-out view draws', () => {
-  const objs = [obj('s1', 'ship'), obj('r1', 'sub', { type: 'Constraint' }), obj('r2', 'sub'), obj('r3', 'sub', { status: 'Needs Review' }), obj('r4', 'sub', { validUntil: '2026-01-02' }), obj('p', 'sub', { status: 'Proposed' })];
+  const objs = [obj('s1', 'ship'), obj('r1', 'sub', { type: 'Constraint' }), obj('r2', 'sub'), obj('r3', 'sub', { status: 'Confirmed', reviewMark: true }), obj('r4', 'sub', { validUntil: '2026-01-02' }), obj('p', 'sub', { status: 'Proposed' })];
   const notes: Note[] = [{ id: 'n1', workspaceId: 'w', nodeId: 'sub', content: '[ایده] یک فکر', createdAt: '', updatedAt: '' }];
   const rels = [dep('r1', 's1'), dep('r2', 's1'), dep('r3', 's1'), dep('r4', 's1')];
   const s = buildOverviewScene(input(objs, rels, { notes, reviewIds: new Set(['r3']) }));

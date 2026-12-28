@@ -63,7 +63,7 @@ test('دامنه: فقط یک بخش و زیربخش‌هایش', () => {
 });
 
 test('اگر تأیید کنم: پیشنهاد و پیش‌نویس؛ انتخاب‌شده‌ها (قدیمی خودش حقیقت است)', () => {
-  const objects = [ob('c'), ob('p', { status: 'Proposed' }), ob('r', { status: 'Needs Review' }), ob('d', { draft: { title: 'd', content: 'نسخهٔ تازه', at: T('09') } }), ob('arch', { status: 'Archived' })];
+  const objects = [ob('c'), ob('p', { status: 'Proposed' }), ob('r', { status: 'Confirmed', reviewMark: true }), ob('d', { draft: { title: 'd', content: 'نسخهٔ تازه', at: T('09') } }), ob('arch', { status: 'Archived' })];
   const now = truthAt({ objects, changes: [] }, T('10'));
   const all = compareTruth(now, truthIfApproved({ objects }, { now: T('10') }), { nodes });
   assert.deepEqual(all.deltas.map((d) => d.id).sort(), ['d', 'p']);
@@ -109,7 +109,7 @@ test('دلیل تغییر: آخرین دلیل نوشته‌شده داخل با
 
 test('حقیقتی که «قدیمی» شد «حذف شد» نیست؛ «هنوز درست است» هم «افزوده» نیست', () => {
   const was = ob('t');
-  const flagged = ob('t', { status: 'Needs Review' });
+  const flagged = ob('t', { status: 'Confirmed', reviewMark: true });
   const toStale = [ch('t', 'status_changed', T('05'), { before: { status: 'Confirmed' }, after: { status: 'Needs Review' } })];
   const c = compareTruth(truthAt({ objects: [flagged], changes: toStale }, T('02')), truthAt({ objects: [flagged], changes: toStale }, T('10')), { nodes });
   assert.equal(c.counts.total, 0);

@@ -42,8 +42,9 @@ test('a sub-section that set the knowledge aside (overrides) is not counted; the
 
 test('expired, unconfirmed (draft/proposed) and archived knowledge make no notice', () => {
   const ch = (id: string) => edit(id, '2026-06-09T08:00:00Z');
-  const objects = [obj('e', 'sub', { validUntil: '2026-06-01' }), obj('pr', 'sub', { status: 'Proposed' }), obj('ar', 'sub', { status: 'Archived' }), obj('nr', 'sub', { status: 'Needs Review' })];
-  assert.deepEqual(buildInheritNotices({ changes: objects.map((o) => ch(o.id)), objects, nodes, relationships: [], now: NOW }), []);
+  const objects = [obj('e', 'sub', { validUntil: '2026-06-01' }), obj('pr', 'sub', { status: 'Proposed' }), obj('ar', 'sub', { status: 'Archived' }), obj('nr', 'sub', { status: 'Confirmed', reviewMark: true })];
+  // a truth marked «needs a look» still governs below, as one whose dependency changed does (§۱۳۸)
+  assert.deepEqual(buildInheritNotices({ changes: objects.map((o) => ch(o.id)), objects, nodes, relationships: [], now: NOW }).flatMap((x) => x.objects.map((o) => o.id)), ['nr']);
 });
 
 test('a global red line: the notice says it governs everywhere; a replacement counts for the object that REPLACED', () => {

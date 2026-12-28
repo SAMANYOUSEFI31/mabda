@@ -16,7 +16,7 @@ test('red lines where she writes: her section, the sections above and «همه�
 });
 
 test('only what is in force: no proposal, archive, expired line or untouched example; one waiting for a second look still holds', () => {
-  const all = [obj('proposed', { status: 'Proposed' }), obj('gone', { status: 'Archived' }), obj('expired', { validUntil: '2026-01-02' }), obj('example', { sample: true }), obj('look', { status: 'Needs Review' }), obj('fact', { type: 'Fact' }), obj('me')];
+  const all = [obj('proposed', { status: 'Proposed' }), obj('gone', { status: 'Archived' }), obj('expired', { validUntil: '2026-01-02' }), obj('example', { sample: true }), obj('look', { status: 'Confirmed', reviewMark: true }), obj('fact', { type: 'Fact' }), obj('me')];
   assert.deepEqual(ids(['a'], all, [], 'me'), ['look']);
 });
 

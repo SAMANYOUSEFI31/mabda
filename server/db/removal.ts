@@ -1,5 +1,6 @@
+import { storedStatus } from '../../src/core/contextStatus.ts';
 import { nowIso } from './clock.ts';
-import type { ContextObject, EarlierOutputText, GeneratedDeliverable, Thought, TreeNode, Workspace } from '../../src/types/index.ts';
+import type { ContextObject, EarlierOutputText, GeneratedDeliverable, Thought, TreeNode, Workspace, ContextState } from '../../src/types/index.ts';
 import { containsAny, nodeRemovalPlan, saysRemoved, scrubLines } from '../../src/core/removal.ts';
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
 import { recordErased } from './erasures.ts';
@@ -53,7 +54,7 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
   const count = (sql: string, ...a: unknown[]) => (repo.db.prepare(sql).get(...a) as { n: number }).n;
   const deliverables = repo.listDeliverables(s);
   return {
-    title: o.title, status: o.status,
+    title: o.title, status: storedStatus(o),
     pointers: {
       thoughtsAbout: count("SELECT COUNT(DISTINCT thought_id) AS n FROM thought_about WHERE target_kind = 'object' AND target_id = ? AND workspace_id = ? AND user_id = ?", id, s.workspaceId, s.userId),
       thoughtsConverted: count('SELECT COUNT(*) AS n FROM thoughts WHERE resolved_object_id = ? AND workspace_id = ? AND user_id = ?', id, s.workspaceId, s.userId),
@@ -281,9 +282,9 @@ export function restoreTarget(repo: Repo, s: Scope, nodeId: string): string {
  * (default: confirmed), unless a newer truth now holds the same slot; then it comes back as a suggestion, since two truths for one
  * slot is not a restore, it is a contradiction.
  */
-function comeBackStatus(repo: Repo, s: Scope, o: ContextObject, had: string | undefined): { status: ContextObject['status']; slotTaken: boolean } {
-  let status = (['Confirmed', 'Proposed', 'Needs Review'].includes(had ?? '') ? had : 'Confirmed') as ContextObject['status'];
-  const slotTaken = !!o.slotKey && repo.listObjects(s).some((x) => x.id !== o.id && x.slotKey === o.slotKey && (x.status === 'Confirmed' || x.status === 'Needs Review'));
+function comeBackStatus(repo: Repo, s: Scope, o: ContextObject, had: string | undefined): { status: ContextState; slotTaken: boolean } {
+  let status = (['Confirmed', 'Proposed', 'Needs Review'].includes(had ?? '') ? had : 'Confirmed') as ContextState;
+  const slotTaken = !!o.slotKey && repo.listObjects(s).some((x) => x.id !== o.id && x.slotKey === o.slotKey && x.status === 'Confirmed');
   if (slotTaken && status !== 'Proposed') status = 'Proposed';
   return { status, slotTaken };
 }
@@ -293,7 +294,7 @@ export function liveReplacement(repo: Repo, s: Scope, o: ContextObject): Context
   const seen = new Set<string>([o.id]);
   let next = o.supersededById ? repo.getObjectAny(s, o.supersededById) : undefined;
   while (next && !seen.has(next.id)) {
-    if (next.status === 'Confirmed' || next.status === 'Needs Review') return next;
+    if (next.status === 'Confirmed') return next;
     if (next.status !== 'Superseded' || !next.supersededById) return undefined;
     seen.add(next.id);
     next = repo.getObjectAny(s, next.supersededById);
@@ -337,7 +338,7 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
   if (!o.sample && repo.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
   const repActive = !!rep;
   const { status: baseStatus, slotTaken } = comeBackStatus(repo, s, o, before);
-  const status: ContextObject['status'] = repActive ? 'Proposed' : baseStatus;
+  const status: ContextState = repActive ? 'Proposed' : baseStatus;
   const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : restoreTarget(repo, s, o.nodeId);
   const reason = repActive
     ? 'از بایگانی (جایگزین‌شده) به‌عنوان پیشنهاد برگشت تا با نسخهٔ فعلی بررسی شود'
@@ -424,7 +425,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
       repo.deleteNode(s, id, plan.target && (Object.keys(batch.objects).length + Object.keys(batch.notes).length + Object.keys(batch.thoughts).length + Object.keys(batch.files).length + batch.children.length > 0) ? plan.target : undefined);
     } else {
       for (const x of objects.filter((x) => ownNodes.has(x.nodeId) && x.status !== 'Archived' && x.status !== 'Superseded')) {
-        batch.archived[x.id] = x.status;
+        batch.archived[x.id] = storedStatus(x);
         repo.updateObject(s, x.id, { status: 'Archived' }, { actor: 'user', reason: `بخش «${here.label}» با زیربخش‌هایش بایگانی شد` });
       }
       for (const x of notes.filter((x) => ownNodes.has(x.nodeId))) { batch.notes[x.id] = x.nodeId; repo.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
@@ -593,7 +594,7 @@ export function wipeUser(repo: Repo, userId: string): { removed: number } {
 
 interface KeepBatch {
   aId: string; bId: string; loserId: string; winnerId: string;
-  loserStatus: ContextObject['status']; winnerStatus: ContextObject['status'];
+  loserStatus: ContextState; winnerStatus: ContextState;
   /** the edges the keep made (supersedes, carried depends_on / overrides): removed by the undo */
   rels: string[];
   /** monitors that followed the kept one (carryMonitor): put back on the claim they were on */
@@ -618,7 +619,7 @@ export function keepOne(repo: Repo, s: Scope, a: ContextObject, b: ContextObject
     const r = repo.supersedeBy(s, loser.id, winner.id, meta);
     repo.savePairJudgment(s, a, b, { conflict: true, reason: 'حل‌شده توسط کاربر', resolution: `kept:${keepId}` });
     const batch: KeepBatch = {
-      aId: a.id, bId: b.id, loserId: loser.id, winnerId: winner.id, loserStatus: loser.status, winnerStatus: winner.status,
+      aId: a.id, bId: b.id, loserId: loser.id, winnerId: winner.id, loserStatus: storedStatus(loser), winnerStatus: storedStatus(winner),
       rels: repo.listRelationships(s).filter((x) => !relsBefore.has(x.id)).map((x) => x.id), metrics,
       judgment: had && !had.resolution ? { conflict: had.conflict, reason: had.reason } : null,
     };

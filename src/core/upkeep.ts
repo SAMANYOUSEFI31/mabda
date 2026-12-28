@@ -17,7 +17,7 @@ export function upkeepOf(input: { objects: ContextObject[]; dueDecisions: Contex
   const { objects, metrics, measurements, now } = input;
   const at = (kind: UpkeepKind) => (o: ContextObject): UpkeepItem => ({ kind, id: o.id, title: o.title, nodeId: o.nodeId });
   // whatever mark it carried: one stored «Needs Review» is «گذشته» too (displayState), and needsReview skips it
-  const expired = objects.filter((o) => (o.status === 'Confirmed' || o.status === 'Needs Review') && !o.sample && isExpired(o, now));
+  const expired = objects.filter((o) => o.status === 'Confirmed' && !o.sample && isExpired(o, now));
   const live = metrics.filter((m) => !m.archived);
   const suggestedIds = new Set(proposedMeasurements(measurements).map((m) => m.metricId));
   const suggested = live.filter((m) => m.objectId && suggestedIds.has(m.id)).flatMap((m) => objects.filter((o) => o.id === m.objectId && o.status !== 'Archived' && o.status !== 'Superseded'));

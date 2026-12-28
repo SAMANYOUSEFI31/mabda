@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import type { ContextObject, ContextStatus, ContextType } from '../../types';
+import type { ContextObject, ContextState, ContextType } from '../../types';
 import { filterOn, truthFilterChoices } from '../../core/truthFilter';
 import type { TruthFilter } from '../../core/truthFilter';
 import { CONTEXT_STATUS_OPTIONS, CONTEXT_TYPE_OPTIONS, Select, formatNumber } from '../../ui';
@@ -13,7 +13,7 @@ import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 export const TRUTH_FILTER_SLOT = 'truth-filter-slot';
 const TYPES = CONTEXT_TYPE_OPTIONS.map((o) => o.value), STATES = CONTEXT_STATUS_OPTIONS.map((o) => o.value);
 const typeFa = (t: ContextType) => CONTEXT_TYPE_OPTIONS.find((o) => o.value === t)!.label;
-const stateFa = (s: ContextStatus) => CONTEXT_STATUS_OPTIONS.find((o) => o.value === s)!.label;
+const stateFa = (s: ContextState) => CONTEXT_STATUS_OPTIONS.find((o) => o.value === s)!.label;
 
 /** the filter in words, the same on the chips, on the map and at the head of a narrowed document */
 export const filterWords = (f: TruthFilter): string[] => [

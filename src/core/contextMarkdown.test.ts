@@ -33,12 +33,12 @@ test('a node export contains only its subtree; only the truth: archived, superse
 test('an expired item is not written into the document; a stale one (Needs Review) still is (LOGIC-02)', () => {
   const md = contextToMarkdown({
     nodes: DEFAULT_TREE_NODES, nodeId: 'business', now: '2027-01-01T00:00:00Z',
-    objects: [o({ id: 'x', title: 'منقضی', validUntil: '2026-12-01' }), o({ id: 'y', title: 'نیازمند بازبینی', status: 'Needs Review' })],
+    objects: [o({ id: 'x', title: 'منقضی', validUntil: '2026-12-01' }), o({ id: 'y', title: 'نیازمند بازبینی', status: 'Confirmed', reviewMark: true })],
   });
   assert.doesNotMatch(md, /منقضی/);
   assert.match(md, /_تصمیم، قدیمی، /);
   // with the one «قدیمی» (decisionGraph.needsReview): a confirmed truth whose base changed says it; a marked one accepted since does not
-  const both = [o({ id: 'a', title: 'الف' }), o({ id: 'b', title: 'ب', status: 'Needs Review' })];
+  const both = [o({ id: 'a', title: 'الف' }), o({ id: 'b', title: 'ب', status: 'Confirmed', reviewMark: true })];
   const md2 = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, nodeId: 'business', objects: both, reviews: new Set(['a']) });
   assert.match(md2, /## الف\n\n_[^_]*، قدیمی، /);
   assert.match(md2, /## ب\n\n_[^_]*، تأییدشده، /);
@@ -99,7 +99,7 @@ test('the linear Markdown has no references unless asked; «با ارجاع‌ه
 });
 
 test('«آخرین تأیید» is added to the meta line only when it is not the current version', () => {
-  const objs = [o({ id: 'a', nodeId: 'brand', version: 5, status: 'Needs Review' }), o({ id: 'b', nodeId: 'brand', version: 2 })];
+  const objs = [o({ id: 'a', nodeId: 'brand', version: 5, status: 'Confirmed', reviewMark: true }), o({ id: 'b', nodeId: 'brand', version: 2 })];
   const md = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', approvals: { a: { version: 3 }, b: { version: 2 } } });
   assert.match(md, /نسخهٔ ۵، آخرین تأیید: نسخهٔ ۳_/);
   assert.equal((md.match(/آخرین تأیید/g) ?? []).length, 1);

@@ -236,7 +236,7 @@ test('readiness weights never invert: confirmed > confirmed but ambiguous > Prop
   const ambiguous = at({}, { k: { version: 1, ambiguous: true } });
   const proposed = at({ status: 'Proposed' });
   const assumed = at({ assumption: true });
-  const review = at({ status: 'Needs Review' });
+  const review = at({ status: 'Confirmed', reviewMark: true });
   assert.ok(settled > ambiguous && ambiguous > proposed && proposed > review, `${settled} > ${ambiguous} > ${proposed} > ${review}`);
   assert.equal(assumed, proposed, 'an assumption counts like a suggestion');
 });
@@ -304,6 +304,6 @@ test('a gap only asks its own question (§۱۱۲); a «قدیمی» one is not t
   assert.equal(gapOf([elsewhere]).question, item.description, 'an item with this very name, bound to another gap: still only the question');
   const past = { id: 'p', workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'متن من', content: 'متن', nodeId: item.nodeId, slotKey: item.key, validUntil: '2020-01-01', version: 1, createdAt: '', updatedAt: '' } as ContextObject;
   assert.match(gapOf([past]).question!, /اعتبار «متن من» .*گذشته/, 'one that is linked but past its date is not called unlinked');
-  const marked = { id: 'x', workspaceId: 'w', type: 'Fact', status: 'Needs Review', provenance: 'User Input', title: item.label, content: 'متن', nodeId: item.nodeId, slotKey: item.key, version: 1, createdAt: '', updatedAt: '' } as ContextObject;
+  const marked = { id: 'x', workspaceId: 'w', type: 'Fact', status: 'Confirmed', reviewMark: true, provenance: 'User Input', title: item.label, content: 'متن', nodeId: item.nodeId, slotKey: item.key, version: 1, createdAt: '', updatedAt: '' } as ContextObject;
   assert.doesNotMatch(gapOf([marked]).question!, /عوض شده/);
 });

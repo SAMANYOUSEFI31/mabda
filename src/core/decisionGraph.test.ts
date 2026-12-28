@@ -1,3 +1,5 @@
+import { readStatus } from './contextStatus';
+import type { ContextState } from '../types';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { askedReviews, dependencyEdges, dependentsOf, needsReview, planDecisions, reviewReason, waitingBehind } from './decisionGraph';
@@ -91,7 +93,7 @@ test('one change is asked once: what rests on it only through an open item waits
   assert.deepEqual(two.get('C')!.changedDependencies.map((x) => x.id), ['A', 'D']);
 
   // marked by hand: asked, whatever is above it
-  const marked = needsReview([obj('A'), obj('B'), obj('C', { status: 'Needs Review' })], chain, [change]);
+  const marked = needsReview([obj('A'), obj('B'), obj('C', { status: 'Confirmed', reviewMark: true })], chain, [change]);
   assert.deepEqual([...askedReviews(marked).keys()].sort(), ['B', 'C']);
 
   // the item between is decided elsewhere (in a contradiction, so out of the list given), expired or replaced: it hides nothing
@@ -127,7 +129,7 @@ test('«هنوز درست است» on one item settles another only when it was 
 test('needsReview: moving a dependency between sections or moving a Node does not count; multiple changes are listed', () => {
   const objects = [obj('A'), obj('P'), obj('Y')];
   const rels = [dep('Y', 'A'), dep('Y', 'P')];
-  assert.equal(needsReview(objects, rels, [chg('A', 'edited', '2026-02-01T00:00:00Z', { nodeId: 'offer' }), chg('A', 'status_changed', '2026-02-02T00:00:00Z', { status: 'Needs Review' })]).size, 0);
+  assert.equal(needsReview(objects, rels, [chg('A', 'edited', '2026-02-01T00:00:00Z', { nodeId: 'offer' }), chg('A', 'status_changed', '2026-02-02T00:00:00Z', { status: 'Confirmed', reviewMark: true })]).size, 0);
   assert.equal(needsReview(objects, rels, [chg('node:offer', 'node_moved', '2026-02-03T00:00:00Z')]).size, 0, 'structural moves are not content changes of a dependency');
   const r = needsReview([obj('A'), obj('P', { status: 'Superseded' }), obj('Y')], rels, [chg('A', 'edited', '2026-02-01T00:00:00Z', { title: 't' }), chg('P', 'superseded', '2026-02-05T00:00:00Z')]);
   assert.deepEqual(r.get('Y')!.changedDependencies.map((d) => d.id), ['A', 'P']);
@@ -201,7 +203,7 @@ test('flipFlops: a decision changed again and again by direct edits WITH a reaso
 });
 
 test('needsReview is the ONE «قدیمی»: a stored «Needs Review» is in it with its reason, until «هنوز درست است» (review_accepted) clears it', () => {
-  const o = (id: string, status: ContextObject['status']) => ({ id, workspaceId: 'w', type: 'Decision', status, provenance: 'User Input', title: id, content: '', nodeId: 'n', version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z' }) as ContextObject;
+  const o = (id: string, status: ContextState) => ({ id, workspaceId: 'w', type: 'Decision', ...readStatus(status), provenance: 'User Input', title: id, content: '', nodeId: 'n', version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z' }) as ContextObject;
   const marked = { id: 'm1', workspaceId: 'w', objectId: 'X', fromVersion: 1, toVersion: 1, kind: 'status_changed', actor: 'user', at: '2026-01-05T00:00:00Z', reason: 'ظرفیت تیم عوض شد.', after: { status: 'Needs Review' } } as unknown as ContextChange;
   const r = needsReview([o('X', 'Needs Review')], [], [marked]);
   assert.deepEqual(r.get('X'), { changedDependencies: [], since: '2026-01-05T00:00:00Z', marked: { at: '2026-01-05T00:00:00Z', reason: 'ظرفیت تیم عوض شد.' } });

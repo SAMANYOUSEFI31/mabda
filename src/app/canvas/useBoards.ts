@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { stateOf } from '../../core/contextStatus';
 import type { CanvasBundle } from '../../services/dataApi';
 import type { MovePayload } from '../../components/canvas/ContextCanvas';
 import type { VersionBaseline } from '../../core/judgePolicy';
@@ -174,7 +175,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
    */
   const handleDecideTogether = async (ids: string[], edits: Array<{ id: string; title: string; content: string }>) => {
     const fresh = new Map(workspaceContexts.map((o) => [o.id, o]));
-    const statusBefore = new Map(workspaceContexts.map((o) => [o.id, o.status]));
+    const statusBefore = new Map(workspaceContexts.map((o) => [o.id, stateOf(o)]));
     const put = (o: ContextObject) => { fresh.set(o.id, o); patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? o : x)) })); };
     const must = async <T,>(fn: () => Promise<T>): Promise<T> => { const r = await attempt(fn); if (r === undefined) throw new Error('step failed'); return r; };
     // what really changes, in the order it is saved (the steps after it depend on that order: decisionGraph.togetherSteps)

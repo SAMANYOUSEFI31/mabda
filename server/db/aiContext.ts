@@ -1,3 +1,4 @@
+import { stateOf } from '../../src/core/contextStatus.ts';
 import type { ContextSource } from '../ai/routes.ts';
 import { AiError } from '../ai/errors.ts';
 import type { ContextObjectLite } from '../ai/context.ts';
@@ -26,7 +27,7 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
   /** node id → its place in the tree order (depth first); read fresh per call because the tree is the user's to change */
   const rankOf = (s: Scope) => new Map(treeOrder(repo.listNodes(s)).map((id, i) => [id, i]));
   const toLite = (o: ContextObject, rank: Map<string, number>): ContextObjectLite => ({
-    id: o.id, ...(rank.has(o.nodeId) ? { nodeRank: rank.get(o.nodeId) } : {}), type: o.type, status: o.status, title: o.title, content: o.content, nodeId: o.nodeId, version: o.version, createdAt: o.createdAt,
+    id: o.id, ...(rank.has(o.nodeId) ? { nodeRank: rank.get(o.nodeId) } : {}), type: o.type, status: stateOf(o), title: o.title, content: o.content, nodeId: o.nodeId, version: o.version, createdAt: o.createdAt,
     ...(o.assumption ? { assumption: true } : {}),
     ...(examplesOf(o).length ? { examples: examplesOf(o) } : {}),
     ...(rejectedOf(o).length ? { rejected: rejectedOf(o) } : {}),

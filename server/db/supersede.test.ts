@@ -8,6 +8,7 @@ import type { Workspace } from '../../src/types/index.ts';
 import { openDatabase } from './database.ts';
 import { archivedObjects, restoreObject } from './removal.ts';
 import { basisChanges } from '../../src/core/changeLog.ts';
+import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
 
 const U = 'person_x';
 function fresh() {
@@ -90,4 +91,36 @@ test('§۱۱۴: «تغییرهای مبنا» read from the real log: what left 
   // brought back it waits again, and is in the list only when it is approved
   restoreObject(repo, s, refused.id); assert.deepEqual(kinds(refused.id), []);
   repo.updateObject(s, refused.id, { status: 'Confirmed' }); assert.deepEqual(kinds(refused.id), ['proposal_accepted']);
+});
+
+test('§۱۳۸: a row that still says «Needs Review» is read as truth with a mark; its word stays in the row, the history and a backup until she answers', () => {
+  const { repo, s, top } = fresh();
+  const word = (id: string, sc = s) => (repo.db.prepare('SELECT status FROM context_objects WHERE id = ? AND workspace_id = ?').get(id, sc.workspaceId) as { status: string }).status;
+  const o = repo.createObject(s, { type: 'Fact', provenance: 'User Input', title: 'قیمت', content: 'ده', nodeId: top.id });
+  repo.db.prepare("UPDATE context_objects SET status = 'Needs Review' WHERE id = ?").run(o.id); // as older data has it
+  const read = repo.getObject(s, o.id)!;
+  assert.deepEqual([read.status, read.reviewMark], ['Confirmed', true]);
+  // another edit neither answers the question nor writes a status record
+  repo.updateObject(s, o.id, { facets: ['مالی'] });
+  assert.equal(word(o.id), 'Needs Review');
+  assert.ok(!repo.listChanges(s, { objectId: o.id }).some((c) => c.kind === 'status_changed'));
+  // a new wording of a truth waits as a draft: the text in force is not replaced without her approval
+  const edited = repo.updateObject(s, o.id, { content: 'یازده', asDraft: true }).object;
+  assert.deepEqual([edited.content, edited.draft?.content], ['ده', 'یازده']);
+  // an older backup, and one made now, bring the same item back
+  const copy = restoreWorkspace(repo, s.userId, exportWorkspace(repo, s));
+  const back = repo.listObjects({ userId: s.userId, workspaceId: copy.id }).find((x) => x.title === 'قیمت')!;
+  assert.deepEqual([back.status, back.reviewMark], ['Confirmed', true]);
+  // archived and brought back, it is what it was
+  repo.updateObject(s, o.id, { status: 'Archived' });
+  assert.equal(repo.listChanges(s, { objectId: o.id }).at(-1)!.before!.status, 'Needs Review', 'the history keeps the word it always kept');
+  restoreObject(repo, s, o.id);
+  assert.equal(repo.getObject(s, o.id)!.reviewMark, true);
+  // «هنوز درست است»
+  repo.acceptReview(s, o.id);
+  assert.equal(word(o.id), 'Confirmed');
+  assert.equal(repo.getObject(s, o.id)!.reviewMark, undefined);
+  // an older open copy may still send the word
+  assert.equal(repo.updateObject(s, o.id, { status: 'Needs Review' }).object.reviewMark, true);
+  assert.equal(word(o.id), 'Needs Review');
 });

@@ -10,7 +10,10 @@
  * contradictions). Constraint (خط قرمز): binding, the one kind the contradiction engine watches. Names: src/core/kinds.ts
  */
 export type ContextType = 'Fact' | 'Observation' | 'Decision' | 'Principle' | 'Constraint';
-export type ContextStatus = 'Confirmed' | 'Proposed' | 'Needs Review' | 'Superseded' | 'Archived';
+/** what an item IS. «قدیمی» is not one of them: a truth that needs a look is still truth (§۹۳), so nothing can forget to count it */
+export type ContextStatus = 'Confirmed' | 'Proposed' | 'Superseded' | 'Archived';
+/** what an item is SHOWN as (and what older rows and the change history may hold as a status): asked through src/core/contextStatus.ts */
+export type ContextState = ContextStatus | 'Needs Review';
 /** `Sample`: written by Mabda as an example (first-run spaces, the showcase, the long-use sample), never by the person; only the server sets it */
 export type ContextProvenance = 'Onboarding' | 'User Input' | 'AI Suggested' | 'Asset Derived' | 'Imported' | 'Sample';
 export type ThoughtKind = 'idea' | 'question' | 'assumption' | 'open_decision';
@@ -211,6 +214,8 @@ export interface ContextObject {
   workspaceId: string;
   type: ContextType;
   status: ContextStatus;
+  /** a truth someone marked «needs a look» by hand (older data, samples). Read it through `isStale`, never alone */
+  reviewMark?: true;
   provenance: ContextProvenance;
   title: string;
   content: string;
