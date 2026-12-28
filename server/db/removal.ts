@@ -648,6 +648,7 @@ export function undoKeep(repo: Repo, s: Scope, undoId: string) {
     if (b.winnerStatus !== 'Confirmed') {
       repo.db.prepare('UPDATE context_objects SET status = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(b.winnerStatus, t, winner.id, s.workspaceId, s.userId);
       repo.recordChange(s, { objectId: winner.id, fromVersion: winner.version, toVersion: winner.version, kind: 'status_changed', meta, before: { status: 'Confirmed' }, after: { status: b.winnerStatus } });
+      repo.noteExceptionsTurn(s, winner.id, winner.version, winner.status, repo.getObject(s, winner.id)!.status);
     }
     const del = repo.db.prepare('DELETE FROM context_relationships WHERE id = ? AND workspace_id = ? AND user_id = ?');
     for (const id of b.rels) del.run(id, s.workspaceId, s.userId);
