@@ -12,6 +12,7 @@ test('props keep labels and numbers only; historical labels can still be display
   assert.equal(uiLabel('حذف «پروژهٔ مخفی»'), 'حذف …');
   assert.equal(uiLabel('ویرایش: عنوان شخصی'), 'ویرایش');
   assert.equal(uiLabel('گفتگوی متمرکز · نام بخش'), 'گفتگوی متمرکز');
+  assert.equal(uiLabel('حذف «پروژهٔ «مخفی» من» از فهرست'), 'حذف … از فهرست');
   assert.deepEqual(actionProps({ type: 'Fact', status: 'Confirmed', title: 'abc', content: 'سلام', source: { kind: 'paste' }, items: [1, 2] }), { type: 'Fact', status: 'Confirmed', sourceKind: 'paste', chars: 7, items: 2 });
   assert.equal(actionProps({ status: 'خیلی شخصی' }), undefined);
 });
