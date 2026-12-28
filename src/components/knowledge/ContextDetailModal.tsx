@@ -11,7 +11,7 @@ import { MoveEffectNote } from '../shared/MoveEffectNote';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import type { Contradiction } from '../../types';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
+import { ContextDraft, ContextObject, RedlineExample, Metric, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
 import { dependentsOf, planDecisions, unitOf } from '../../core/decisionGraph';
 import { openDecisionNodes } from '../../core/openDecisions';
 import { ReviewEvidence } from './ReviewEvidence';
@@ -31,6 +31,8 @@ import { RelationPicker } from './RelationPicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { affectPlan, affectedBy } from '../../core/relationPlan';
 import { basisToOffer, hasTable, kindUnsaid } from '../../core/outputParts';
+import { DecisionRecordFields } from './DecisionRecordFields';
+import { recordDraftOf, recordDraftOk, recordOf } from '../../core/decisionRecordDraft';
 import { BasisOffer } from './BasisOffer';
 import { TYPE_CHIP_FA, draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign } from '../../core/knowledgeGuess';
 import { findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from '../../core/quickCapture';
@@ -53,9 +55,8 @@ import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { addSwitchable, markAddSwitchable } from '../../core/addRequest';
 import { reasonAllowed, versionHistory, earlierLives } from '../../core/versionHistory';
 import type { ContextChange, Measurement, Note } from '../../types';
-import { MX } from '../../core/metricsText';
 import { EXAMPLE_LIMIT, EXAMPLE_MAX_CHARS, canHaveExamples, cleanExamples } from '../../core/redlineExamples';
-import { metricLabel, monitorOf, parseNumber, unlinkedMetrics } from '../../core/metrics';
+import { metricLabel, monitorOf, unlinkedMetrics } from '../../core/metrics';
 import { MonitorFields, MonitorPanel, clearPendingMonitorLink, monitorDraftOf, monitorDraftOk, takePendingMonitorLink } from '../metrics/Monitor';
 import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
@@ -335,22 +336,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // «بخش‌های دیگر» (decisions §۸۷): other sections this item belongs to; set on an item she already has, never while adding
   const [alsoIn, setAlsoIn] = useState<string[]>(object?.alsoIn ?? []);
   const [recordOpen, setRecordOpen] = useState(false);
-  const [question, setQuestion] = useState(object?.record?.question ?? '');
-  const [options, setOptions] = useState<Array<{ title: string; rejectedReason: string }>>((object?.record?.options ?? []).map((o) => ({ title: o.title, rejectedReason: o.rejectedReason ?? '' })));
-  const [expectation, setExpectation] = useState(object?.record?.expectation ?? '');
-  const [reviewOn, setReviewOn] = useState(object?.record?.reviewOn ?? '');
-  const me0 = object?.record?.metricExpectation;
-  const [expMetric, setExpMetric] = useState(me0?.metricId ?? '');
-  const [expDir, setExpDir] = useState<MetricDirection>(me0?.direction ?? 'up');
-  const [expTarget, setExpTarget] = useState(me0?.targetValue !== undefined ? String(me0.targetValue) : '');
-  const [expBy, setExpBy] = useState(me0?.by ?? '');
-  const expTargetNum = expTarget.trim() ? parseNumber(expTarget) : null;
+  const [record, setRecord] = useState(() => recordDraftOf(object?.record));
   // «پایش»: one monitor per truth; a number made earlier can be brought onto a NEW or an unmonitored truth with its history
   const currentMonitor = isEditing && object ? monitorOf(object.id, metrics) : undefined;
   const linkable = unlinkedMetrics(metrics);
   const [monitor, setMonitor] = useState<MonitorDraft>(() => monitorDraftOf(currentMonitor ?? linkable.find((m) => m.id === linkMetricId), currentMonitor ? '' : linkable.some((m) => m.id === linkMetricId) ? linkMetricId! : ''));
   const canMonitor = type === 'Fact' && !kindOpen && !!onSaveMonitor;
-  const expectationOk = !expMetric || (!!expBy && (!expTarget.trim() || expTargetNum !== null));
   const [promote, setPromote] = useState<null | { to: string; reason: string }>(null);
   const currentDeps = object && isEditing ? relationships.filter((r) => r.type === 'depends_on' && r.sourceId === object.id).map((r) => r.targetId) : [];
   const [deps, setDeps] = useState<string[]>(currentDeps);
@@ -361,7 +352,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const offered = !isEditing ? basisToOffer(object?.source, deliverables, allObjects) : [];
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');
   // the rest of an existing item's form (reason, options, examples, section, links …): changed since it opened = unsaved, like the text
-  const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, labels.labels, labels.draft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, question, options, expectation, reviewOn, expMetric, expDir, expTarget, expBy, monitor, deps, effects]);
+  const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, labels.labels, labels.draft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, record, monitor, deps, effects]);
   const [restAtOpen] = useState(rest);
   const plan = isEditing && object ? planDecisions(allObjects, relationships) : null;
   const unit = plan?.layers.flat().find((u) => u.ids.includes(object!.id));
@@ -460,7 +451,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     const finalTitle = title.trim() || guessTitle(body);
     if (!body.trim()) { setContentError('اول متن را بنویس.'); logUi('validation_error', { form: 'truth', field: 'content' }); document.getElementById('context-content')?.focus(); return; }
     if (kindOpen) { setKindError(true); logUi('validation_error', { form: 'truth', field: 'kind' }); document.querySelector<HTMLElement>('#context-kind [role=radio]')?.focus(); return; }
-    if (type === 'Decision' && !expectationOk) { logUi('validation_error', { form: 'truth', field: 'expectation' }); setRecordOpen(true); return; }
+    if (type === 'Decision' && !recordDraftOk(record)) { logUi('validation_error', { form: 'truth', field: 'expectation' }); setRecordOpen(true); return; }
     if (canMonitor && !monitorDraftOk(monitor)) { logUi('validation_error', { form: 'truth', field: 'monitor' }); setMoreOpen(true); return; }
 
     // everything the form says beyond the text (reach, dates, dimensions, examples, the decision's record): an edit and a
@@ -472,9 +463,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       ...(labels.final().length ? { facets: labels.final() } : {}),
       ...(isEditing ? { alsoIn: alsoIn.filter((x) => x !== nodeId) } : {}),
       ...(canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) && cleanExamples(examples) ? { examples: cleanExamples(examples) } : {}),
-      ...(type === 'Decision' && (question.trim() || options.some((o) => o.title.trim()) || expectation.trim() || reviewOn || (expMetric && expBy))
-        ? { record: { ...(question.trim() ? { question: question.trim() } : {}), ...(options.some((o) => o.title.trim()) ? { options: options.filter((o) => o.title.trim()).map((o) => ({ title: o.title.trim(), ...(o.rejectedReason.trim() ? { rejectedReason: o.rejectedReason.trim() } : {}) })) } : {}), ...(expectation.trim() ? { expectation: expectation.trim() } : {}), ...(reviewOn ? { reviewOn } : {}), ...(expMetric && expBy ? { metricExpectation: { metricId: expMetric, direction: expDir, ...(expTargetNum !== null ? { targetValue: expTargetNum } : {}), by: expBy } } : {}) } }
-        : {}),
+      ...(type === 'Decision' && recordOf(record) ? { record: recordOf(record) } : {}),
     };
     if (saving) return;
 
@@ -879,38 +868,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {type === 'Decision' && (
           <div className="flex flex-col gap-stack-sm">
             <div><Button type="button" size="sm" variant="ghost" iconStart={recordOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={recordOpen} onClick={() => { if (!stopAtUnreadDate(document.getElementById('context-record'))) setRecordOpen((v) => !v); }}>رکورد تصمیم (اختیاری)</Button></div>
-            {recordOpen && (
-              <div className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" id="context-record" role="group" aria-label="رکورد تصمیم">
-                <TextField label="سؤال" value={question} onChange={(e) => setQuestion(e.target.value)} />
-                <div className="flex flex-col gap-stack-xs">
-                  <span className="label text-text-default">گزینه‌های بررسی‌شده و دلیل ردشدن هرکدام</span>
-                  {options.map((o, i) => (
-                    <div key={i} className="grid grid-cols-1 gap-inline-sm sm:grid-cols-3">
-                      <TextField label={`گزینهٔ ${formatNumber(i + 1)}`} value={o.title} onChange={(e) => setOptions((l) => l.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
-                      <TextField label="چرا رد شد؟ (خالی = رد نشده)" value={o.rejectedReason} onChange={(e) => setOptions((l) => l.map((x, j) => (j === i ? { ...x, rejectedReason: e.target.value } : x)))} />
-                      <div className="self-end"><Button type="button" size="sm" variant="ghost" onClick={() => setOptions((l) => l.filter((_, j) => j !== i))}>برداشتن</Button></div>
-                    </div>
-                  ))}
-                  <div><Button type="button" size="sm" variant="secondary" iconStart="Plus" onClick={() => setOptions((l) => [...l, { title: '', rejectedReason: '' }])}>افزودن گزینه</Button></div>
-                </div>
-                <TextField label="چه انتظاری داری؟" value={expectation} onChange={(e) => setExpectation(e.target.value)} />
-                <DateField label="تاریخ بازبینی" value={reviewOn} onValueChange={(v) => setReviewOn(v)} hint="آن روز در «منتظر تو» می‌آید تا ببینی نتیجه چه شد." />
-                {metrics.length === 0 && <p className="body-sm text-text-subtle">{MX.expectationEmpty}</p>}
-                {metrics.length > 0 && (
-                  <div className="flex flex-col gap-stack-sm" role="group" aria-label={MX.expectationField}>
-                    <span className="label text-text-default">{MX.expectationField}</span>
-                    <Select label={MX.expectationMetric} value={expMetric} onChange={(e) => { setExpMetric(e.target.value); const m = metrics.find((x) => x.id === e.target.value); if (m) { setExpDir(m.direction); if (!expTarget && m.target !== undefined) setExpTarget(String(m.target)); } }} options={[{ value: '', label: MX.expectationNone }, ...metrics.filter((m) => !m.archived || m.id === expMetric).map((m) => ({ value: m.id, label: metricLabel(m, allObjects) }))]} />
-                    {expMetric && (
-                      <div className="grid grid-cols-1 gap-inline-sm sm:grid-cols-3">
-                        <Select label="جهت" value={expDir} onChange={(e) => setExpDir(e.target.value as MetricDirection)} options={[{ value: 'up', label: 'بالا برود' }, { value: 'down', label: 'پایین بیاید' }]} />
-                        <TextField label={MX.expectationTarget} inputMode="decimal" value={expTarget} onChange={(e) => setExpTarget(e.target.value)} error={expTarget.trim() && expTargetNum === null ? 'عدد معتبر بنویس.' : undefined} />
-                        <DateField label={MX.expectationBy} value={expBy} onValueChange={(v) => setExpBy(v)} error={!expBy ? 'تاریخ لازم است.' : undefined} />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            {recordOpen && <DecisionRecordFields value={record} onChange={setRecord} metrics={metrics} objects={allObjects} />}
           </div>
         )}
         {isEditing && object && onPatchObject && (
