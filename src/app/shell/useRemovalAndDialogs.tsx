@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { SectionPath } from '../../ui/SectionPath';
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
 import type { PageAction } from '../../components/shell/TopStatusBar';
 import { Button, Icon, askConfirm, formatNumber } from '../../ui';
@@ -23,6 +24,7 @@ import { useRef, useState } from 'react';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
 import type { SearchAndFocusScope } from './useSearchAndFocus';
+import type { WorkspaceAssetsScope } from '../workspace/useWorkspaceAssets';
 import type { BoardsScope } from '../canvas/useBoards';
 import type { ThinkingItemsScope } from '../thinking/useThinkingItems';
 import type { UsageCountersScope } from './useUsageCounters';
@@ -33,8 +35,8 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
-export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope) {
-  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleReviseThought, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
+export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
+  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, putNoteIn, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -212,7 +214,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** shown by EVERY view that is limited to the section we are inside (thinking list, both canvases): where we are, and a one-tap way out */
   const scopeChip = focusSection && (
     <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs" data-testid="focus-scope-chip">
-      <span className="body-sm flex min-w-space-0 items-start gap-inline-xs text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span><span>داخل بخش «{pathTo(nodes, focusSection.id).map((c) => c.label).join(' › ')}»؛ فقط همین بخش و زیربخش‌هایش دیده می‌شود.</span></span>
+      <span className="body-sm flex min-w-space-0 items-start gap-inline-xs text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span><span>داخل بخش «<SectionPath wrap path={pathTo(nodes, focusSection.id).map((c) => c.label)} />»؛ فقط همین بخش و زیربخش‌هایش دیده می‌شود.</span></span>
       <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={() => goFocus(null)}>خروج از بخش</Button>
     </div>
   );
@@ -228,7 +230,11 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       lineageObjects={workspaceContexts}
       revealObject={mode === 'truth' ? canvasReveal ?? undefined : undefined}
       onPreviewTruth={mode === 'thinking' ? previewTruth : undefined}
-      onNoteToSection={mode === 'thinking' ? startSectionFromNote : undefined}
+      thoughtActs={thoughtActs}
+      onThoughtOptions={(item) => void openDecisionOptions(item)}
+      noteActs={{ onToThought: handleNoteToThought, onVersions: (id) => openVersions('note', id) }}
+      onArchiveObject={handleArchiveContext}
+      onThinkAbout={thinkAboutObject}
       onSectionFromItems={mode === 'thinking' ? async (input) => {
         const r = await attempt(() => dataApi.createNodeFromItems(wid, input));
         if (!r) return false;
@@ -258,10 +264,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
               }}
               onOpenNote={openNoteRow}
-              onMoveNoteNode={async (noteId, nodeId) => {
-                const r = await attempt(() => dataApi.noteMoveNode(wid, noteId, nodeId));
-                if (r) patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === noteId ? r.note : n)), thoughts: r.thoughts }));
-              }}
+              onMoveNoteNode={async (noteId, nodeId) => { await putNoteIn(noteId, nodeId); }}
               onSetDependencies={handleSetDependencies}
               onCreateNote={handleFreeNoteCreate}
               onMoveNote={handleFreeNoteMove}
@@ -269,7 +272,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onDeleteNote={askDeleteNote}
               onNoteToKnowledge={handleNoteToKnowledge}
               onThoughtToKnowledge={handleConvertItem}
-              onReviseThought={handleReviseThought}
               onPlaceObject={handlePlaceObject}
               onUnplaceObject={handleUnplaceObject}
               onAutoLayout={handleAutoLayout}

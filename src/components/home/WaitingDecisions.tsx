@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { ContextChange, ContextObject, ContextRelationship, Contradiction, GeneratedDeliverable, Note, ThoughtKind, TreeNode } from '../../types';
+import type { ContextChange, ContextObject, ContextRelationship, Contradiction, GeneratedDeliverable, Note, TreeNode } from '../../types';
 import { draftRenames } from '../../core/knowledgeGuess';
 import { decisionRuns, structureReason } from '../../core/decisionOrder';
 import { waitingBehind } from '../../core/decisionGraph';
@@ -19,7 +19,6 @@ import { thoughtTitle } from '../../core/openDecisions';
 import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import type { AboutTarget } from '../../core/thoughtAbout';
 import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, thinkingLabel, PROVENANCE_LABEL } from '../../ui';
 import type { IconName, NuqtaState } from '../../ui';
 
@@ -35,6 +34,7 @@ import { BeforeAfter } from '../shared/BeforeAfter';
 import { DueItems } from './DueItems';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
 import { ThinkingList } from '../thinking/ThinkingList';
+import type { ThoughtActs } from '../thinking/useThoughtMenu';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
@@ -87,11 +87,11 @@ export interface WaitingDecisionsProps {
   onApproveDraft: (id: string) => Promise<unknown>;
   onRejectDraft: (id: string) => Promise<void>;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[], reviewBy?: string | null) => Promise<boolean>;
-  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
+  /** what the «⋯» of a due assumption does: the same as in «فکر» (useThoughtMenu.tsx) */
+  acts: ThoughtActs;
   assumption?: AssumptionHandlers;
   /** what else a thought whose day came can be answered with, the same steps as its row in «فکر» */
-  thoughtSteps?: Pick<React.ComponentProps<typeof ThinkingList>, 'onSetAside' | 'onOptions' | 'optionCount' | 'optionTitles'>;
+  thoughtSteps?: Pick<React.ComponentProps<typeof ThinkingList>, 'onOptions' | 'optionTitles'>;
   proposals: Omit<ProposalProps, 'objects' | 'nodes' | 'keepOrder' | 'hints'>;
   onPreviewTruth?: () => void;
   onCompareIfApproved?: () => void;
@@ -211,7 +211,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   );
   const groups: Array<{ id: WaitingGroup; count: number; render: () => React.ReactNode }> = [
     { id: 'contradictions', count: conflictGroups.length, render: () => p.renderContradictions?.(view.contradictions) },
-    { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} onOpenObject={p.onOpenObject} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} {...p.thoughtSteps} inlineReview /> },
+    { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} onConvert={p.onToKnowledge} acts={p.acts} assumption={p.assumption} {...p.thoughtSteps} inlineReview /> },
     { id: 'drafts', count: drafts.length, render: () => drafts.map(draftCard) },
     { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} notes={p.notes} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
     // «پیش‌نویس‌ها» a new text for THIS truth, «موردهای قدیمی» something it rests on: each says so in one line (decisions §۸۲)

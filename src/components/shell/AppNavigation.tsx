@@ -23,7 +23,7 @@ interface AppNavigationProps {
   onOpenNewWorkspace: () => void;
   /** the current space's own colour (color.md «رنگ فضا») */
   onSetSpaceColor: (color: number) => void;
-  /** «تغییر نام این فضا…» */
+  /** «تغییر نام این فضا» */
   onRenameSpace: () => void;
   onOpenOnboarding: () => void;
   /** the short guided walk again (WelcomeTour) */
@@ -220,7 +220,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
     // swatches are six quiet colours: they mark the space, nothing else. Removing it lives in «حساب و داده‌ها», behind a typed name,
     // not one tap from a list she switches spaces in all day
     { divider: true, keep: true },
-    { label: 'تغییر نام این فضا…', icon: 'Pencil', onSelect: p.onRenameSpace, keep: true, focusAway: true },
+    { label: 'تغییر نام این فضا', icon: 'Pencil', onSelect: p.onRenameSpace, keep: true, focusAway: true },
     { label: 'رنگ این فضا', icon: 'Palette', keep: true, choice: { value: String(currentWorkspace.color ?? ''), onChoose: (v) => p.onSetSpaceColor(Number(v)), options: SPACE_COLORS.map((c) => ({ value: String(c), label: SPACE_COLOR_FA[c], swatch: c })) } },
     // the sample is the owner's tool (a tester starts from a template, decisions §۶۵ب): the owner (and the one person of a local install) builds,
     // rebuilds and deletes it from here; a tester sees nothing about it, except «حذف» on a leftover sample while she is in it

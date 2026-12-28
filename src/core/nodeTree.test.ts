@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canCreateUnder, canDelete, canMove, canRename, reorderSiblings, subtreeIds, ancestorIds, flatten, parentChain, defaultNodeId, resolveNodeId, treeOrder, defaultTransferTarget } from './nodeTree';
+import { canCreateUnder, canDelete, canMove, canRename, reorderSiblings, subtreeIds, ancestorIds, flatten, parentChain, defaultNodeId, resolveNodeId, treeOrder, defaultTransferTarget, sectionNumbers, needsNumbers } from './nodeTree';
 import { DEFAULT_TREE_NODES } from './specs';
 import type { TreeNode } from '../types';
 
@@ -92,4 +92,15 @@ test('parentChain / flatten: a loop, a dangling parent or a repeated id in the d
   // flatten starts at the roots: nodes in a loop are simply not reachable, and a repeated id is listed once
   assert.deepEqual(flatten(nodes).map((t) => t.node.id), ['r', 'a']);
   assert.deepEqual(flatten([n('r'), n('a', 'r'), n('a', 'r')]).map((t) => t.node.id), ['r', 'a']);
+});
+
+test('sectionNumbers: a section is numbered under its parent, sisters in order (§۱۳۰)', () => {
+  const n = (id: string, parentId: string | undefined, order: number) => ({ id, label: id, description: '', order, ...(parentId ? { parentId } : {}) });
+  const m = sectionNumbers([n('r', undefined, 0), n('b', 'r', 1), n('a', 'r', 0), n('c', 'b', 0)], String);
+  assert.deepEqual([...m], [['r', '1.'], ['a', '1.1.'], ['b', '1.2.'], ['c', '1.2.1.']]);
+});
+
+test('needsNumbers: only a document with a section inside a main section is numbered (§۱۳۰)', () => {
+  assert.equal(needsNumbers(nodes, ['business', 'brand']), false, 'the wrapper and a main section: one level');
+  assert.equal(needsNumbers(nodes, ['content']), true, '«محتوا» is inside a main section');
 });

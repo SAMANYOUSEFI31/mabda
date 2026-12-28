@@ -29,7 +29,7 @@ interface Props {
   /** a file is kept as a note is, as it stands (§۱۱۰): the way to the files is here */
   files: { count: number; onOpen: () => void };
   onOpenObject: (o: ContextObject) => void;
-  handlers: Pick<React.ComponentProps<typeof NodeNotes>, 'extractingId' | 'onAdd' | 'onUpdate' | 'onDelete' | 'onExtract' | 'onSplit' | 'onToBasis' | 'onToThought' | 'onVersions'>;
+  handlers: Pick<React.ComponentProps<typeof NodeNotes>, 'extractingId' | 'onAdd' | 'onUpdate' | 'onDelete' | 'onExtract' | 'onSplit' | 'onToBasis' | 'onToThought' | 'onVersions' | 'onMove' | 'onCreateSection'>;
 }
 
 /**
@@ -67,7 +67,7 @@ export const NotesView: React.FC<Props> = ({ notes, nodes, objects, thoughts, no
                     {g.nodeId !== nodeId && <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن یادداشت به ${labelOf(nodes, g.nodeId, '')}`} onClick={() => requestAdd({ kind: 'note', nodeId: g.nodeId, scoped: true })}>افزودن یادداشت</Button>}
                   </div>
                 )}
-                <NodeNotes nodeId={g.nodeId} notes={g.notes} thoughts={thoughts} objects={objects} onOpenObject={onOpenObject} compose={g.nodeId === nodeId} shown={shown} {...handlers} />
+                <NodeNotes nodes={nodes} nodeId={g.nodeId} notes={g.notes} thoughts={thoughts} objects={objects} onOpenObject={onOpenObject} compose={g.nodeId === nodeId} shown={shown} {...handlers} />
               </div>
             ))}
           </section>}

@@ -5,8 +5,9 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
-import { WHOLE_TAB_ID, contextDoc, pendingInTab } from '../../core/contextMarkdown';
+import { WHOLE_TAB_ID, contextDoc, nodeAnchor, pendingInTab } from '../../core/contextMarkdown';
 import type { DocTab } from '../../core/contextMarkdown';
+import { childrenOf, needsNumbers, primaryDepth, sectionNumbers } from '../../core/nodeTree';
 import { Button, EmptyState, formatNumber } from '../../ui';
 import { DocReader } from './DocReader';
 
@@ -67,6 +68,7 @@ export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, a
     go(false); window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  const numbers = useMemo(() => (needsNumbers(nodes, page.outline.filter((i) => i.kind === 'node').map((i) => i.refId)) ? sectionNumbers(nodes, formatNumber) : undefined), [nodes, page]);
   const pending = pendingInTab(tab, nodes, only?.objects ?? objects);
   const blanks = useMemo(() => new Map(page.outline.filter((i) => i.blank).map((i) => [i.id, i])), [page]);
   if (only && !text.written) return (
@@ -79,6 +81,8 @@ export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, a
       markdown={text.markdown}
       page={page.markdown}
       outline={page.outline}
+      numbers={numbers}
+      wrapper={primaryDepth(nodes) === 1 ? nodeAnchor(childrenOf(nodes, undefined)[0].id) : undefined}
       unwritten={!text.written}
       headingEnd={(id) => { const s = blanks.get(id); return s && <Button size="sm" variant="ghost" iconStart="Plus" className="shrink-0" aria-label={`افزودن به مبنا در ${s.text}`} onClick={() => onAddToNode(s.refId)}>افزودن</Button>; }}
       fileName={[fileName, ...(tab.whole ? [] : [tab.label]), ...(only ? [only.words.replace(/: /g, ' ')] : [])].join(' - ')}

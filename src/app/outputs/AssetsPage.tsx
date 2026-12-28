@@ -108,7 +108,7 @@ export function AssetsPage({ openVersions, currentWorkspace, data, deliverables,
         ]}
         more={[
           // a saved pack is a saved request for another tool: the send half of this page's loop, so it lives here (§۷۶)
-          ...(vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }] : []),
+          ...(vf.packs ? [{ label: 'درخواست‌های ذخیره‌شده', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }] : []),
           ...(live.length > 0 ? [{ label: 'دانلود JSON', icon: 'Download' as const, onSelect: exportJson }] : []),
           { label: 'خروجی‌های بایگانی‌شده', icon: 'Archive', onSelect: () => openArchive('outputs') },
         ]}

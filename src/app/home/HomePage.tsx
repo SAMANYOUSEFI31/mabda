@@ -11,6 +11,7 @@ import { InheritNoticeList } from '../../components/home/InheritNoticeList';
 import { requestAdd } from '../../core/addRequest';
 import { CHANGE_KIND_FA, basisChanges, latestItemChanges } from '../../core/changeLog';
 import { useMemo, useState } from 'react';
+import { compareOpening } from '../../core/truthCompare';
 import { optionsOf } from '../../core/decisionOptions';
 import { withAssumptions } from '../../core/assumptions';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -31,12 +32,13 @@ import { readyLine, readyRequestsFor } from '../../core/readyRequests';
 import { Button, EmptyState, PageHead, useToast } from '../../ui';
 import type { ReadyScope } from '../shared';
 
-export type HomePageProps = Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'openUpkeep' | 'upkeep' | 'dueProps' | 'handlePatchObject' | 'handleSaveContextObject' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'openTogether' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'openNotes' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'stale' | 'openStale' | 'openReviews' | 'handleOutputStillRight' | 'handleEditOutput' | 'openDecisionOptions' | 'handleSetAsideThought' | 'rerequestOutput' | 'setFocusAsset' | 'setAllChangesOpen' | 'openThought' | 'thinking' |  'vf' | 'waiting' | 'wid' | 'workspaceContexts' | 'waitScope' | 'setWaitScope' | 'canJudge' | 'judging' | 'judgedToday' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'handleApproveDraft' | 'handleRejectDraft' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleReviseThought' | 'createSection' | 'previewTruth' | 'openMemory' | 'setPackTarget'>;
+
+export type HomePageProps = Pick<ReadyScope, 'thoughtActs' | 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'goFocus' | 'handleAcceptReview' | 'openUpkeep' | 'upkeep' | 'dueProps' | 'handlePatchObject' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'openTogether' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'openNotes' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'stale' | 'openStale' | 'openReviews' | 'handleOutputStillRight' | 'handleEditOutput' | 'openDecisionOptions' | 'optionsOfThought' | 'rerequestOutput' | 'setFocusAsset' | 'setAllChangesOpen' | 'openThought' | 'thinking' | 'vf' | 'waiting' | 'wid' | 'workspaceContexts' | 'waitScope' | 'setWaitScope' | 'canJudge' | 'judging' | 'judgedToday' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'handleApproveDraft' | 'handleRejectDraft' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'previewTruth' | 'openMemory' | 'setPackTarget'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, focusNodeId, goFocus, handleAcceptReview, openUpkeep, upkeep, dueProps, handlePatchObject, handleSaveContextObject, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, openTogether, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setIsPacksOpen, stale, openStale, openReviews, handleOutputStillRight, handleEditOutput, openDecisionOptions, handleSetAsideThought, rerequestOutput, setFocusAsset, setAllChangesOpen, openThought, thinking,  vf, waiting, wid, workspaceContexts, waitScope, setWaitScope, canJudge, judging, judgedToday, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, handleApproveDraft, handleRejectDraft, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, createSection, previewTruth, openMemory, setPackTarget }: HomePageProps) {
+export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, goFocus, handleAcceptReview, openUpkeep, upkeep, dueProps, handlePatchObject, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, openTogether, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, stale, openStale, openReviews, handleOutputStillRight, handleEditOutput, openDecisionOptions, optionsOfThought, rerequestOutput, setFocusAsset, setAllChangesOpen, openThought, thinking, vf, waiting, wid, workspaceContexts, waitScope, setWaitScope, canJudge, judging, judgedToday, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, handleApproveDraft, handleRejectDraft, handleAssumptionWork, handleReviewAssumption, handleConvertItem, thoughtActs, previewTruth, openMemory, setPackTarget }: HomePageProps) {
   // the open concurrent units: a member of one is confirmed with the others, never alone (ConcurrentDecisionDialog)
   const togetherPlan = useMemo(() => waitingDecisions(planDecisions(workspaceContexts, data.relationships)).stages.flat().filter((u) => u.concurrent).map((u) => u.ids), [workspaceContexts, data.relationships]);
   // an output is corrected where it is asked about, in the one dialog «خروجی‌ها» uses (§۱۱۹, §۱۲۴)
@@ -44,7 +46,6 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
   const [editing, setEditing] = useState<string | null>(null);
   const edited = editing ? deliverables.find((d) => d.id === editing) : undefined;
   const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
-  const choicesOf = (item: NoteThinkingItem) => optionsOf((data.notes ?? []).find((n) => n.id === item.noteId)?.content ?? '', item.endLine ?? item.line, workspaceContexts, nodes);
   // «منتظر تو» (decisions §۸۳): every waiting decision, decided here with its own buttons; nowhere else
   const waitingDecisionsNode = (
     <WaitingDecisions
@@ -59,9 +60,9 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
       nodeId={waitScope.nodeId} own={waitScope.own} group={waitScope.group} onClearScope={() => setWaitScope({})}
       onOpenObject={(o) => openContext(o)} onAcceptReview={(id) => void handleAcceptReview(id)}
       onApproveDraft={handleApproveDraft} onRejectDraft={handleRejectDraft}
-      onToKnowledge={handleConvertItem} onReviseThought={handleReviseThought} onCreateSection={createSection}
+      onToKnowledge={handleConvertItem} acts={thoughtActs}
       assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
-      thoughtSteps={{ onSetAside: (item) => void handleSetAsideThought(item), onOptions: (item) => void openDecisionOptions(item), optionTitles: (item) => choicesOf(item).map((o) => o.title), optionCount: (item) => choicesOf(item).length }}
+      thoughtSteps={{ onOptions: (item) => void openDecisionOptions(item), optionTitles: (item) => optionsOfThought(item).map((o) => o.title) }}
       onPreviewTruth={previewTruth} onCompareIfApproved={() => setCompare({ mode: 'pending', scopeNodeId: waitScope.nodeId })}
       proposals={{
         together: (id) => { const u = togetherPlan.find((x) => x.includes(id)); return u?.filter((x) => x !== id); }, onTogether: openTogether,
@@ -70,6 +71,9 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
       }}
     />
   );
+  // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
+  const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, new Date()), [data.changes, workspaceContexts]);
+  const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;
   const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: Date.now() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open'); // a thought with no kind is a thought too (§۸۴) // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
@@ -170,6 +174,7 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
               onOpenThought={openThought}
               onOpenChanged={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }}
               onAllChanges={() => setAllChangesOpen(true)}
+              onCompare={compareWay}
               notice={inheritNotice}
             />
           )}
