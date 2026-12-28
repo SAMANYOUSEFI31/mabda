@@ -19,6 +19,7 @@ import { useFiles } from './app/files/useFiles';
 import { useWorkspaceAssets } from './app/workspace/useWorkspaceAssets';
 import { useRemovalAndDialogs } from './app/shell/useRemovalAndDialogs';
 import { AppView } from './app/AppView';
+import { ToastVoice } from './ui';
 
 /**
  * Mabda: the shell. All state and handlers live in the hooks of src/app/* (one per concern, called in a fixed order: a hook only
@@ -39,5 +40,5 @@ export default function App() {
   const files = useFiles({ ...appCore, ...searchAndFocus, ...usageCounters, ...knowledge, ...thinkingItems, ...home, ...metrics, ...starters, ...boards, ...nodeActions, ...notes });
   const workspaceAssets = useWorkspaceAssets({ ...appCore, ...searchAndFocus, ...usageCounters, ...knowledge, ...thinkingItems, ...home, ...metrics, ...starters, ...boards, ...nodeActions, ...notes, ...files });
   const removalAndDialogs = useRemovalAndDialogs({ ...appCore, ...searchAndFocus, ...usageCounters, ...knowledge, ...thinkingItems, ...home, ...metrics, ...starters, ...boards, ...nodeActions, ...notes, ...files, ...workspaceAssets });
-  return <AppView {...appCore} {...searchAndFocus} {...usageCounters} {...knowledge} {...thinkingItems} {...home} {...metrics} {...starters} {...boards} {...nodeActions} {...notes} {...files} {...workspaceAssets} {...removalAndDialogs} />;
+  return <ToastVoice value={appCore.toast}><AppView {...appCore} {...searchAndFocus} {...usageCounters} {...knowledge} {...thinkingItems} {...home} {...metrics} {...starters} {...boards} {...nodeActions} {...notes} {...files} {...workspaceAssets} {...removalAndDialogs} /></ToastVoice>;
 }

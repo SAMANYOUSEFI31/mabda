@@ -33,7 +33,7 @@ const notRead = (e: unknown): never => {
 };
 
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
-  const { ai, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
+  const { ai, appToast, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
   const persistDeliverable = async (del: GeneratedDeliverable) => {
     // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)
@@ -202,7 +202,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       setActiveTab('home');
       await reload(r.workspaceId);
       setDemoConfirm(false);
-      toast.show({ intent: 'success', message: 'فضای نمونه آماده است؛ همه‌چیزش ساختگی است و در سقف‌هایت شمرده نمی‌شود.' });
+      appToast.show({ intent: 'success', message: 'فضای نمونه آماده است؛ همه‌چیزش ساختگی است و در سقف‌هایت شمرده نمی‌شود.' });
     } finally { setDemoBusy(false); }
   };
 
@@ -281,14 +281,14 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   const handleRestoreBackup = async (file: File) => {
     let parsed: unknown;
     try { parsed = JSON.parse(await file.text()); } catch {
-      toast.show({ intent: 'danger', message: 'این فایل پشتیبان مبدأ نیست؛ خوانده نشد.' });
+      appToast.show({ intent: 'danger', message: 'این فایل پشتیبان مبدأ نیست؛ خوانده نشد.' });
       return false;
     }
     const r = await attempt(() => dataApi.restoreBackup(parsed));
     if (!r) return false;
     setWs(r.workspaces);
     setCurrentWorkspaceId(r.workspace.id);
-    toast.show({ intent: 'success', message: `«${r.workspace.name}» برگردانده شد.` });
+    appToast.show({ intent: 'success', message: `«${r.workspace.name}» برگردانده شد.` });
     return true;
   };
 

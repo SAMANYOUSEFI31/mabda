@@ -16,7 +16,7 @@ import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
 import { ownNotes } from '../../core/noteRecord';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useToast } from '../../ui';
+import { useToast, type ToastApi } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
 import { errText } from '../shared';
 import type { WaitingGroup } from '../../core/homeActions';
@@ -31,7 +31,8 @@ const readLastSpace = () => { try { return localStorage.getItem(LAST_SPACE_KEY);
 const rememberLastSpace = (id: string) => { try { localStorage.setItem(LAST_SPACE_KEY, id); } catch { /* private mode: the newest own space opens */ } };
 
 export function useAppCore() {
-  const toast = useToast();
+  /** for what is about the spaces themselves (made, restored, deleted); everything else speaks through `toast`, which knows its space */
+  const appToast = useToast();
   const ai = useAiStatus();
 
   // ── data: the server (SQLite) is the source of truth; nothing is kept in localStorage ──────────────
@@ -41,7 +42,7 @@ export function useAppCore() {
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string>('');
   const [data, setData] = useState<WorkspaceState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [quota, setQuota] = useState<FileQuotaInfo | null>(null);
+  const [quota, setAnyQuota] = useState<FileQuotaInfo | null>(null);
 
   const setWs = useCallback((list: Workspace[]) => { workspacesRef.current = list; setWorkspaces(list); }, []);
 
@@ -65,7 +66,7 @@ export function useAppCore() {
 
   // the last space asked for: an answer for a space she has already left is dropped
   const wanted = useRef('');
-  const reload = useCallback(async (id: string) => {
+  const load = useCallback(async (id: string) => {
     wanted.current = id;
     setLoadError(null);
     try {
@@ -75,7 +76,7 @@ export function useAppCore() {
       if (wanted.current !== id) return;
       setData(st);
       setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w)));
-      dataApi.fileQuota(id).then(setQuota).catch(() => setQuota(null));
+      dataApi.fileQuota(id).catch(() => null).then((q) => { if (wanted.current === id) setAnyQuota(q); });
     } catch (e) {
       if (wanted.current === id) setLoadError(errText(e));
     }
@@ -91,7 +92,7 @@ export function useAppCore() {
     } catch { return undefined; }
   }, [setWs]);
   // switching spaces keeps the page she was on until the new one arrives (patterns.md §5: nothing jumps, no full-screen wait)
-  useEffect(() => { if (currentWorkspaceId) { void reload(currentWorkspaceId); rememberLastSpace(currentWorkspaceId); } }, [currentWorkspaceId, reload]);
+  useEffect(() => { if (currentWorkspaceId) { void load(currentWorkspaceId); rememberLastSpace(currentWorkspaceId); } }, [currentWorkspaceId, load]);
   // back to a tab that was hidden for a while (the laptop after the phone, the phone after a call): the space is read again,
   // quietly. A failed read keeps what is on screen and says nothing — it is not something she asked for.
   useEffect(() => {
@@ -112,11 +113,40 @@ export function useAppCore() {
   const currentWorkspace = (data?.workspace.id === currentWorkspaceId ? data.workspace : undefined) ?? liveWorkspaces.find((w) => w.id === currentWorkspaceId) ?? liveWorkspaces[0];
   // the workspace she was in was archived or deleted: go to another one (or to the empty start)
   useEffect(() => { if (boot.status === 'ready' && currentWorkspaceId && !liveWorkspaces.some((w) => w.id === currentWorkspaceId)) { setData(null); setCurrentWorkspaceId(openingSpace(liveWorkspaces)); } }, [workspaces, currentWorkspaceId, boot.status]); // eslint-disable-line react-hooks/exhaustive-deps
-  // each row once: after a lost answer the state is read again, and the answer that comes to the second press brings the same new row
-  const patch = (fn: (d: WorkspaceState) => WorkspaceState) => setData((d) => (d ? rowsOnce(fn(d), d) : d));
   const wid = currentWorkspaceId;
   const selectedWorkspaceRef = useRef(wid);
   selectedWorkspaceRef.current = wid;
+
+  // ── an answer belongs to the space its act began in (docs/current/flows/saving-and-offline.md) ──
+  // Every handler of a render holds that render's `wid`; so does everything below. An answer that comes after she has gone to another
+  // space changes nothing there: it is stored, it is said with its space's name, and that space is read afresh when she returns.
+  /** is she still in the space this render's acts belong to? */
+  const here = useCallback(() => selectedWorkspaceRef.current === wid, [wid]);
+  // each row once: after a lost answer the state is read again, and the answer that comes to the second press brings the same new row
+  const patch = (fn: (d: WorkspaceState) => WorkspaceState) => setData((d) => (d && d.workspace.id === wid ? rowsOnce(fn(d), d) : d));
+  /** `reload(wid)` after an act would otherwise pull the space she left back over the one she is in */
+  const reload = async (id: string) => { if (id !== wid || here()) await load(id); };
+  const setQuota = (q: FileQuotaInfo | null) => { if (here()) setAnyQuota(q); };
+  /** an action of a message («واگرد», «دیدن») pressed in another space: its own space comes first, then the action, so its result is seen */
+  const afterArrival = useRef<{ wid: string; go: () => void } | null>(null);
+  useEffect(() => {
+    const next = afterArrival.current;
+    if (!next || data?.workspace.id !== currentWorkspaceId) return;
+    afterArrival.current = null;
+    if (next.wid === currentWorkspaceId) next.go();
+  }, [data, currentWorkspaceId]);
+  const toast = useMemo<ToastApi>(() => ({
+    ...appToast,
+    show: (t) => appToast.show({
+      ...t,
+      message: here() ? t.message : `در «${workspacesRef.current.find((w) => w.id === wid)?.name ?? 'فضای قبلی'}»: ${t.message}`,
+      ...(t.action ? { action: { ...t.action, onClick: () => {
+        if (here()) { t.action?.onClick?.(); return; }
+        afterArrival.current = { wid, go: () => t.action?.onClick?.() };
+        setCurrentWorkspaceId(wid);
+      } } } : {}),
+    }),
+  }), [appToast, here, wid]);
 
   /**
    * run an API call; failures are shown (never swallowed, never replaced by fake data). `onConflict` gets the stored state when the item
@@ -137,14 +167,11 @@ export function useAppCore() {
   };
 
   const createSection = async (label: string, parentId?: string): Promise<string | null> => {
-    const id = wid;
-    const r = await attempt(() => dataApi.createNode(id, { label, ...(parentId ? { parentId } : {}) }));
+    const r = await attempt(() => dataApi.createNode(wid, { label, ...(parentId ? { parentId } : {}) }));
     if (!r) return null;
-    patch((d) => d.workspace.id === id ? { ...d, nodes: r.nodes } : d);
-    if (selectedWorkspaceRef.current !== id) {
-      toast.show({ intent: 'warning', message: 'بخش در فضای قبلی ساخته شد؛ در این فضا انتخابش نکردیم.' });
-      return null;
-    }
+    patch((d) => ({ ...d, nodes: r.nodes }));
+    // not to be picked in another space
+    if (!here()) { toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد.` }); return null; }
     return r.node.id;
   };
 
@@ -353,6 +380,7 @@ export function useAppCore() {
   const leaveContext = () => { backTo.current = null; setIsContextModalOpen(false); };
   const closeContext = () => { const back = backTo.current; leaveContext(); back?.(); };
   const openContext = (obj: ContextObject | null, nodeId = defaultNodeId(nodes), from?: () => void) => {
+    if (!here()) return; // an answer that came after she left this space does not open its item over another one
     // the same stored item, or a blank form over a blank form, is the form already open; anything else (drafts have no id) is another one
     const same = obj?.id ? obj.id === selectedContextObject?.id : obj === selectedContextObject;
     const go = () => { if (!isContextModalOpen) backTo.current = from ?? null; if (!same) setOpening((n) => n + 1); setSelectedContextObject(obj); setModalDefaultNodeId(nodeId); setIsContextModalOpen(true); };
@@ -366,5 +394,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

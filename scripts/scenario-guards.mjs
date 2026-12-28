@@ -2792,6 +2792,63 @@ try {
       await fetch(`${BASE}/api/workspaces/${WID}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) });
     }
   }
+  { // an answer belongs to the space its act began in, however late it comes (docs/current/flows/saving-and-offline.md)
+    const A = { id: 'ws_late_a', name: 'فضای اول' }, B = { id: 'ws_late_b', name: 'فضای دوم' };
+    const api = async (wid, method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${wid}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
+    const root = {};
+    for (const w of [A, B]) {
+      await api(w.id, 'PUT', '', { id: w.id, name: w.name, slug: w.id, description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+      root[w.id] = (await api(w.id, 'GET', '/state')).nodes.find((n) => !n.parentId).id;
+    }
+    await api(A.id, 'POST', '/notes', { nodeId: root[A.id], content: '[ایده] دفتر سبز بخرم' });
+    await api(A.id, 'POST', '/notes', { nodeId: root[A.id], content: '[ایده] دفتر آبی بخرم' });
+    await api(B.id, 'POST', '/notes', { nodeId: root[B.id], content: '[ایده] چراغ راهرو' });
+    const { ctx, page } = await open(1280);
+    const go = async (w) => { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(w.name) }).first().click(); await page.getByRole('button', { name: `فضا: ${w.name}` }).first().waitFor(); };
+    /** the server stores the act; its answer waits until `release()` */
+    const holdAnswer = async (url) => { let release; const gate = new Promise((r) => { release = r; }); let came; const stored = new Promise((r) => { came = r; }); await page.route(url, async (route) => { if (route.request().method() === 'GET') return route.continue(); const response = await route.fetch(); came(); await gate; await route.fulfill({ response }); }); return { stored, release: () => { const done = page.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes('ws_late_a')); release(); return done; } }; };
+    try {
+      await go(A); await nav(page, 'فکر');
+      await guard('an answer that comes after she left the space changes nothing in the other one, and says which space it was', async () => {
+        const held = await holdAnswer('**/set-aside');
+        const row = page.getByRole('listitem').filter({ hasText: 'دفتر سبز' }).first();
+        await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+        await page.getByRole('menuitem', { name: 'کنار گذاشتن' }).click();
+        await held.stored;
+        await go(B); await page.getByText('چراغ راهرو').first().waitFor();
+        await held.release();
+        await page.getByText('کنار گذاشته شد').first().waitFor();
+        assert.equal(await page.locator('main').getByText('دفتر آبی').count(), 0, 'a thought of the first space in the second');
+        assert.ok(await page.getByText('در «فضای اول»: کنار گذاشته شد').count(), 'the message does not say which space');
+        assert.ok(await page.locator('main').getByText('چراغ راهرو').count(), 'the second space keeps its own');
+        await page.unroute('**/set-aside');
+      });
+      await guard('«واگرد» of the space she left goes there first, so what came back is seen', async () => {
+        await page.getByRole('region', { name: 'اعلان‌ها' }).getByRole('button', { name: 'واگرد' }).first().click();
+        await page.getByRole('button', { name: `فضا: ${A.name}` }).first().waitFor();
+        await page.locator('main').getByText('دفتر سبز').first().waitFor();
+        assert.equal(await page.locator('main').getByText('چراغ راهرو').count(), 0);
+      });
+      await guard('an approval answered late leaves the space she is in open to use', async () => {
+        const o = (await api(A.id, 'POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت پایه', content: 'صد تومان', nodeId: root[A.id] })).object;
+        await api(A.id, 'PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true });
+        await page.reload(); await page.getByRole('button', { name: /^فضا: / }).first().waitFor(); await go(A); await nav(page, 'خانه');
+        const held = await holdAnswer('**/draft/approve');
+        await page.getByRole('button', { name: /^پیش‌نویس‌ها/ }).first().click();
+        await page.locator('main').getByRole('button', { name: 'جایگزینی' }).first().click();
+        await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'جایگزینی' }).last().click();
+        await held.stored;
+        await go(B); await page.getByText(`خانه: ${B.name}`).waitFor();
+        await held.release(); await wait(800);
+        assert.equal(await page.locator('[inert][aria-busy="true"]').count(), 0, 'the page takes no click');
+        await page.getByText(`خانه: ${B.name}`).waitFor();
+        await page.unroute('**/draft/approve');
+      });
+    } finally {
+      await ctx.close();
+      for (const w of [A, B]) await fetch(`${BASE}/api/workspaces/${w.id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: w.name }) });
+    }
+  }
 
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
