@@ -12,7 +12,7 @@ import { isActiveContext, stateOf } from './contextStatus';
 import { isExpired } from './validity';
 import { hasReachChoice, kindWord } from './kinds';
 import { joinNames } from './said';
-import { FENCE_LINE } from './lineShape';
+import { fenceReader } from './lineShape';
 
 const STATUS_FA: Record<ContextState, string> = {
   Confirmed: 'تأییدشده', Proposed: 'پیشنهادی (تأییدنشده)', 'Needs Review': 'قدیمی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی',
@@ -31,8 +31,8 @@ const heading = (level: number, text: string) => `${'#'.repeat(Math.min(6, Math.
  */
 export function nestHeadings(text: string, top: number): string {
   const lines = text.split('\n');
-  let fence = false;
-  const isHead: boolean[] = lines.map((l) => { if (FENCE_LINE.test(l)) { fence = !fence; return false; } return !fence && /^ {0,3}#{1,6}\s/.test(l); });
+  const codeAt = fenceReader();
+  const isHead: boolean[] = lines.map((l) => !codeAt(l) && /^ {0,3}#{1,6}\s/.test(l));
   const levels = lines.filter((_, i) => isHead[i]).map((l) => /^ {0,3}(#{1,6})/.exec(l)![1].length);
   if (!levels.length) return text;
   const shift = Math.max(1, Math.min(6, top)) - Math.min(...levels);

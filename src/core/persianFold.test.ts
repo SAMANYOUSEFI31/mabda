@@ -51,7 +51,6 @@ test('digits and Arabic-keyboard letters are read in one place only: a second re
     'src/core/passwordRules.ts', // its form is inside stored password hashes: it may never change with the others
     'server/db/migrations.ts', // each migration keeps the rule of its day
     'server/intelligence/math.ts', // inside stored hashes, like the password
-    'src/ui/Overlay.tsx', // the filter of a menu
   ]);
   const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'server', 'server.ts'], { encoding: 'utf8' }).split('\n')
     .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !own.has(f));
