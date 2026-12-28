@@ -16,6 +16,7 @@ import type { ThinkingKind } from './thinkingMarkers';
 import { groupLines } from './batchLines';
 import type { LineGroup } from './batchLines';
 import { KIND_WORD } from './kinds';
+import { TYPED_ITEM } from './lineShape';
 
 export type TypedKind = { family: 'thought'; kind: ThinkingKind } | { family: 'truth'; kind: ContextType };
 export interface ReadLabel { label: TypedKind; /** the word as she wrote it, for «نوع از «فرض:» خوانده شد» */ word: string; /** the item without its label */ rest: string }
@@ -79,7 +80,6 @@ export const hasSeveralLines = (text: string) => nonEmpty(text).length > 1;
 /** there is a blank line between written lines: «هر بند» would give more than one item */
 export const hasParagraphs = (text: string) => splitGroups(text, 'paragraph').length > 1;
 
-const BULLETED = /^[\s‌‏‎]*(?:[-*•–—]|[\d۰-۹٠-٩]+[.)])\s+/;
 /**
  * The default split, from EXPLICIT signs only (no guessing): when every line is a list item (a bullet or a number) or starts with a
  * kind label, it already is a list → «هر خط»; otherwise the text is one thing written over several lines → «یک». Things and Todoist
@@ -88,7 +88,7 @@ const BULLETED = /^[\s‌‏‎]*(?:[-*•–—]|[\d۰-۹٠-٩]+[.)])\s+/;
 export function defaultSplit(text: string): SplitMode {
   const lines = nonEmpty(text).filter((l) => !/^(?: {2,}|\t)\S/.test(l));
   if (lines.length < 2) return 'one';
-  return lines.every((l) => BULLETED.test(l) || readLabel(l)) ? 'line' : 'one';
+  return lines.every((l) => TYPED_ITEM.test(l) || readLabel(l)) ? 'line' : 'one';
 }
 
 /** the items of a text under a split mode (same shape as `groupLines`: first line + the lines that continue it) */
@@ -107,7 +107,7 @@ export function splitGroups(text: string, mode: SplitMode): LineGroup[] {
   const groups = (mode === 'one' ? [blocks.flat()] : blocks).filter((b) => b.length);
   return groups.map((b) => ({
     id: b[0],
-    first: all[b[0]].trim().replace(BULLETED, '').trim(),
+    first: all[b[0]].trim().replace(TYPED_ITEM, '').trim(),
     rest: b.slice(1).map((index) => ({ index, text: all[index].trim() })),
   })).filter((g) => g.first);
 }

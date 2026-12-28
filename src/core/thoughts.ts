@@ -7,6 +7,7 @@ import type { ContextType } from '../types';
 import { THINKING_FA, isQuestionLine, markerOf } from './thinkingMarkers';
 import type { ThinkingKind } from './thinkingMarkers';
 import { KIND_ORDER } from './kinds';
+import { TABLE_LINE } from './lineShape';
 
 export const THOUGHT_KINDS: ThinkingKind[] = ['idea', 'question', 'assumption', 'open_decision'];
 export { THINKING_FA };
@@ -40,7 +41,7 @@ export function composeThought(text: string, kind: ThinkingKind | null): string 
   const kept = lines.slice(first).filter((l, i, a) => i === 0 || l.trim() || (a[i - 1].trim() !== '' && a.slice(i + 1).some((x) => x.trim())));
   const withTableGap: string[] = [];
   kept.forEach((l, idx) => {
-    if (idx > 0 && /^\s*\|.*\|\s*$/.test(l) && withTableGap[withTableGap.length - 1]?.trim() !== '' && !/^\s*\|.*\|\s*$/.test(withTableGap[withTableGap.length - 1] ?? '')) withTableGap.push('');
+    if (idx > 0 && TABLE_LINE.test(l) && withTableGap[withTableGap.length - 1]?.trim() !== '' && !TABLE_LINE.test(withTableGap[withTableGap.length - 1] ?? '')) withTableGap.push('');
     withTableGap.push(l);
   });
   const body = withTableGap.map((l, i) => (i === 0 ? `${markerOf(kind)} ${l.replace(/^\s*\[[^\]]*\]\s*/, '').trim()}` : l.trim()));

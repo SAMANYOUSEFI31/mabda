@@ -19,6 +19,7 @@ import type { ContextType } from '../types';
 import { normalizeFa } from './contextEngine';
 import { foldList } from './persianFold';
 import { rowCells } from './tableRow';
+import { FENCE_LINE, TABLE_LINE } from './lineShape';
 export { KIND_WORD as TYPE_CHIP_FA } from './kinds'; // the chip word of a kind: the one table (src/core/kinds.ts)
 
 const PROHIBITION = foldList(['ممنوع است', 'ممنوع اند', 'ممنوع هستند', 'ممنوعه است', 'ممنوعه اند', 'ممنوع می باشد', 'مجاز نیست', 'مجاز نیستند', 'مجاز نیستیم', 'مجاز نمی باشد', 'اجازه نداریم', 'اجازه نمی دهیم', 'اجازه نمیدهیم', 'قدغن است', 'قدغن اند', 'غدغن است']);
@@ -145,7 +146,6 @@ export const plainLine = (line: string): string => line
  */
 export const previewLine = (text: string): string => foldLines(sayTables(text).split('\n').map(plainLine));
 
-const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_RULE = /^\s*\|?\s*:?-{3,}/;
 
 /** the first sentence of a line without its end mark: at least two words, or the whole line */
@@ -175,10 +175,10 @@ function titleFrom(text: string, old: boolean, cellsIn: (row: string) => string[
   const prose: string[] = [];
   const header: string[] = [];
   for (const l of lines) {
-    if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
+    if (FENCE_LINE.test(l)) { fence = !fence; continue; }
     if (fence) continue;
     if (TABLE_RULE.test(l) && l.includes('-')) continue;
-    if (TABLE_ROW.test(l)) { if (!header.length) header.push(cellsIn(l).map((c) => plainLine(c)).filter(Boolean).join('، ')); continue; }
+    if (TABLE_LINE.test(l)) { if (!header.length) header.push(cellsIn(l).map((c) => plainLine(c)).filter(Boolean).join('، ')); continue; }
     const p = plainLine(l);
     if (p) prose.push(p);
   }

@@ -9,6 +9,7 @@
  * the preview lets the user split it.
  */
 import { charMeter, chunkByStructure, splitByHeadings } from '../intelligence/chunker.ts';
+import { HEADING_LINE } from '../../src/core/lineShape.ts';
 
 /** one note's worth; conservative 3 characters per token for Persian/English mixed text → about 750 characters */
 export const IMPORT_BUDGET_TOKENS = 250;
@@ -25,8 +26,7 @@ export interface DraftChunk {
   sectionHint?: string;
 }
 
-const HEADING_LINE = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/;
-export const headingText = (line: string): string | undefined => HEADING_LINE.exec(line)?.[1]?.trim() || undefined;
+export const headingText = (line: string): string | undefined => HEADING_LINE.exec(line)?.[2]?.trim() || undefined;
 
 /** the last heading in the leading run of heading/blank lines, and whether any body text follows */
 function leadingHeading(section: string): { heading?: string; hasBody: boolean } {

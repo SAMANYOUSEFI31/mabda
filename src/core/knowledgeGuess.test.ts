@@ -89,11 +89,13 @@ test('a number that IS the text is kept in the title; only list and heading sign
 
 // LOCKED (owner decision 2026-12-02, «تصمیم‌های باقی‌مانده» ۴): kindSign only ASKS (sure: false) and cites its word, so it stays — but
 // its word lists are a list of cases in an open domain (algorithm gate 10). No word or exception is added or removed without a new
-// decision and a bench run on adversarial Persian fixtures. This test fails on any change to lines 24–67 of knowledgeGuess.ts.
+// decision and a bench run on adversarial Persian fixtures. This test fails on any change to the 44 lines of knowledgeGuess.ts from `PROHIBITION` on.
 test('kindSign word lists are locked', async () => {
   const { readFileSync } = await import('node:fs');
   const { createHash } = await import('node:crypto');
-  const lines = readFileSync(new URL('./knowledgeGuess.ts', import.meta.url), 'utf8').split('\n').slice(23, 67).join('\n') + '\n';
+  const source = readFileSync(new URL('./knowledgeGuess.ts', import.meta.url), 'utf8');
+  // from the first list on, wherever it stands: an import above it is not a change of the lists
+  const lines = source.slice(source.indexOf('const PROHIBITION')).split('\n').slice(0, 44).join('\n') + '\n';
   assert.equal(createHash('sha256').update(lines).digest('hex').slice(0, 16), 'afa933fad80d3cd5', 'the kindSign lists changed: this needs the owner\'s decision and a bench run');
   assert.equal(kindSign('ورود با کفش ممنوع است.')?.sure, false, 'it asks, never decides');
 });
