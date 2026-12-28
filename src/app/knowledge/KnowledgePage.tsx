@@ -220,7 +220,7 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
           )}
 
           </div>}
-          {contextViewMode !== 'canvas' && <div className="mb-page-frame"><PageEnd figure="basis" /></div>}
+          {contextViewMode !== 'canvas' && <div className="mb-page-frame"><PageEnd figure="basis" whole={!filtering && !focusNodeId} /></div>}
           </div>
         </div>
   );

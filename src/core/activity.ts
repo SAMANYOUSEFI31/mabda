@@ -138,7 +138,7 @@ const CATEGORY_RULES: Array<[RegExp, ActionCategory]> = [
   [/^POST \/workspaces\/:wid\/objects\/:id\/draft\/approve$/, 'confirm'],
   [/^POST \/workspaces\/:wid\/objects\/:id\/review-accept$/, 'confirm'],
   [/^POST \/workspaces\/:wid\/weekly-review\/done$/, 'review'],
-  [/^POST \/workspaces\/:wid\/(objects|thoughts\/:id\/promote|notes\/:id\/items\/convert|canvas\/free\/notes\/:id\/to-knowledge)$/, 'knowledge'],
+  [/^POST \/workspaces\/:wid\/(objects|thoughts\/:id\/promote|canvas\/free\/notes\/:id\/to-knowledge)$/, 'knowledge'],
   [/^POST \/workspaces\/:wid\/(notes|files|memory\/document|canvas\/free\/notes|measurements(\/batch|\/csv)?)$/, 'capture'],
   [/^(POST \/workspaces\/:wid\/(packs|saved-packs|ai-requests)|PUT \/workspaces\/:wid\/deliverables\/:id)$/, 'output'],
   [/^DELETE |\/archive$|\/permanent$|\/samples\/delete$/, 'remove'],
@@ -179,8 +179,6 @@ const isKnowledge = (e: ActivityEvent) => isOwnAction(e) && actionCategoryOf(e) 
 export const IDLE_MS = 2 * 60_000;
 /** two events separated by more than this count as separate visits (sessions) */
 export const SESSION_GAP_MS = 15 * 60_000;
-/** kept for backwards compatibility; activation no longer cuts off a person who confirms later */
-export const ACTIVATION_MIN = 30;
 
 export interface PersonInput { id: string; name: string; role: string }
 
