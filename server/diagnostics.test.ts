@@ -39,6 +39,10 @@ test('the variable part goes, the form stays; a number or a name of our database
   assert.equal(scrubMessage({ secret: 1 }), UNKNOWN);
 });
 
+test('a form is quick to read: at most three open parts, so a chosen message cannot hold the server', () => {
+  assert.deepEqual(SERVER_FORMS.filter((form) => form.split('*').length > 4), []);
+});
+
 test('what is not known keeps the library\'s own code of the fault', () => {
   assert.equal(messageOf({ message: 'row is too big: my secret', code: '54000' }), `${UNKNOWN} (54000)`);
   assert.equal(messageOf({ message: 'x', code: 'SQLITE_IOERR_WRITE' }), `${UNKNOWN} (SQLITE_IOERR_WRITE)`);
