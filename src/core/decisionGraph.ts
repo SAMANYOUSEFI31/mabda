@@ -240,9 +240,6 @@ export function waitingDecisions(plan: DecisionPlan): WaitingDecisions {
   return { stages: stages.filter(Boolean).map((s) => s.sort((a, b) => a.ids[0].localeCompare(b.ids[0]))) };
 }
 
-/** the open units of a waiting order, all steps */
-export const openUnits = (w: WaitingDecisions): DecisionUnit[] => w.stages.flat();
-
 /** the unit an object belongs to in a plan (undefined when it has no `depends_on` edge) */
 export const unitOf = (plan: DecisionPlan, id: string): DecisionUnit | undefined => plan.layers.flat().find((u) => u.ids.includes(id));
 

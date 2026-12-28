@@ -15,7 +15,7 @@ import { DEFAULT_TREE_NODES } from './specs';
 import { thoughtsDue, decisionsDue, isEstablished, rejectedOptions, withAssumptions } from './assumptions';
 import type { Thought } from '../types';
 import { canSplit, convertedTo, thinkingOf } from './thinkingMarkers';
-import { effectiveFor, effectiveObjects, guardrailsFor } from './effectiveContext';
+import { effectiveFor, effectiveObjects } from './effectiveContext';
 
 const NOW = new Date('2026-03-10T08:00:00Z'); // 11:30 in Tehran
 const d = buildDemo(NOW);
@@ -184,8 +184,8 @@ test('effective context: a global rule, a section-only rule, an exception and an
   assert.equal(eff('dn_social').dm_old_promo, 'expired');
   assert.ok(!effectiveObjects('dn_social', d.objects, NODES, d.relationships, NOW).some((o) => o.id === 'dm_old_promo'));
   // guardrails at the workshop branch: its own refund rule + the SLA is not there; «no discount» is set aside
-  assert.deepEqual(guardrailsFor('dn_ws_prog', d.objects, NODES, d.relationships, NOW).map((o) => o.id).sort(), ['dm_ws_refund']);
-  assert.ok(guardrailsFor('dn_sub', d.objects, NODES, d.relationships, NOW).some((o) => o.id === 'dm_nodiscount'));
+  assert.deepEqual(effectiveObjects('dn_ws_prog', d.objects, NODES, d.relationships, NOW).filter((o) => o.type === 'Constraint' && o.status === 'Confirmed').map((o) => o.id).sort(), ['dm_ws_refund']);
+  assert.ok(effectiveObjects('dn_sub', d.objects, NODES, d.relationships, NOW).filter((o) => o.type === 'Constraint' && o.status === 'Confirmed').some((o) => o.id === 'dm_nodiscount'));
 });
 
 test('a parent/child contradiction is found by the level-by-level check; the objects are real and nothing is judged', () => {

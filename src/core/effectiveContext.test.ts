@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveFor, effectiveObjects, guardrailsFor, isExpired, overrideProblem, reachOf } from './effectiveContext';
+import { effectiveFor, effectiveObjects, isExpired, overrideProblem, reachOf } from './effectiveContext';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 
 const node = (id: string, parentId?: string): TreeNode => ({ id, label: id, description: '', ...(parentId ? { parentId } : {}) });
@@ -44,7 +44,7 @@ test('an expired object is in force nowhere (history only); the end date is vali
 test('Archived and Superseded objects are never listed; Proposed ones are (consumers decide), guardrails need Confirmed', () => {
   const list = [obj('a', 'r', { status: 'Archived' }), obj('s', 'r', { status: 'Superseded' }), obj('p', 'r', { status: 'Proposed' }), obj('ok', 'r')];
   assert.deepEqual(ids('n1', list), ['ok', 'p']);
-  assert.deepEqual(guardrailsFor('n1', list, nodes, [], NOW).map((o) => o.id), ['ok']);
+  assert.deepEqual(effectiveObjects('n1', list, nodes, [], NOW).filter((o) => o.type === 'Constraint' && o.status === 'Confirmed').map((o) => o.id), ['ok']);
 });
 
 test('inheritance flows down only: a parent Decision reaches the sub-tree, a child Decision never reaches the parent', () => {

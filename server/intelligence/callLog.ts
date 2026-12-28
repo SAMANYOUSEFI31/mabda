@@ -6,8 +6,6 @@ export const consoleCallLog: CallLog = {
   record(r) { console.log(`[intelligence] ${JSON.stringify(r)}`); },
 };
 
-export const silentCallLog: CallLog = { record() {} };
-
 /** جمع‌آوری در حافظه (آزمون و ارزیابی) */
 export class MemoryCallLog implements CallLog {
   readonly records: CallRecord[] = [];

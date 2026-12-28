@@ -146,7 +146,6 @@ const UNTYPED: Entry = { label: 'فکر', icon: 'Thought', cls: 'bg-surface-sunk
 export function ThinkingBadge({ kind, className }: { kind: keyof typeof THINKING | null; className?: string }) {
   return <MabdaLabel entry={kind ? THINKING[kind] : UNTYPED} className={className} />;
 }
-export const THINKING_LABEL = Object.fromEntries(Object.entries(THINKING).map(([k, v]) => [k, v.label])) as Record<keyof typeof THINKING, string>;
 /** the word for a thought's kind; an untyped thought is just «فکر» */
 export const thinkingLabel = (kind: keyof typeof THINKING | null): string => (kind ? THINKING[kind].label : UNTYPED.label);
 
