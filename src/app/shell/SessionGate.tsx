@@ -11,7 +11,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, ErrorState } from '../../ui';
+import { Button, Dialog, ErrorState } from '../../ui';
 import { SIGNED_OUT_EVENT, SessionError, forgetDeviceData, forgetInviteCode, forgetTabData, inviteCodeInAddress, sessionApi } from '../../services/session';
 import { SignInScreen } from './SignInScreen';
 import { ShellSkeleton } from './BootScreen';
@@ -21,7 +21,7 @@ import { visitId } from '../../services/activity';
 import { testerCode } from '../../core/testerCode';
 
 type SignInOptions = NonNullable<SessionInfo['signIn']>;
-type GateState = { status: 'checking' } | { status: 'in'; session: SessionInfo } | { status: 'out'; reason?: 'invalid_link' | 'signed_out'; options?: SignInOptions } | { status: 'error'; message: string; /** «خروج» did not reach the server: she is still signed in */ signOut?: true };
+type GateState = { status: 'checking' } | { status: 'in'; session: SessionInfo } | { status: 'out'; reason?: 'invalid_link' | 'signed_out'; options?: SignInOptions } | { status: 'error'; message: string };
 /** a server from before self sign-up says nothing about it: sign-in with a phone is offered, sign-up is not */
 const DEFAULT_OPTIONS: SignInOptions = { signup: false, sms: false };
 
@@ -139,11 +139,18 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     return () => { window.removeEventListener(SIGNED_OUT_EVENT, out); window.removeEventListener('storage', look); window.removeEventListener('pageshow', look); window.removeEventListener('focus', look); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('hashchange', onHash); };
   }, [check, leave]);
 
+  /** «خروج» did not reach the server: she is still signed in. A question over the page she was on, never in place of it: offline,
+   *  a page that was taken away could not load its data again */
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const update = useCallback((session: SessionInfo) => setState((s) => (s.status === 'in' ? { status: 'in', session } : s)), []);
   const signOut = useCallback(async () => {
     // the server first: a page that says «signed out» while the cookie still opens the account would mislead her on a shared device
+    setSigningOut(true);
     try { await sessionApi.signOut(); }
-    catch (e) { setState({ status: 'error', signOut: true, message: e instanceof Error ? e.message : String(e) }); return; }
+    catch (e) { setSignOutError(e instanceof Error ? e.message : String(e)); return; }
+    finally { setSigningOut(false); }
+    setSignOutError(null);
     if (forget()) leave(); else setState({ status: 'out', reason: 'signed_out' });
   }, [forget, leave]);
 
@@ -166,6 +173,11 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     catch (e) { setConsentError(e instanceof Error ? e.message : String(e)); }
     finally { setConsenting(false); }
   };
+  const signOutFailed = (
+    <Dialog open={signOutError !== null} onClose={signingOut ? undefined : () => setSignOutError(null)} size="sm" alert title="خروج انجام نشد"
+      description={`این مرورگر هنوز به حساب تو وصل است. ${signOutError ?? ''}`}
+      footer={<><Button variant="ghost" disabled={signingOut} data-cancel onClick={() => setSignOutError(null)}>برگشت به برنامه</Button><Button variant="secondary" iconStart="RotateCcw" loading={signingOut} onClick={() => void signOut()}>تلاش دوباره</Button></>} />
+  );
   if (state.status === 'in' && user?.role === 'tester' && !user.consented) {
     return (
       <div className="min-h-screen bg-surface-page text-text-default">
@@ -183,10 +195,11 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
             <Button variant="ghost" iconStart="LogOut" onClick={() => void signOut()}>خروج</Button>
           </div>
         </main>
+        {signOutFailed}
       </div>
     );
   }
-  if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}</SessionContext.Provider>;
+  if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}{signOutFailed}</SessionContext.Provider>;
   if (state.status === 'out') return <>{deviceError && <div className="p-inset-lg"><p role="alert" className="body text-text-danger">{deviceError}</p><Button variant="secondary" onClick={() => { if (forget()) void check(); }}>دوباره</Button></div>}<SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={enter} /></>;
   // while the session is checked, the SAME frame the space's own loading shows (BootScreen): it was a centred page skeleton that
   // jumped to the shell skeleton a moment later, two different shapes for one wait
@@ -196,9 +209,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-surface-page text-text-default">
       <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl">
-        {state.signOut
-          ? <ErrorState title="خروج انجام نشد" description={`این مرورگر هنوز به حساب تو وصل است. ${state.message}`} onRetry={() => void signOut()} />
-          : <ErrorState title="مبدأ باز نشد" description={state.message} onRetry={() => void check()} />}
+        <ErrorState title="مبدأ باز نشد" description={state.message} onRetry={() => void check()} />
       </main>
     </div>
   );

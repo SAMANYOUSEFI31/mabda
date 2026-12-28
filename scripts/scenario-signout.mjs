@@ -117,14 +117,27 @@ try {
       await ctx.close();
     }
   });
-  guard('«خروج» that did not reach the server says so, and does not claim she is out', async () => {
+  guard('«خروج» that did not reach the server says so, offers the way back to the same page and its draft, and can be tried again', async () => {
     const { a, ctx, one } = await twoTabs();
-    await one.route('**/api/logout', (r) => r.abort());
-    await signOut(one);
-    await one.getByText('خروج انجام نشد').waitFor();
+    // a draft left in the middle: the page was loaded again before «افزودن» was closed
+    await writeDraft(one); await one.reload(); await inside(one, a);
+    await one.evaluate(() => { window.__same = true; });
+    await ctx.setOffline(true);
+    const failed = one.getByRole('alertdialog').or(one.getByRole('dialog')).filter({ hasText: 'خروج انجام نشد' });
+    await signOut(one); await failed.waitFor();
     assert.equal(await one.getByTestId('sign-in').count(), 0);
-    await one.unroute('**/api/logout');
-    await one.getByRole('button', { name: 'دوباره' }).click();
+    // she changes her mind while still offline: the page she was on, with nothing to load again
+    await failed.getByRole('button', { name: 'برگشت به برنامه' }).click(); await failed.waitFor({ state: 'detached' });
+    await inside(one, a);
+    assert.equal(await one.evaluate(() => window.__same), true);
+    await ctx.setOffline(false);
+    await one.locator('body').press('n');
+    assert.equal(await one.getByRole('dialog').locator('textarea').first().inputValue(), DRAFT);
+    await one.reload(); await inside(one, a);
+    // and once she is online, the same question's «تلاش دوباره» does sign her out
+    await ctx.setOffline(true); await signOut(one); await failed.waitFor();
+    await ctx.setOffline(false);
+    await failed.getByRole('button', { name: 'تلاش دوباره' }).click();
     await signInPage(one); await nothingOf(one, a);
     await ctx.close();
   });
