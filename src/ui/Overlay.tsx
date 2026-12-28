@@ -10,6 +10,7 @@ import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
 import { Button, DialogFootContext, IconButton } from './Button.tsx';
 import { stopAtUnreadDate } from './DateField.tsx';
+import { shiftInto } from './keyboard.ts';
 import type { StatusIntent } from './Display.tsx';
 import { isDialogActivityKey } from '../core/activity';
 import type { DialogActivityKey } from '../core/activity';
@@ -143,9 +144,10 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
     if (!el.contains(document.activeElement)) {
       const fine = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
       const field = !alert && fine ? el.querySelector<HTMLElement>('.mb-dialog__body :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not(:disabled):not([readonly]),textarea:not(:disabled):not([readonly]))') : null;
-      // …when it is in sight: a field at the end of a long body would scroll the explanation above it away
+      // …when it is in sight whole: the browser scrolls to a field it focuses, so one that is cut by the end of the body would push
+      // away what stands above it, the very thing she is to read first
       const body = el.querySelector<HTMLElement>('.mb-dialog__body');
-      const seen = field && body ? field.getBoundingClientRect().top < body.getBoundingClientRect().bottom : false;
+      const seen = field && body ? Math.abs(shiftInto(field.getBoundingClientRect(), body.getBoundingClientRect())) < 1 : false;
       (safe || (seen ? field : null) || items()[0] || el).focus();
     }
     // make the rest of the page inert while the dialog is open

@@ -2815,15 +2815,17 @@ try {
         const first = (await api('PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true })).object;
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor();
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+        // 830: the first text field is only partly in sight, so putting the focus in it would scroll the new text away
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 830 });
         await page.getByRole('button', { name: /^پیش‌نویس‌ها/ }).first().click();
         await page.getByRole('button', { name: 'ویرایش', exact: true }).last().click();
         const box = page.getByRole('dialog').first();
         await box.getByText('دویست تومان').first().waitFor();
         await api('PATCH', `/objects/${o.id}`, { content: 'سیصد تومان', asDraft: true, expectedUpdatedAt: first.updatedAt });
         // the tab was away and came back: what is behind the dialog is read again, the dialog still shows what she was reading
+        const again = page.waitForResponse((r) => r.url().endsWith('/state'));
         await page.evaluate(() => { const real = Date.now; const flip = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; flip('hidden'); Date.now = () => real() + 60_000; flip('visible'); Date.now = real; });
-        await page.waitForResponse((r) => r.url().endsWith('/state'));
+        await again;
         await box.getByRole('button', { name: 'جایگزینی' }).first().click();
         await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: 'جایگزینی' }).last().click();
         await page.getByText('پس چیزی تأیید یا رد نشد').first().waitFor();
@@ -2837,7 +2839,7 @@ try {
           const toast = [...document.querySelectorAll('.mb-toast')].map((t) => t.getBoundingClientRect());
           const sheet = document.querySelector('.mb-dialog-layer:not([data-state=closed]) .mb-dialog');
           const seen = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(); return r.height > 0 && (!clip || (r.top >= clip.top && r.bottom <= clip.bottom + 1)); };
-          const hit = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(), bottom = Math.min(r.bottom, clip?.bottom ?? r.bottom); return toast.some((t) => r.top < t.bottom && bottom > t.top && r.left < t.right && r.right > t.left && bottom > r.top); };
+          const hit = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(), top = Math.max(r.top, clip?.top ?? r.top), bottom = Math.min(r.bottom, clip?.bottom ?? r.bottom); return toast.some((t) => top < t.bottom && bottom > t.top && r.left < t.right && r.right > t.left && bottom > top); };
           const all = [...sheet.querySelectorAll('button')];
           const choices = all.filter((e) => /^(جایگزینی|رد کردن|ادامهٔ ویرایش)/.test(e.textContent.trim()));
           const text = [...sheet.querySelectorAll('[data-decide] *')].find((e) => !e.children.length && e.textContent.includes('سیصد'));

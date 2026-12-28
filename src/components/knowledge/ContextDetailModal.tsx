@@ -193,8 +193,19 @@ export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => 
   const id = props.isOpen ? props.object?.id : undefined;
   const shown = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
-    if (id && shown.current === id) document.querySelector('.mb-dialog-layer:not([data-state=closed]) [data-decide]')?.scrollIntoView({ block: 'nearest' });
+    const again = id && shown.current === id;
     shown.current = id;
+    const box = again ? document.querySelector('.mb-dialog-layer:not([data-state=closed]) [data-decide]') : null;
+    const body = box?.closest('.mb-dialog__body');
+    if (!box || !body) return;
+    // the message that says so takes its room from the sheet, sooner or later than the sheet opens: the box stays in sight through
+    // that, until she moves something herself
+    const follow = new ResizeObserver(() => box.scrollIntoView({ block: 'nearest' }));
+    const stop = () => { follow.disconnect(); for (const e of ['wheel', 'pointerdown', 'keydown'] as const) window.removeEventListener(e, stop, true); };
+    for (const e of ['wheel', 'pointerdown', 'keydown'] as const) window.addEventListener(e, stop, { capture: true, passive: true });
+    box.scrollIntoView({ block: 'nearest' });
+    follow.observe(body);
+    return stop;
   }, [id, props.opening]);
   if (!props.isOpen) return null;
   const onAgain = (node: string, count: number, switchable: boolean) => {
