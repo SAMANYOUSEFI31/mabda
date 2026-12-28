@@ -27,6 +27,11 @@ import type { StaleReason } from '../../core/impactEngine';
 
 export type WorkspaceAssetsScope = ReturnType<typeof useWorkspaceAssets>;
 
+/** the same failure (its status still decides what happens next), saying WHAT was not read */
+const notRead = (e: unknown): never => {
+  throw e instanceof DataApiError && e.status !== 401 ? new DataApiError('درخواست قبلی این خروجی خوانده نشد؛ دوباره امتحان کن.', e.status, e.retryable, e.code) : e;
+};
+
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   const { ai, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
@@ -108,9 +113,12 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   // the output's own basis (core/rerequest.ts, §۷۸): every truth «از چه ساخته شد» lists is in it, ticked, and one she took off
   // with «وصل کردن» stays out; with no record, the sections those truths live in (it opened on the whole space)
   const rerequestOutput = async (d: GeneratedDeliverable) => {
-    const pack = d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(() => undefined) : undefined;
+    // «no record» and «could not be read» are two answers: the first opens on the basis alone, the second opens nothing (§۱۳۴)
+    const read = await attempt(async () => ({ pack: d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(notRead) : undefined }));
+    if (!read) return;
+    const { pack } = read;
     const asked = pack?.request;
-    const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts, nodes);
+    const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts);
     const same = { scopeNodeIds: r.scopeNodeIds, withChildren: r.withChildren, facets: r.facets, extraIds: r.extraIds, excludeIds: r.excludeIds, basisIds: r.basisIds };
     // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
     if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, ...same, replaces: d.id });

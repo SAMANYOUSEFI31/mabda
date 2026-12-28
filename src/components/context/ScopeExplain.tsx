@@ -6,7 +6,7 @@
 import React from 'react';
 import { GROUP_FA, groupItems, groupLeft } from '../../core/scopeExplain';
 import type { Explain } from '../../core/scopeExplain';
-import { LEFT_REASON_FA } from '../../core/packScope';
+import { LEFT_REASON_FA, SCOPE_LOST_FA, scopeLost } from '../../core/packScope';
 import { Badge, Button, formatNumber } from '../../ui';
 import { ClosedSection } from '../shared/ClosedSection';
 import { joinNames } from '../../core/said';
@@ -22,7 +22,11 @@ interface Props {
 /** the sentence that says what was read */
 export const scopeLine = (s: Explain['scope']): string => (s.whole
   ? 'از همهٔ درخت خوانده می‌شود.'
+  : scopeLost({ whole: s.whole, picked: s.pickedLabels }) ? SCOPE_LOST_FA
   : `از ${joinNames(s.pickedLabels)}${s.withChildren ? ' و زیربخش‌هایش' : ''} خوانده می‌شود (${formatNumber(s.sections)} بخش)؛ به‌اضافهٔ آنچه از بخش‌های بالاتر به ارث می‌رسد و خط قرمزهای «همه‌جا».`);
+
+/** some of the sections are gone, the rest are read */
+export const scopeMissing = (n: number): string => `${formatNumber(n)} بخش از بخش‌های این درخواست دیگر نیست؛ فقط بقیه خوانده می‌شود.`;
 
 /**
  * «چه آمد و چرا / چه نیامد و چرا» — one component for a saved pack and for a request. Built from the same data as the text that
@@ -34,6 +38,7 @@ export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd }) 
   return (
     <div className="flex flex-col gap-stack-sm" data-testid="scope-explain">
       <p className="body-sm text-text-default" data-testid="scope-line">{scopeLine(explain.scope)}</p>
+      {explain.scope.pickedLabels.length > 0 && explain.scope.missing > 0 && <p className="body-sm text-text-subtle" data-testid="scope-missing">{scopeMissing(explain.scope.missing)}</p>}
       {groups.length === 0 && <p className="body-sm text-text-subtle">با این انتخاب چیزی نمی‌آید.</p>}
       {groups.map(([g, items]) => (
         <div key={g} data-testid={`explain-group-${g}`}>

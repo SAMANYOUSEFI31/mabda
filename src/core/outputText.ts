@@ -12,6 +12,10 @@ export function textMadeAt(d: { createdAt: string; rebuildCount?: number; source
   return at && at > d.createdAt ? at : d.createdAt;
 }
 
+/** up to when the text has read the changes of its basis: a copied request carries what stood at the copy, however late its answer is pasted
+ *  (§۱۳۴). A text with no request has read everything up to the day it was made */
+export const basisReadAt = (d: { createdAt: string; rebuildCount?: number; source?: { at?: string }; askedAt?: string }): string => d.askedAt ?? textMadeAt(d);
+
 /** newest text first; equal days keep the order they came in */
 export const byTextAge = <T extends Parameters<typeof textMadeAt>[0]>(list: T[]): T[] =>
   [...list].sort((a, b) => textMadeAt(b).localeCompare(textMadeAt(a)));
@@ -48,6 +52,11 @@ export const textOf = (d: GeneratedDeliverable): EarlierOutputText => ({
   ...(d.stillRight?.length ? { stillRight: d.stillRight } : {}), ...(d.editedAt ? { editedAt: d.editedAt } : {}),
 });
 
+/** which answer a text is: the request it came from and when it was brought back. The words alone do not say it: two requests with
+ *  different bases can be answered in the same words (§۱۳۴) */
+const answerOf = (d: Pick<EarlierOutputText, 'source' | 'sourcePackId'>): string => JSON.stringify([d.sourcePackId ?? null, d.source?.at ?? null]);
+const basisOf = (d: Pick<EarlierOutputText, 'usedContext'>): string => (d.usedContext ?? []).map((r) => `${r.id}@${r.version}`).sort().join();
+
 /** what is stored on a save. The text it replaces is kept by the save itself (Repo.saveDeliverable, §۱۱۷); the one earlier text from before
  *  that stays on the record, unless it is the text that has come back */
 export function forStoring(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined, versions: TextVersion[] = []): GeneratedDeliverable {
@@ -57,8 +66,10 @@ export function forStoring(next: GeneratedDeliverable, stored: GeneratedDelivera
   const { stillRight: _answered, editedAt: _edited, ...fresh } = given;
   // a text she corrected by hand is the same text, corrected: what she had answered about it stays, with what she answered now (§۱۱۹)
   if (stored && stored.content !== next.content && next.editedAt && next.editedAt > (stored.editedAt ?? '')) return keepPrevious(given, stored);
-  const back = versions.find((v) => v.content === next.content)?.output;
-  const rest = stored && stored.content !== next.content ? { ...fresh, ...(back?.stillRight?.length ? { stillRight: back.stillRight } : {}), ...(back?.editedAt ? { editedAt: back.editedAt } : {}) } : given;
+  const back = versions.find((v) => v.content === next.content && v.output && answerOf(v.output) === answerOf(next) && basisOf(v.output) === basisOf(next))?.output;
+  // the same words from another request (or built again) are another text too; a new name or an item she links by hand are not
+  const another = !!stored && (stored.content !== next.content || answerOf(stored) !== answerOf(next) || (stored.rebuildCount ?? 0) !== (next.rebuildCount ?? 0));
+  const rest = another ? { ...fresh, ...(back?.stillRight?.length ? { stillRight: back.stillRight } : {}), ...(back?.editedAt ? { editedAt: back.editedAt } : {}) } : given;
   return keepPrevious(rest, stored);
 }
 

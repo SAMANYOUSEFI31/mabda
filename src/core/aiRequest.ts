@@ -403,7 +403,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     kind, markdown, tokens: estimateTokens(markdown), chars: markdown.length, dataTokens, tokenBudget: budget,
     overBudget: used > budget, longText,
     included: includedItems, excluded,
-    scope: { whole: scope.whole, pickedLabels: scope.picked.map(nameOf), withChildren: scope.withChildren, sections: scope.seeds.length },
+    scope: { whole: scope.whole, pickedLabels: scope.picked.map(nameOf), withChildren: scope.withChildren, sections: scope.seeds.length, missing: scope.missing.length },
     empty: scope.whole ? [] : empty.map(nameOf),
     refs: (metricsSection && input.metrics
       ? withNumberRefs(inc.map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) })), input.metrics.metrics, input.metrics.measurements, candidates)

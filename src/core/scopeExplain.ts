@@ -41,7 +41,8 @@ export interface ExplainSkipped {
   canAdd?: boolean;
 }
 export interface Explain {
-  scope: { whole: boolean; pickedLabels: string[]; withChildren: boolean; sections: number };
+  /** `missing`: how many of the sections it was asked about are gone; with no `pickedLabels` left, nothing is read */
+  scope: { whole: boolean; pickedLabels: string[]; withChildren: boolean; sections: number; missing: number };
   items: ExplainItem[];
   skipped: ExplainSkipped[];
 }

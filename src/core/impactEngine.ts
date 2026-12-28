@@ -3,7 +3,7 @@
  * Pure: input = assets (with usedContext = exact id+version injected) + current objects.
  */
 
-import { textMadeAt } from './outputText';
+import { basisReadAt } from './outputText';
 import type { AnsweredChange, ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, Measurement, Metric, TreeNode, UsedContextRef } from '../types';
 import { placeOf } from './nodeTree';
 import { latestOf } from './metrics';
@@ -213,7 +213,7 @@ export function numberReason(used: UsedContextRef, byId: Map<string, ContextObje
 }
 
 /** what says when an output's text was made (core/outputText.ts) */
-type BuiltWhen = { createdAt?: string; rebuildCount?: number; source?: { at?: string } };
+type BuiltWhen = { createdAt?: string; rebuildCount?: number; source?: { at?: string }; askedAt?: string };
 
 export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'stillRight'> & BuiltWhen, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason[] {
   const places = new Map<string, string>();
@@ -221,8 +221,8 @@ export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'st
   const byId = new Map(objects.map((o) => [o.id, o]));
   const out: StaleReason[] = [];
   const seen = new Set<string>();
-  // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before it (§۱۰۴)
-  const builtAt = d.createdAt ? textMadeAt({ ...d, createdAt: d.createdAt }) : undefined;
+  // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before its request was copied (§۱۰۴, §۱۳۴)
+  const builtAt = d.createdAt ? basisReadAt({ ...d, createdAt: d.createdAt }) : undefined;
   // read once, not once per used item: the log has no cap, and only a few of its rows are about where an item applies
   const scopeChanges = changes?.filter((c) => Array.isArray(c.before?.overrides) && Array.isArray(c.after?.overrides));
   for (const used of d.usedContext ?? []) {

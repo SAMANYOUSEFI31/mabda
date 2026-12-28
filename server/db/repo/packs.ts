@@ -23,6 +23,15 @@ export const packsMethods = {
     return { id, createdAt };
   },
 
+  /** the record of a copy, and the id its text must carry. A copy that repeats an earlier one — the same request on the same basis, with
+   *  nothing in «مبنا» changed since — IS that copy, so it adds no second record; any other copy is a new one (§۱۳۴) */
+  recordCopy(this: Repo, s: Scope, p: { title: string; refs: Array<{ id: string; version: number }>; tokens: number; request: PackRequest }, id: string): string {
+    const lastChange = (this.db.prepare('SELECT MAX(at) AS at FROM context_changes WHERE workspace_id = ? AND user_id = ?').get(s.workspaceId, s.userId) as { at: string | null } | undefined)?.at ?? '';
+    const same = this.db.prepare('SELECT id FROM context_packs WHERE workspace_id = ? AND user_id = ? AND title = ? AND refs = ? AND request = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1')
+      .get(s.workspaceId, s.userId, p.title, JSON.stringify(p.refs), JSON.stringify(p.request), lastChange) as { id: string } | undefined;
+    return same?.id ?? this.savePack(s, p, id).id;
+  },
+
   getPack(this: Repo, s: Scope, id: string): { id: string; title: string; specId?: string; deliverableId?: string; refs: Array<{ id: string; version: number }>; tokens: number; createdAt: string; request?: PackRequest } | undefined {
     const r = this.db.prepare('SELECT * FROM context_packs WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as Record<string, unknown> | undefined;
     return r ? { id: r.id as string, title: r.title as string, ...(r.spec_id ? { specId: r.spec_id as string } : {}), ...(r.deliverable_id ? { deliverableId: r.deliverable_id as string } : {}), refs: JSON.parse(r.refs as string), tokens: r.tokens as number, createdAt: r.created_at as string, ...(r.request ? { request: parseRequest(r.request as string) } : {}) } : undefined;
@@ -35,10 +44,10 @@ export const packsMethods = {
       .map((r) => { const replaces = r.request ? parseRequest(r.request as string)?.replaces : undefined; return { id: r.id as string, title: r.title as string, tokens: r.tokens as number, createdAt: r.created_at as string, ...(replaces ? { replaces } : {}) }; });
   },
 
-  cleanSelection(this: Repo, s: Scope, sel: Partial<PackSelection> | undefined): PackSelection {
-    const nodes = new Set(this.listNodes(s).map((n) => n.id));
+  /** a section that is gone stays in the selection: dropping the last one would turn «that section» into «everything» (§۱۳۴) */
+  cleanSelection(this: Repo, sel: Partial<PackSelection> | undefined): PackSelection {
     return {
-      nodeIds: [...new Set((Array.isArray(sel?.nodeIds) ? sel!.nodeIds : []).filter((n): n is string => typeof n === 'string' && nodes.has(n)))].slice(0, 40),
+      nodeIds: [...new Set((Array.isArray(sel?.nodeIds) ? sel!.nodeIds : []).filter((n): n is string => typeof n === 'string' && !!n))],
       facets: cleanFacets(sel?.facets) ?? [],
       statuses: (['Proposed', 'Needs Review'] as const).filter((st) => Array.isArray(sel?.statuses) && (sel!.statuses as string[]).includes(st)),
       includeAssumptions: sel?.includeAssumptions !== false,
@@ -64,7 +73,7 @@ export const packsMethods = {
     this.assertWorkspace(s);
     const name = input.name?.trim().slice(0, 80);
     if (!name) throw new RepoError('invalid', 'نام درخواست لازم است.');
-    const selection = JSON.stringify(this.cleanSelection(s, input.selection));
+    const selection = JSON.stringify(this.cleanSelection(input.selection));
     const instruction = (input.instruction ?? '').trim().slice(0, 1000);
     const kind = isRequestKind(input.kind) ? input.kind : null;
     const template = kind ? String(input.template ?? '').trim().slice(0, REQUEST_MAX_CHARS) : null;
@@ -80,15 +89,15 @@ export const packsMethods = {
   },
 
   /** a pack that is still being built: cleaned the way a saved one is, never stored (the live preview) */
-  draftSavedPack(this: Repo, s: Scope, input: { selection?: Partial<PackSelection>; instruction?: string; kind?: unknown; template?: unknown }): Pick<SavedPack, 'selection' | 'instruction' | 'kind' | 'template'> {
+  draftSavedPack(this: Repo, input: { selection?: Partial<PackSelection>; instruction?: string; kind?: unknown; template?: unknown }): Pick<SavedPack, 'selection' | 'instruction' | 'kind' | 'template'> {
     const kind = isRequestKind(input.kind) ? input.kind : undefined;
-    return { selection: this.cleanSelection(s, input.selection), instruction: (input.instruction ?? '').trim().slice(0, 1000), ...(kind ? { kind, template: String(input.template ?? '').trim().slice(0, REQUEST_MAX_CHARS) } : {}) };
+    return { selection: this.cleanSelection(input.selection), instruction: (input.instruction ?? '').trim().slice(0, 1000), ...(kind ? { kind, template: String(input.template ?? '').trim().slice(0, REQUEST_MAX_CHARS) } : {}) };
   },
 
   /** the demo builder: raw insert with explicit timestamps */
   importSavedPack(this: Repo, s: Scope, p: SavedPack) {
     claimId(this.db, 'saved_packs', p.id, s);
-    this.db.prepare('INSERT OR REPLACE INTO saved_packs (id, user_id, workspace_id, name, selection, instruction, kind, template, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(p.id, s.userId, s.workspaceId, p.name, JSON.stringify(this.cleanSelection(s, p.selection)), p.instruction, p.kind ?? null, p.kind ? (p.template ?? '') : null, p.createdAt, p.updatedAt);
+    this.db.prepare('INSERT OR REPLACE INTO saved_packs (id, user_id, workspace_id, name, selection, instruction, kind, template, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(p.id, s.userId, s.workspaceId, p.name, JSON.stringify(this.cleanSelection(p.selection)), p.instruction, p.kind ?? null, p.kind ? (p.template ?? '') : null, p.createdAt, p.updatedAt);
   },
 
   deleteSavedPack(this: Repo, s: Scope, id: string) {

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContextPack } from './contextPack';
 import { buildAiRequest, explainOfRequest } from './aiRequest';
-import { coveredDescendants, fromText, leftWhy, reachSentence, relationOf, scopeSeeds, standingOver, togglePickedSection } from './packScope';
+import { asideSaid, coveredDescendants, fromText, leftWhy, reachSentence, relationOf, scopeLost, scopeSeeds, standingOver, togglePickedSection } from './packScope';
+import { saidText } from './said';
 import { groupItems, groupLeft } from './scopeExplain';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 
@@ -38,7 +39,10 @@ const pack = (p: Partial<Parameters<typeof buildContextPack>[0]> = {}) => buildC
 
 test('scopeSeeds: nothing picked = the whole tree; a ghost is ignored; «با زیربخش‌ها» expands to the sub-trees', () => {
   assert.equal(scopeSeeds(nodes, [], false).whole, true);
-  assert.equal(scopeSeeds(nodes, ['ghost'], false).whole, true, 'only ghosts picked = nothing picked');
+  const gone = scopeSeeds(nodes, ['ghost'], true);
+  assert.deepEqual([gone.whole, gone.seeds, gone.missing, scopeLost(gone)], [false, [], ['ghost'], true], 'only sections that are gone: nothing is read, never everything (§۱۳۴)');
+  const some = scopeSeeds(nodes, ['prod', 'ghost'], false);
+  assert.deepEqual([some.picked, some.missing, scopeLost(some), scopeLost(scopeSeeds(nodes, [], true))], [['prod'], ['ghost'], false, false]);
   assert.deepEqual(scopeSeeds(nodes, ['prod', 'ghost'], false).seeds, ['prod']);
   assert.deepEqual(scopeSeeds(nodes, ['prod'], true).seeds.sort(), ['offer', 'prod', 'work']);
   assert.deepEqual(scopeSeeds(nodes, ['prod', 'offer'], true).seeds.sort(), ['offer', 'prod', 'work'], 'no duplicates when a child is picked too');
@@ -182,21 +186,30 @@ test('coveredDescendants and togglePickedSection reflect sub-section inheritance
   assert.deepEqual([...coveredDescendants(nodes, [], true)], []);
   assert.deepEqual(togglePickedSection(nodes, ['offer'], 'prod', true, true), ['prod']);
   assert.deepEqual(togglePickedSection(nodes, ['prod'], 'prod', false, true), []);
+  assert.deepEqual(togglePickedSection(nodes, ['gone'], 'prod', true, true), ['prod'], 'a new choice takes the place of a section that is gone');
 });
 
 test('«شروع از»: every choice sets the whole starting state; «از صفر» goes back to where the dialog opened and takes away only lines she did not type (Gemini, 1405/09/17)', async () => {
   const { startState } = await import('./packScope');
-  const ids = new Set(['prod', 'offer', 'work']);
   const base = { kind: 'question' as const, scopes: [] };
-  const ready = { kind: 'draft' as const, line: 'آماده', scopes: ['prod', 'gone'] };
-  const a = startState(ready, '', null, base, ids);
+  const ready = { kind: 'draft' as const, line: 'آماده', scopes: ['prod'] };
+  const a = startState(ready, '', null, base);
   assert.deepEqual(a, { kind: 'draft', request: 'آماده', scopes: ['prod'], withChildren: true, facets: [], applied: 'آماده' });
+  // a section that is gone stays in the choice: the window says so, it does not become «کل فضا» (§۱۳۴)
+  assert.deepEqual(startState({ scopes: ['gone'] }, '', null, base).scopes, ['gone']);
   // back to «از صفر»: the ready line, its kind and its sections all go
-  assert.deepEqual(startState(null, a.request, a.applied, base, ids), { kind: 'question', request: '', scopes: [], withChildren: true, facets: [], applied: null });
+  assert.deepEqual(startState(null, a.request, a.applied, base), { kind: 'question', request: '', scopes: [], withChildren: true, facets: [], applied: null });
   // a line she edited herself stays
-  assert.equal(startState(null, 'آماده، با ویرایش من', a.applied, base, ids).request, 'آماده، با ویرایش من');
+  assert.equal(startState(null, 'آماده، با ویرایش من', a.applied, base).request, 'آماده، با ویرایش من');
   // opened from a ready request on Home (applied = the line it opened with), then a saved pack with no line: the ready line goes
-  assert.equal(startState({ scopes: ['offer'], facets: ['قیمت'] }, 'آماده', 'آماده', base, ids).request, '');
+  assert.equal(startState({ scopes: ['offer'], facets: ['قیمت'] }, 'آماده', 'آماده', base).request, '');
   // a pack's own settings come whole
-  assert.deepEqual(startState({ kind: 'audit', scopes: ['offer'], withChildren: false, facets: ['قیمت'] }, '', null, base, ids), { kind: 'audit', request: '', scopes: ['offer'], withChildren: false, facets: ['قیمت'], applied: null });
+  assert.deepEqual(startState({ kind: 'audit', scopes: ['offer'], withChildren: false, facets: ['قیمت'] }, '', null, base), { kind: 'audit', request: '', scopes: ['offer'], withChildren: false, facets: ['قیمت'], applied: null });
+});
+
+test('an approval names what it sets aside with its kind, once for each kind', () => {
+  const it = (type: string, title: string) => ({ type, title }) as Pick<ContextObject, 'type' | 'title'>;
+  assert.equal(saidText(asideSaid([it('Constraint', 'بدون تخفیف')], 'عمده')), 'با تأیید این، خط قرمز «بدون تخفیف» در «عمده» و زیربخش‌هایش دیگر به کار نمی‌رود.');
+  assert.equal(saidText(asideSaid([it('Constraint', 'الف'), it('Principle', 'ج'), it('Constraint', 'ب')], 'عمده')).match(/خط قرمز «الف» و «ب»/)?.length, 1);
+  assert.match(saidText(asideSaid([it('Constraint', 'الف'), it('Principle', 'ج')], 'عمده')), /اصل «ج»/);
 });

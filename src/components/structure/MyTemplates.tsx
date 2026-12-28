@@ -12,7 +12,7 @@
 import type { TreeNode } from '../../types';
 import React, { useEffect, useState } from 'react';
 import { dataApi } from '../../services/dataApi';
-import { Badge, Button, useToast } from '../../ui';
+import { Alert, Badge, Button, useToast } from '../../ui';
 import { NodePickerField } from './NodePicker';
 
 interface Props {
@@ -33,12 +33,14 @@ export const MyTemplates: React.FC<Props> = ({ open, workspaceId, nodes, onApply
   const [parent, setParent] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const toast = useToast();
-  useEffect(() => { if (open) dataApi.listTemplates().then((r) => setTemplates(r.templates)).catch(() => setTemplates([])); }, [open]);
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); dataApi.listTemplates().then((r) => setTemplates(r.templates)).catch(() => setFailed(true)); };
+  useEffect(() => { if (open) load(); }, [open]);
   const shown = templates.filter((t) => kinds.includes(t.kind));
   return (
     <section className="flex flex-col gap-stack-sm" aria-label="قالب‌های من">
       <h3 className="label text-text-default">قالب‌های من</h3>
-      {shown.length === 0 ? <p className="body-sm text-text-subtle">قالبی نداری؛ از منوی هر بخش «ذخیره به‌عنوان قالب» را بزن.</p> : (
+      {failed ? <Alert intent="warning" action={<Button size="sm" variant="secondary" onClick={load}>دوباره</Button>}>قالب‌هایت خوانده نشد.</Alert> : shown.length === 0 ? <p className="body-sm text-text-subtle">قالبی نداری؛ از منوی هر بخش «ذخیره به‌عنوان قالب» را بزن.</p> : (
         <>
           {/* a new top section by default: a template is not «about me» because «دربارهٔ من» happens to be the first section */}
           {place === undefined && shown.some((t) => t.kind === 'node') && <NodePickerField label="کجا بیاید؟" nodes={nodes} value={parent} onChange={setParent} extra={[TOP_PLACE]} />}
