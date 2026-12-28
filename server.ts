@@ -16,7 +16,7 @@ import { resolveAuthMode } from './server/auth/http.ts';
 import { signInOptionsFromEnv } from './server/auth/signin.ts';
 import { smsFromEnv } from './server/auth/sms.ts';
 import { rescueAtStart } from './server/rescueCutNotes.ts';
-import { backupDirFor, restoreIfAsked, restoreIntoIfAsked, restoresIntoOpenDatabase, scheduleDailyBackups } from './server/backup.ts';
+import { backupDirFor, restoreIfAsked, restoreIntoIfAsked, restoreNote, restoresIntoOpenDatabase, scheduleDailyBackups } from './server/backup.ts';
 import { decommissionLegacyByok } from './server/ai/decommission.ts';
 
 
@@ -40,7 +40,7 @@ const restoreAfterOpen = restoresIntoOpenDatabase(process.env, onPostgres);
 if (!restoreAfterOpen) {
   const restore = restoreIfAsked(DEFAULT_DB_PATH);
   if (restore.error) { console.error(`[backup] ${restore.error}`); process.exit(1); }
-  if (restore.restored) console.log(`[backup] restored the database from ${restore.restored}`);
+  if (restore.restored) console.log(`[backup] restored the database from ${restore.restored}${restoreNote(restore)}`);
 }
 
 const db = openDatabase();
@@ -50,7 +50,7 @@ console.log(`[db] ${db.dialect === 'postgres' ? 'Postgres (DATABASE_URL)' : `SQL
 if (restoreAfterOpen) {
   const restore = await restoreIntoIfAsked(db);
   if (restore.error) { console.error(`[backup] ${restore.error}`); process.exit(1); }
-  if (restore.restored) console.log(`[backup] restored ${restore.rows} rows from ${restore.restored}`);
+  if (restore.restored) console.log(`[backup] restored ${restore.rows} rows from ${restore.restored}${restoreNote(restore)}`);
 }
 
 const backupDir = backupDirFor(DEFAULT_DB_PATH);
