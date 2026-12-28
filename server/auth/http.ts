@@ -15,6 +15,7 @@ import type { Account, Role, SessionVia } from './accounts.ts';
 import { OWNER_NOTICE_VERSION } from '../../src/core/ownerNotice.ts';
 import { installSignIn } from './signin.ts';
 import type { SignInOptions } from './signin.ts';
+import { isDevelopment } from '../runMode.ts';
 
 /** the one user of the local mode (also the id that existing single-user databases already use) */
 export const LOCAL_USER = 'local';
@@ -32,12 +33,12 @@ declare module 'express-serve-static-core' {
 export function resolveAuthMode(env: NodeJS.ProcessEnv): AuthMode | { fatal: string } {
   const code = (env.MABDA_OWNER_CODE ?? '').trim();
   if (code) {
-    if (code.length < 20) return { fatal: 'MABDA_OWNER_CODE must be at least 20 characters (let the host generate it).' };
+    if (code.length < 20) return { fatal: 'سرور بالا نیامد: MABDA_OWNER_CODE باید دست‌کم ۲۰ نویسه باشد. مقدار بلندتری بگذار و دوباره اجرا کن.' };
     // the frozen AI was built for one person: its data routes read one fixed user, so it must never run with several people
     if (/^(1|on|true|yes)$/i.test(env.MABDA_MANAGED_AI ?? '')) return { fatal: 'MABDA_MANAGED_AI cannot be on together with MABDA_OWNER_CODE: the frozen AI reads a single fixed user. Turn it off.' };
     return { mode: 'invite', ownerCode: code };
   }
-  if (env.NODE_ENV === 'production') return { fatal: 'Refusing to start in production without MABDA_OWNER_CODE: without sign-in every visitor would share one person\'s data. See docs/current/operations/deploy.md.' };
+  if (!isDevelopment(env)) return { fatal: 'سرور بالا نیامد: متغیر MABDA_OWNER_CODE تنظیم نشده و بی آن هر بازدیدکننده بی ورود به داده می‌رسد. در تنظیم متغیرهای میزبان MABDA_OWNER_CODE را بگذار (همان مقدار نسخهٔ قبلی؛ اگر بار اول است، رشته‌ای تصادفی با دست‌کم ۲۰ نویسه) و دوباره اجرا کن. روی رایانهٔ خودت: bun run dev' };
   return { mode: 'local' };
 }
 

@@ -2,7 +2,7 @@
 /**
  * End-to-end UI check of the AI flows against a LOCAL Gemini stand-in (scripted output, not a model):
  *   FAKE_GEMINI_PORT=4010 bun run server/ai/testing/fakeGemini.ts &
- *   GEMINI_API_KEY="$MABDA_TEST_GEMINI_KEY" MABDA_MANAGED_AI=1 MABDA_GEMINI_BASE_URL=http://127.0.0.1:4010 PORT=3100 bun run server.ts &
+ *   GEMINI_API_KEY="$MABDA_TEST_GEMINI_KEY" MABDA_MANAGED_AI=1 MABDA_GEMINI_BASE_URL=http://127.0.0.1:4010 PORT=3100 NODE_ENV=development bun run server.ts &
  * Set MABDA_TEST_GEMINI_KEY to a syntactically valid placeholder; the local stand-in does not verify credentials.
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/e2e-ai.mjs
  * Verifies: platform-managed AI, streamed chat blocks + plan line, add-to-context draft, credit preview from the plan,

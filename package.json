@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
+    "dev": "NODE_ENV=development tsx server.ts",
     "start": "tsx server.ts",
     "build": "node scripts/tokens/build.mjs --check && node scripts/check-design.mjs && vite build",
     "test:guards": "node scripts/scenario-guards.mjs && node scripts/scenario-signout.mjs",

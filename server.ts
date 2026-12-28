@@ -18,6 +18,7 @@ import { smsFromEnv } from './server/auth/sms.ts';
 import { rescueAtStart } from './server/rescueCutNotes.ts';
 import { backupDirFor, scheduleDailyBackups } from './server/backup.ts';
 import { restoreIfAsked, restoreIntoIfAsked, restoreNote, restoresIntoOpenDatabase } from './server/restore.ts';
+import { isDevelopment, missingBuild } from './server/runMode.ts';
 import { decommissionLegacyByok } from './server/ai/decommission.ts';
 
 
@@ -29,9 +30,14 @@ const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-// sign-in: production refuses to start without MABDA_OWNER_CODE (docs/current/operations/deploy.md)
+// sign-in: outside development the server refuses to start without MABDA_OWNER_CODE (docs/current/operations/deploy.md)
 const auth = resolveAuthMode(process.env);
 if ('fatal' in auth) { console.error(`[auth] ${auth.fatal}`); process.exit(1); }
+
+const isDev = isDevelopment();
+const distPath = path.resolve(__dirname, 'dist');
+const noBuild = isDev ? null : missingBuild(distPath);
+if (noBuild) { console.error(`[server] ${noBuild}`); process.exit(1); }
 
 // which engine holds the data is one setting: DATABASE_URL = Postgres, otherwise SQLite on the disk (server/db/database.ts)
 const onPostgres = !!databaseUrl();
@@ -58,7 +64,7 @@ const backupDir = backupDirFor(DEFAULT_DB_PATH);
 let stopBackups = () => {};
 // first what the oldest backups still hold (server/rescueCutNotes.ts, temporary), then today's backup, which drops the oldest
 let stopping = false;
-if (process.env.NODE_ENV === 'production' || process.env.MABDA_BACKUP_DIR) void rescueAtStart(db, backupDir).then(() => { if (!stopping) stopBackups = scheduleDailyBackups(db, backupDir); });
+if (!isDev || process.env.MABDA_BACKUP_DIR) void rescueAtStart(db, backupDir).then(() => { if (!stopping) stopBackups = scheduleDailyBackups(db, backupDir); });
 const publicOrigin = process.env.MABDA_PUBLIC_URL?.trim() || undefined;
 const { app, aiSessions, errors } = createApp(db, { auth, backupDir, publicOrigin, proxyHops: proxyHopsFrom(process.env.MABDA_PROXY_HOPS), signIn: signInOptionsFromEnv(process.env, smsFromEnv(process.env)) });
 console.log(`[auth] ${auth.mode === 'invite' ? `sign-in on: invite links + phone and password (sign-up ${signInOptionsFromEnv(process.env).signup ? 'open' : 'closed'}, SMS ${smsFromEnv(process.env) ? 'on' : 'off'})` : 'local mode: one person on this computer'}`);
@@ -95,8 +101,6 @@ process.on('uncaughtException', (err) => { reportFault('uncaught-exception', err
 
 // Development mode with Vite middlewares OR Production static serving
 async function startServer() {
-  const isDev = process.env.NODE_ENV !== 'production';
-
   if (isDev) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -105,7 +109,6 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
     // caching (docs/current/operations/deploy.md «به‌روزرسانی»): a page or the service worker is always asked of the server again (no-cache = revalidate,
     // so a new deploy is seen on the next open); built files carry their content hash in the name, so they never change and are
     // kept for a year. Old hashed names simply stop being referenced.
