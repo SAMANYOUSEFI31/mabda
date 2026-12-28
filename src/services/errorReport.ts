@@ -1,12 +1,10 @@
 /**
  * Sends what broke on this device to the server (server/diagnostics.ts), so a tester never has to describe it (BETA-05).
  * Never what the person wrote: only the error's name, its message with quoted or non-Latin runs removed, the code locations of
- * the stack, and the page path without query or hash. The server cleans it again. A report never throws and never loops.
+ * the stack, and the page path without query or hash. The rule is src/core/scrub.ts; the server cleans it again. A report never throws and never loops.
  */
+import { scrubMessage, scrubStack } from '../core/scrub';
 import { clarityFlag } from './clarity';
-
-const scrub = (s: unknown, max: number) => (typeof s === 'string' ? s : '')
-  .replace(/"[^"]*"|'[^']*'|«[^»]*»|`[^`]*`|“[^”]*”/g, '…').replace(/[^\x20-\x7E]+/g, '…').replace(/\s+/g, ' ').trim().slice(0, max);
 
 let sent = 0;
 let last = '';
@@ -19,10 +17,10 @@ export function reportError(err: unknown, extra: { componentStack?: string } = {
     last = key; sent++;
     // the replay of this moment is the one to watch: a crash of the page (a render error) or any other error
     clarityFlag(extra.componentStack ? 'app_crash' : 'js_error');
-    const stack = [e.stack ?? '', extra.componentStack ?? ''].join('\n').split('\n').filter((l) => /^\s*at\s|@/.test(l)).slice(0, 14).map((l) => scrub(l.replace(/[?#][^\s):]*/g, ''), 200)).join('\n');
+    const stack = scrubStack([e.stack ?? '', extra.componentStack ?? ''].join('\n'), e.message) ?? '';
     void fetch('/api/client-errors', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ name: scrub(e.name, 60), message: scrub(e.message, 240), stack, path: window.location.pathname, agent: navigator.userAgent }),
+      body: JSON.stringify({ name: scrubMessage(e.name, 60), message: scrubMessage(e.message), stack, path: window.location.pathname, agent: navigator.userAgent }),
     }).catch(() => { /* reporting is best effort */ });
   } catch { /* never let reporting break anything */ }
 }
