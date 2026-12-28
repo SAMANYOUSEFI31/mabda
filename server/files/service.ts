@@ -56,10 +56,12 @@ export class FileService {
     const text = await extractText(f.buffer, f.name);
     this.repo.assertRoom(s.userId, text.length * 2); // the file's text and the pieces it is cut into
     const tokens = estimateTokens(text);
-    const file = this.repo.createFile(s, { name: f.name, mime: f.mime, sizeBytes: f.buffer.length, nodeId: f.nodeId, rawText: text, tokens });
-    const period = periodOf(this.clock());
-    const charge = this.chargeOf(s, this.repo.fileUsage(s, period), tokens);
-    return { file, charge, period, policy: this.overagePolicy(charge) };
+    return this.repo.transaction(() => {
+      const file = this.repo.createFile(s, { name: f.name, mime: f.mime, sizeBytes: f.buffer.length, nodeId: f.nodeId, rawText: text, tokens });
+      const period = periodOf(this.clock());
+      const charge = this.chargeOf(s, this.repo.fileUsage(s, period), tokens);
+      return { file, charge, period, policy: this.overagePolicy(charge) };
+    });
   }
 
   /** What processing would cost right now (quota can change between upload and confirm). */

@@ -32,6 +32,9 @@ export class Repo {
   readonly db: SqlDatabase;
   constructor(db: SqlLike) { this.db = asSql(db); }
 
+  /** how deep we are in `withImpact` (objects.ts): only the outermost one reads the whole space */
+  impactDepth = 0;
+
   /** run several writes as one unit (all or none) */
   transaction<T>(fn: () => T): T { return this.db.transaction(fn)(); }
 }

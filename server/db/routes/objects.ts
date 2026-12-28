@@ -16,6 +16,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const cur = repo.getObjectAny(s, id);
     if (cur && cur.updatedAt !== expected) throw new RepoError('conflict', CHANGED_ELSEWHERE);
   };
+  const mustSay = (expected: unknown) => { if (typeof expected !== 'string') throw new RepoError('invalid', 'معلوم نیست کدام نسخهٔ پیش‌نویس را دیدی. صفحه را تازه کن و دوباره امتحان کن.'); };
   router.post('/workspaces/:wid/objects', wrap((req, res) => {
     const s = scopeOf(req);
     // the server names a new row and its origin's «Sample»: a client's `id` is never used, and it cannot claim to be an example
@@ -41,24 +42,26 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const items = (Array.isArray(body(req).items) ? body(req).items : []) as Array<Record<string, unknown>>;
     if (!items.length) throw new RepoError('invalid', 'موردی انتخاب نشده.');
-    const objects = repo.transaction(() => items.map((item) => {
+    const { value: objects } = repo.withImpact(s, () => repo.transaction(() => items.map((item) => {
       const id = String(item?.id ?? '');
       expectFresh(s, id, item.expectedUpdatedAt);
       const patch = Object.fromEntries((['facets', 'nodeId', 'alsoIn'] as const).filter((k) => k in item).map((k) => [k, item[k]]));
       return repo.updateObject(s, id, patch, metaOf({})).object;
-    }));
+    })));
     res.json({ objects, stale: stale(s), changes: repo.listChanges(s) });
   }));
   /** an unapproved edit of confirmed knowledge: approve (it replaces the text) or reject (it is thrown away) */
   router.post('/workspaces/:wid/objects/:id/draft/approve', wrap((req, res) => {
     const s = scopeOf(req);
-    // the draft she approves is the one she saw: another tab that saved a newer draft (or wrote the text) since makes this a 409
+    // the draft she approves is the one she saw: another tab that saved a newer draft (or wrote the text) since makes this a 409. Without
+    // saying which one she saw there is nothing to approve, so it is refused, never taken for the newest
+    mustSay(body(req).expectedUpdatedAt);
     expectFresh(s, req.params.id, body(req).expectedUpdatedAt);
     const r = repo.approveDraft(s, req.params.id, metaOf(body(req)));
     res.json({ ...r, stale: stale(s) });
   }));
   // rejecting a draft throws it away: only the draft she saw (another tab that saved a newer one since makes this a 409)
-  router.delete('/workspaces/:wid/objects/:id/draft', wrap((req, res) => { const s = scopeOf(req); expectFresh(s, req.params.id, body(req).expectedUpdatedAt); res.json({ object: repo.rejectDraft(s, req.params.id) }); }));
+  router.delete('/workspaces/:wid/objects/:id/draft', wrap((req, res) => { const s = scopeOf(req); mustSay(body(req).expectedUpdatedAt); expectFresh(s, req.params.id, body(req).expectedUpdatedAt); res.json({ object: repo.rejectDraft(s, req.params.id) }); }));
   router.post('/workspaces/:wid/objects/:id/supersede', wrap((req, res) => {
     const s = scopeOf(req);
     const { change: _c, reason: _r, expectedUpdatedAt, ...input } = body(req);

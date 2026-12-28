@@ -9,8 +9,8 @@ import { newId } from '../repo.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerJudgmentsRoutes(ctx: RouteContext): void {
-  const { repo, ai, router, scopeOf, body, wrap, userOf, today } = ctx;
-  router.post('/workspaces/:wid/gap/judge', wrap(async (req, res) => {
+  const { repo, ai, router, scopeOf, body, wrapAsync, userOf, today } = ctx;
+  router.post('/workspaces/:wid/gap/judge', wrapAsync(async (req, res) => {
     const s = scopeOf(req);
     const ids = Array.isArray(body(req).objectIds) ? (body(req).objectIds as unknown[]).map(String) : [];
     const have = repo.listJudgments(s);
@@ -19,15 +19,19 @@ export function registerJudgmentsRoutes(ctx: RouteContext): void {
     const left = Math.max(0, LIMITS.decisionJudgmentsPerDay - repo.dailyUsage(s, today(), 'judge'));
     const limited = todo.length > left;
     if (limited) todo.length = left;
+    const answer = () => ({ judgments: repo.listJudgments(s), ledger: repo.listLedger(s), limited });
     if (todo.length) {
       const ctl = new AbortController();
       res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });
       const r = await ai.judgeAmbiguity(aiUserOf(req), todo.map((o) => ({ id: o.id, title: o.title, content: o.content })), ctl.signal);
-      for (const o of todo) { const j = r.judgments[o.id]; if (j) repo.saveJudgment(s, o.id, o.version, j); }
-      repo.addDailyUsage(s, today(), 'judge', todo.length);
-      // the decision-layer call is free for the user (PRD P3) but its real tokens/cost are in the ledger
-      if (r.usage) repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'تشخیص ابهام Context (Gap)', mode: 'gap_judge', usage: r.usage, id: newId('led') }));
+      return void res.json(repo.transaction(() => {
+        for (const o of todo) { const j = r.judgments[o.id]; if (j) repo.saveJudgment(s, o.id, o.version, j); }
+        repo.addDailyUsage(s, today(), 'judge', todo.length);
+        // the decision-layer call is free for the user (PRD P3) but its real tokens/cost are in the ledger
+        if (r.usage) repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'تشخیص ابهام Context (Gap)', mode: 'gap_judge', usage: r.usage, id: newId('led') }));
+        return answer();
+      }));
     }
-    res.json({ judgments: repo.listJudgments(s), ledger: repo.listLedger(s), limited });
+    res.json(answer());
   }));
 }

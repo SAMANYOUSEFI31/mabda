@@ -22,7 +22,7 @@ import { LIMITS, importTextLimitMessage } from '../../../src/core/limits.ts';
 import { listNames } from '../../../src/core/said.ts';
 
 export function registerPacksRoutes(ctx: RouteContext): void {
-  const { repo, ai, clock, router, scopeOf, body, wrap, userOf } = ctx;
+  const { repo, ai, clock, router, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
   const specList = (s: Scope) => [...repo.listSpecs(s), ...enabledBuiltInSpecs(repo.getWorkspace(s.userId, s.workspaceId))];
   router.post('/workspaces/:wid/packs', wrap((req, res) => {
     const s = scopeOf(req);
@@ -79,7 +79,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
   }));
 
   /** pasted answer → blocks: headings first (free, instant), the cheap decision layer only when there are none */
-  router.post('/workspaces/:wid/imports/parse', wrap(async (req, res) => {
+  router.post('/workspaces/:wid/imports/parse', wrapAsync(async (req, res) => {
     const s = scopeOf(req);
     const text = String(body(req).text ?? '').trim();
     if (!text) throw new RepoError('invalid', 'متنی برای وارد کردن چسبانده نشده است.');

@@ -9,10 +9,10 @@ import { RepoError } from '../repo.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerFilesRoutes(ctx: RouteContext): void {
-  const { repo, files, router, scopeOf, body, wrap, userOf } = ctx;
+  const { repo, files, router, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
   router.get('/workspaces/:wid/files/quota', wrap((req, res) => { res.json(files.quota(scopeOf(req))); }));
-  router.post('/workspaces/:wid/files', upload.single('file'), wrap(async (req, res) => {
+  router.post('/workspaces/:wid/files', upload.single('file'), wrapAsync(async (req, res) => {
     const s = scopeOf(req);
     if (!req.file) throw new RepoError('invalid', 'فایلی ارسال نشده است.');
     // browsers send the name as latin1 bytes inside multipart; restore UTF-8 names (Persian file names)
@@ -26,7 +26,7 @@ export function registerFilesRoutes(ctx: RouteContext): void {
     if (text === undefined) throw new RepoError('not_found', 'متن این فایل پیدا نشد.');
     res.json({ text });
   }));
-  router.post('/workspaces/:wid/files/:id/process', wrap(async (req, res) => {
+  router.post('/workspaces/:wid/files/:id/process', wrapAsync(async (req, res) => {
     const s = scopeOf(req);
     const r = await files.process(s, req.params.id, aiUserOf(req));
     res.json({ ...r, workspace: repo.getWorkspace(s.userId, s.workspaceId), quota: files.quota(s) });

@@ -85,6 +85,7 @@ export class ActivityLog {
       };
       res.on('finish', () => {
         try {
+          if (res.locals.repeated) return; // the same act sent again after a lost answer: it happened once and is recorded once
           const userId = req.mabdaUser?.id;
           // nothing is recorded before the person has read and accepted the notice that says so, except that acceptance itself
           const route = (template ?? (req.route?.path as string | undefined))?.replace(/^\/api(?=\/)/, '');

@@ -31,6 +31,8 @@ import { AiError, toAiError } from '../ai/errors.ts';
 import { AuthError } from '../auth/accounts.ts';
 import { FileExtractError } from '../files/extract.ts';
 import { RepoError } from './repo.ts';
+import { COMMIT_UNKNOWN } from './sql/postgres.ts';
+import { UNKNOWN_OUTCOME } from '../../src/core/requestOutcome.ts';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 
@@ -72,6 +74,8 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
     // anything that is not a known, explained refusal is a fault: it is reported (no user text: server/diagnostics.ts)
     if (!(err instanceof AiError) && !(err as { type?: string })?.type?.startsWith?.('entity.')) {
       deps.onServerError?.(req, err);
+      // the link to the database died while the commit was on its way: nobody can say «انجام نشد» here, so it is not said
+      if ((err as { code?: string })?.code === COMMIT_UNKNOWN) return void res.status(500).json({ error: { code: 'unknown_outcome', message: UNKNOWN_OUTCOME, retryable: true } });
       return void res.status(500).json({ error: { code: 'internal', message: 'انجام نشد؛ مشکلی در سرور پیش آمد و گزارشش ثبت شد. دوباره امتحان کن.', retryable: true } });
     }
     const a = toAiError(err);

@@ -152,6 +152,9 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   }));
   router.post('/workspaces/:wid/objects/:id/review-accept', wrap((req, res) => {
     const s = scopeOf(req);
+    // «هنوز درست است» is said about the text she read
+    const read = body(req).expectedUpdatedAt;
+    if (typeof read === 'string') { const cur = repo.getObjectAny(s, req.params.id); if (cur && cur.updatedAt !== read) throw new RepoError('conflict', CHANGED_ELSEWHERE); }
     const change = repo.acceptReview(s, req.params.id, metaOf(body(req)));
     res.json({ change, changes: repo.listChanges(s), stale: stale(s), object: repo.getObject(s, req.params.id) });
   }));

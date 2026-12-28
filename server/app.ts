@@ -58,6 +58,8 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
   app.use((req, res, next) => (req.path === '/api/backup/restore' ? next() : json(req, res, next)));
   const repo = new Repo(db);
   const errors = new ErrorLog(db, opts.clock);
+  // cleaning the storage after a permanent delete could not run yet: the person's delete is done, so only the owner hears of it
+  repo.db.onEraseDelayed = (e) => { try { errors.record('unknown', 'server', { name: 'EraseDelayed', message: (e as Error)?.message, stack: (e as Error)?.stack }); } catch { console.error('[erase] cleaning is delayed'); } };
   // the user-test record (server/activity.ts, docs/current/operations/test-data.md): one row per changing request, written when its answer goes out
   const activity = new ActivityLog(db, opts.clock, (userId, wid, itemId) => {
     const out: Record<string, boolean> = {};
