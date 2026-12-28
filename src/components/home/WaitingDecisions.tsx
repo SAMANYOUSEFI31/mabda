@@ -84,8 +84,8 @@ export interface WaitingDecisionsProps {
   group?: { id: WaitingGroup; n: number };
   onOpenObject: (o: ContextObject) => void;
   onAcceptReview?: (id: string) => void;
-  onApproveDraft: (id: string) => Promise<unknown>;
-  onRejectDraft: (id: string) => Promise<void>;
+  onApproveDraft: (shown: ContextObject) => Promise<unknown>;
+  onRejectDraft: (shown: ContextObject) => Promise<unknown>;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
   /** what the «⋯» of a due assumption does: the same as in «فکر» (useThoughtMenu.tsx) */
   acts: ThoughtActs;
@@ -153,10 +153,10 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       <BeforeAfter before={o.content} after={o.draft!.content} />
       {o.draft!.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{o.draft!.reason}</p>}
       <div className="flex flex-wrap gap-inline-sm">
-        <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onApproveDraft(o.id)}>جایگزینی</Button>
+        <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onApproveDraft(o)}>جایگزینی</Button>
         {/* the same three, in the same order, as every waiting proposal: decide, change, refuse (§۳۸) */}
         <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
-        <Button size="sm" variant="ghost" iconStart="X" onClick={() => void p.onRejectDraft(o.id)}>رد کردن</Button>
+        <Button size="sm" variant="ghost" iconStart="X" onClick={() => void p.onRejectDraft(o)}>رد کردن</Button>
       </div>
     </Card>
   );

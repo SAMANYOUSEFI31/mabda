@@ -83,11 +83,12 @@ interface ContextDetailModalProps {
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
   /** a member of a concurrent unit: the surface where the whole unit is read and settled together */
   onOpenTogether?: (id: string) => void;
-  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[] }) => Promise<ContextObject | undefined>;
+  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[]; /** the version this form was opened on */ shownAt?: string }) => Promise<ContextObject | undefined>;
   /** the unapproved rewrite of this confirmed knowledge: approve (it replaces the text) / reject (it is dropped) */
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
-  onApproveDraft?: (id: string) => Promise<boolean>;
-  onRejectDraft?: (id: string) => Promise<void>;
+  /** the item as this dialog shows it, so the server can refuse when a newer one was stored */
+  onApproveDraft?: (shown: ContextObject) => Promise<boolean>;
+  onRejectDraft?: (shown: ContextObject) => Promise<boolean>;
   /** a waiting suggestion is decided here too (true once it is done: refused or failed, the dialog stays), by the same handlers as its card on Home («N مورد یک نگاه می‌خواهد» opens it here, §۱۰۹) */
   onDecideProposal?: { accept: (o: ContextObject) => Promise<boolean | undefined>; replace: (o: ContextObject, replacesId: string) => Promise<boolean | undefined>; reject: (o: ContextObject) => Promise<boolean | undefined> };
   onArchive: (id: string) => void;
@@ -128,7 +129,7 @@ interface ContextDetailModalProps {
   /** how many times this decision was replaced or rewritten with a reason, when that is often (decisionGraph.flipFlops) */
   timesChanged?: number;
   titleOf?: (id: string) => string;
-  onAcceptReview?: (objectId: string) => void;
+  onAcceptReview?: (shown: ContextObject) => void;
   /** for «اثرگذاران و اثرپذیران»: the assets built from this object */
   deliverables?: GeneratedDeliverable[];
   /** for «منشأ» (the thought a piece of knowledge came from) */
@@ -490,7 +491,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     setSaving(true); setSaveFailed(false);
     void saveThenClose(
       // the links this form writes right after are part of the same act, so its «واگرد» takes them back too (`linked`)
-      () => onSave(updated, reason || asDraft || goesOn || (!isEditing && deps.length + effects.length) ? { ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}), ...(!isEditing ? { linked: [...deps, ...effects] } : {}) } : undefined),
+      () => onSave(updated, isEditing || reason || asDraft || goesOn || (!isEditing && deps.length + effects.length) ? { ...(isEditing ? { shownAt: object!.updatedAt } : {}), ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}), ...(!isEditing ? { linked: [...deps, ...effects] } : {}) } : undefined),
       goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : onClose,
       async (saved) => {
         const id = saved.id;
@@ -695,9 +696,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               )}
               {!onDraft && <BeforeAfter before={object.content} after={object.draft.content} />}
               <div className="flex flex-wrap gap-inline-sm">
-                {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async () => { if (await onApproveDraft(object.id)) onClose(); })}>جایگزینی</Button>}
+                {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async () => { if (await onApproveDraft(object)) onClose(); })}>جایگزینی</Button>}
                 {!onDraft && <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={continueDraft}>ادامهٔ ویرایش پیش‌نویس</Button>}
-                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async () => { await onRejectDraft(object.id); onClose(); })}>رد کردن</Button>}
+                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async () => { if (await onRejectDraft(object)) onClose(); })}>رد کردن</Button>}
               </div>
             </div>
           </Alert>
@@ -801,7 +802,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <Alert
             intent="warning"
             title="قدیمی"
-            action={<Button size="sm" variant="secondary" iconStart="Check" onClick={aside(() => { onAcceptReview(object.id); onClose(); })}>هنوز درست است</Button>}
+            action={<Button size="sm" variant="secondary" iconStart="Check" onClick={aside(() => { onAcceptReview(object); onClose(); })}>هنوز درست است</Button>}
           >
             {/* the same evidence as Home (ReviewEvidence): the sentence and the dependency's own before/after, never a sentence
                 that assumes a dependency (a truth marked with no dependency printed «این مورد به  وابسته است») */}

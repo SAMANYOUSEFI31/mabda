@@ -119,7 +119,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     try {
       track('action.accept-proposal');
       const aside = waitingExceptions(o, workspaceContexts, nodes, data?.relationships ?? []);
-      const impact = await setStatus(o.id, 'Confirmed', reason);
+      const impact = await setStatus(o.id, 'Confirmed', reason, o.updatedAt);
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
       if (!impact) return;
@@ -137,7 +137,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       // the server reopens the thought only when this suggestion is what closed it (server/db/repo/objects.ts): the message says so then only
       const th = o.source?.thoughtId ? data?.thoughts?.find((t) => t.id === o.source!.thoughtId) : undefined;
       const reopens = !!th && th.status === 'resolved' && th.resolvedObjectId === o.id && !th.refutedAt;
-      if ((await setStatus(o.id, 'Archived', reason)) === undefined) return;
+      if ((await setStatus(o.id, 'Archived', reason, o.updatedAt)) === undefined) return;
       toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
       return true;
     } finally {

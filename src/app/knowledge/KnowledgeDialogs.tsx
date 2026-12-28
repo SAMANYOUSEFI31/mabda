@@ -97,7 +97,7 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
       timesChanged={flips.find((f) => f.id === selectedContextObject?.id)?.times}
       // an archived or replaced item still has its title (the history names it); an id is never shown (§۴۹)
       titleOf={(id) => { const o = workspaceContexts.find((x) => x.id === id) ?? data?.objects?.find((x) => x.id === id); const t = o ? undefined : thinking.find((x) => x.id === id); return o?.title ?? (t ? `${thinkingLabel(t.kind)}: ${thoughtTitle(t)}` : 'موردی که دیگر نیست'); }}
-      onAcceptReview={handleAcceptReview}
+      onAcceptReview={(o) => void handleAcceptReview(o.id, false, o.updatedAt)}
       deliverables={deliverables}
       notes={data?.notes ?? []}
       onOpenNote={(id, nodeId) => { leaveContext(); openNoteRow(id, nodeId); }}

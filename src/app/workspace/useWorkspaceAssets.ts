@@ -236,8 +236,10 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     let saved: Awaited<ReturnType<typeof dataApi.saveWorkspace>> | undefined;
     try { saved = await attempt(() => dataApi.saveWorkspace(newWs)); } finally { creating.current = false; setCreatingWorkspace(false); }
     if (!saved) return;
-    setWs([...workspacesRef.current, saved]);
-    setCurrentWorkspaceId(newWs.id);
+    // by the id it was stored under: after a lost answer the second press gets the space the first one made
+    const made = saved;
+    setWs([...workspacesRef.current.filter((w) => w.id !== made.id), made]);
+    setCurrentWorkspaceId(made.id);
     // a new space has one next step, the first thing written, and it is on its Home: whatever page she made it from (§۹۸)
     setActiveTab('home');
     setNewWsName('');

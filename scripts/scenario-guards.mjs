@@ -2558,6 +2558,67 @@ try {
     }
   }
 
+  { // a lost answer is not a failure, and a decision is about the text she read (§۱۳۴)
+    const WID = 'ws_lost', NAME = 'فضای جواب گم‌شده';
+    const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${WID}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
+    await api('PUT', '', { id: WID, name: NAME, slug: 'lost', description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+    const nodeId = (await api('GET', '/state')).nodes.find((n) => !n.parentId).id;
+    const { ctx, page } = await open(1280);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+      const notes = async () => (await api('GET', '/state')).notes;
+      /** the server gets the act and stores it; its answer is dropped on the way, `times` times */
+      const loseAnswers = async (path, times) => { let left = times; await page.route(path, async (route) => { if (route.request().method() === 'GET' || left <= 0) return route.continue(); left -= 1; await route.fetch(); await route.abort('connectionreset'); }); };
+      const writeNote = async (text) => {
+        await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+        const box = page.getByRole('dialog');
+        await box.getByRole('radio', { name: /یادداشت/ }).click();
+        await box.getByRole('textbox').first().fill(text);
+        return box;
+      };
+      const save = (box) => box.getByRole('button', { name: /^(ثبت|ذخیره|افزودن)/ }).last().click();
+      await guard('an answer lost once: she sees the result, and it is stored once (§۱۳۴)', async () => {
+        await loseAnswers('**/notes', 1);
+        const box = await writeNote('جواب یک بار گم شد'); await save(box);
+        await page.getByText('یادداشت ثبت شد.').first().waitFor();
+        assert.equal((await notes()).filter((n) => n.content.includes('یک بار گم شد')).length, 1);
+        await page.unroute('**/notes');
+      });
+      await guard('an answer lost twice: said as unknown, her text stays, and the next press does not make a second one (§۱۳۴)', async () => {
+        await loseAnswers('**/notes', 2);
+        const box = await writeNote('جواب دو بار گم شد'); await save(box);
+        await page.getByText('معلوم نیست این کار ذخیره شد یا نه').first().waitFor();
+        assert.equal(await box.getByRole('textbox').first().inputValue(), 'جواب دو بار گم شد');
+        await save(box);
+        await box.waitFor({ state: 'hidden' });
+        assert.equal((await notes()).filter((n) => n.content.includes('دو بار گم شد')).length, 1);
+        await page.unroute('**/notes');
+      });
+      await guard('a draft replaced in another tab is not approved from an old dialog; the dialog then shows the new one (§۱۳۴)', async () => {
+        const o = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت پایه', content: 'صد تومان', nodeId })).object;
+        const first = (await api('PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true })).object;
+        await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor();
+        await page.getByRole('button', { name: /^پیش‌نویس‌ها/ }).first().click();
+        await page.getByRole('button', { name: 'ویرایش', exact: true }).first().click();
+        const box = page.getByRole('dialog').first();
+        await box.getByText('دویست تومان').first().waitFor();
+        await api('PATCH', `/objects/${o.id}`, { content: 'سیصد تومان', asDraft: true, expectedUpdatedAt: first.updatedAt });
+        // the tab was away and came back: what is behind the dialog is read again, the dialog still shows what she was reading
+        await page.evaluate(() => { const real = Date.now; const flip = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; flip('hidden'); Date.now = () => real() + 60_000; flip('visible'); Date.now = real; });
+        await page.waitForResponse((r) => r.url().endsWith('/state'));
+        await box.getByRole('button', { name: 'جایگزینی' }).first().click();
+        await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: 'جایگزینی' }).last().click();
+        await page.getByText('در دستگاه یا زبانهٔ دیگری تغییر کرده').first().waitFor();
+        const now = (await api('GET', '/state')).objects.find((x) => x.id === o.id);
+        assert.equal(now.content, 'صد تومان', 'the text she had not read is not approved');
+        await page.getByRole('dialog').first().getByText('سیصد تومان').first().waitFor();
+      });
+    } finally {
+      await ctx.close();
+      await fetch(`${BASE}/api/workspaces/${WID}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) });
+    }
+  }
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();
