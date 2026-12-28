@@ -68,8 +68,8 @@ interface ContextTreeDocViewProps {
   onReadNode: (nodeId: string) => void;
   openCounts?: Map<string, SectionCounts>;
   onShowEffect: (nodeId: string) => void;
-  /** how many things are in force at a node (own, from above, everywhere) — the summary sentence */
-  effectCount: (nodeId: string) => number;
+  /** the ids of what is in force at a node (own, from above, everywhere) — the summary sentence */
+  effectIds: (nodeId: string) => string[];
   /** what of this section (its whole sub-tree) is still in «فکر»: its open thoughts, and what waits for her decision */
   openCount: (nodeId: string) => SectionCounts;
   /** opens «فکر» on this section with the kinds a counter counted, so it lists exactly that */
@@ -120,6 +120,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const conflictWith = useMemo(() => conflictPartners(objects, conflicts), [objects, conflicts]);
   const nodeName = (id: string) => labelOf(nodes, id, '');
   const usedBy = useMemo(() => outputsByObject(props.deliverables ?? [], objects, nodes), [props.deliverables, objects, nodes]);
+  // compared by WHAT applies, not by how many: an item that sets one thing aside leaves the same number and a different list
+  const sameEffect = (a: string, b: string) => { const x = props.effectIds(a), y = new Set(props.effectIds(b)); return x.length === y.size && x.every((id) => y.has(id)); };
+  const effectLine = (nodeId: string) => (
+    <span className="flex items-center"><Button size="sm" variant="ghost" iconStart="Layers" onClick={() => props.onShowEffect(nodeId)}>{formatNumber(props.effectIds(nodeId).length)} چیز این‌جا به کار می‌رود</Button><InfoTip term="چیزهایی که این‌جا به کار می‌رود">خط قرمزها و تصمیم‌های «همه‌جا» و بخش‌های بالاتر این‌جا هم سر جایشان‌اند و خروجی‌های این بخش هم رعایتشان می‌کنند.</InfoTip></span>
+  );
   const exceptions = props.relationships?.filter((r) => r.type === 'overrides') ?? [];
   const setAsideIn = (obj: ContextObject) => (exceptions.some((r) => r.targetId === obj.id) ? exceptionsOf(obj, objects, nodes, exceptions, new Date()).map((b) => b.nodeId) : []);
   const marginFor = (obj: ContextObject) => {
@@ -259,7 +264,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           // a branch without established truth gets a quiet dashed row, without hiding its samples, proposals or notes
           // state: the branch's own row above already has «افزودن»
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-dashed border-border-default px-inset-md py-inset-sm">
-            <p className="body-sm text-text-subtle">چیزی از مبنا در این بخش نیست.</p>
+            <div className="flex flex-wrap items-center gap-x-inline-sm">
+              <p className="body-sm text-text-subtle">چیزی از مبنا در این بخش نیست.</p>
+              {/* «nothing here» is not «nothing applies here»: what comes from above is said beside it (decisions §۱۲۸) */}
+              {props.effectIds(node.id).length > 0 && effectLine(node.id)}
+            </div>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {/* on a phone the head folds «افزودن حقیقت» into «⋯»: the empty row is where it is needed, so it is here, once (md:hidden:
                   from 768 the head shows it) */}
@@ -279,7 +288,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                   <h4 className="label text-text-default">الان درست است</h4>
                   {/* said once where it changes: a sub-section that receives exactly what its parent does would repeat the same
                       line under every heading (root-cause audit, blind spot 4) */}
-                  {(!node.parentId || props.effectCount(node.id) !== props.effectCount(node.parentId)) && <span className="flex items-center"><Button size="sm" variant="ghost" iconStart="Layers" onClick={() => props.onShowEffect(node.id)}>{formatNumber(props.effectCount(node.id))} چیز این‌جا به کار می‌رود</Button><InfoTip term="چیزهایی که این‌جا به کار می‌رود">خط قرمزها و تصمیم‌های «همه‌جا» و بخش‌های بالاتر این‌جا هم سر جایشان‌اند و خروجی‌های این بخش هم رعایتشان می‌کنند.</InfoTip></span>}
+                  {(!node.parentId || !sameEffect(node.id, node.parentId)) && effectLine(node.id)}
                 </div>
                 {established.length === 0 ? (
                   // «جای خالی»: a hollow gap dot; what the section is for is under its name, never after «نیست», where it reads as a list of what is missing (§۱۲۹)
