@@ -56,9 +56,10 @@ export const ListFilters: React.FC<{
  * What is on, in sight above the list it narrows, each removable on its own (Material filter chips, Gmail's search chips): a count on
  * the button alone would leave the rows that are hidden looking gone (Nielsen 1).
  */
-export const ActiveFilters: React.FC<{ chips: Array<{ id: string; label: string; onRemove: () => void }>; onClear: () => void; testId: string }> = ({ chips, onClear, testId }) => chips.length === 0 ? null : (
+export const ActiveFilters: React.FC<{ chips: Array<{ id: string; label: string; onRemove: () => void }>; onClear: () => void; testId: string; /** a label is on: everything that carries it, from every page, as one text (§۱۳۳) */ onRead?: () => void }> = ({ chips, onClear, testId, onRead }) => chips.length === 0 ? null : (
   <div className="flex flex-wrap items-center gap-inline-xs" role="group" aria-label="فیلترهای فعال" data-testid={`${testId}-active-filters`}>
     {chips.map((c) => <Tag key={c.id} onRemove={c.onRemove} removeLabel="برداشتن فیلتر">{c.label}</Tag>)}
     {chips.length > 1 && <Button size="sm" variant="ghost" onClick={onClear}>پاک کردن فیلترها</Button>}
+    {onRead && <Button size="sm" variant="ghost" iconStart="BookOpenText" onClick={onRead}>خواندن با هم</Button>}
   </div>
 );

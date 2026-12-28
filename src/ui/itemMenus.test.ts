@@ -34,6 +34,7 @@ const OWN_ROWS: Record<string, string> = {
   'knowledge/ContextTreeDocView.tsx · فهرست بخش‌ها': 'the sections to go to',
   'knowledge/ContextTreeDocView.tsx · بخش‌های میانی': 'the sections to go to',
   'knowledge/DocReader.tsx · فهرست سند': 'the parts to go to',
+  'reading/ReadTogether.tsx · چه چیزی را بخوانی؟': 'the labels and sections to read',
 };
 
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.tsx$/.test(p) ? [p] : []; });

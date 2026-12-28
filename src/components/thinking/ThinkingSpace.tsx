@@ -53,6 +53,8 @@ interface Props {
   kinds: SpaceKind[];
   onKindsChange: (kinds: SpaceKind[]) => void;
   label: string;
+  /** «خواندن با هم» of the label that is on */
+  onRead: (label: string) => void;
   onLabelChange: (label: string) => void;
   /** the closed thoughts are shown in the place of the open ones */
   closedOpen: boolean;
@@ -181,7 +183,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
 
       <div className="flex flex-col gap-stack-lg">
       {/* arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the other thoughts were hidden */}
-      {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" />}
+      {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" onRead={label ? () => p.onRead(label) : undefined} />}
       {!onClosed && <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />}
       {p.lead}
       {empty && !onClosed && (nothingYet || (kind === 'all' && !p.nodeId && !label)

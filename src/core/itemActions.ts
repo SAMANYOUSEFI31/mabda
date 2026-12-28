@@ -43,7 +43,7 @@ export const ACTS = {
   stopMonitor: { label: 'قطع پایش', icon: 'TrendingUp' },
   // a section
   thoughts: { label: 'فکرها', icon: 'Thought' },
-  read: { label: 'خواندن', icon: 'BookOpenText' },
+  read: { label: 'خواندن با هم', icon: 'BookOpenText' },
   thread: { label: 'گفتگوی متمرکز', icon: 'MessageSquare' },
   addBasis: { label: 'مبنا', icon: 'BookOpen' },
   addThought: { label: 'فکر', icon: 'Thought' },

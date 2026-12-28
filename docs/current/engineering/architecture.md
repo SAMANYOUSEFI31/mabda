@@ -238,6 +238,7 @@
 | `canvas/` | `useBoards` |
 | `files/`، `metrics/` | `useFiles` · `useMetrics` (ذخیره، قطع و ثبت عدد پایش) |
 | `workspace/` | `useWorkspaceAssets` · `LedgerPage` · `WorkspaceDialogs` |
+| `reading/` | `ReadingPage` («خواندن با هم»، روی صفحه‌ای که از آن آمده؛ نشانی‌اش در `useAppCore`) |
 | `outputs/` | `WorkstreamsPage`، `AssetsPage` · `OutputsDialogs` |
 | `context/` | `ContextDialogs` (بسته، درخواست برای AI، وارد کردن پاسخ، گفتگوی بخش) |
 
@@ -248,6 +249,7 @@
 
 | پوشه | چه چیزی جایش این‌جاست |
 | --- | --- |
+| `reading/` | صفحهٔ «خواندن با هم»؛ رسم متن از `knowledge/DocReader` |
 | `shared/` | جزئی که بیش از یک حوزه به کار می‌برد |
 | `shell/` | قاب برنامه: ناوبری، نوار بالا، جست‌وجو، میان‌برها، گشت شروع |
 | `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، حاشیه و خبرها |

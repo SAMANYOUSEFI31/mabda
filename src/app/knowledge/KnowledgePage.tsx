@@ -38,9 +38,9 @@ type ContextObject = import('../../types').ContextObject;
 const NO_RELATIONS: import('../../types').ContextRelationship[] = [];
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'arrange' | 'upkeep' | 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteSamples' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'patch' | 'attempt' | 'createSection' | 'canvasReveal' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectAside' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Pick<ReadyScope, 'arrange' | 'upkeep' | 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteSamples' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'patch' | 'attempt' | 'createSection' | 'canvasReveal' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectAside' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'openReading' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
-export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, setFilesOpen, focusNodeId, goFocus, handleDeleteSamples, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, patch, attempt, createSection, canvasReveal, setActiveTab, setArchiveOpen, setContextViewMode, setEffectAside, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, setFilesOpen, focusNodeId, goFocus, handleDeleteSamples, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, patch, attempt, createSection, canvasReveal, setActiveTab, setArchiveOpen, setContextViewMode, setEffectAside, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, openReading, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
   // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
@@ -139,7 +139,7 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
             />}
           /></div>
 
-          <div className="mb-page-frame empty:hidden"><TruthFilters objects={inView} reviews={reviewIdSet} value={filter} onChange={setFilter} shown={contextViewMode === 'canvas' ? undefined : left.length} /></div>
+          <div className="mb-page-frame empty:hidden"><TruthFilters objects={inView} reviews={reviewIdSet} value={filter} onChange={setFilter} shown={contextViewMode === 'canvas' ? undefined : left.length} onRead={(label) => openReading({ label })} /></div>
           {/* keyed by the view: a new view fades in place like a new page (taste-review.md «تعویض نما»), built in a transition */}
           <div key={contextViewMode} className={viewEnterClass} data-axis={axis}>
           {contextViewMode === 'canvas' ? renderCanvas('truth', filtering ? { keep, words, pending: filter.state === 'Proposed', onClear: clearFilter } : undefined, setMapPending) : <div className="mb-page-frame space-y-stack-lg">
@@ -184,7 +184,7 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
               onAddNewToNode={(nodeId) => openContext(null, nodeId)}
               onNodeAction={setNodeDialog}
               onChatWithNode={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
-              onReadNode={setReadNodeId}
+              onReadNode={(nodeId) => openReading({ nodeId })}
               onShowEffect={(id) => { setEffectAside(null); setEffectNodeId(id); }}
               effectIds={(id) => effectiveObjects(id, workspaceContexts, nodes, data.relationships ?? [], new Date()).map((o) => o.id)}
               openCount={(id) => ownCounts.get(id) ?? NO_COUNTS}
