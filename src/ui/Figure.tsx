@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ARC, arcPath, bringToLife } from './figureHand.ts';
 import { prefersReducedMotion } from './motion.ts';
 import { NuqtaShape } from './Nuqta.tsx';
@@ -166,17 +166,39 @@ function Outputs() {
 const DRAW: Record<FigureName, () => React.ReactNode> = { start: Start, thinking: Thinking, basis: Basis, outputs: Outputs };
 
 /** already played in this visit: coming back to an empty place finds the picture at rest, not a show again */
-const played = new Set<FigureName>();
+const played = new Set<string>();
 
-export function Figure({ name, className }: { name: FigureName; className?: string }) {
+export function Figure({ name, quiet = false, className }: { name: FigureName; /** plays, then rests: not in the hand, no stirs */ quiet?: boolean; className?: string }) {
+  const key = quiet ? `end-${name}` : name;
   const svg = useRef<SVGSVGElement>(null);
-  const [first] = useState(() => (played.has(name) || prefersReducedMotion() ? 'rest' : 'wait'));
+  const [first] = useState(() => (played.has(key) || prefersReducedMotion() ? 'rest' : 'wait'));
   const v = VIEW[name];
   // from here on `data-play` belongs to the scene (figureHand.ts): React never writes it again
-  useLayoutEffect(() => { const el = svg.current; if (!el) return; return bringToLife(el, name, VIEW[name], { has: () => played.has(name), add: () => played.add(name) }); }, [name]);
+  useLayoutEffect(() => { const el = svg.current; if (!el) return; return bringToLife(el, name, VIEW[name], { has: () => played.has(key), add: () => played.add(key) }, quiet); }, [name, key, quiet]);
   return (
     <svg ref={svg} key={name} viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} className={['mb-figure', className].filter(Boolean).join(' ')} style={vars({ '--w': v.w, '--h': v.h })} data-figure={name} data-play={first} aria-hidden="true" focusable="false">
       {DRAW[name]()}
     </svg>
   );
+}
+
+/** how many screens a page must hold before its end is a place she arrives at, not one she already sees */
+export const LONG_PAGE = 2;
+
+/**
+ * The tailpiece of a long page (figures.md «پایان صفحهٔ بلند»): under the last thing written, the place's own drawing, small, played once
+ * when she gets there. It measures the page itself, so one that (nearly) fits the screen has none. The home has
+ * none at any length: its drawing is about the first line.
+ */
+export function PageEnd({ figure }: { figure: Exclude<FigureName, 'start'> }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const end = el.current, page = end?.closest<HTMLElement>('.mb-page'); if (!end || !page || typeof ResizeObserver === 'undefined') return;
+    // the layout's height, not innerHeight: a phone's address bar coming and going does not make a page long
+    const measure = () => setLong(page.offsetHeight - end.offsetHeight >= LONG_PAGE * document.documentElement.clientHeight && !page.querySelector('.mb-empty--figure'));
+    const watch = new ResizeObserver(measure); watch.observe(page); window.addEventListener('resize', measure);
+    return () => { watch.disconnect(); window.removeEventListener('resize', measure); };
+  }, []);
+  return <div ref={el} className="mb-page-end">{long && <Figure name={figure} quiet />}</div>;
 }

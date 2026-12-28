@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { lineDraft } from '../../core/noteDraft';
 import { requestAdd } from '../../core/addRequest';
-import { Button, PageHead, SegmentedControl } from '../../ui';
+import { Button, PageEnd, PageHead, SegmentedControl } from '../../ui';
 import { PageSuspense, lazyNamed } from '../lazy';
 import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition';
 import type { ReadyScope } from '../shared';
@@ -108,6 +108,7 @@ export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, options
         onOpenObject={(o) => openContext(o)}
         assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
             /></PageSuspense>
+            <PageEnd figure="thinking" />
             </div>
           )}
           </div>

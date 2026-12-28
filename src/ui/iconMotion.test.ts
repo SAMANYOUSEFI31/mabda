@@ -9,7 +9,7 @@ import { Icon, ICON_NAMES, GO, GOES, type IconName } from './Icon.tsx';
 const html = (name: IconName, draw = false) => renderToStaticMarkup(createElement(Icon, { name, draw }));
 
 test('destinations and checks have one stroke to write in, with pathLength 1', () => {
-  for (const name of ['Thought', 'Package', 'Check', 'CircleCheck'] as IconName[]) {
+  for (const name of ['Package', 'Check', 'CircleCheck'] as IconName[]) {
     const out = html(name);
     assert.equal(out.match(/class="mb-ink"/g)?.length, 1, `${name}: one ink stroke`);
     assert.match(out, /pathLength="1"/, `${name}: pathLength`);
@@ -25,6 +25,13 @@ test('draw is opt-in: an icon is still unless asked', () => {
 test('«حقیقت» turns a page instead: one leaf, hidden until it turns', () => {
   const out = html('BookOpen');
   assert.equal(out.match(/class="mb-turn"/g)?.length, 1);
+  assert.doesNotMatch(out, /mb-ink/);
+});
+
+test('«فکر» raises its two dots, the small one first; the bubble itself stays, as the house, the book and the sheet do', () => {
+  const out = html('Thought');
+  assert.equal(out.match(/class="mb-rise(?: is-first)?"/g)?.length, 2);
+  assert.match(out, /r="\.9"[^>]*class="mb-rise is-first"|class="mb-rise is-first"[^>]*r="\.9"/);
   assert.doesNotMatch(out, /mb-ink/);
 });
 

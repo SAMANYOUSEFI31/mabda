@@ -113,8 +113,8 @@ export const STIRS = { times: 3, first: 5000, every: 9000 };
 /** a build may write 1000ms as 1s */
 export const milliseconds = (time: string) => parseFloat(time) * (/[\d.]\s*s\s*$/.test(time) ? 1000 : 1);
 
-/** plays the act once when `el` is first really in view, and from then on it is in the hand; returns the clean-up */
-export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: number; y: number; w: number }, seen: { has: () => boolean; add: () => void }): () => void {
+/** plays the act once when `el` is first really in view, and from then on it is in the hand (`quiet`: it only plays, then rests); returns the clean-up */
+export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: number; y: number; w: number }, seen: { has: () => boolean; add: () => void }, quiet = false): () => void {
   if (prefersReducedMotion()) return () => {};
   const bodies = DESK[name], beats = ACTS[name], length = Math.max(...beats.map((b) => b.at + b.takes));
   const unit = milliseconds(getComputedStyle(el).getPropertyValue('--duration-write')) || 1000;
@@ -129,7 +129,7 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
   let held: { body: Body; id: number; arm: Point; at: Point; want: Point; start: Point; since: number; moved: boolean; way: number } | null = null;
   /** the thing lying on a card goes with it, also after she lets go */
   let rider: { on: Body; arm: Point; r: number } | null = null;
-  let fade = 1, stirs = 0, timer = 0, busy = 0;
+  let fade = 1, stirs = quiet ? STIRS.times : 0, timer = 0, busy = 0;
 
   /* ---- what is on the paper ---- */
   const ink = new Map<Element, string>();
@@ -313,6 +313,7 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
     toAct(0); put();
     watcher = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { watcher?.disconnect(); open(); } }, { threshold: 0.9 }); watcher.observe(el);
   }
+  if (quiet) return () => { cancelAnimationFrame(frame); clearTimeout(timer); watcher?.disconnect(); };
   el.addEventListener('pointermove', move); el.addEventListener('pointerleave', leave); el.addEventListener('pointerdown', down);
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('touchstart', touch, { passive: false });
   document.addEventListener('keydown', work); document.addEventListener('scroll', work, true);

@@ -49,6 +49,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @keyframes mb-turn{0%{opacity:var(--motion-amp);scale:1 1}80%{opacity:var(--motion-amp)}100%{opacity:0;scale:-1 1}}
 :is([data-ink],.mb-icon[data-draw]) .mb-ink{stroke-dasharray:1 1;animation:mb-ink var(--duration-slow) var(--ease-standard) backwards}
 @keyframes mb-ink{from{stroke-dashoffset:var(--motion-amp)}}
+/* the thought's two dots come one after the other, up towards it, within the same time as the door, the page and the line */
+.mb-rise{transform-box:fill-box;transform-origin:center}
+[data-ink] .mb-rise{animation:mb-rise var(--duration-base) var(--ease-settle) backwards}
+[data-ink] .mb-rise:not(.is-first){animation-delay:calc(var(--duration-slow) - var(--duration-base))}
+@keyframes mb-rise{from{scale:calc(1 - var(--motion-amp))}}
 /* a menu or picker that is open turns its ▾ over (state, not hover) */
 :is(button,[role=button]) [data-go=down]{transition:rotate var(--duration-base) var(--ease-standard)}
 [aria-expanded=true] > .mb-btn__content [data-go=down],[aria-expanded=true] > [data-go=down]{rotate:calc(var(--motion-amp) * 180deg)}
@@ -243,6 +248,12 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   .mb-empty--figure > .mb-empty__figure{grid-row:1 / span 3}
 }
 @container mb-frame (min-width: 54rem){ .mb-empty--figure{column-gap:var(--space-16)} }
+
+/* the tailpiece of a long page (figures.md «پایان صفحهٔ بلند»): the same drawing at a little over half its size, in the middle under the last
+ * item, the way a book closes a chapter. Not in the hand: a finger there scrolls the page */
+.mb-page-end:not(:empty){--scale:calc(clamp(var(--figure-size-min),12.5cqi,var(--figure-size-max)) * .6);--ink:1.8;display:flex;justify-content:center;padding-block:var(--space-12) var(--space-4);pointer-events:none}
+@container mb-frame (min-width: 38rem){ .mb-page-end{--ink:1.3} }
+@media print{ .mb-page-end{display:none!important} }
 
 /* ---------- طرح زنده (Figure.tsx, figures.md) ----------
  * Ink lines on the page's own paper: every solid part is filled with the page, so what is in front hides what is behind, in both themes.
