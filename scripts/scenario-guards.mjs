@@ -1008,9 +1008,9 @@ try {
         await row(say('سوم')).waitFor();
         await row(say('سوم')).getByRole('button', { name: /کارهای|بیشتر/ }).first().click(); await page.getByRole('menuitem', { name: /تاریخچه/ }).click();
         const path = page.getByTestId('thought-path'); await path.waitFor();
-        assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «نوشته شد»');
-        await path.getByRole('button', { name: /^نوشته شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
-        await path.getByRole('button', { name: /^نوشته شد/ }).click();
+        assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «ثبت شد»');
+        await path.getByRole('button', { name: /^ثبت شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
+        await path.getByRole('button', { name: /^ثبت شد/ }).click();
         assert.equal(await path.getByTestId('diff-summary').count(), 0, 'one line per event: no text until a row is opened');
         await path.getByRole('button', { name: /^متنش ۲ بار عوض شد/ }).click();
         await path.getByRole('button', { name: /^متنش عوض شد/ }).last().click();

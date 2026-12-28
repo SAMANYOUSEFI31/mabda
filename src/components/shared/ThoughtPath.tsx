@@ -13,11 +13,11 @@ import { ClosedSection } from './ClosedSection';
 import { Timeline, TimelineRow } from './Timeline';
 
 /** what happened to an assumption while it was kept in «مبنا» (its Changes, moved word for word; decisions §۵۸) */
-const TRUTH_HISTORY_FA: Record<string, string> = { created: 'نوشته شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'وارد شد', moved_to_thinking: 'از «مبنا» به «فکر» آمد' };
-/** each step in the words of what she did. «created» is «نوشته شد», never «فکر شد»: the day a line of a note became a thought has its own
+const TRUTH_HISTORY_FA: Record<string, string> = { created: 'ثبت شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'ثبت شد', moved_to_thinking: 'از «مبنا» به «فکر» آمد' };
+/** each step in the words of what was done here. The first is «ثبت شد»: it claims no author and no source (decisions §۱۶۳), and never «فکر شد»: the day a line of a note became a thought has its own
  *  step, and thoughts from before §۱۲۰ do not have that day */
 const STEP_FA: Record<ThoughtHistoryEntry['kind'], string> = {
-  created: 'نوشته شد', became_thought: 'از یادداشت، فکر شد', revision: 'متنش عوض شد', reclassification: 'نوعش عوض شد', resolved: 'به نتیجه رسید', derived: 'از آن فکری ساخته شد', about_updated: 'موضوعش عوض شد',
+  created: 'ثبت شد', became_thought: 'از یادداشت، فکر شد', revision: 'متنش عوض شد', reclassification: 'نوعش عوض شد', resolved: 'به نتیجه رسید', derived: 'از آن فکری ساخته شد', about_updated: 'موضوعش عوض شد',
   source_line_deleted: 'خطش از یادداشت برداشته شد', source_note_deleted: 'یادداشتش حذف شد', moved: 'به بخش دیگری رفت', working: 'رویش کار شروع شد', not_working: 'کار رویش متوقف شد',
   review_date: 'روز بازبینی گرفت', confirmed: 'بازبینی شد: درست بود', refuted: 'بازبینی شد: غلط بود', truth_history: 'وقتی در «مبنا» بود', set_aside: 'کنار گذاشته شد', kept_as_note: 'یادداشت شد', rests_on: 'آنچه به آن بسته است عوض شد', reopened: 'دوباره باز شد',
 };
@@ -69,6 +69,7 @@ export const ThoughtPath: React.FC<{ report: ThoughtHistoryReport; workspaceId: 
     if (e.kind === 'revision') return <><BeforeAfter before={d.beforeText} after={d.afterText ?? ''} />{restore(e)}</>;
     // the words it was first written with; not repeated when they are still the ones above
     if (e.kind === 'created' && d.sourceQuote && d.sourceQuote.trim() !== report.thought.text.trim()) return <p dir="auto" className="body-sm whitespace-pre-wrap break-words text-text-subtle">متنی که از آن آمد: «{d.sourceQuote}»</p>;
+    if (e.kind === 'moved' && d.reason) return <p className="body-sm text-text-subtle">{d.reason}</p>;
     if (e.kind === 'moved' && d.beforeNodeId && d.afterNodeId) return <p className="body-sm text-text-subtle">پیش از آن در «{sectionName(d.beforeNodeId)}» بود.</p>;
     if (e.kind === 'derived') return <p dir="auto" className="body-sm text-text-subtle">«{d.afterText}»</p>;
     if (e.kind === 'truth_history' && d.change?.reason) return <p className="body-sm text-text-subtle">{d.change.reason}</p>;
