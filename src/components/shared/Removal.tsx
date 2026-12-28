@@ -10,6 +10,10 @@ import { dataApi, DataApiError } from '../../services/dataApi';
 import type { PurgeImpactInfo, PurgePicks } from '../../services/dataApi';
 import { Alert, Button, Checkbox, Dialog, Spinner, TextField, formatNumber } from '../../ui';
 
+/** what every permanent delete says about the copies it cannot reach (rules R1; server/backup.ts keeps 14 days). One sentence, so no
+ *  dialog promises more than another */
+export const BACKUPS_KEEP = `یک نسخه تا ${formatNumber(14)} روز در پشتیبان‌های روزانهٔ سرور می‌ماند و بعد خودبه‌خود پاک می‌شود؛ نسخه‌ای که صاحب مبدأ قبلاً دانلود کرده، تا خودش پاکش نکند می‌ماند.`;
+
 /**
  * ONE confirm for the big removals (docs/current/product/removal.md): what will happen, said in plain words; a tick («می‌دانم برنمی‌گردد») or typed
  * words for the biggest; a danger button that says exactly what it does. Small removals do not use this: they happen at once and
@@ -158,7 +162,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
                 <Lines of={left} />
               </section>
             )}
-            <p className="body-sm text-text-subtle">یک نسخه تا {formatNumber(14)} روز در پشتیبان‌های روزانهٔ سرور می‌ماند و بعد خودبه‌خود پاک می‌شود.</p>
+            <p className="body-sm text-text-subtle">{BACKUPS_KEEP}</p>
             <Checkbox label="می‌دانم که این کار برنمی‌گردد" checked={ack} onChange={(e) => setAck(e.target.checked)} />
           </>
         )}

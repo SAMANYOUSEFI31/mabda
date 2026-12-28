@@ -33,6 +33,12 @@ export function forgetDeviceData(preserveSessionHint = false): void {
   }
 }
 
+/** only what this tab kept (drafts): what the browser's tabs share may already be the next person's */
+export function forgetTabData(): void {
+  clearActivitySession();
+  clearDeviceData(window.sessionStorage);
+}
+
 export class SessionError extends Error {
   constructor(message: string, public readonly kind: 'invalid_link' | 'network' | 'server', public readonly code?: string, public readonly field?: string) { super(message); }
 }
