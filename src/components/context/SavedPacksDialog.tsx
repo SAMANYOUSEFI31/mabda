@@ -6,15 +6,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ContextObject, PackSelection, SavedPack, TreeNode } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { labelOf } from '../../core/nodeTree';
 import { SectionChecklist } from '../structure/SectionChecklist';
-import { coveredDescendants, togglePickedSection } from '../../core/packScope';
+import { SCOPE_LOST_FA, coveredDescendants, pickedSaid, scopeLost, scopeSeeds, togglePickedSection } from '../../core/packScope';
 import { KIND_LABEL } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
 import { Alert, Badge, Button, Checkbox, Dialog, EmptyState, Spinner, TextField, Textarea, formatNumber, useToast, wordCount } from '../../ui';
 import type { Explain } from '../../core/scopeExplain';
 import { ClosedSection } from '../shared/ClosedSection';
-import { ScopeExplain } from './ScopeExplain';
+import { ScopeExplain, scopeMissing } from './ScopeExplain';
 import { copyWhenReady } from '../../services/clipboard';
 import { track } from '../../services/usage';
 import { listNames } from '../../core/said';
@@ -71,11 +70,13 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, editing?.instruction, editing?.selection, editing?.kind, editing?.template, !!editing]);
 
+  /** what the selection means today: the sections that are left, and how many are gone (core/packScope.ts) */
+  const scopeOf = (sel: PackSelection) => scopeSeeds(nodes, sel.nodeIds, sel.withChildren === true);
   const render = async (p: PackRow) => (await dataApi.renderSavedPack(workspaceId, p.id)).markdown;
   const copy = async (p: PackRow) => {
     setBusy(`c${p.id}`);
     try {
-      const { ok } = await copyWhenReady(() => render(p)); // asked inside the tap (iPhone Safari): clipboard.ts
+      const { ok } = await copyWhenReady(async () => (await dataApi.copySavedPack(workspaceId, p.id)).markdown); // asked inside the tap (iPhone Safari): clipboard.ts
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       track('action.pack-copy');
       toast.show({ intent: 'success', message: `«${p.name}» کپی شد؛ در هر ابزاری بچسبان.` });
@@ -101,7 +102,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
       open onClose={busy === 'save' ? undefined : onClose} dirty={packDirty} onDiscard={() => setEditing(null)} size="xl" activityKey="packs" title="درخواست‌های ذخیره‌شده"
       description="هر بار که کپی کنی، با مبنای همان روز ساخته می‌شود. فقط مبنا به‌عنوان واقعیت می‌رود؛ فرض‌ها جدا و با نشان خودشان."
       footer={editing
-        ? <><Button variant="ghost" data-cancel disabled={busy === 'save'} onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ درخواست</Button></>
+        ? <><Button variant="ghost" data-cancel disabled={busy === 'save'} onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim() || scopeLost(scopeOf(editing.selection))} onClick={save}>ذخیرهٔ درخواست</Button></>
         : <><Button variant="secondary" iconStart="Plus" onClick={() => startEdit({ name: '', instruction: '', selection: EMPTY })}>درخواست تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
     >
       {error && <Alert intent="danger">{error}</Alert>}
@@ -118,11 +119,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
               <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs">
                 <span className="label text-text-default">برای کدام بخش‌ها؟</span>
                 <span className="body-sm text-text-subtle">
-                  {editing.selection.nodeIds.length === 0
-                    ? 'کل فضا'
-                    : editing.selection.nodeIds.length === 1
-                      ? labelOf(nodes, editing.selection.nodeIds[0], 'یک بخش')
-                      : `${formatNumber(editing.selection.nodeIds.length)} بخش انتخاب‌شده`}
+                  {pickedSaid(scopeOf(editing.selection), nodes)}
                 </span>
               </span>
               {editing.selection.nodeIds.length > 0 && (
@@ -132,6 +129,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
             <SectionChecklist nodes={nodes} picked={editing.selection.nodeIds} covered={coveredNodes}
               onToggle={(id, on) => setEditing((cur) => (cur ? { ...cur, selection: { ...cur.selection, nodeIds: togglePickedSection(nodes, cur.selection.nodeIds, id, on, cur.selection.withChildren === true) } } : cur))} />
           </fieldset>
+          {scopeLost(scopeOf(editing.selection)) && <Alert intent="warning">{SCOPE_LOST_FA}</Alert>}
           {hasSelectedKids && <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} />}
           <ClosedSection
             key={editing.id ?? 'new'}
@@ -181,29 +179,30 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
         <EmptyState title="درخواست ذخیره‌شده‌ای نداری" description="درخواستی را که تکرار می‌شود یک بار بساز؛ از آن به بعد فقط «کپی» را بزن." />
       ) : (
         <ul className="flex flex-col gap-stack-sm" aria-label="درخواست‌های ذخیره‌شده">
-          {packs.map((p) => (
+          {packs.map((p) => { const scope = scopeOf(p.selection), lost = scopeLost(scope); return (
             <li key={p.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                 <span className="label text-text-default">{p.name}</span>
-                <span className="flex flex-wrap items-center gap-inline-xs">
+                {!lost && <span className="flex flex-wrap items-center gap-inline-xs">
                   {p.words !== undefined && <Badge intent="neutral" icon={false}>{formatNumber(p.words)} واژه</Badge>}
                   <Badge intent="neutral" icon={false}>{formatNumber(p.counts.confirmed)} مورد</Badge>
                   {p.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(p.counts.assumptions)} فرض</Badge>}
-                </span>
+                </span>}
               </div>
               {p.kind && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{KIND_LABEL[p.kind]}</Badge> {p.template}</p>}
               {p.instruction && <p className="body-sm text-text-subtle">{p.instruction}</p>}
-              <p className="caption text-text-subtle">{p.selection.nodeIds.length ? `${formatNumber(p.selection.nodeIds.length)} بخش${p.selection.withChildren ? ' + زیربخش‌ها' : ''}` : 'کل فضا'}{p.selection.facets.length ? `، برچسب: ${listNames(p.selection.facets)}` : ''}</p>
+              {!lost && <p className="caption text-text-subtle">{scope.whole ? 'کل فضا' : `${formatNumber(scope.picked.length)} بخش${p.selection.withChildren ? ' + زیربخش‌ها' : ''}`}{p.selection.facets.length ? `، برچسب: ${listNames(p.selection.facets)}` : ''}</p>}
+              {scope.missing.length > 0 && <p className="body-sm text-text-default" data-testid="pack-scope-missing">{lost ? 'بخشی که این درخواست درباره‌اش بود دیگر نیست. از «ویرایش» بخش دیگری انتخاب کن.' : scopeMissing(scope.missing.length)}</p>}
               <div className="flex flex-wrap gap-inline-xs">
-                <Button size="sm" variant="secondary" iconStart="Copy" loading={busy === `c${p.id}`} onClick={() => copy(p)}>کپی</Button>
+                <Button size="sm" variant="secondary" iconStart="Copy" disabled={lost} loading={busy === `c${p.id}`} onClick={() => copy(p)}>کپی</Button>
                 {/* the same pack as the start of a request: there, open thoughts can go along with it («افزودن فکرهای باز») */}
                 {onRequest && <Button size="sm" variant="ghost" iconStart="PackageOpen" aria-label={`باز کردن درخواست «${p.name}»`} onClick={() => onRequest(p.id)}>باز کردن</Button>}
                 <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => startEdit({ id: p.id, name: p.name, instruction: p.instruction, selection: p.selection, kind: p.kind, template: p.template })}>ویرایش</Button>
-                <Button size="sm" variant="ghost" iconStart="Printer" loading={busy === `p${p.id}`} onClick={() => print(p)}>نسخهٔ چاپی</Button>
+                <Button size="sm" variant="ghost" iconStart="Printer" disabled={lost} loading={busy === `p${p.id}`} onClick={() => print(p)}>نسخهٔ چاپی</Button>
                 <Button size="sm" variant="ghost" iconStart="Trash2" onClick={async () => { try { const r = await dataApi.deleteSavedPack(workspaceId, p.id); await load(); const gone = r.pack; toast.show({ intent: 'success', message: `درخواست «${p.name}» حذف شد.`, duration: 10000, ...(gone ? { action: { label: 'واگرد', onClick: () => { void dataApi.restoreSavedPack(workspaceId, gone).then(load); } } } : {}) }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره.' }); } }}>حذف</Button>
               </div>
             </li>
-          ))}
+          ); })}
         </ul>
       )}
     </Dialog>

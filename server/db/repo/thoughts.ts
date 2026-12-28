@@ -448,14 +448,18 @@ export const thoughtsMethods = {
     const derivedThoughts = this.listDerivedThoughts(s, thoughtId);
     const proposedObject = this.getProposedKnowledgeFromThought(s, thoughtId);
 
+    // how it was first written and which kind it was, from what was recorded then: never the text and the kind of today (§۱۳۴)
+    const firstKind = events.find((e) => e.event_kind === 'reclassified');
+    const firstText = events.find((e) => e.event_kind === 'created')?.after_value || [...revisions].sort((a, b) => a.at.localeCompare(b.at))[0]?.beforeText || thought.text;
+
     const entries: import('../../../src/types/index.ts').ThoughtHistoryEntry[] = [
       {
         kind: 'created',
         at: thought.createdAt,
         actor: 'user',
         details: {
-          afterText: thought.text,
-          afterKind: thought.kind,
+          afterText: firstText,
+          afterKind: firstKind ? firstKind.before_value as ThoughtKind | null : thought.kind,
           sourceNoteId: thought.sourceNoteId,
           sourceQuote: thought.sourceQuote,
           parentIds: parents.map((p) => p.id),

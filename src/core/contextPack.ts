@@ -20,7 +20,8 @@ import { labelLets } from './labels';
 import { joinNames } from './said';
 
 export interface PackInput {
-  packId: string;
+  /** the record the answer is bound to; absent = the text was not copied from a record, so it carries no marker */
+  packId?: string;
   workspaceName: string;
   nodes: TreeNode[];
   objects: ContextObject[];
@@ -63,6 +64,8 @@ export interface ContextPack {
 
 export const PACK_MARKER = (id: string) => `<!-- mabda-pack:${id} -->`;
 export const PACK_MARKER_RE = /<!--\s*mabda-pack:([A-Za-z0-9_-]+)\s*-->/;
+/** the same text under the id its record really has */
+export const withMarker = (markdown: string, id: string, kept: string): string => (id === kept ? markdown : markdown.replaceAll(PACK_MARKER(id), PACK_MARKER(kept)));
 
 export const RESPONSE_FORMAT = answerTemplate({ lead: 'پاسخ را فقط با این سرتیترهای سطح دو بده و بیرون از آن‌ها چیزی ننویس:' });
 
@@ -114,7 +117,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   const depTitles = (deliverable?.dependsOn ?? []).map((id) => spec?.deliverables.find((d) => d.id === id)?.title).filter(Boolean);
 
   const parts: string[] = [
-    PACK_MARKER(input.packId),
+    ...(input.packId ? [PACK_MARKER(input.packId)] : []),
     `# بستهٔ Context مبدأ — ${input.workspaceName}`,
     '> این بسته مبنای من است. فقط آنچه زیر «مبنای من» و «خط قرمزها» آمده را تأییدشده بدان. بخش «پیشنهادی» هنوز تأیید نشده و واقعیت نیست. چیزی را از خودت اختراع نکن؛ اگر اطلاعات کم است، سؤال بپرس.',
   ];
@@ -167,7 +170,7 @@ export function buildContextPack(input: PackInput): ContextPack {
     skipped.push({ id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId), reason, why: leftWhy(reason, o, nodes, { overriddenByTitle: st?.overriddenBy ? input.objects.find((x) => x.id === st.overriddenBy)?.title : undefined }) });
   }
   skipped.sort((a, b) => a.reason.localeCompare(b.reason) || a.nodeLabel.localeCompare(b.nodeLabel) || a.id.localeCompare(b.id));
-  const explain: Explain = { scope: { whole: scope.whole, pickedLabels: scope.picked.map((id) => labelOf(nodes, id, id)), withChildren: scope.withChildren, sections: scope.seeds.length }, items, skipped };
+  const explain: Explain = { scope: { whole: scope.whole, pickedLabels: scope.picked.map((id) => labelOf(nodes, id, id)), withChildren: scope.withChildren, sections: scope.seeds.length, missing: scope.missing.length }, items, skipped };
 
   const markdown = `${parts.join('\n\n')}\n`;
   return {

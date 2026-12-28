@@ -69,8 +69,8 @@ export function connectOptions(a: ContextObject, b: ContextObject, nodes: TreeNo
   const options: ConnectOption[] = [dependsOn('relies'), dependsOn('affects'), replaces];
   // «استثنای آن است» only means something when A lives BELOW B: otherwise it is not offered at all (no dead button)
   if (!same && !overrideProblem(a, b, nodes)) {
-    const blocked = base() ?? (a.status === 'Proposed' ? 'اول این پیشنهاد را تأیید کن؛ پیشنهاد چیزی را کنار نمی‌گذارد.' : undefined) ?? (relationships.some((r) => r.type === 'overrides' && r.sourceId === a.id && r.targetId === b.id) ? 'لازم نیست؛ این استثنا از قبل هست.' : undefined);
-    options.push({ choice: 'exception', label: `${B} در بخش «${labelOf(nodes, a.nodeId, '')}» اعمال نشود (به‌خاطر ${A})`, type: 'overrides', fromId: a.id, toId: b.id, ...(blocked ? { blocked } : { note: `در بخش «${labelOf(nodes, a.nodeId, '')}» و زیربخش‌هایش «${short(b.title)}» کنار گذاشته می‌شود.` }) });
+    const blocked = base() ?? (relationships.some((r) => r.type === 'overrides' && r.sourceId === a.id && r.targetId === b.id) ? 'لازم نیست؛ این استثنا از قبل هست.' : undefined);
+    options.push({ choice: 'exception', label: `${B} در بخش «${labelOf(nodes, a.nodeId, '')}» اعمال نشود (به‌خاطر ${A})`, type: 'overrides', fromId: a.id, toId: b.id, ...(blocked ? { blocked } : { note: `${a.status === 'Proposed' ? 'بعد از تأیید این پیشنهاد، ' : ''}در بخش «${labelOf(nodes, a.nodeId, '')}» و زیربخش‌هایش «${short(b.title)}» کنار گذاشته می‌شود.` }) });
   }
   return options;
 }

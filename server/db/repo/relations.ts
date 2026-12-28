@@ -10,6 +10,13 @@ import { LIMITS, restsOnLimitMessage } from '../../../src/core/limits.ts';
 import { overrideProblem } from '../../../src/core/effectiveContext.ts';
 import type { ContextChange, ContextRelationship } from '../../../src/types/index.ts';
 
+/** `overrides` in the log means «from today this holds» (outputs are judged by it: impactEngine). What is recorded on a proposal holds nowhere
+ *  yet, so it is logged under its own name; its approval writes the other (noteExceptionsTurn) */
+const exceptionLog = (status: string, have: string[], want: string[]) => {
+  const field = status === 'Proposed' ? 'overridesWaiting' : 'overrides';
+  return { before: { [field]: have }, after: { [field]: want } };
+};
+
 export const relationsMethods = {
   importRelationship(this: Repo, s: Scope, r: ContextRelationship) {
     this.db.prepare('INSERT OR IGNORE INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)')
@@ -61,20 +68,20 @@ export const relationsMethods = {
     return this.listRelationships(s).filter((r) => r.type === 'overrides' && r.sourceId === objectId).map((r) => r.targetId);
   },
 
-  /** A branch can override an ancestor or a global target. The required reason lives in the Change. */
+  /** A branch can override an ancestor or a global target. The required reason lives in the Change. On a proposal it is recorded and waits:
+   *  it holds from that one's approval, which is its approval too (§۱۳۴) */
   setOverride(this: Repo, s: Scope, byId: string, targetId: string, meta?: ChangeMeta): { relationships: ContextRelationship[]; change?: ContextChange } {
     const by = this.getObject(s, byId), target = this.getObject(s, targetId);
     const problem = overrideProblem(by, target, this.listNodes(s));
     if (problem) throw new RepoError('invalid', problem);
     if (by!.status === 'Superseded' || by!.status === 'Archived' || target!.status === 'Superseded' || target!.status === 'Archived') throw new RepoError('invalid', 'مورد جایگزین‌شده یا بایگانی‌شده را نمی‌شود کنار گذاشت یا جایگزین کرد.');
-    if (by!.status === 'Proposed') throw new RepoError('invalid', 'اول این پیشنهاد را تأیید کن؛ پیشنهاد چیزی را کنار نمی‌گذارد.');
     if (!meta?.reason?.trim()) throw new RepoError('invalid', 'برای کنار گذاشتن یک خط قرمز یا تصمیم، دلیل لازم است.');
     const have = this.overridesOf(s, byId).sort();
     if (have.includes(targetId)) return { relationships: this.listRelationships(s) };
     const want = [...have, targetId].sort();
     this.db.transaction(() => {
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, byId, targetId, 'overrides', now());
-      this.recordChange(s, { objectId: byId, fromVersion: by!.version, toVersion: by!.version, kind: 'edited', meta, before: { overrides: have }, after: { overrides: want } });
+      this.recordChange(s, { objectId: byId, fromVersion: by!.version, toVersion: by!.version, kind: 'edited', meta, ...exceptionLog(by!.status, have, want) });
     })();
     const all = this.listChanges(s, { objectId: byId });
     return { relationships: this.listRelationships(s), change: all[all.length - 1] };
@@ -98,7 +105,7 @@ export const relationsMethods = {
     if (!have.includes(targetId)) return { relationships: this.listRelationships(s) };
     this.db.transaction(() => {
       this.db.prepare("DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND type = 'overrides' AND source_id = ? AND target_id = ?").run(s.workspaceId, s.userId, byId, targetId);
-      this.recordChange(s, { objectId: byId, fromVersion: by.version, toVersion: by.version, kind: 'edited', meta, before: { overrides: have }, after: { overrides: have.filter((x) => x !== targetId) } });
+      this.recordChange(s, { objectId: byId, fromVersion: by.version, toVersion: by.version, kind: 'edited', meta, ...exceptionLog(by.status, have, have.filter((x) => x !== targetId)) });
     })();
     return { relationships: this.listRelationships(s) };
   },

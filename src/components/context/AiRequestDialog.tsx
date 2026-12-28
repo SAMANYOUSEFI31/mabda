@@ -12,7 +12,7 @@ import type { ReadyGroup } from '../../core/readyRequests';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
 import { labelsOf } from '../../core/labels';
 import { labelOf } from '../../core/nodeTree';
-import { addableThoughts, coveredDescendants, startState, togglePickedSection } from '../../core/packScope';
+import { SCOPE_LOST_FA, addableThoughts, coveredDescendants, pickedSaid, scopeLost, scopeSeeds, startState, togglePickedSection } from '../../core/packScope';
 import type { StartOption } from '../../core/packScope';
 import { MAX_TOKEN_BUDGET } from '../../core/aiRequest';
 import { dataApi, DataApiError } from '../../services/dataApi';
@@ -23,6 +23,7 @@ import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { ClosedSection } from '../shared/ClosedSection';
+import { scopeMissing } from './ScopeExplain';
 import { SavedPacksDialog } from './SavedPacksDialog';
 import { BlockView } from '../shared/BlockView';
 import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, Textarea, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
@@ -97,7 +98,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const [kind, setKind] = useState<RequestKind>(initialKind ?? 'question');
   const [request, setRequest] = useState(initialRequest ?? '');
   /** «درباره کجا؟»: one or more sections (none = the whole space). A saved pack is this same selection with a name (decisions §۲۴) */
-  const [scopes, setScopes] = useState<string[]>(() => initialScopes?.length ? initialScopes.filter((id) => nodes.some((n) => n.id === id)) : scopeNodeId ? [scopeNodeId] : []);
+  const [scopes, setScopes] = useState<string[]>(() => initialScopes?.length ? initialScopes : scopeNodeId ? [scopeNodeId] : []);
   const [scopesExpanded, setScopesExpanded] = useState<boolean>(() => Boolean(initialScopes?.length || initialPackId));
   /** the same switch as a saved pack's: the sub-sections of the section are read too (src/core/packScope.ts) */
   const [withChildren, setWithChildren] = useState(initialWithChildren ?? !initialThoughtIds?.length);
@@ -121,7 +122,15 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const [copied, setCopied] = useState(false);
   const [savingThought, setSavingThought] = useState(false);
   const [savedAsThought, setSavedAsThought] = useState(false);
-  const packId = useMemo(newPackId, []);
+  /** the id of the NEXT copy, already in the preview's text. Every copy is its own request with its own record (§۱۳۴), so once copied the
+   *  next change of the choices takes a new one: the answer of the first copy may still be on its way */
+  const packId = useRef(newPackId());
+  const packUsed = useRef(false);
+  /** the request that is on the clipboard: the answer brought back from here is its answer */
+  const [copiedPack, setCopiedPack] = useState('');
+  /** the sections as they are today; the ones that are gone are said, and with none left the request waits for her choice (core/packScope.ts) */
+  const scope = useMemo(() => scopeSeeds(nodes, scopes, false), [nodes, scopes]);
+  const lost = scopeLost(scope);
   const meta = REQUEST_KINDS.find((k) => k.kind === kind)!;
   const hasKids = scopes.some((id) => nodes.some((n) => n.parentId === id));
   const selectedThoughts = thoughts.filter((t) => t.id && thoughtIds.includes(t.id));
@@ -142,7 +151,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** «درخواست‌های ذخیره‌شده» over this request: what she wrote here waits under it, and the list is read again when it closes */
   const [savedOpen, setSavedOpen] = useState(false);
   const [savedAt, setSavedAt] = useState(0);
-  useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId, savedAt]);
+  const [packsFailed, setPacksFailed] = useState(false);
+  useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) { setPacks(r.packs); setPacksFailed(false); } }).catch(() => { if (live) setPacksFailed(true); /* only matters when it was opened from one of them */ }); return () => { live = false; }; }, [workspaceId, savedAt]);
   /** the line in the field that she did not type (a starting point's, or the one the dialog opened with): the next choice clears it */
   const appliedTemplate = useRef<string | null>(initialRequest?.trim() ? initialRequest : null);
   /** what «شروع از» shows: the ready request it was opened with (its line is the one in the field), or the one she picked here */
@@ -159,39 +169,41 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       // a saved pack's line: its request line, else its instruction (a pack made in «درخواست‌های ذخیره‌شده» has only that)
       : pk ? { kind: pk.kind, line: pk.template?.trim() ? pk.template : pk.instruction?.trim() ? pk.instruction : undefined, scopes: pk.selection.nodeIds, withChildren: pk.selection.withChildren, facets: pk.selection.facets }
       : null;
-    const next = startState(option, request, appliedTemplate.current, openedAt, new Set(nodes.map((n) => n.id)));
+    const next = startState(option, request, appliedTemplate.current, openedAt);
     setKind(next.kind); setRequest(next.request); setScopes(next.scopes); setWithChildren(next.withChildren); setFacets(next.facets); setExtraIds([]);
     appliedTemplate.current = next.applied;
   };
   // opened from «درخواست» on a saved pack: start from it once the list is here
-  const startedOnce = useRef(false);
-  useEffect(() => { if (initialPackId && !startedOnce.current && packs.some((x) => x.id === initialPackId)) { startedOnce.current = true; startFrom(initialPackId); } }, [packs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [started, setStarted] = useState(!initialPackId);
+  useEffect(() => { if (!started && packs.some((x) => x.id === initialPackId)) { setStarted(true); startFrom(initialPackId!); } }, [packs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the preview follows the choices; typing waits a moment so every key does not ask the server
   useEffect(() => {
     let live = true;
     setCopied(false);
+    if (packUsed.current) { packId.current = newPackId(); packUsed.current = false; }
     const t = setTimeout(() => {
-      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId })
+      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId: packId.current })
         .then((r) => { if (live) { setResult(r); setError(null); } })
         .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     }, result ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, excludeIds, thoughtIds, packId]);
+  }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, excludeIds, thoughtIds]);
 
   // the line is optional (decisions §۲۴): many people ask in the other tool itself; the text then keeps a «درخواست من» place for it
-  const ready = !hasMissingThoughts;
+  // opened from a saved request that is not read yet: it is not a request about the whole space meanwhile (§۱۳۴)
+  const ready = !hasMissingThoughts && !lost && started;
   const copy = async () => {
     setBusy('copy');
     try {
       // the clipboard is asked inside the tap, with the text to come (iPhone Safari refuses a copy after the request: copyWhenReady)
       let r: Awaited<ReturnType<typeof dataApi.aiRequest>> | undefined;
-      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
-      if (r) setResult(r);
+      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId: packId.current, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
+      if (r) { setResult(r); setCopiedPack(r.packId); packUsed.current = true; }
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
-      onCopied?.(packId);
+      if (r) onCopied?.(r.packId);
       toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» برگردان.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
@@ -203,7 +215,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     let live: ContentBlock[] = [];
     try {
       const res = await streamChat(
-        { message: request.trim(), workspaceId, scopeNodeId: scopes.length === 1 ? scopes[0] : undefined, scopeNodeIds: scopes.length > 1 ? scopes : undefined, focusNodeIds: scopes.length > 1 ? scopes : [], chatMode: MODE_OF[kind], thoughtIds, deep: false },
+        { message: request.trim(), workspaceId, scopeNodeId: scope.picked.length === 1 ? scope.picked[0] : undefined, scopeNodeIds: scope.picked.length > 1 ? scope.picked : undefined, focusNodeIds: scope.picked.length > 1 ? scope.picked : [], chatMode: MODE_OF[kind], thoughtIds, deep: false },
         { onBlock: (b) => { live = [...live, b]; setAnswer({ blocks: live, text: '', streaming: true }); } },
       );
       setAnswer({ blocks: res.blocks, text: res.markdown, streaming: false });
@@ -225,7 +237,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const save = async () => {
     setBusy('save');
     try {
-      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? listNames(scopes.map((id) => labelOf(nodes, id, ''))).slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets, statuses: [], includeAssumptions: true, withChildren, assumptionsByLabel: true }, kind, template: request.trim() });
+      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scope.picked.length ? listNames(scope.picked.map((id) => labelOf(nodes, id, ''))).slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scope.picked, facets, statuses: [], includeAssumptions: true, withChildren, assumptionsByLabel: true }, kind, template: request.trim() });
       setSavedAt((n) => n + 1);
       toast.show({ intent: 'success', message: 'ذخیره شد؛ در «درخواست‌های ذخیره‌شده» هست و هر بار با مبنای همان روز ساخته می‌شود.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
@@ -263,7 +275,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           {ai.managedEnabled && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>پاسخ همین‌جا</Button>}
           {/* once copied, the next step of the loop is bringing the answer back: it becomes the main button, the copy stays beside it */}
           <Button variant={copied || (ai.managedEnabled && ai.available) ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
-          {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(packId); }}>وارد کردن متن</Button>}
+          {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(copiedPack); }}>وارد کردن متن</Button>}
         </>
       }
     >
@@ -271,7 +283,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {/* a fresh request starts from nothing, one of hers, or one of ours; a «درخواست دوباره» and a request from thoughts already have theirs */}
         {(packs.length > 0 || readyGroups.length > 0) && !basisIds.length && !initialThoughtIds?.length && (
           <div className="flex flex-col items-start gap-stack-xs">
-          <Select label="شروع از (اختیاری)" value={startedFrom} onChange={(e) => startFrom(e.target.value)} options={[
+          <Select label="شروع از (اختیاری)" value={startedFrom} onChange={(e) => { setStarted(true); startFrom(e.target.value); }} options={[
             { value: '', label: 'از صفر' },
             ...packs.map((x) => ({ value: x.id, label: x.name, group: 'ذخیره‌شده‌های تو' })),
             ...readyGroups.flatMap((g) => g.items.map((x) => ({ value: x.id, label: x.title, group: `آماده ${g.title}` }))),
@@ -355,11 +367,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs">
               <span className="label text-text-default">دربارهٔ کجا؟</span>
               <span id="ai-scope-hint" className="body-sm text-text-subtle">
-                {scopes.length === 0
-                  ? 'کل فضا'
-                  : scopes.length === 1
-                    ? labelOf(nodes, scopes[0], 'یک بخش')
-                    : `${formatNumber(scopes.length)} بخش انتخاب‌شده`}
+                {pickedSaid(scope, nodes)}
               </span>
             </span>
             <span className="flex flex-wrap items-center gap-inline-xs">
@@ -379,6 +387,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </>
           )}
         </fieldset>
+        {lost && <Alert intent="warning">{SCOPE_LOST_FA}</Alert>}
+        {!lost && scope.missing.length > 0 && <p className="body-sm text-text-default" data-testid="request-scope-missing">{scopeMissing(scope.missing.length)}</p>}
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} />}
         {/* a section she picked that holds nothing (§۱۲۹): said where she picks it, before the copy, and only as what it is */}
         {scopes.length > 0 && !!result?.empty.length && (
@@ -408,9 +418,11 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             )}
           </section>
         )}
+        {!started && packsFailed && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={() => setSavedAt((n) => n + 1)}>دوباره</Button>}>درخواست ذخیره‌شده خوانده نشد.</Alert>}
         {error && <Alert intent="danger">{error}</Alert>}
         {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body">در حال ساخت…</span></div>}
-        {result && (
+        {/* nothing is read until she chooses: a zero would only compete with the warning */}
+        {result && !lost && (
           <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از مبنایت — جزئیات</>}>
           <div className="mt-stack-md flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm" aria-live="polite">
