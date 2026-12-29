@@ -65,6 +65,12 @@ export function chosenPlace(d: Out, choice: { nodeIds: string[]; facets: string[
   };
 }
 
+/** does it belong to this section, or to one under it (unless `own`)? */
+export function inBranch(p: OutputPlace, nodes: TreeNode[], nodeId: string, own = false): boolean {
+  const ids = new Set(own ? [nodeId] : subtreeIds(nodes, nodeId));
+  return p.nodeIds.some((n) => ids.has(n));
+}
+
 export const ALL = 'all';
 export const WHOLE = 'whole';
 export const NO_SECTION = 'none';
@@ -115,6 +121,5 @@ export function inFilter(p: OutputPlace, section: string, label: string, nodes: 
   if (label !== ALL && !p.facets.includes(label)) return false;
   if (section === ALL) return true;
   if (section === WHOLE || section === NO_SECTION) return p.kind === section;
-  const ids = new Set(subtreeIds(nodes, section.slice(IN.length)));
-  return p.nodeIds.some((n) => ids.has(n));
+  return inBranch(p, nodes, section.slice(IN.length));
 }

@@ -20,10 +20,10 @@ export const inTruthFilter = (o: Item, f: TruthFilter, reviews?: Reviews): boole
 
 export const filterOn = (f: TruthFilter): number => [f.type, f.state, f.label].filter(Boolean).length;
 
-/** a section with its sub-sections, and what is ALSO in one of them (§۸۷): the same reach in every view. No section = everything */
-export function inSection(nodes: TreeNode[], sectionId: string | null | undefined): (o: Pick<ContextObject, 'nodeId' | 'alsoIn'>) => boolean {
+/** a section with its sub-sections (unless `own`), and what is ALSO in one of them (§۸۷): the same reach in every view. No section = everything */
+export function inSection(nodes: TreeNode[], sectionId: string | null | undefined, own = false): (o: Pick<ContextObject, 'nodeId' | 'alsoIn'>) => boolean {
   if (!sectionId || !nodes.some((n) => n.id === sectionId)) return () => true;
-  const ids = new Set(subtreeIds(nodes, sectionId));
+  const ids = new Set(own ? [sectionId] : subtreeIds(nodes, sectionId));
   return (o) => ids.has(o.nodeId) || !!o.alsoIn?.some((id) => ids.has(id));
 }
 
@@ -46,8 +46,8 @@ export function truthFilterChoices(objects: readonly Item[], f: TruthFilter, rev
 
 /** a narrowed list under its sections' names, in the tree's order, each item once: under its home, or, when only one of its other
  *  sections is in sight (one section is open), under that one */
-export function bySection<T extends Pick<ContextObject, 'nodeId' | 'alsoIn'>>(nodes: TreeNode[], items: readonly T[], sectionId?: string | null): Array<{ node: TreeNode; items: T[] }> {
-  const seen = sectionId ? new Set(subtreeIds(nodes, sectionId)) : new Set(nodes.map((n) => n.id));
+export function bySection<T extends Pick<ContextObject, 'nodeId' | 'alsoIn'>>(nodes: TreeNode[], items: readonly T[], sectionId?: string | null, own = false): Array<{ node: TreeNode; items: T[] }> {
+  const seen = sectionId ? new Set(own ? [sectionId] : subtreeIds(nodes, sectionId)) : new Set(nodes.map((n) => n.id));
   const at = (o: T) => (seen.has(o.nodeId) ? o.nodeId : o.alsoIn?.find((id) => seen.has(id)));
   return flatten(nodes).map(({ node }) => ({ node, items: items.filter((o) => at(o) === node.id) })).filter((g) => g.items.length > 0);
 }

@@ -18,10 +18,10 @@ export function typingIn(t: EventTarget | null): boolean {
   return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
-export type GoTarget = { tab: 'home' | 'thinking' | 'context' | 'assets' } | { space: number };
-/** the second key after `G`: H T S O for the four places (the Latin initials of Home, Thinking, Source, Outputs), 1–9 for a space */
+export type GoTarget = { tab: 'home' | 'notes' | 'thinking' | 'context' | 'assets' } | { space: number };
+/** the second key after `G`: H N T S O for the five places (the Latin initials of Home, Notes, Thinking, Source, Outputs), 1–9 for a space */
 export function goTarget(code: string): GoTarget | null {
-  const tab = ({ KeyH: 'home', KeyT: 'thinking', KeyS: 'context', KeyO: 'assets' } as const)[code as 'KeyH'];
+  const tab = ({ KeyH: 'home', KeyN: 'notes', KeyT: 'thinking', KeyS: 'context', KeyO: 'assets' } as const)[code as 'KeyH'];
   if (tab) return { tab };
   const m = /^Digit([1-9])$/.exec(code);
   return m ? { space: Number(m[1]) - 1 } : null;
@@ -34,6 +34,7 @@ export const SHORTCUTS: Array<{ keys: string[]; label: string; letter?: boolean 
   { keys: ['N'], label: 'افزودن', letter: true },
   { keys: ['Ctrl', 'J'], label: 'افزودن فکر' },
   { keys: ['G', 'H'], label: 'خانه', letter: true },
+  { keys: ['G', 'N'], label: 'یادداشت', letter: true },
   { keys: ['G', 'T'], label: 'فکر', letter: true },
   { keys: ['G', 'S'], label: 'مبنا', letter: true },
   { keys: ['G', 'O'], label: 'خروجی‌ها', letter: true },

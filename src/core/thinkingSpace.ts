@@ -58,7 +58,7 @@ export function openThoughts(input: { thoughts?: NoteThinkingItem[]; notes: Pick
 
 /** `reviews`: THE «قدیمی» (decisionGraph.needsReview: a changed dependency or a stored «Needs Review»). Without it (old callers, the
  *  pure tests) the stored status alone is read; the app always passes it, so «فکر» lists what Home, the margin and the tree count */
-type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number; reviews?: { has: (id: string) => boolean }; /** outputs that ask to be looked at (impactEngine.askedOutputs): an output belongs to no one section, so they count only in the whole space */ outputs?: number; /** what a date or a loose number asks (upkeep.ts); one with no section counts only in the whole space */ upkeep?: { nodeId?: string }[] };
+type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number; reviews?: { has: (id: string) => boolean }; /** outputs that ask to be looked at (impactEngine.askedOutputs), each with the sections it belongs to (outputPlace); one with none counts only in the whole space */ outputs?: readonly (readonly string[])[]; /** what a date or a loose number asks (upkeep.ts); one with no section counts only in the whole space */ upkeep?: { nodeId?: string }[] };
 
 const needsLook = (o: ContextObject, reviews?: { has: (id: string) => boolean }) => isStale(o, reviews);
 const waitingOf = (objects: ContextObject[], reviews?: { has: (id: string) => boolean }): WaitingItem[] => [
@@ -89,7 +89,7 @@ export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean
     const inNode = (id: string) => !ids || ids.has(id);
     const scoped = thoughtsAll.filter((t) => !ids || thoughtInScope(t, ids, objects, nodes));
     return {
-      waiting: (nodeId ? 0 : input.outputs ?? 0) + waitingAll.filter((w) => inNode(w.object.nodeId)).length + groups.filter((g) => g.members.some((o) => inNode(o.nodeId))).length + scoped.filter(isDue).length + (input.upkeep ?? []).filter((u) => (u.nodeId ? inNode(u.nodeId) : !nodeId)).length,
+      waiting: (input.outputs ?? []).filter((at) => !nodeId || at.some(inNode)).length + waitingAll.filter((w) => inNode(w.object.nodeId)).length + groups.filter((g) => g.members.some((o) => inNode(o.nodeId))).length + scoped.filter(isDue).length + (input.upkeep ?? []).filter((u) => (u.nodeId ? inNode(u.nodeId) : !nodeId)).length,
       idea: scoped.filter((t) => t.kind === 'idea').length,
       question: scoped.filter((t) => t.kind === 'question').length,
       assumption: scoped.filter((t) => t.kind === 'assumption').length,
@@ -157,7 +157,7 @@ export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 
 }
 
 /**
- * The notes of «یادداشت‌ها», a view of «فکر» (§۸۴, §۱۲۵, §۱۴۶): with a section, that section (and its sub-sections unless `own`); without
+ * The notes of «یادداشت» (§۱۴۶, §۱۷۶): with a section, that section (and its sub-sections unless `own`); without
  * one, every section. One list, the newest written first. By the day it was written, not the day of its last edit: marking a line would
  * otherwise throw the note she is reading to the top. A note still on its way was written last, whatever a clock says: it stands where the
  * stored one will, so the stored one takes its place in the same row.
