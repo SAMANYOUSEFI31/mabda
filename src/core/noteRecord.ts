@@ -12,8 +12,8 @@ import type { ItemState } from './itemActions';
 import type { Note, Thought } from '../types';
 import { isPendingNote } from './pendingNote';
 import { parseThinking } from './thinkingMarkers';
+import { OPTION_LINE } from './lineShape';
 
-const BULLET = /^[\s\u200c\u200f]*(?:[-*•–—]|گزینه\s*[\d۰-۹٠-٩]*\s*[:：])\s*/;
 
 type Line = Pick<Thought, 'sourceNoteId' | 'sourceLineKey' | 'sourceState' | 'kind'>;
 
@@ -24,7 +24,7 @@ function blocks(content: string, isDecision: (hash: string) => boolean): Array<{
   const starts = new Set(items.map((i) => i.line));
   return items.map((it) => {
     let to = it.endLine ?? it.line;
-    if (it.kind === 'open_decision' || isDecision(it.hash)) while (to + 1 < lines.length && !starts.has(to + 1) && BULLET.test(lines[to + 1])) to++;
+    if (it.kind === 'open_decision' || isDecision(it.hash)) while (to + 1 < lines.length && !starts.has(to + 1) && OPTION_LINE.test(lines[to + 1])) to++;
     return { hash: it.hash, from: it.line, to };
   });
 }

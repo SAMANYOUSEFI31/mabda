@@ -7,6 +7,7 @@
  *  · permanent delete — the words to look for (so «also found in …» can be listed) and how to scrub a line out of a note
  */
 
+import { latinDigits, persianKeys } from './persianFold';
 import { nowDate } from './clock';
 import { saidText } from './said';
 import type { Said } from './said';
@@ -119,10 +120,9 @@ export function nodeRemovalPlan(input: {
 
 // ───────────────────────── permanent delete: the words to look for ─────────────────────────
 
-const DIGITS: Record<string, string> = { '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9', '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
 /** the same text however it was typed: Persian / Arabic digits, ZWNJ, ك/ي, spacing */
-export const normalizeForMatch = (s: string): string => s
-  .replace(/[۰-۹٠-٩]/g, (d) => DIGITS[d] ?? d).replace(/ك/g, 'ک').replace(/ي/g, 'ی').replace(/[‌‍‎‏]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+export const normalizeForMatch = (s: string): string => latinDigits(persianKeys(s))
+  .replace(/[‌‍‎‏]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
  * what a piece of knowledge «says»: each long line, its title, and every long run of digits in it (a card number, a phone, an id —

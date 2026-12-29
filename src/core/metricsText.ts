@@ -72,8 +72,3 @@ export const chartCaption = (target: string | undefined, decisions: string | und
   const facts = [...(target === undefined ? [] : [`${MX.targetLine}: ${target}`]), ...(decisions === undefined ? [] : [`${decisions} تصمیم روی خط زمان`])];
   return facts.length ? `${MX.chartNote} ${facts.join('، ')}.` : MX.chartNote;
 };
-
-/** all fixed texts, for the no-causal-claim test */
-export const allMetricTexts = (): string[] => [...Object.values(MX), ...Object.values(CADENCE_FA), ...Object.values(DIRECTION_FA), ...Object.values(VERDICT_FA),
-  afterSentence({ decision: 'x', before: '1', after: '2', unit: 'u' }), afterSentence({ decision: 'x' }), afterSentence({ decision: 'x', after: '2' }),
-  expectationSentence({ metric: 'm', direction: 'up', target: '1', unit: 'u', by: 'd' }), expectationSentence({ metric: 'm', direction: 'down', by: 'd' }), oldNumberSentence('1'), chartCaption('1', '2')];

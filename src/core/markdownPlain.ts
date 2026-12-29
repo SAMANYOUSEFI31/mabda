@@ -1,5 +1,6 @@
 import { formatNumber } from '../ui/format';
 import { rowCells } from './tableRow';
+import { FENCE_LINE, TABLE_LINE } from './lineShape';
 
 const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
 const cells = (row: string): string[] => rowCells(row).filter(Boolean);
@@ -14,12 +15,12 @@ export function markdownPlain(md: string): string {
   const out: string[] = [];
   let fence = false;
   for (const raw of md.replace(/\r/g, '').split('\n')) {
-    if (/^\s*(```|~~~)/.test(raw)) { fence = !fence; continue; }
+    if (FENCE_LINE.test(raw)) { fence = !fence; continue; }
     if (fence) { if (raw.trim()) out.push(raw.trim()); continue; }
     let l = raw.trim();
     if (!l) { out.push(''); continue; }
     if (TABLE_RULE.test(l)) continue; // a table's rule line
-    if (/^\|.*\|$/.test(l)) l = cells(l).join('، ');
+    if (TABLE_LINE.test(l)) l = cells(l).join('، ');
     l = l
       .replace(/^(?:>\s?)+/, '')
       .replace(/^#{1,6}\s+/, '')
@@ -55,7 +56,7 @@ export function sayTables(md: string): string {
   const out: string[] = [];
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
-    if (/^\s*(```|~~~)/.test(lines[i])) fence = !fence;
+    if (FENCE_LINE.test(lines[i])) fence = !fence;
     const rule = lines[i + 1]?.trim() ?? '';
     if (fence || !lines[i].includes('|') || !rule.includes('|') || !TABLE_RULE.test(rule)) { out.push(lines[i]); continue; }
     const columns = cells(lines[i]);

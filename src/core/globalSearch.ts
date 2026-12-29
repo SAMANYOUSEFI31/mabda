@@ -294,9 +294,6 @@ export function groupOrder(g: SearchGroups): SearchKind[] {
   rest.sort((a, b) => (best(b).covered ?? 0) - (best(a).covered ?? 0) || best(b).score - best(a).score || SEARCH_GROUP_ORDER.indexOf(a) - SEARCH_GROUP_ORDER.indexOf(b));
   return [...(g.command.length ? (['command'] as SearchKind[]) : []), ...rest];
 }
-/** one flat list in the order the palette shows it (`groupOrder`), for keyboard movement */
-export const flattenGroups = (g: SearchGroups): SearchHit[] => groupOrder(g).flatMap((k) => g[k]);
-export const totalHits = (g: SearchGroups): number => flattenGroups(g).length;
 
 /**
  * Progressive disclosure: every group shows its best `FIRST_SHOWN` hits; «نمایش بیشتر» reveals `MORE_STEP` more each time.

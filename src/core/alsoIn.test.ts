@@ -9,7 +9,8 @@ import { detectContradictions } from './contextEngine';
 import { pairKey } from './contradictionCandidates';
 import { effectiveFor, placesOf } from './effectiveContext';
 import { contextDoc } from './contextMarkdown';
-import { fromText, reachSentence, relationOf, scopeSeeds, standingOver } from './packScope';
+import { fromText, reachSaid, scopeSeeds, standingOver } from './packScope';
+import { saidText } from './said';
 import { groupPairs } from './pairBlocking';
 import type { ContextObject, TreeNode } from '../types';
 
@@ -55,7 +56,6 @@ test('a request for the second section takes the item, and says it is that secti
   const item = price({ alsoIn: ['mkt'] });
   const scope = scopeSeeds(NODES, ['mkt'], false);
   assert.equal(standingOver(scope, [item], NODES, [], NOW).get('price')?.origin, 'own');
-  assert.equal(relationOf(item, scope, NODES), 'own');
   assert.equal(fromText(item, scope, NODES), 'مال «بازاریابی»');
 });
 
@@ -78,9 +78,9 @@ test('blocking: an item with two keys joins both groups, and a pair is listed on
 
 test('a red line «only here» in two sections says both: it applies in each (its sentence stays true)', () => {
   const rl = { ...redLine, alsoIn: ['sales'] };
-  const s = reachSentence(rl, NODES);
+  const s = saidText(reachSaid(rl, NODES));
   assert.match(s, /«بازاریابی»/); assert.match(s, /«فروش»/);
-  assert.match(reachSentence(redLine, NODES), /«بازاریابی»/);
-  assert.doesNotMatch(reachSentence(redLine, NODES), /«فروش»/);
+  assert.match(saidText(reachSaid(redLine, NODES)), /«بازاریابی»/);
+  assert.doesNotMatch(saidText(reachSaid(redLine, NODES)), /«فروش»/);
   assert.deepEqual(effectiveFor('sales', [rl], NODES, [], NOW).map((i) => i.origin), ['own']);
 });

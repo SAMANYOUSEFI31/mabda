@@ -5,7 +5,9 @@
  * Tehran is UTC+03:30 with no daylight saving since 1401 (2022); older moments are only ever shown, never computed with here.
  * The Jalali conversion is the standard arithmetic of jalaali-js (Borkowski's leap rule), no Intl needed.
  */
-import { nowDate } from './clock';
+import { latinDigits, persianKeys } from './persianFold';
+
+import { nowDate, nowMs } from './clock';
 const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const TEHRAN_OFFSET = '+03:30';
 
@@ -134,8 +136,7 @@ export function monthGrid(jy: number, jm: number): Array<Array<string | null>> {
   return weeks;
 }
 
-const latin = (s: string) => s.replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660));
-const norm = (s: string) => latin(s).replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/‌/g, '').trim();
+const norm = (s: string) => latinDigits(persianKeys(s)).replace(/‌/g, '').trim();
 
 /**
  * what she typed → ISO, or null when it is not a date. Reads «امروز»، «فردا»، «پس‌فردا»، «شنبه» (the next one),
@@ -186,3 +187,8 @@ export function jalaliMonthStart(now: Date | number | string = nowDate()): strin
   const j = isoToJ(tehranDay(now))!;
   return jToIso({ jy: j.jy, jm: j.jm, jd: 1 });
 }
+
+/** «۷ روز اخیر»: today and the six Tehran calendar days before it, from the start of the first one — the ONE window Home's button
+ *  and the panel it opens both read (Home measured 7×24 hours back from this minute, the panel the same; a calendar week is what
+ *  the words say) */
+export const recentSince = (now: Date | number = nowMs(), days = 7): string => tehranDayStart(addDays(tehranDay(now), -(days - 1)));

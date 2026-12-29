@@ -8,10 +8,10 @@
 import type { ContextObject, ContextRelationship, DecisionRecord, TreeNode } from '../types';
 import { brokenRedLines, governingRedLines } from './governingRedLines';
 import { aboutOf, stripAbout } from './thoughtAbout';
+import { OPTION_LINE } from './lineShape';
 
 export interface DecisionOption { /** 0-based line of the note */ line: number; /** the sentence, without its @-names */ title: string; /** the whole line text (with @-names) */ text: string; restsOn: string[] }
 
-const OPTION = /^[\s‌‏]*(?:[-*•–—]|گزینه\s*[\d۰-۹٠-٩]*\s*[:：])\s*/;
 
 /** the option lines directly under line `line` (stops at a blank line or the next non-option line) */
 export function optionsOf(content: string, line: number, objects: ContextObject[], nodes: TreeNode[]): DecisionOption[] {
@@ -20,7 +20,7 @@ export function optionsOf(content: string, line: number, objects: ContextObject[
   // a question written over several lines (each ending with `\`) has its options after the LAST of them
   while (line < lines.length - 1 && /\\[ \t]*$/.test(lines[line])) line++;
   for (let i = line + 1; i < lines.length; i++) {
-    const m = OPTION.exec(lines[i]);
+    const m = OPTION_LINE.exec(lines[i]);
     if (!m) break;
     const text = lines[i].slice(m[0].length).trim();
     if (!text) continue;

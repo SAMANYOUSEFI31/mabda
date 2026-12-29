@@ -1,6 +1,6 @@
 /**
  * The canvas scene: ONE shape for the three layouts of the unified «بوم», built from the models that already exist
- * (mapModel for «رابطه‌ها», canvasModel for «تابلو», stored positions for «آزاد»). Pure — the view only draws a scene.
+ * (swimlane, lineage, and stored positions for «آزاد»). Pure — the view only draws a scene.
  *
  *  · items  — cards (object, node summary, asset, asset cluster, free note) with a fixed anatomy: type icon, title,
  *             status chip, small badges (review, expired, global reach; an assumption lives in «فکر», §۵۸)
@@ -21,8 +21,8 @@ import { isSingleThought } from './thinkingMarkers';
 import { keepsThoughtsOnly } from './noteRecord';
 import type { NoteThinkingItem } from './thinkingMarkers';
 import { openThoughts } from './thinkingSpace';
-import { buildMapModel, EDGE_LABEL } from './mapModel';
-import type { MapEdgeKind } from './mapModel';
+import { EDGE_LABEL } from './sceneEdges';
+import type { EdgeKind } from './sceneEdges';
 
 export type CanvasLayout = 'free' | 'overview' | 'lineage';
 export const LAYOUT_FA: Record<CanvasLayout, string> = { free: 'آزاد', overview: 'نمای کلی', lineage: 'دور یک مورد' };
@@ -32,7 +32,7 @@ export const LAYOUT_ABOUT: Record<CanvasLayout, { question: string; what: string
   lineage: { question: 'به چه تکیه دارد، روی چه اثر دارد؟', what: 'این مورد وسط؛ تکیه‌گاه‌ها سمت شروع، اثرپذیرها سمت پایان.' },
   free: { question: 'فکر کردن، پیش از ساختار.', what: 'فکر، یادداشت و کارت را هر جا بگذار. تا «به مبنا» را نزنی، فکر فکر می‌ماند.' },
 };
-export const EDGE_ABOUT: Record<MapEdgeKind, string> = {
+export const EDGE_ABOUT: Record<EdgeKind, string> = {
   dependency: 'ته پیکان عوض شود، سرِ آن بازبینی می‌خواهد.',
   lineage: 'مبنا عوض شود، خروجی قدیمی می‌شود.',
   supersedes: 'ته پیکان جای سرش را گرفته؛ قبلی در تاریخچه می‌ماند.',
@@ -82,7 +82,7 @@ export interface SceneItem {
   lane?: 'thinking' | 'confirmed';
 }
 export interface SceneBox { id: string; kind: 'group' | 'column' | 'row' | 'zone'; label: string; depth: number; x: number; y: number; w: number; h: number; nodeId?: string; count?: number; expanded?: boolean; hint?: string }
-export interface SceneEdge { id: string; kind: MapEdgeKind; label: string; /** one end is not approved yet: a suggested relation — it becomes real by itself when that end is approved */ pending?: boolean; /** the one that acts */ influencer: string; /** the one that is acted on */ influenced: string; count: number; /** a direct link that adds nothing: the same reach goes through another card — drawn quieter, never hidden */ redundant?: boolean }
+export interface SceneEdge { id: string; kind: EdgeKind; label: string; /** one end is not approved yet: a suggested relation — it becomes real by itself when that end is approved */ pending?: boolean; /** the one that acts */ influencer: string; /** the one that is acted on */ influenced: string; count: number; /** a direct link that adds nothing: the same reach goes through another card — drawn quieter, never hidden */ redundant?: boolean }
 export interface Scene { /** free: the height of what she arranged, when things not arranged yet stand beside it */ arrangedHeight?: number; /** lineage: the levels around the center and the what-if list */ lineage?: import('./lineage').Lineage; /** overview: the rows with their counters, the lines between rows and the layer count */ overview?: import('./swimlane').OverviewData; /** board: the ordered object ids of every cell (`column|row`) — what an undo of a move restores */ cells?: Record<string, string[]>; layout: CanvasLayout; items: SceneItem[]; boxes: SceneBox[]; edges: SceneEdge[]; width: number; height: number; summary: { objects: number; assets: number; notes: number; /** cards that are a thought, counted apart from the notes */ thoughts?: number }; /** the board's column / row kinds (display only unless columns = status) */ board?: { columns: BoardColumns; rows: BoardRows } }
 
 export interface SceneInput {

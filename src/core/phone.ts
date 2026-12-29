@@ -10,15 +10,12 @@
  * fixed prefix would double it (`09 09121234567`), and it shuts out numbers from abroad; this function is needed either way.
  */
 
-const DIGITS: Record<string, string> = {
-  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
-  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
-};
+import { latinDigits } from './persianFold';
 
 export type PhoneResult = { ok: true; e164: string; iran: boolean } | { ok: false; reason: 'empty' | 'not_mobile' | 'invalid' };
 
 export function normalizePhone(input: string): PhoneResult {
-  const latin = input.replace(/[۰-۹٠-٩]/g, (d) => DIGITS[d] ?? d);
+  const latin = latinDigits(input);
   // keep digits and one leading +; everything else a person or a page puts between digits goes
   const trimmed = latin.replace(/[\s‎‏‪-‮⁦-⁩ ().\-–—_/]/g, '');
   if (!trimmed) return { ok: false, reason: 'empty' };

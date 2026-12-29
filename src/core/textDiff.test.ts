@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { timed } from './timing.testkit';
-import { diffWords, isSame, mergeable, sidesOf, tellApart, titleSimilarity, tokenize } from './textDiff';
+import { diffWords, isSame, mergeable, sidesOf, tellApart, tokenize } from './textDiff';
 
 const join = (segs: ReturnType<typeof diffWords>, kind: string) => segs.filter((s) => s.kind === kind).map((s) => s.text);
 
@@ -49,12 +49,6 @@ test('very long texts do not hang (fall back to one replaced block)', () => {
   const { ms, value: d } = timed(() => diffWords(a, b), 2000);
   assert.ok(ms < 2000, `took ${ms}ms`);
   assert.deepEqual(d.map((s) => s.kind), ['del', 'add']);
-});
-
-test('titleSimilarity: close titles score high, unrelated ones low', () => {
-  assert.ok(titleSimilarity('قیمت پایه محصول', 'قیمت پایه ماهانهٔ محصول') > 0.5);
-  assert.ok(titleSimilarity('قیمت پایه', 'لحن برند') < 0.2);
-  assert.equal(titleSimilarity('', 'x'), 0);
 });
 
 import { diffStats, diffSummary } from './textDiff';

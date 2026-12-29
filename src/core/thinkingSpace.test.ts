@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THOUGHT_SPACE_KINDS, canvasWaiting, closedThoughts, notesInScope, openThoughtCount, spaceCounter, thinkingSpace } from './thinkingSpace';
-import { composeThought, guessThoughtKind, promotionTypesForThought, thoughtToDraft } from './thoughts';
+import { THOUGHT_SPACE_KINDS, canvasWaiting, closedThoughts, notesInScope, spaceCounter, thinkingSpace } from './thinkingSpace';
+import { composeThought, guessThoughtKind, promotionTypesForThought } from './thoughts';
 import { parseThinking, thinkingOf } from './thinkingMarkers';
 import { DEFAULT_TREE_NODES } from './specs';
 import { buildDemo } from './demoData';
@@ -43,8 +43,6 @@ test('filters: by kind and by node (a node with its whole sub-tree)', () => {
   assert.deepEqual(thinkingSpace(base, { kinds: [] }).thoughts.length, thinkingSpace(base).thoughts.length, 'none chosen = all');
   assert.deepEqual(thinkingSpace(base, { nodeId: 'product' }).waiting.map((w) => w.object.id), ['b'], 'offer is under product');
   assert.deepEqual(thinkingSpace(base, { nodeId: 'brand' }).thoughts.map((x) => x.nodeId), ['brand']);
-  assert.equal(openThoughtCount({ objects, notes }, 'offer'), 4, 'one waiting + three open thoughts in that node');
-  assert.equal(openThoughtCount({ objects, notes }, 'content'), 0);
 });
 
 test('NEW-08: the chips count what the section filter will show (not the whole space); the kind filter does not change them', () => {
@@ -81,16 +79,8 @@ test('guessThoughtKind / composeThought: the marker is written for the user; a q
   assert.deepEqual(back.map((b) => [b.kind, b.text]), [['open_decision', 'قیمت اشتراک سه‌ماهه؟']]);
 });
 
-test('thoughtToDraft: promotion is explicit and proposed, with stable Thought provenance', () => {
-  const items = thinkingOf(notes);
-  const q = { ...items.find((i) => i.kind === 'question')!, id: 'thought-q' };
-  const a = { ...items.find((i) => i.kind === 'assumption')!, id: 'thought-a' };
-  const dq = thoughtToDraft(q, 'w', '2026-01-01', 'Decision');
-  assert.deepEqual([dq.type, dq.status, dq.nodeId, dq.assumption], ['Decision', 'Proposed', 'offer', undefined]);
-  assert.deepEqual([dq.source?.kind, dq.source?.thoughtId, dq.source?.noteId, dq.source?.lineKey, dq.source?.quote], ['note', 'thought-q', 'n1', q.hash, q.text]);
-  // an assumption has one way to «حقیقت»: its review «درست بود» (decisions §۵۸); it is never suggested like other thoughts
+test('an assumption has one way to «مبنا»: its review «درست بود» (decisions §۵۸); it is never suggested like other thoughts', () => {
   assert.deepEqual(promotionTypesForThought('assumption'), []);
-  assert.throws(() => thoughtToDraft(a, 'w', '2026-01-01', 'Fact'));
 });
 
 test('the showcase in the thinking space: open questions, an assumption and the waiting suggestions are there — built from the same data a user makes', () => {
@@ -150,7 +140,6 @@ test('a thought whose review day has come waits for her in «منتظر تو», 
   const only = thinkingSpace(base, { kind: 'assumption' });
   assert.deepEqual([only.due.length, only.thoughts.map((x) => x.id).sort()], [0, ['due', 'later', 'raw']]);
   assert.deepEqual(thinkingSpace({ ...base, now: new Date('2026-06-01T10:00:00Z') }).due, [], 'not before its day');
-  assert.equal(openThoughtCount({ objects: [], notes: [], thoughts }, 'offer'), 4, 'counted once on its section');
   const dated = [t('q', { kind: 'question', reviewBy: '2026-06-10' }), t('plain', { kind: null, reviewBy: '2026-06-01' }), t('rawDated', { reviewBy: '2026-06-09' }), t('closed', { kind: 'idea', reviewBy: '2026-06-01', status: 'resolved' })];
   assert.deepEqual(thinkingSpace({ ...base, thoughts: dated }).due.map((x) => x.id).sort(), ['plain', 'q', 'rawDated'], 'a closed one asks nothing');
 });

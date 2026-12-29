@@ -8,6 +8,7 @@ import { isActiveContext } from './contextStatus';
 import { placesOf } from './effectiveContext';
 import { subtreeIds } from './nodeTree';
 import type { ScopeSeeds } from './packScope';
+import { FENCE_LINE } from './lineShape';
 
 /**
  * The sections of a request that hold nothing of «مبنا»: the picked ones (with their sub-sections when those are read too), or for the
@@ -23,7 +24,6 @@ export function emptySections(scope: ScopeSeeds, objects: readonly ContextObject
 }
 
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*$/;
-const FENCE = /^\s*(?:```|~~~)/;
 const RULE = /^\s*(?:[-*_]\s*){3,}$/;
 
 /**
@@ -37,7 +37,7 @@ export function emptyHeadings(markdown: string): string[] {
   const close = () => { if (open && open.name && !open.first) out.push(open.name); open = null; };
   for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
     if (!line.trim()) continue;
-    if (FENCE.test(line)) { fenced = !fenced; open = null; any = true; continue; }
+    if (FENCE_LINE.test(line)) { fenced = !fenced; open = null; any = true; continue; }
     const h = fenced ? null : HEADING.exec(line);
     if (h) {
       const now = open as { level: number } | null;

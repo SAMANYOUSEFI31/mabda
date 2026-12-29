@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContextPack } from './contextPack';
 import { buildAiRequest, explainOfRequest } from './aiRequest';
-import { asideSaid, coveredDescendants, fromText, leftWhy, reachSentence, relationOf, scopeLost, scopeSeeds, standingOver, togglePickedSection } from './packScope';
+import { asideSaid, coveredDescendants, fromText, leftWhy, reachSaid, scopeLost, scopeSeeds, standingOver, togglePickedSection } from './packScope';
 import { saidText } from './said';
 import { groupItems, groupLeft } from './scopeExplain';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
@@ -143,16 +143,15 @@ test('the request reads the SAME scope: several sections, «با زیربخش‌
   for (const id of inc(two)) assert.ok(fromPack.has(id) || objects.find((x) => x.id === id)!.assumption, `${id}: in the request ⇒ in the pack`);
 });
 
-test('relationOf / fromText / reachSentence: the words the user reads', () => {
+test('fromText / reachSaid: the words the user reads', () => {
   const sc = scopeSeeds(nodes, ['prod'], true);
   const c = objects.find((x) => x.id === 'c_here')!;
-  assert.equal(relationOf(c, sc, nodes), 'below');
   assert.equal(fromText(c, sc, nodes), 'از زیربخش «آفر و قیمت‌گذاری»');
-  assert.equal(relationOf(objects.find((x) => x.id === 'c_global')!, sc, nodes), 'global');
-  assert.equal(relationOf(objects.find((x) => x.id === 'f_brand')!, scopeSeeds(nodes, [], false), nodes), 'whole');
-  assert.match(reachSentence(objects.find((x) => x.id === 'c_global')!, nodes), /^همه‌جا به کار می‌رود/);
-  assert.match(reachSentence(c, nodes), /«آفر و قیمت‌گذاری»/);
-  assert.match(reachSentence(objects.find((x) => x.id === 'c_prod')!, nodes), /زیربخش/);
+  assert.match(fromText(objects.find((x) => x.id === 'c_global')!, sc, nodes), /، همه‌جا$/);
+  assert.match(fromText(objects.find((x) => x.id === 'f_brand')!, scopeSeeds(nodes, [], false), nodes), /^در «/);
+  assert.match(saidText(reachSaid(objects.find((x) => x.id === 'c_global')!, nodes)), /^همه‌جا به کار می‌رود/);
+  assert.match(saidText(reachSaid(c, nodes)), /«آفر و قیمت‌گذاری»/);
+  assert.match(saidText(reachSaid(objects.find((x) => x.id === 'c_prod')!, nodes)), /زیربخش/);
   assert.match(leftWhy('scope', c, nodes), /فقط در «آفر و قیمت‌گذاری» و زیربخش‌هایش/);
   assert.equal(standingOver(sc, objects, nodes, [], NOW).get('c_global')!.origin, 'global');
 });

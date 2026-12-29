@@ -312,17 +312,6 @@ export function routeEdge(a: Rect, b: Rect, o: RouteOptions = {}): Route {
 
 export interface RouteEdgeInput { id: string; /** the influencer */ from: string; /** the influenced */ to: string }
 
-/**
- * All lines at once: edges that meet the same side of a card are spread over separate slots (ordered by where the other
- * end is, so they do not cross at the card), and edges between the same two cards get separate lanes.
- */
-export function routeEdges(edges: RouteEdgeInput[], rects: Map<string, Rect>, o: { obstacles?: Rect[]; slotSpacing?: number } = {}): Map<string, Route> {
-  const router = createRouter(edges, rects, o);
-  const out = new Map<string, Route>();
-  for (const id of [...router.ids].sort((p, q) => p.localeCompare(q))) out.set(id, router.route(id)!);
-  return out;
-}
-
 /** the axis-aligned box of a route (its corners only: the rounding stays inside) */
 export function routeBounds(r: Route): Rect {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

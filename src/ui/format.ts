@@ -4,6 +4,8 @@
  * Stored / imported data: Latin digits and ISO dates. Normalize input with `toLatinDigits`.
  */
 
+import { latinDigits } from '../core/persianFold';
+
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 export const THOUSANDS_SEPARATOR = '٬';
 export const DECIMAL_SEPARATOR = '٫';
@@ -16,18 +18,9 @@ export function toFaDigits(value: string | number): string {
 
 /** Persian (۰-۹) and Arabic-Indic (٠-٩) digits -> Latin digits. Also normalizes ٫ ٬ ، separators. */
 export function toLatinDigits(value: string | number): string {
-  return String(value)
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  return latinDigits(String(value))
     .replace(/٫/g, '.')
     .replace(/[٬،]/g, ',');
-}
-
-/** Parse user input in any digit system. Returns NaN when it is not a number. */
-export function parseNumberInput(value: string): number {
-  const cleaned = toLatinDigits(value).replace(/[,\s]/g, '');
-  if (cleaned === '' || !/^-?\d*\.?\d+$/.test(cleaned)) return Number.NaN;
-  return Number(cleaned);
 }
 
 function groupThousands(intPart: string): string {
@@ -43,11 +36,6 @@ export function formatNumber(value: number, maxFractionDigits = 0): string {
   const trimmed = fraction ? fraction.replace(/0+$/, '') : '';
   const body = groupThousands(intPart) + (trimmed ? DECIMAL_SEPARATOR + trimmed : '');
   return toFaDigits((negative ? '-' : '') + body).replace(/-/, '−');
-}
-
-/** 0.256 -> ۲۶٪  (input is a ratio). */
-export function formatPercent(ratio: number, maxFractionDigits = 0): string {
-  return `${formatNumber(ratio * 100, maxFractionDigits)}٪`;
 }
 
 /** Percent from an already-scaled value: 26 -> ۲۶٪ */
@@ -70,9 +58,6 @@ function toDate(input: DateInput): Date | null {
 const DATE_FORMAT = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   year: 'numeric', month: 'long', day: 'numeric', timeZone: TEHRAN,
 });
-const DATE_SHORT_FORMAT = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-  year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TEHRAN,
-});
 const TIME_FORMAT = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TEHRAN,
 });
@@ -81,12 +66,6 @@ const TIME_FORMAT = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
 export function formatJalaliDate(input: DateInput): string {
   const d = toDate(input);
   return d ? DATE_FORMAT.format(d) : '';
-}
-
-/** ISO -> «۱۴۰۵/۰۸/۱۰». */
-export function formatJalaliShort(input: DateInput): string {
-  const d = toDate(input);
-  return d ? DATE_SHORT_FORMAT.format(d) : '';
 }
 
 /** ISO -> «۱۰ آبان ۱۴۰۵، ۱۴:۳۰». */
