@@ -6,8 +6,9 @@ import { see, sendAgain, takeBack, useUnsent } from '../../services/unsentAdds';
 import type { UnsentAdd } from '../../services/unsentAdds';
 
 const KIND_FA = { thought: 'فکر', note: 'یادداشت' } as const;
-type Of = Pick<UnsentAdd, 'wid' | 'kind'> & { nodeId?: string };
-const ofBox = (of: Of) => (u: UnsentAdd) => u.wid === of.wid && u.kind === of.kind && (of.nodeId === undefined || u.nodeId === of.nodeId);
+/** `kind` absent: a box that takes both (§۱۴۴) */
+type Of = Pick<UnsentAdd, 'wid'> & { kind?: UnsentAdd['kind']; nodeId?: string };
+const ofBox = (of: Of) => (u: UnsentAdd) => u.wid === of.wid && (of.kind === undefined || u.kind === of.kind) && (of.nodeId === undefined || u.nodeId === of.nodeId);
 
 /** what is known of them, and no more: one with no answer is never called «ثبت نشد» (§۱۳۵) */
 function known(list: readonly UnsentAdd[], one: 'این' | 'یک'): string {
@@ -23,7 +24,7 @@ const NO_ANSWER = 'جواب سرور نرسید. «دوباره» چیزی را 
  * What was sent from this box and has no «stored» yet (docs/decisions §۱۷۱): one place under the box, so the line she is writing on does
  * not move, with a row for each and one «دوباره» for all that could be taken the next time. `onEdit` is given only while the box is empty: a text never goes over, or into, another.
  */
-export const UnsentAdds: React.FC<Of & { onEdit?: (text: string) => void }> = ({ onEdit, ...of }) => {
+export const UnsentAdds: React.FC<Of & { onEdit?: (text: string, kind: UnsentAdd['kind']) => void }> = ({ onEdit, ...of }) => {
   const mine = useUnsent().filter(ofBox(of)).filter((u) => u.state !== 'sending');
   if (!mine.length) return null;
   const refused = mine.filter((u) => u.state === 'refused'), mixed = refused.length > 0 && refused.length < mine.length;
@@ -41,13 +42,13 @@ export const UnsentAdds: React.FC<Of & { onEdit?: (text: string) => void }> = ({
   );
 };
 
-const UnsentRow: React.FC<{ u: UnsentAdd; mark: boolean; onEdit?: (text: string) => void }> = ({ u, mark, onEdit }) => {
+const UnsentRow: React.FC<{ u: UnsentAdd; mark: boolean; onEdit?: (text: string, kind: UnsentAdd['kind']) => void }> = ({ u, mark, onEdit }) => {
   useEffect(() => see(u.id), [u.id]);
   return (
     <li className="flex flex-wrap items-center gap-inline-xs">
       <span className="font-medium" data-testid="unsent-add">«{clipWords(u.text, 80)}»</span>
       {mark && <span className="text-text-subtle">(معلوم نیست)</span>}
-      {onEdit && <Button type="button" size="sm" variant="ghost" className="ms-auto" onClick={() => { takeBack(u.id); onEdit(u.text); }}>برگرداندن به کادر</Button>}
+      {onEdit && <Button type="button" size="sm" variant="ghost" className="ms-auto" onClick={() => { takeBack(u.id); onEdit(u.text, u.kind); }}>برگرداندن به کادر</Button>}
     </li>
   );
 };
@@ -62,11 +63,11 @@ export function useAddCount(of: Of, saved: number): string {
 export function useUnsentReminder(wid: string): void {
   const toast = useToast();
   const hidden = useUnsent().filter((u) => u.wid === wid && u.state !== 'sending' && !u.busy && !u.seen);
-  const kind = hidden[0]?.kind, message = hidden.length ? `${known(hidden, 'یک')}؛ در «افزودن» مانده است.` : '';
+  const message = hidden.length ? `${known(hidden, 'یک')}؛ در «افزودن» مانده است.` : '';
   useEffect(() => {
-    if (!message || !kind) return;
+    if (!message) return;
     // the box itself may be about to show it
-    const t = setTimeout(() => toast.show({ intent: 'warning', duration: 60_000, message, action: { label: 'دیدن', onClick: () => requestAdd({ kind }) } }), 300);
+    const t = setTimeout(() => toast.show({ intent: 'warning', duration: 60_000, message, action: { label: 'دیدن', onClick: () => requestAdd({ kind: 'thought' }) /* the one box; no kind is asked for, so words waiting in it keep their own tick (§۱۴۴) */ } }), 300);
     return () => clearTimeout(t);
-  }, [message, kind, toast]);
+  }, [message, toast]);
 }
