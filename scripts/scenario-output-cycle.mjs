@@ -89,7 +89,7 @@ try {
       await dlg.getByRole('button', { name: 'وارد کردن متن' }).waitFor();
       await shot('rerequest-copied');
       await dlg.getByRole('button', { name: 'وارد کردن متن' }).click();
-      const imp = page.getByRole('dialog').filter({ hasText: 'این جواب کدام درخواست است' });
+      const imp = page.getByRole('dialog').filter({ hasText: 'این متن برای کدام درخواست است' });
       await imp.waitFor();
       // an answer whose marker the other tool dropped
       await imp.getByLabel('متن').fill('## Asset: متن منوی تازه\n\nمنوی تازه با قیمت‌های امروز.');

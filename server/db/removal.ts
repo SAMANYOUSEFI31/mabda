@@ -97,7 +97,9 @@ export function undoCreate(repo: Repo, s: Scope, id: string, linked: readonly st
   const carried = (r: { source_id: string; target_id: string; type: string }) => !!thought0 && had.has(`${r.type}:${r.source_id === id ? thought0 : r.source_id}>${r.target_id === id ? thought0 : r.target_id}`);
   // the form that made it wrote these links with it («وابسته به», «روی چه اثر دارد»): the same act, so not something since (§۱۱۶)
   const withIt = (r: { source_id: string; target_id: string; type: string }) => r.type === 'depends_on' && linked.includes(r.source_id === id ? r.target_id : r.source_id);
-  const busy = o.version !== 1 || o.status !== 'Confirmed' || o.provenance === 'Imported'
+  // it stood as a suggestion first: approving it was a second act, and this undoes one
+  const wasSuggested = repo.listChanges(s, { objectId: id }).some((c) => c.kind === 'proposal_accepted');
+  const busy = o.version !== 1 || o.status !== 'Confirmed' || wasSuggested
     || all.some((r) => (r.source_id === id || r.target_id === id) && !carried(r) && !withIt(r))
     || repo.listDeliverables(s).some((d) => builtFrom(d.usedContext).some((u) => u.id === id))
     || !!repo.db.prepare('SELECT 1 FROM metrics WHERE object_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId);

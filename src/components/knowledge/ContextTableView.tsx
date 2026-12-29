@@ -11,6 +11,7 @@ import { conflictPartners, DISPLAY_LABEL, displayState } from '../../core/displa
 import { isActiveContext } from '../../core/contextStatus';
 import { DELETED_SECTION, flatten } from '../../core/nodeTree';
 import { stateOf } from '../../core/contextStatus';
+import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { Facts } from '../shared/Facts';
 import { ArrangeBar } from './ArrangeBar';
 import type { Arrange } from './ArrangeBar';
@@ -38,8 +39,6 @@ interface ContextTableViewProps {
   relationships: ContextRelationship[];
   onArrange: Arrange;
   knownLabels: string[];
-  /** «منبع» of an item in a word (provenance.sourceWord) */
-  sourceOf: (o: ContextObject) => string;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
 
@@ -47,7 +46,7 @@ type Row = Record<string, unknown> & ContextObject;
 /** an example is not hers yet, and what was replaced or archived is history: neither is arranged */
 const canArrange = (o: ContextObject) => !o.sample && isActiveContext(o);
 
-export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, relationships, onArrange, knownLabels, onCreateSection, sourceOf }) => {
+export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, relationships, onArrange, knownLabels, onCreateSection }) => {
   const [search, setSearch] = useState('');
   const partners = useMemo(() => conflictPartners(known, conflicts), [known, conflicts]);
   // the same folding as every other search (ي/ك, digits, half-space, case): «۲۰» finds «20», «كتاب» finds «کتاب»; its labels too
@@ -67,13 +66,12 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
 
   // no «اقدام» column: the row itself is the step (tap, Enter), and its «ویرایش» on every row took the width of the text
   const columns: Array<TableColumn<Row>> = [
-    { key: 'title', label: 'عنوان', reads: 'name', sortBy: (r) => r.title, render: (r) => <span className="flex flex-col gap-stack-xs"><span className="label text-text-default">{r.title}</span>{!!r.facets?.length && <Facts labels={r.facets} />}</span> },
+    { key: 'title', label: 'عنوان', reads: 'name', sortBy: (r) => r.title, render: (r) => <span className="flex flex-col gap-stack-xs"><span className="label text-text-default">{r.title}</span><Facts labels={r.facets} rest={[!r.sample && isExample(r) && EXAMPLE_LABEL]} /></span> },
     { key: 'content', label: 'محتوا', reads: 'text', render: (r) => <span className="line-clamp-2 text-text-subtle">{markdownGlance(r.content)}</span> },
     { key: 'status', label: 'وضعیت', reads: 'state', sortBy: (r) => stateLabel(r), render: (r) => <StatusBadge value={r.sample ? r.status : stateOf(r, reviews)} conflict={!r.sample && partners.has(r.id)} /> },
     { key: 'type', label: 'نوع', sortBy: (r) => TYPE_ORDER.indexOf(r.type), render: (r) => <span className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
     // by the tree's own order, not the alphabet: the sections stand in the order she gave them
     { key: 'nodeId', label: 'بخش', sortBy: (r) => place.get(r.nodeId)?.at ?? -1, render: (r) => getNodeLabel(r.nodeId) },
-    { key: 'provenance', label: 'منبع', sortBy: (r) => sourceOf(r), render: (r) => sourceOf(r) },
   ];
   if (!objects.length && !onClearFilters) return <>{empty}</>;
   const clear = () => { setSearch(''); onClearFilters?.(); };

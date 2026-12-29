@@ -13,7 +13,7 @@
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, TreeNode } from '../types';
 import { dependentsOf } from './decisionGraph';
 import { isActiveContext } from './contextStatus';
-import { provenanceOf } from './provenance';
+import { isExample, provenanceOf } from './provenance';
 import { getSlotProvider } from './suggestionSlots';
 import { stripAbout, thoughtsAbout } from './thoughtAbout';
 
@@ -80,23 +80,25 @@ export function aroundOf(input: AroundInput): Around {
   else if (far > 0) rel.push({ key: 'far', role: 'روی این سوار است', text: 'موارد دورتر', far });
 
   // ── thoughts, source, outputs (the provenance chain is the single source of truth for the last two) ──
-  const prov = provenanceOf({ objectId, objects, relationships, notes: input.notes, deliverables: input.deliverables });
+  const prov = provenanceOf({ objectId, example: isExample(me), objects, relationships, notes: input.notes, deliverables: input.deliverables });
   const about = thoughtsAbout(input.thoughts.map((t, i) => ({ ...t, key: t.key ?? `t${i}` })), objectId, objects, nodes);
   const thoughtItems: AroundItem[] = about.map((t) => ({ key: `about:${t.key}`, text: stripAbout(t.text) || t.text, target: { type: 'thought', nodeId: t.nodeId } }));
   const sourceItems: AroundItem[] = prov.links.filter((l) => l.kind === 'thought' || l.kind === 'source').map((l, i) => ({
     key: `src:${i}`, text: l.text, ...(l.target?.type === 'note' ? { target: { type: 'note' as const, noteId: l.target.noteId, nodeId: l.target.nodeId } } : {}),
   }));
-  // an item that took another's place was not «written straight»: that is where it came from
+  // an item that took another's place: that is what it was made from
   if (!sourceItems.length) for (const l of prov.links) if (l.kind === 'replaced') sourceItems.push({ key: `src:${sourceItems.length}`, text: l.text, ...(l.target?.type === 'object' ? { target: l.target } : {}) });
   const outputItems: AroundItem[] = prov.links.filter((l) => l.kind === 'output').map((l, i) => ({
     key: `out:${i}`, text: l.text, ...(l.target?.type === 'output' ? { target: { type: 'output' as const, deliverableId: l.target.deliverableId } } : {}),
   }));
 
+
   const groups: AroundGroup[] = [
     { id: 'relations', title: 'رابطه‌ها و وابستگی‌ها', empty: 'به مورد دیگری وصل نیست.', items: rel },
     { id: 'thoughts', title: 'فکرهای باز دربارهٔ این', empty: 'فکر بازی دربارهٔ این نیست.', items: thoughtItems },
     { id: 'outputs', title: 'خروجی‌هایی که از این استفاده کرده‌اند', empty: 'الان خروجی‌ای از این استفاده نمی‌کند.', items: outputItems },
-    { id: 'source', title: 'منبع', empty: 'خودت مستقیم نوشته‌ای.', items: sourceItems },
+    // only what it was made from here; with nothing to open there is nothing to say (§۱۶۴)
+    ...(sourceItems.length ? [{ id: 'source' as const, title: 'منبع', empty: '', items: sourceItems }] : []),
   ];
   return { groups, total: groups.reduce((n, g) => n + g.items.length, 0) };
 }

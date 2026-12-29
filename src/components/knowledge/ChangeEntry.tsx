@@ -5,7 +5,7 @@
 
 import React from 'react';
 import type { ContextChange } from '../../types';
-import { PROVENANCE_LABEL, STATUS_META, formatJalaliDate, formatNumber } from '../../ui';
+import { STATUS_META, formatJalaliDate, formatNumber } from '../../ui';
 import { VERDICT_FA } from '../../core/metricsText';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import type { NuqtaState } from '../../ui';
@@ -16,12 +16,14 @@ import { joinNames, listNames } from '../../core/said';
 // every field a Change can carry has a name here: a field without one used to print its raw key and value («overrides: ← dm_…»,
 // decisions §۴۹). A value is always said in words (a title, a date, a label), never as an id
 const FIELD_FA: Record<string, string> = {
-  type: 'نوع', title: 'عنوان', content: 'متن', nodeId: 'بخش', slotKey: 'جایگاه', provenance: 'منشأ', status: 'وضعیت', dependsOn: 'وابسته به',
+  type: 'نوع', title: 'عنوان', content: 'متن', nodeId: 'بخش', slotKey: 'جایگاه', status: 'وضعیت', dependsOn: 'وابسته به',
   supersededById: 'جایگزین', supersedes: 'جایگزین‌کنندهٔ', overrides: 'در بخش خودش کنار می‌گذارد', overridesWaiting: 'با تأیید، در بخش خودش کنار می‌گذارد', reach: 'کجا به کار برود', validUntil: 'اعتبار تا',
   assumption: 'فرض', reviewBy: 'بازبینی فرض در', record: 'روند تصمیم', facets: 'برچسب‌ها', examples: 'مثال‌ها', verdict: 'داوری', observedOn: 'تاریخ مشاهده', alsoIn: 'بخش‌های دیگر',
 };
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const TEXT_FIELDS = new Set(['title', 'content']);
+/** a record, never said: it is no act of hers and claims who wrote the text (§۱۶۴) */
+const UNSAID = new Set(['provenance']);
 
 interface Lookups { titleOf?: (id: string) => string; nodeLabel?: (id: string) => string }
 
@@ -41,7 +43,6 @@ function shown(field: string, v: unknown, l: Lookups): string {
   if (field === 'verdict') return VERDICT_FA[v as keyof typeof VERDICT_FA] ?? 'ثبت شد';
   if (field === 'facets') return ids(v).length ? listNames(ids(v)) : 'هیچ';
   if (field === 'examples') return Array.isArray(v) ? (v.length ? `${formatNumber(v.length)} مثال` : 'هیچ') : 'عوض شد';
-  if (field === 'provenance') return PROVENANCE_LABEL[v as keyof typeof PROVENANCE_LABEL] ?? 'منبع دیگر'; // the one dictionary (ui/mabda.tsx)
   // a structured or unknown value (a decision record, a slot key) is not shown raw: only that it changed
   if (typeof v === 'object' || field === 'record' || field === 'slotKey' || !(field in FIELD_FA)) return 'عوض شد';
   return String(v);
@@ -61,7 +62,7 @@ export function stateAfter(c: ContextChange): NuqtaState | undefined {
 
 /** the texts a change replaced, and its other fields */
 const parts = (c: ContextChange) => {
-  const all = Object.keys(c.after ?? {});
+  const all = Object.keys(c.after ?? {}).filter((f) => !UNSAID.has(f));
   return { texts: all.filter((f) => TEXT_FIELDS.has(f) && f in (c.before ?? {})), other: all.filter((f) => !TEXT_FIELDS.has(f)) };
 };
 export const hasDetail = (c: ContextChange): boolean => { const p = parts(c); return p.texts.length + p.other.length > 0; };

@@ -84,7 +84,8 @@ export const CHANGE_KIND_FA: Record<ContextChangeKind, string> = {
   proposal_accepted: 'پیشنهاد تأیید شد', proposal_rejected: 'پیشنهاد رد شد', contradiction_resolved: 'تناقض حل شد', imported: 'ثبت شد', review_accepted: 'بدون تغییر پذیرفته شد', outcome_noted: 'نتیجه ثبت شد', node_from_note: 'بخش از یادداشت ساخته شد', node_restored: 'بخش برگشت', purged: 'یک مورد حذف دائمی شد', node_deleted: 'بخش حذف شد', node_moved: 'بخش جابه‌جا شد',
   metric_created: 'پایش ثبت شد', metric_edited: 'پایش ویرایش شد', metric_archived: 'پایش بایگانی شد', metric_restored: 'پایش برگشت', measurement_added: 'عدد ثبت شد', measurement_proposed: 'عدد پیشنهاد شد', measurement_removed: 'عدد حذف شد',
 };
-export const ACTOR_FA: Record<ContextChangeActor, string> = { user: 'خودت', mcp: 'ابزار دیگر', chat: 'گفتگو', coach: 'مربی دانش', import: 'ورود', system: 'سامانه' };
+/** said beside a change only when the product did it without her; every other change is an act of hers, whoever wrote the text (§۱۶۴) */
+export const doneBy = (c: Pick<ContextChange, 'actor' | 'actorLabel'>): string => (c.actor === 'system' ? ['سامانه', c.actorLabel].filter(Boolean).join('، ') : '');
 
 const IN_BASIS: ReadonlyArray<unknown> = ['Confirmed', 'Needs Review'] satisfies ContextState[];
 /**

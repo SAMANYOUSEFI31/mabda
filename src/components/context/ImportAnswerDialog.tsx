@@ -64,7 +64,7 @@ interface Props {
   /** `source.thoughtId`: the open thought this suggestion answers (it is resolved by it, as «تبدیل» in «فکر» does); `record`: a decision's set-aside options */
   onProposeContext: (p: { type: ContextType; title: string; content: string; nodeId: string; source: ObjectSource; record?: DecisionRecord; observedOn?: string; /** what she said this rests on, among what the request carried */ dependsOn?: string[] }) => Promise<boolean>;
   /** an update of knowledge that already exists: a DRAFT on it (the person approves it later), never an overwrite */
-  onUpdateDraft?: (objectId: string, p: { title: string; content: string; reason: string }) => Promise<boolean>;
+  onUpdateDraft?: (objectId: string, p: { title: string; content: string; reason?: string }) => Promise<boolean>;
   onSaveAsset: (asset: GeneratedDeliverable) => Promise<boolean>;
   /** the space's outputs: an answer to «درخواست دوباره» of one of them updates it (the request carried its id) */
   deliverables?: GeneratedDeliverable[];
@@ -356,7 +356,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     if (c.action === 'update' && tid && onUpdateDraft) {
       const existing = objects.find((o) => o.id === tid);
       if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'موردی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
-      const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : titleAfter(existing.title, existing.content, m.body), content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
+      const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : titleAfter(existing.title, existing.content, m.body), content: m.body, ...(res?.packTitle ? { reason: `برای درخواست «${res.packTitle}»` } : {}) });
       if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» منتظر توست`, 'waiting');
       return ok;
     }
@@ -487,7 +487,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
             {packsFailed && <Alert intent="warning" action={<Button size="sm" variant="secondary" onClick={loadPacks}>دوباره</Button>}>درخواست‌های قبلی‌ات خوانده نشد؛ فعلاً نمی‌شود این‌جا یکی را انتخاب کرد.</Alert>}
             <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
               {packs.length > 0 && <div className="sm:flex-1">
-                <Select label="این جواب کدام درخواست است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)}
+                <Select label="این متن برای کدام درخواست است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)}
                   // said before she splits it: the answer of a «درخواست دوباره» takes the place of its output (not a second one)
                   hint={(() => { const o = deliverables.find((d) => d.id === packs.find((p) => p.id === packId)?.replaces && !d.archivedAt); return o ? `جای خروجی «${clip(o.title, 40)}» می‌نشیند.` : undefined; })()}
                   options={[{ value: '', label: 'هیچ‌کدام' }, ...packOptions(packs)]} />
@@ -516,14 +516,14 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 {parts && blocks.length === 1 && blocks[0].kind === 'asset' && !blocks[0].done && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => { setEditingBlock(null); setBlockErrors({}); setBlocks(parts); setParts(null); setWhole(false); }}>جدا کردن بخش‌ها</Button>}
                 {beforeMerge && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={undoMerge}>برگرداندن ادغام</Button>}
                 {removed.length > 0 && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={restoreRemoved}>برگرداندن ({formatNumber(removed.length)})</Button>}
-                {res.packId ? <Badge icon="Link2">جواب درخواست «{res.packTitle}»{res.usedContext.length > 0 ? `، با ${formatNumber(res.usedContext.length)} مورد` : ''}</Badge> : null}
+                {res.packId ? <Badge icon="Link2">برای درخواست «{res.packTitle}»{res.usedContext.length > 0 ? `، با ${formatNumber(res.usedContext.length)} مورد` : ''}</Badge> : null}
               </div>
               <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => setEditingSource(true)}>ویرایش متن</Button>
             </div>
             {res.warning && <Alert intent="warning">{res.warning}</Alert>}
             {res.packUnknown && (
               <Alert intent="info" action={packs.length > 0 ? <Button size="sm" variant="secondary" onClick={() => setEditingSource(true)}>انتخاب درخواست</Button> : undefined}>
-                درخواست این جواب در این فضا پیدا نشد؛ پس معلوم نیست از کدام موردها ساخته شده.
+                درخواست این متن در این فضا پیدا نشد؛ پس معلوم نیست از کدام موردها ساخته شده.
               </Alert>
             )}
             {mergeFrom && (
@@ -725,7 +725,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       {/* a closed question on each item, not a list on each: an answer of ten items must stay readable. An observation is the
                           record of a day and never goes stale, so it is not asked */}
                       {isContextKind(b.kind) && b.kind !== 'observation' && c.action === 'new' && carried.length > 0 && (c.asksBasis
-                        ? <BasisOffer focus items={carried} nodes={nodes} picked={c.dependsOn ?? []} from="درخواست این جواب این‌ها را داشت." onChange={(ids) => setChoice((s) => ({ ...s, [b.id]: { ...c, dependsOn: ids } }))} />
+                        ? <BasisOffer focus items={carried} nodes={nodes} picked={c.dependsOn ?? []} from="درخواست این متن این‌ها را داشت." onChange={(ids) => setChoice((s) => ({ ...s, [b.id]: { ...c, dependsOn: ids } }))} />
                         : <div><Button size="sm" variant="ghost" iconStart="ChevronDown" className="-ms-inset-md" aria-expanded={false} onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, asksBasis: true } }))}>به کدام وابسته است؟</Button></div>)}
                       {Boolean(m.rejected?.length) && (
                         <div className="flex flex-col gap-stack-xs" data-testid="block-rejected">

@@ -54,9 +54,10 @@ test('every kind has its own rule text, and the common rules are always there', 
   assert.match(buildAiRequest(base({ kind: 'change_review' })).markdown, /قبل ← بعد/);
 });
 
-test('every document carries id@version and its origin', () => {
+test('every document carries id@version, and nothing about who wrote it (§۱۶۴)', () => {
   const md = buildAiRequest(base()).markdown;
-  assert.match(md, /<document id="f_aud@v2" type="Fact" node="کسب‌وکار ‹ مخاطب" source="ورودی کاربر">/);
+  assert.match(md, /<document id="f_aud@v2" type="Fact" node="کسب‌وکار ‹ مخاطب">/);
+  assert.doesNotMatch(md, /source=|ورودی کاربر|پیشنهاد ابزار|واردشده/);
 });
 
 test('an assumption is apart from facts, with the rule; the question kind leaves it out', () => {

@@ -87,12 +87,12 @@ test('provenance: the thought it came from, the source, what it replaced, what r
   assert.deepEqual(none.links, [], 'nothing invented');
 });
 
-test('provenance: a note that is gone is said so; an AI source names itself; an older version used by an output is flagged', () => {
+test('provenance: a note that is gone is said so; a tool is not named; an older version used by an output is flagged', () => {
   const gone = provenanceOf({ objectId: 'a', objects: [obj('a', 'root', { source: { kind: 'note', noteId: 'missing' } as never })], relationships: [], notes: [], deliverables: [] });
   assert.match(gone.links[0].text, /دیگر نیست/);
   const ai = provenanceOf({ objectId: 'b', objects: [obj('b', 'root', { source: { kind: 'mcp', label: 'Claude' } as never, version: 3 })], relationships: [], notes: [], deliverables: [{ id: 'd', title: 'خروجی', usedContext: [{ id: 'b', version: 2 }] }] as never });
-  assert.match(ai.links[0].text, /ابزار دیگر \(«Claude»\)/);
-  assert.match(ai.links[1].text, /نسخهٔ 2/);
+  assert.equal(ai.links.length, 1);
+  assert.match(ai.links[0].text, /نسخهٔ 2/);
 });
 
 // ── connect tool ──
@@ -137,8 +137,8 @@ test('connect: an indirect duplicate and an unapproved end only add a note; noth
   assert.deepEqual(connectionUndo({ type: 'overrides', fromId: 'A', toId: 'B' }, rs), { type: 'removeRelation', relType: 'overrides', fromId: 'A', toId: 'B' });
 });
 
-test('provenance: an example Mabda wrote says so, never «خودت مستقیم نوشته‌ای»', () => {
-  const p = provenanceOf({ objectId: 's', objects: [obj('s', 'root', { provenance: 'Sample' })], relationships: [], notes: [], deliverables: [] });
+test('provenance: an example Mabda wrote says so', () => {
+  const p = provenanceOf({ objectId: 's', example: true, objects: [obj('s', 'root', { provenance: 'Sample' })], relationships: [], notes: [], deliverables: [] });
   assert.equal(p.links.length, 1);
   assert.match(p.links[0].text, /نمونه است، نه نوشتهٔ تو/);
 });

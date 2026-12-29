@@ -41,7 +41,7 @@
 | **ساختار و دامنهٔ اثر** | عضویت در بخش (`nodeId`)، ارث‌بری رو به پایین، `reach` (همه‌جا / این بخش و زیربخش‌ها)، `overrides` (کنار گذاشتن) | `src/core/effectiveContext.ts` (`effectiveFor`)؛ `context_relationships.type='overrides'` |
 | **رابطه** | «دربارهٔ» (فکر ← دانش یا بخش)؛ «تکیه دارد» (`depends_on`)؛ «جایگزین» (`supersedes`)؛ «اعمال نشود» (`overrides`)؛ «گزینهٔ» یک تصمیم باز | `thought_about`؛ `context_relationships`؛ گزینه‌ها = خطوط `- ` زیر خط تصمیم باز در یادداشت (`src/core/decisionOptions.ts`) |
 | **تبار** | «مشتق از» (فکر از فکر)، «تبدیل‌شده به» (فکر ← دانش پیشنهادی)، «ساخته‌شده از» (خروجی ← دانش) | `thought_derivations`؛ `thoughts.resolved_object_id` + `source.thoughtId`؛ `deliverables.usedContext` |
-| **منشأ (source)** | شاهد: از کدام یادداشت/فایل/پاسخ/گفتگو، با نقل | ستون JSON `context_objects.source`؛ `src/core/provenance.ts` |
+| **منشأ (source)** | شاهد: از کدام یادداشت، فکر، خروجی یا فایلِ همین‌جا، با نقل؛ سرچشمهٔ بیرونی گفته نمی‌شود (§۱۶۴) | ستون JSON `context_objects.source`؛ `src/core/provenance.ts` |
 | **تاریخچه** | رکوردهای فقط‌افزودنی: تغییر دانش، رخداد و بازنگری فکر | `context_changes`، `thought_events`، `thought_revisions`؛ `src/core/changeLog.ts` |
 
 ## ۴. سازوکارهای قطعی (بدون AI)

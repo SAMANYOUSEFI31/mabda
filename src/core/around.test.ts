@@ -25,7 +25,7 @@ test('relations: both directions, what replaced what, and how many rest on it on
   assert.ok(roles.includes('از این مشتق شده:x'));
   assert.equal(group(a, 'relations').items.find((i) => i.object?.id === 'c')?.far, 1, 'd rests on c which rests on a');
   assert.ok(a.total >= 4);
-  assert.deepEqual(group(a, 'source').items.map((i) => i.target), [{ type: 'object', objectId: 'old' }], 'it took another\'s place: never «خودت مستقیم نوشته‌ای»');
+  assert.deepEqual(group(a, 'source').items.map((i) => i.target), [{ type: 'object', objectId: 'old' }], 'it took another\'s place, which is what it was made from');
 });
 
 test('thoughts that name it, outputs that used it (with the version) and the source are in the same place', () => {
@@ -43,9 +43,9 @@ test('thoughts that name it, outputs that used it (with the version) and the sou
   assert.deepEqual(group(a, 'source').items[0].target, { type: 'note', noteId: 'note1', nodeId: 'n' });
 });
 
-test('a lone piece of knowledge has four empty groups with a sentence each, and an unknown id has none', () => {
+test('a lone piece of knowledge has three empty groups with a sentence each, no «منبع» to claim anything (§۱۶۴), and an unknown id has none', () => {
   const a = aroundOf({ ...base, objectId: 'd' });
-  assert.equal(a.groups.length, 4);
+  assert.deepEqual(a.groups.map((g) => g.id), ['relations', 'thoughts', 'outputs']);
   assert.equal(group(a, 'outputs').items.length, 0);
   assert.ok(group(a, 'outputs').empty.length > 5);
   assert.deepEqual(aroundOf({ ...base, objectId: 'nope' }), { groups: [], total: 0 });

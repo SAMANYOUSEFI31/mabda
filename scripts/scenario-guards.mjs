@@ -2464,7 +2464,7 @@ try {
         await nav(page, 'مبنا'); await radio(page, 'جدول');
         const wrap = page.locator('.mb-table-wrap'); await wrap.waitFor();
         const names = () => wrap.evaluate((w) => [...w.querySelectorAll('thead th')].map((h) => h.innerText.trim()));
-        assert.equal((await names()).length, 6, 'every column is there at every width');
+        assert.equal((await names()).length, 5, 'every column is there at every width'); // one fewer since §۱۶۴: where a text came from is not said
         const sizes = await wrap.evaluate((w) => { const c = (s) => w.querySelector(s).offsetWidth; return { name: c('td.is-name'), one: w.querySelectorAll('thead th')[3].offsetWidth, more: w.scrollWidth - w.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; });
         assert.ok(sizes.page <= 0, 'the page scrolls sideways');
         if (width >= 1280) { assert.ok(sizes.more <= 1, 'a wide page scrolls its table'); assert.ok(sizes.name > sizes.one); }
@@ -2543,7 +2543,7 @@ try {
       });
       await guard('two requests of one day and one kind can be told apart when an answer is pasted (§۱۲۳)', async () => {
         await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('وارد کردن'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
-        const s = page.getByLabel(/این جواب کدام درخواست است/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
+        const s = page.getByLabel(/این متن برای کدام درخواست است/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
         assert.equal(new Set(names).size, names.length, names.join(' | '));
       });
     } finally { await ctx.close(); }
@@ -2689,7 +2689,7 @@ try {
         await page.getByRole('main').getByRole('button', { name: 'وارد کردن متن' }).first().click();
         await dialog().locator('textarea').first().fill(`${request.match(/<!-- mabda-pack:\S+ -->/)[0]}\n## خروجی: ${text}\n${text}`);
         await dialog().getByRole('button', { name: 'جدا کردن موردها' }).click();
-        await dialog().getByText(/^جواب درخواست/).waitFor();
+        await dialog().getByText(/^برای درخواست/).waitFor();
       };
       const keep = async () => { const n = (await outputs()).map((d) => d.content).join(); await dialog().getByRole('button', { name: /^(ثبت|ذخیره|به‌روز|افزودن|جایگزین)/ }).last().click(); for (let i = 0; i < 50 && (await outputs()).map((d) => d.content).join() === n; i++) await wait(100); await dialog().getByRole('button', { name: /^(تمام|بستن)$/ }).last().click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
       try {
