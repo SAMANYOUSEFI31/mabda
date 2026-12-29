@@ -37,6 +37,9 @@ export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, options
   useEffect(() => { if (spaceKinds) { setKinds(spaceKinds.kinds); setLabel(''); setClosedOpen(!!spaceKinds.closed); setSpaceKinds(undefined); } }, [spaceKinds]); // eslint-disable-line react-hooks/exhaustive-deps
   const canvas = thinkingView === 'canvas', inView = partsInView(thinkingView, beside);
   const [allNotes, setAllNotes] = useState(false);
+  // a view chosen here, not the one the page opened on (that one is whole at once: coming back lands at the scroll she left)
+  const openedOn = useRef(thinkingView), changed = useRef(false);
+  if (openedOn.current !== thinkingView) changed.current = true;
   // the numbers of the switch are the whole space's, two numbers, never one sum: they say where things are before a press
   const open = useMemo(() => openThoughts({ thoughts: thinking, notes: data.notes, objects: workspaceContexts }).length, [thinking, data.notes, workspaceContexts]);
   // a link to a part lands where that part begins, also from further down this same page; one note opens by itself (NotesView)
@@ -111,6 +114,7 @@ export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, options
                 beside={beside}
                 rest={allNotes}
                 onRest={() => setAllNotes(true)}
+                quick={changed.current}
                 filters={inView.notes && !inView.thoughts}
                 shown={inView.notes ? thinkingLanding?.noteId : undefined}
                 onShown={() => setThinkingLanding(undefined)}

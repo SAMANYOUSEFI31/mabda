@@ -983,6 +983,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @container mb-frame (max-width: 53.98rem){ .mb-page-frame > *{max-inline-size:var(--container-prose)} }
 /* «فکر» with room for both: thoughts and notes side by side (ThinkingParts.tsx decides, by the page's own width). The thoughts are the part with
    something to do, so they take the larger share. One page scrolls, not each column (decisions §۱۷۳) */
+/* a part of «فکر» that waits for its turn keeps the layout it had (a long list is not laid out again on every press of the switch); out of
+   sight, of Tab and of a screen reader like `hidden`; a browser without this does not draw it at all */
+@layer components{ .mb-part[data-waiting]{display:none} @supports (content-visibility:hidden){.mb-part[data-waiting]{display:block;content-visibility:hidden}} }
 @layer components{ .mb-beside{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);column-gap:var(--space-10);align-items:start} }
 /* Home's margin when it is not beside the text: after the list and what «جزئیات بیشتر» opens, its blocks side by side where two
    fit (they never expand in place, so the columns never jump), each under a hairline rule like a sidebar in print */

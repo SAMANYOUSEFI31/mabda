@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { besideEachOther, partsInView } from '../../core/thinkingParts';
 import type { ThinkingView } from '../../core/thinkingParts';
@@ -27,6 +27,19 @@ interface Props {
   thoughts: React.ReactNode;
   notes: React.ReactNode;
 }
+
+/**
+ * What a part shows on the press is what it showed last, at once; what the press itself changes in it (whose filters stand in the page's
+ * head) is drawn right after. Redrawing both lists first kept the last view on the screen, under the other one's name, for half a second.
+ */
+const AtOnce: React.FC<{ on: boolean; children: React.ReactNode }> = ({ on, children }) => {
+  const [drawn, setDrawn] = useState(on);
+  const last = useRef(children);
+  const body = drawn === on ? children : last.current;
+  useEffect(() => { last.current = body; });
+  useEffect(() => { if (drawn !== on) requestAnimationFrame(() => requestAnimationFrame(() => startTransition(() => setDrawn(on)))); }, [drawn, on]);
+  return <>{body}</>;
+};
 
 /** the row she is reading in a part: the first one that is not above the window */
 const rowInSight = (part: HTMLElement | null) => {
@@ -72,7 +85,7 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
   const enter = chosen.current.moved ? viewEnterClass : undefined;
 
   const part = (name: 'list' | 'notes', on: boolean, body: React.ReactNode) => (
-    <div ref={parts[name]} hidden={!on} tabIndex={-1} data-part={name} data-axis={axis} className={cx('min-w-space-0', on && enter)} onFocusCapture={() => { last.current = name; }} onPointerDownCapture={() => { last.current = name; }}>{body}</div>
+    <div ref={parts[name]} data-waiting={!on || undefined} tabIndex={-1} data-part={name} data-axis={axis} className={cx('mb-part min-w-space-0', on && enter)} onFocusCapture={() => { last.current = name; }} onPointerDownCapture={() => { last.current = name; }}><AtOnce on={on}>{body}</AtOnce></div>
   );
   return (
     <div ref={el} className={beside ? 'mb-beside' : undefined} data-beside={beside || undefined}>

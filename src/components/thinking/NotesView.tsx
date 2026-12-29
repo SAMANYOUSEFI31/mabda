@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, Note, StoredFile, TreeNode } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import type { TellHere } from '../../core/notStored';
@@ -42,6 +42,8 @@ interface Props {
   /** the rest of a long list was asked for */
   rest: boolean;
   onRest: () => void;
+  /** chosen in the switch: the first rows come with the view, the rest right after it, so a long list never holds the last view on the screen */
+  quick: boolean;
   /** «فیلترها» in the page's head is this view's to put there */
   filters: boolean;
   /** the note she came for: opened, and forgotten once it is */
@@ -81,23 +83,26 @@ const NewNote: React.FC<{ wid: string; nodeId: string; objects: ContextObject[];
  * has room. The only filter is the section, and it only takes rows away: a note has no kind and no label (§۱۰۵). One list with the
  * files, the newest first, each with its section and its day (§۱۴۶). A row is the text's first words; a press opens it whole.
  */
-export const NotesView: React.FC<Props> = ({ wid, notes, files, onOpenFiles, nodes, objects, thoughts, nodeId, own, onNodeChange, onOwnChange, beside, rest, onRest, filters, shown, onShown, onOpenObject, onAdd, acts }) => {
+export const NotesView: React.FC<Props> = ({ wid, notes, files, onOpenFiles, nodes, objects, thoughts, nodeId, own, onNodeChange, onOwnChange, beside, rest, onRest, quick, filters, shown, onShown, onOpenObject, onAdd, acts }) => {
   const mine = useMemo(() => notesInScope(notes, nodes, nodeId, own), [notes, nodes, nodeId, own]);
   const kept = useMemo(() => filesInScope(files, nodes, nodeId, own), [files, nodes, nodeId, own]);
   const all = useMemo(() => newestWritten<Row>([...mine.map((note) => ({ id: note.id, createdAt: isPendingNote(note.id) ? undefined : note.createdAt, note })), ...kept.map((file) => ({ id: file.id, createdAt: file.createdAt, file }))]), [mine, kept]);
   const capped = beside && !rest && all.length > NOTES_BESIDE;
-  const { rows, rowRef } = useLeaving(capped ? all.slice(0, NOTES_BESIDE) : all, (r) => r.id);
+  const [ahead, setAhead] = useState(quick);
+  // two frames: the first rows are painted before the rest is built
+  useEffect(() => { if (ahead) requestAnimationFrame(() => requestAnimationFrame(() => startTransition(() => setAhead(false)))); }, [ahead]);
+  const { rows, rowRef } = useLeaving(capped || ahead ? all.slice(0, NOTES_BESIDE) : all, (r) => r.id);
   const [reading, setReading] = useState<string | null>(null);
   const read = reading ? notes.find((n) => n.id === reading) : undefined; // deleted, or made a thought: there is nothing left to read
   const list = useRef<HTMLUListElement>(null);
   const focusRow = (id: string) => { const row = document.getElementById(`note-${id}`); row?.scrollIntoView({ block: 'center' }); (row?.querySelector<HTMLElement>('[role=button],button') ?? row)?.focus({ preventScroll: true }); };
   // a search or an item's source came for one note: its row first, so closing the text leaves her on it
   useEffect(() => {
-    if (!shown) return;
+    if (!shown || ahead) return;
     if (capped && all.findIndex((r) => r.id === shown) >= NOTES_BESIDE) { onRest(); return; }
     if (all.some((r) => r.id === shown)) { focusRow(shown); setReading(shown); }
     onShown();
-  }, [shown, capped, all]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown, capped, ahead, all]); // eslint-disable-line react-hooks/exhaustive-deps
   const showRest = () => { const next = all[NOTES_BESIDE]; onRest(); requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[id="note-${next.id}"] [role=button]`)?.focus({ preventScroll: true })); };
   const clear = () => onNodeChange(undefined);
   const counts = [(mine.length > 0 || !kept.length) && `یادداشت‌ها (${formatNumber(mine.length)})`, kept.length > 0 && `فایل‌ها (${formatNumber(kept.length)})`].filter(Boolean).join('، ');
@@ -112,7 +117,7 @@ export const NotesView: React.FC<Props> = ({ wid, notes, files, onOpenFiles, nod
       {all.length === 0 && !nodeId
         ? <EmptyState title="یادداشتی این‌جا نیست" description="صورت‌جلسه، یک پیام یا هر متنی که می‌خواهی همان‌طور که هست بماند." action={<Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'note' })}>افزودن یادداشت</Button>} />
         : <section className="flex flex-col gap-stack-sm" aria-label={kept.length ? 'یادداشت‌ها و فایل‌ها' : 'یادداشت‌ها'}>
-            <h2 className="title-3 text-text-default">{counts}</h2>
+            <div className="flex min-h-control-sm items-center"><h2 className="title-3 text-text-default">{counts}</h2></div>
             <div><Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ جایی فرستاده نمی‌شود</Badge></div>
             {nodeId && <NewNote key={nodeId} wid={wid} nodeId={nodeId} objects={objects} onAdd={onAdd} />}
             {rows.length > 0 && <ul ref={list} className="flex flex-col gap-stack-sm" aria-label="یادداشت‌ها">

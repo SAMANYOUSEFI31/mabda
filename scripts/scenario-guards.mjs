@@ -1383,7 +1383,7 @@ try {
         await radio(page, 'فکرها'); await box.waitFor({ state: 'hidden' });
         if (!beside) await page.evaluate((phone) => {
           const add = phone ? document.querySelector('[data-testid=quick-capture-fab]') : [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'افزودن');
-          new MutationObserver((_, o) => { if (document.querySelector('[data-part=notes]:not([hidden]) [data-testid=thinking-notes]')) { o.disconnect(); add.click(); } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+          new MutationObserver((_, o) => { if (document.querySelector('[data-part=notes]:not([data-waiting]) [data-testid=thinking-notes]')) { o.disconnect(); add.click(); } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-waiting'] });
           [...document.querySelectorAll('[role=radio]')].find((r) => r.textContent.trim().startsWith('یادداشت‌ها')).click();
         }, width < 768);
         if (!beside) { await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor({ timeout: 5000 }); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' }); }
@@ -1408,6 +1408,7 @@ try {
       await page.locator('[data-beside]').waitFor(); assert.deepEqual(await shown(), [true, true]);
       assert.ok((await part('list').boundingBox()).x > (await part('notes').boundingBox()).x, 'the thoughts come first');
       assert.equal(await page.getByTestId('thinking-filter-button').count(), 1, 'one way to narrow the page');
+      const heads = await page.evaluate(() => [...document.querySelectorAll('[data-part] h2')].map((h) => h.getBoundingClientRect().top)); assert.ok(Math.abs(heads[0] - heads[1]) < 1, `the two headings are not level: ${heads}`);
       // the newest first, and only so many notes beside the thoughts until the rest is asked for
       assert.ok((await part('list').locator('li[id^=thought-]').first().textContent()).includes(`فکر پهن 14 ${id}`));
       assert.equal(await part('notes').locator('li').count(), 12); await page.getByTestId('notes-rest').click(); assert.ok(await part('notes').locator('li').count() > 14);
@@ -1422,6 +1423,16 @@ try {
       const field = w.getByRole('textbox', { name: 'ویرایش یادداشت' }); await field.fill('نیمه‌نوشته'); await wide(false);
       assert.deepEqual(await shown(), [false, true]); assert.equal(await field.inputValue(), 'نیمه‌نوشته'); await w.getByRole('button', { name: 'انصراف' }).click(); await closeNote(page);
       assert.ok(await page.evaluate((id) => document.activeElement?.closest('li')?.textContent.includes(`یادداشت پهن ${id}`), id), 'closing the note leaves her on its row');
+      // the switch: what is chosen is what is seen. A long list comes with its first rows, the rest follows; the part that waits is out of reach
+      await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر'); await radio(page, 'فکرها'); assert.deepEqual(await shown(), [true, false]);
+      const first = await page.evaluate(() => new Promise((done) => {
+        const look = () => { const rows = document.querySelectorAll('[data-part=notes]:not([data-waiting]) li').length; if (rows) { o.disconnect(); done(rows); } };
+        const o = new MutationObserver(look); o.observe(document.querySelector('main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['data-waiting'] });
+        [...document.querySelectorAll('main [role=radio]')].find((r) => r.textContent.trim().startsWith('یادداشت‌ها')).click();
+      }));
+      assert.equal(first, 12, 'the whole list was built before anything was shown'); await page.waitForFunction(() => document.querySelectorAll('[data-part=notes] li').length > 14);
+      assert.ok(await page.evaluate(() => [...document.querySelectorAll('[data-part=list] button')].every((b) => { b.focus(); return !b.checkVisibility() && document.activeElement !== b; })), 'the waiting part can be reached');
+      assert.equal(await page.getByTestId('thinking-filter-button').count(), 1, 'the filters of the waiting part stayed in the head');
       // a link to the notes, from the bottom of this very page
       for (const on of [true, false]) {
         await wide(on); await radio(page, 'فکرها'); await page.evaluate(() => scrollTo(0, 1e6)); await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('رفتن به یادداشت');

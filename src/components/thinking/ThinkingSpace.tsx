@@ -171,6 +171,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {(labelNames.length > 0 || label) && <Select label="کدام برچسب؟" value={label} onChange={(e) => setLabel(e.target.value)} options={[{ value: '', label: 'همهٔ برچسب‌ها' }, ...[...new Set([...labelNames, ...(label ? [label] : [])])].map((l) => ({ value: l, label: l }))]} />}
     </div>
   );
+  // under the heading it narrows, so beside the notes the two headings stand level (§۱۷۳); with nothing left under it, on its own: the way back
+  const attention = !onClosed && <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />;
   return (
     // the list fills the page frame, like every page's content (decisions §۵۳ ۹): a 680 column at the start of a wide frame left
     // the other half of the page empty and the page lopsided (the user, round 4). The reading measure belongs to blocks of running
@@ -189,7 +191,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       <div className="flex flex-col gap-stack-lg">
       {/* arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the other thoughts were hidden */}
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" onRead={label ? () => p.onRead(label) : undefined} />}
-      {!onClosed && <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />}
+      {!shownThoughts.length && attention}
       {p.lead}
       {empty && !onClosed && (nothingYet || (kind === 'all' && !p.nodeId && !label)
         ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
@@ -199,7 +201,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
 
       {shownThoughts.length > 0 && !onClosed && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">
-          <div className="flex items-center justify-between gap-inline-sm"><h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>{toClosed}</div>
+          <div className="flex min-h-control-sm items-center justify-between gap-inline-sm"><h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>{toClosed}</div>
+          {attention}
           {selectMode && selectedThoughts.length > 0 && (
             <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
               {/* one row at every width (a phone too): the count, the two things to do, and a way out. «درخواست برای ابزار دیگر» is on the bar
