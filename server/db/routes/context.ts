@@ -25,9 +25,16 @@ export interface DataRouterDeps { repo: Repo; ai: AiService; files?: FileService
  * The door: what was sent must have the shape its row says (src/core/contract.ts), before any of it is read. A field its row
  * does not name is let through unread, so a page of another build is not turned away for saying more.
  */
-const NOT_THIS_SHAPE = 'این درخواست درست به سرور نرسید و چیزی ذخیره نشد. صفحه را تازه کن و دوباره امتحان کن.';
+const NOT_THIS_SHAPE = 'ذخیره نشد: این درخواست درست به سرور نرسید و گزارشش ثبت شد. اگر چیزی نوشته‌ای، اول کپی‌اش کن؛ بعد صفحه را تازه کن و دوباره امتحان کن.';
+/** a refusal of the door. The page's own build is what is wrong, not the person, so it is reported: the act and the field, never what stood in it */
+export class Misfit extends RepoError {
+  constructor(public readonly route: string, public readonly field: string, act?: number) { super('invalid', NOT_THIS_SHAPE, act); }
+  /** in the form of server/faultForms.ts; a field's name comes from the contract, so no word of hers can be in it */
+  get report() { return { name: 'Misfit', message: `${this.route.split(' ')[0]} request of another shape: ${this.field.replace(/\[\d+\]/g, '').replace(/\./g, '_') || 'body'}` }; }
+}
 export function door(name: string, sent: unknown): void {
-  if (misfitOf(name, sent ?? {}) !== undefined) throw new RepoError('invalid', NOT_THIS_SHAPE);
+  const field = misfitOf(name, sent ?? {});
+  if (field !== undefined) throw new Misfit(name, field);
 }
 
 /** Everything the route files share: the dependencies, the request helpers and the helpers that more than one route file uses. Built once per router. */

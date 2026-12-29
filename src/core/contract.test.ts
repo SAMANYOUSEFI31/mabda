@@ -6,6 +6,12 @@ test('the address of a request is its name with what it names filled in, so an i
   assert.deepEqual(addressOf('PATCH /workspaces/:wid/notes/:id', { wid: 'ws 1', id: 'a/b?c' }), { method: 'PATCH', path: '/workspaces/ws%201/notes/a%2Fb%3Fc' });
 });
 
+test('a `null` that says nothing is read as not said, and one that means «none» stays (§۱۵۶)', () => {
+  const sent: Record<string, unknown> = { title: 'نام', nodeId: null, asDraft: null, validUntil: null };
+  assert.equal(misfitOf('PATCH /workspaces/:wid/objects/:id', sent), undefined);
+  assert.deepEqual(sent, { title: 'نام', validUntil: null });
+});
+
 test('what does not fit names its place; a field no row names is let through, so a page of another build is not turned away', () => {
   const name = 'POST /workspaces/:wid/objects/arrange';
   assert.equal(misfitOf(name, { items: [{ id: 'a', facets: null }] }), undefined);

@@ -12,6 +12,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { misfitsIn } from './misfits.mjs';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const dir = mkdtempSync(join(tmpdir(), 'mabda-signout-'));
@@ -142,6 +143,7 @@ try {
     await ctx.close();
   });
   await Promise.all(running);
+  for (const m of misfitsIn(join(dir, 'm.sqlite'))) { failures.push(m); console.log('  ✗ a right request was refused (§۱۵۶):', m); }
 } finally {
   await browser?.close();
   try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ }

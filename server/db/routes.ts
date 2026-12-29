@@ -5,7 +5,7 @@
  */
 import type { Router } from 'express';
 import type { FileService } from '../files/service.ts';
-import { makeRouteContext } from './routes/context.ts';
+import { makeRouteContext, Misfit } from './routes/context.ts';
 import type { DataRouterDeps } from './routes/context.ts';
 import { registerBootstrapRoutes } from './routes/bootstrap.ts';
 import { registerDemoRoutes } from './routes/demo.ts';
@@ -70,6 +70,7 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
   router.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof AuthError) return void res.status(err.code === 'unauthenticated' ? 401 : 400).json({ error: { code: err.code, message: err.message } });
     if (err instanceof ActDone) return void res.status(409).json({ error: { code: err.code, message: err.message } });
+    if (err instanceof Misfit) deps.onServerError?.(req, err.report);
     if (err instanceof RepoError) return void res.status(err.code === 'not_found' ? 404 : err.code === 'forbidden' ? 403 : err.code === 'conflict' ? 409 : 400).json({ error: { code: err.code, message: err.message, ...(err.act === undefined ? {} : { act: err.act }) } });
     if (err instanceof FileExtractError) return void res.status(422).json({ error: { code: err.scan ? 'unreadable_scan' : 'unreadable', message: err.message } });
     if (err instanceof multer.MulterError) return void res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: { code: err.code, message: err.code === 'LIMIT_FILE_SIZE' ? 'حجم فایل بیشتر از ۲۵ مگابایت است.' : 'ارسال فایل نامعتبر بود.' } });

@@ -10,6 +10,8 @@ export interface Shape<T> {
   misfit(v: unknown, at: string): string | undefined;
   /** may be left out */
   mayMiss?: true;
+  /** `null` has no meaning here: it says the same as leaving the field out. JSON has no «undefined», and a number that is no number travels as `null` */
+  noNull?: true;
   /** only for the type system */
   readonly is?: T;
 }
@@ -30,18 +32,21 @@ export const listOf = <T,>(one: Shape<T>): Shape<T[]> => ({
 });
 export const orNull = <T,>(one: Shape<T>): Shape<T | null> => ({ misfit: (v, at) => (v === null ? undefined : one.misfit(v, at)) });
 export type Missable<T> = Shape<T> & { mayMiss: true };
-export const opt = <T,>(one: Shape<T>): Missable<T> => ({ misfit: (v, at) => (v === undefined ? undefined : one.misfit(v, at)), mayMiss: true });
+const orNothing = <T,>(one: Shape<T>): Shape<T> => ({ misfit: (v, at) => (v === undefined ? undefined : one.misfit(v, at)), ...(one.misfit(null, '?') === undefined ? {} : { noNull: true }) });
+export const opt = <T,>(one: Shape<T>): Missable<T> => ({ ...orNothing(one), mayMiss: true });
 
 /** the page always says it; when it is missing, the act itself says in words what she has to choose, so the door leaves it to the act */
-export const asked = <T,>(one: Shape<T>): Shape<T> => ({ misfit: (v, at) => (v === undefined ? undefined : one.misfit(v, at)) });
+export const asked = orNothing;
 
 type Fields = Record<string, Shape<unknown>>;
 type MissableOf<F> = { [K in keyof F]: F[K] extends { mayMiss: true } ? K : never }[keyof F];
 type Flat<T> = { [K in keyof T]: T[K] };
 export type FieldsOf<F> = Flat<{ [K in Exclude<keyof F, MissableOf<F>>]: Of<F[K]> } & { [K in MissableOf<F>]?: Of<F[K]> }>;
+/** a `null` that says nothing is taken out of what was sent, so the act has one way to read «not said» */
 export const fields = <F extends Fields>(f: F): Shape<FieldsOf<F>> => ({
   misfit: (v, at) => {
     if (!isRecord(v)) return at;
+    for (const [k, one] of Object.entries(f)) if (one.noNull && Object.hasOwn(v, k) && v[k] === null) delete v[k];
     for (const [k, one] of Object.entries(f)) { const bad = one.misfit(Object.hasOwn(v, k) ? v[k] : undefined, at ? `${at}.${k}` : k); if (bad) return bad; }
     return undefined;
   },

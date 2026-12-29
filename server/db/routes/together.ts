@@ -10,7 +10,7 @@
  * the one in this request's own address, so no act reaches another.
  */
 import type { Request, RequestHandler } from 'express';
-import { door, type RouteContext } from './context.ts';
+import { door, Misfit, type RouteContext } from './context.ts';
 import { RepoError } from '../repo.ts';
 import { JOINS, type JoinHandler } from '../writeBoundary.ts';
 import type { DoneAct } from '../../activity.ts';
@@ -64,6 +64,7 @@ export function registerTogetherRoutes(ctx: RouteContext): void {
         said.push({ name: route, body: sent, id: params.id, own: rest });
         if (state) { states.delete(run); states.set(run, state); }
       } catch (e) {
+        if (e instanceof Misfit) throw new Misfit(e.route, e.field, i);
         if (e instanceof RepoError) throw new RepoError(e.code, e.message, i);
         throw e;
       }

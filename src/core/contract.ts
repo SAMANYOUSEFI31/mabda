@@ -206,14 +206,14 @@ export const CONTRACT = {
   'DELETE /workspaces/:wid/measurements/:id': act<Stored>()(fields(why)),
 
   // ── outputs, their record and earlier versions ──
-  'PUT /workspaces/:wid/deliverables/:id': act<{ deliverable: GeneratedDeliverable }>()(recordOf<GeneratedDeliverable & { versions?: TextVersion[]; expectedUpdatedAt?: string }>({ id: text, title: text, content: text, createdAt: text, usedContext: loose() })),
+  'PUT /workspaces/:wid/deliverables/:id': act<{ deliverable: GeneratedDeliverable }>()(recordOf<GeneratedDeliverable & { versions?: TextVersion[]; expectedUpdatedAt?: string }>({ id: text, content: text, createdAt: text, usedContext: loose() })),
   'POST /workspaces/:wid/deliverables/:id/extract': plain<{ created: ContextObject[]; found: number; skipped: number }>(),
   /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */
   'GET /workspaces/:wid/versions/:kind/:id': plain<{ versions: TextVersion[] }>(),
   'DELETE /workspaces/:wid/versions/:kind/:id': plain<{ versions: TextVersion[] }>(),
   'POST /workspaces/:wid/versions/:kind/:id': act<{ versions: TextVersion[] }>()(fields({ versions: loose<TextVersion[]>() })),
   'POST /workspaces/:wid/ledger': act<{ entry: LedgerEntry }>()(recordOf<LedgerEntry>({ id: text, timestamp: text })),
-  'PUT /workspaces/:wid/sessions/:id': act<{ session: ChatSession }>()(recordOf<ChatSession>({ id: text, title: text, updatedAt: text })),
+  'PUT /workspaces/:wid/sessions/:id': act<{ session: ChatSession }>()(recordOf<ChatSession>({ id: text, updatedAt: text })),
   'DELETE /workspaces/:wid/sessions/:id': plain<{ ok: true }>(),
   'PUT /workspaces/:wid/specs/:id': act<{ spec: WorkstreamSpec }>()(recordOf<WorkstreamSpec>({ id: text, title: text, target: text, deliverables: listOf(loose()) })),
 

@@ -552,3 +552,18 @@ test('a request that lost a field or carries another kind of thing is a refusal,
   } finally { console.error = quiet; }
   assert.deepEqual(wrong, []);
 });
+test('a request the table turns away is reported by its act and its field, never by what stood in it, also from inside a list (§۱۵۶)', async () => {
+  const quiet = console.error; console.error = () => undefined;
+  const t = await boot();
+  try {
+    const at = '/workspaces/ws_studio';
+    const alone = await t.call('PATCH', `${at}/notes/n1`, { content: { secret: 'راز من' } });
+    const listed = await t.call('POST', `${at}/together`, { acts: [{ method: 'POST', path: '/notes', body: { nodeId: 'x', content: ['راز من'] } }] });
+    for (const r of [alone, listed]) { assert.equal(r.status, 400); assert.match(r.json.error.message, /ذخیره نشد.*کپی.*صفحه را تازه کن/); }
+    assert.equal(listed.json.error.act, 0);
+    assert.equal((await t.call('POST', `${at}/objects/arrange`, { items: [{ id: ['راز من'] }] })).status, 400);
+    const said = t.db.prepare('SELECT * FROM client_errors').all() as Array<{ message: string }>;
+    assert.deepEqual(said.map((r) => r.message).sort(), ['PATCH request of another shape: content', 'POST request of another shape: content', 'POST request of another shape: items_id']);
+    assert.doesNotMatch(JSON.stringify(said), /راز/);
+  } finally { console.error = quiet; t.close(); }
+});
