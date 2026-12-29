@@ -1847,7 +1847,7 @@ try {
       await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
       await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.notEqual(await fig.getAttribute('data-play'), 'run', 'it plays again on every visit'); await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 1500 });
       // the picture belongs to the place, not to one of its views; a table with nothing in it does not blame filters nobody set
-      const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
+      const view = (name) => radio(page, name);
       await view('بوم'); await page.getByText('بوم خالی است').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'thinking'); await clear('بوم فکر');
       await nav(page, 'مبنا');
       for (const v of ['نمای کلی', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
@@ -1869,7 +1869,7 @@ try {
       const rest = () => page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 9000 });
       const instrument = { خانه: 'pen', فکر: 'last', مبنا: 'compass', 'خروجی‌ها': 'square' };
       for (const [name, part] of Object.entries(instrument)) {
-        await nav(page, name); if (name === 'مبنا') await page.locator('main [role=radio]', { hasText: 'جدول' }).first().click();
+        await nav(page, name); if (name === 'مبنا') await radio(page, 'جدول');
         await page.locator(`main .mb-figure [data-body=${part}]`).waitFor();
         at.push(await fig.evaluate((f) => {
           const e = f.closest('.mb-empty'), r = (x) => x.getBoundingClientRect(), t = r(e.querySelector('.mb-empty__title')), w = r(f);
@@ -1918,7 +1918,7 @@ try {
       // a page still taking its height moves the end away under a scroll that had reached it (Safari's engine does not hold the place): there means there, and still
       const toEnd = () => page.waitForFunction(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); }, null, { timeout: 5000 });
       for (const [name, view] of [['خانه'], ['فکر', 'فکرها'], ['فکر', 'یادداشت‌ها'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
-        await nav(page, name); if (view) await page.locator('main [role=radio]', { hasText: view }).first().click(); await page.waitForTimeout(700);
+        await nav(page, name); if (view) await radio(page, view); await page.waitForTimeout(700); // `radio` waits for the view itself: on a slow machine 700ms was still the view before it
         const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
         assert.equal(await end.count(), !['خانه', 'یادداشت‌ها', 'بوم', 'نمای کلی'].includes(view ?? name) && long ? 1 : 0, `${name}: long = ${long}`);
         if (!(await end.count())) continue;
@@ -1955,7 +1955,7 @@ try {
         }
       }
       // it says «that is all of it»: a list with something left out has none, however long
-      await nav(page, 'فکر'); await page.locator('main [role=radio]', { hasText: 'فکرها' }).first().click();
+      await nav(page, 'فکر'); await radio(page, 'فکرها');
       await page.getByTestId('thinking-filter-button').click(); await page.getByRole('group', { name: 'کدام نوع؟' }).getByRole('checkbox').first().evaluate((e) => e.click()); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
       await page.setViewportSize({ width, height: 90 }); await settled(page);
       assert.ok(await page.evaluate(() => document.querySelector('.mb-page').offsetHeight >= 2 * document.documentElement.clientHeight), 'the narrowed list is not long enough to say anything');
@@ -1973,7 +1973,7 @@ try {
       await page.getByLabel('نام فضا', { exact: true }).fill(name); await page.getByRole('button', { name: 'افزودن فضا' }).click();
       await page.getByRole('dialog').waitFor({ state: 'detached' }); await nav(page, 'مبنا');
     };
-    const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
+    const view = (name) => radio(page, name);
     const figure = page.locator('main .mb-figure');
     try {
       await make(`قالب ${width}`);
