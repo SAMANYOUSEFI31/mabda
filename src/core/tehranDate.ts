@@ -7,7 +7,7 @@
  */
 import { latinDigits, persianKeys } from './persianFold';
 
-import { nowDate } from './clock';
+import { nowDate, nowMs } from './clock';
 const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const TEHRAN_OFFSET = '+03:30';
 
@@ -191,4 +191,4 @@ export function jalaliMonthStart(now: Date | number | string = nowDate()): strin
 /** «۷ روز اخیر»: today and the six Tehran calendar days before it, from the start of the first one — the ONE window Home's button
  *  and the panel it opens both read (Home measured 7×24 hours back from this minute, the panel the same; a calendar week is what
  *  the words say) */
-export const recentSince = (now: Date | number = Date.now(), days = 7): string => tehranDayStart(addDays(tehranDay(now), -(days - 1)));
+export const recentSince = (now: Date | number = nowMs(), days = 7): string => tehranDayStart(addDays(tehranDay(now), -(days - 1)));
