@@ -18,9 +18,9 @@ const NodeDialogs = lazyNamed(() => import('../../components/structure/NodeDialo
 const QuickStartDialog = lazyNamed(() => import('../../components/structure/QuickStartDialog'), 'QuickStartDialog');
 const SectionTemplatesDialog = lazyNamed(() => import('../../components/structure/SectionTemplatesDialog'), 'SectionTemplatesDialog');
 
-export type StructureDialogsProps = Pick<ReadyScope, 'myNotes' | 'attempt' | 'data' | 'ensureLibrarySpec' | 'handleApplyTemplate' | 'handleApplyStartTemplate' | 'handleCreateObjects' | 'handleDeleteSamples' | 'handleSaveProposals' | 'handleSaveTemplate' | 'handleThoughtSectioned' | 'isOnboardingOpen' | 'isStarterOpen' | 'nodeDialog' | 'nodeOp' | 'nodes' | 'openThinkingSpace' | 'patch' | 'persistDeliverable' | 'persistLedger' | 'reload' | 'revealWhenThere' | 'setActiveTab' | 'setContextViewMode' | 'setIsImportOpen' | 'setIsOnboardingOpen' | 'setIsStarterOpen' | 'setLedger' | 'setNodeDialog' | 'confirmMany' | 'setTemplateDraft' | 'stale' | 'templateDraft' | 'toast' | 'wid' | 'workspaceContexts'>;
+export type StructureDialogsProps = Pick<ReadyScope, 'myNotes' | 'attempt' | 'data' | 'ensureLibrarySpec' | 'handleApplyTemplate' | 'handleApplyStartTemplate' | 'handleCreateObjects' | 'handleDeleteSamples' | 'handleSaveProposals' | 'handleSaveTemplate' | 'handleThoughtSectioned' | 'isOnboardingOpen' | 'isStarterOpen' | 'nodeDialog' | 'nodeOp' | 'nodes' | 'openThinkingSpace' | 'persistDeliverable' | 'persistLedger' | 'reload' | 'revealWhenThere' | 'setActiveTab' | 'setContextViewMode' | 'setIsImportOpen' | 'setIsOnboardingOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'confirmMany' | 'setTemplateDraft' | 'stale' | 'templateDraft' | 'toast' | 'wid' | 'workspaceContexts'>;
 
-export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, handleApplyTemplate, handleApplyStartTemplate, handleCreateObjects, handleDeleteSamples, handleSaveProposals, handleSaveTemplate, handleThoughtSectioned, isOnboardingOpen, isStarterOpen, nodeDialog, nodeOp, nodes, openThinkingSpace, patch, persistDeliverable, persistLedger, reload, revealWhenThere, setActiveTab, setContextViewMode, setIsImportOpen, setIsOnboardingOpen, setIsStarterOpen, setLedger, setNodeDialog, confirmMany, setTemplateDraft, stale, templateDraft, toast, wid, workspaceContexts }: StructureDialogsProps) {
+export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, handleApplyTemplate, handleApplyStartTemplate, handleCreateObjects, handleDeleteSamples, handleSaveProposals, handleSaveTemplate, handleThoughtSectioned, isOnboardingOpen, isStarterOpen, nodeDialog, nodeOp, nodes, openThinkingSpace, persistDeliverable, persistLedger, reload, revealWhenThere, setActiveTab, setContextViewMode, setIsImportOpen, setIsOnboardingOpen, setIsStarterOpen, setNodeDialog, confirmMany, setTemplateDraft, stale, templateDraft, toast, wid, workspaceContexts }: StructureDialogsProps) {
   return (
     <>
     <Deferred when={!!nodeDialog}><NodeDialogs
@@ -36,7 +36,6 @@ export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, ha
       onCreate={async (parentId, label, description, quiet) => {
         const r = await attempt(() => dataApi.createNode(wid, { parentId, label, description }));
         if (!r) throw new Error('create failed');
-        patch((d) => ({ ...d, nodes: r.nodes }));
         // feedback where the new section lands (Nielsen 1): it is often below the fold, so say so and bring it into view
         if (!quiet) toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد.` });
         revealWhenThere(`node-${r.node.id}`);
@@ -44,7 +43,6 @@ export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, ha
       }}
       onOpenCoach={(nodeId) => setNodeDialog({ kind: 'coach', nodeId })}
       onSaveProposals={handleSaveProposals}
-      onLedger={setLedger}
       onRename={(nodeId, label, description) => { const seen = nodes.find((n) => n.id === nodeId); return nodeOp(() => dataApi.renameNode(wid, nodeId, { label, description, ...(seen ? { expectedLabel: seen.label, expectedDescription: seen.description ?? '' } : {}) })); }}
       relationships={data.relationships}
       onMove={(nodeId, parentId, reason) => nodeOp(() => dataApi.moveNode(wid, nodeId, parentId, undefined, reason))}
@@ -52,9 +50,7 @@ export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, ha
       onDelete={async (nodeId, transferTo, mode) => {
         const r = await attempt(() => dataApi.deleteNode(wid, nodeId, transferTo, mode));
         if (!r) throw new Error('node delete failed');
-        patch((d) => ({ ...d, nodes: r.nodes, objects: r.objects, notes: r.notes, thoughts: r.thoughts, files: r.files, stale: r.stale }));
-        void reload(wid);
-        toast.show({ intent: 'success', message: `${r.removal.label}.`, duration: 12000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoRemoval(wid, r.removal.id)).then((u) => { if (u) { patch((d) => ({ ...d, nodes: u.nodes, objects: u.objects, notes: u.notes, thoughts: u.thoughts, files: u.files, samples: u.samples, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ همه‌چیز همان‌طور که بود.' }); } }); } } });
+        toast.show({ intent: 'success', message: `${r.removal.label}.`, duration: 12000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoRemoval(wid, r.removal.id)).then((u) => { if (u) { toast.show({ intent: 'success', message: 'برگشت؛ همه‌چیز همان‌طور که بود.' }); } }); } } });
       }}
       onThoughtSectioned={handleThoughtSectioned}
     /></Deferred>
@@ -62,7 +58,6 @@ export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, ha
       open={isOnboardingOpen}
       onClose={() => setIsOnboardingOpen(false)}
       workspaceId={wid}
-      onImported={(created, ledger) => patch((d) => ({ ...d, objects: [...created.slice().reverse(), ...d.objects], ledger }))}
       onCreateObjects={(items) => { if (!data?.workspace.purpose || data.workspace.purpose === 'work') ensureLibrarySpec('main_positioning'); return handleCreateObjects(items); }} // a work workstream only in a work space
       onConfirmMany={confirmMany}
       nodes={nodes}

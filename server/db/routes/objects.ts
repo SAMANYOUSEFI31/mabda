@@ -47,7 +47,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
       const patch = Object.fromEntries((['facets', 'nodeId', 'alsoIn'] as const).filter((k) => k in item).map((k) => [k, item[k]]));
       return repo.updateObject(s, id, patch, metaOf({})).object;
     })));
-    res.json({ objects, stale: stale(s), changes: repo.listChanges(s) });
+    res.json({ objects, state: () => ({ stale: stale(s), changes: repo.listChanges(s) }) });
   }));
   /** an unapproved edit of confirmed knowledge: approve (it replaces the text) or reject (it is thrown away) */
   router.post('/workspaces/:wid/objects/:id/draft/approve', wrap((req, res) => {
@@ -57,7 +57,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     mustSay(body(req).expectedUpdatedAt);
     expectFresh(s, req.params.id, body(req).expectedUpdatedAt, NOT_DECIDED);
     const r = repo.approveDraft(s, req.params.id, metaOf(body(req)));
-    res.json({ ...r, stale: stale(s) });
+    res.json({ ...r, state: () => ({ stale: stale(s) }) });
   }));
   // rejecting a draft throws it away: only the draft she saw (another tab that saved a newer one since makes this a 409)
   router.delete('/workspaces/:wid/objects/:id/draft', wrap((req, res) => { const s = scopeOf(req); mustSay(body(req).expectedUpdatedAt); expectFresh(s, req.params.id, body(req).expectedUpdatedAt, NOT_DECIDED); res.json({ object: repo.rejectDraft(s, req.params.id) }); }));
@@ -67,7 +67,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     expectFresh(s, req.params.id, expectedUpdatedAt);
     const old = res.locals.olderKinds ? repo.getObjectAny(s, req.params.id) : undefined;
     const r = repo.supersedeObject(s, req.params.id, (old && keepStoredKind(input, old).type === undefined && input.type !== undefined ? { ...input, type: old.type } : input) as never, metaOf(body(req)));
-    res.json({ ...r, relationships: repo.listRelationships(s), stale: stale(s) });
+    res.json({ ...r, state: () => ({ relationships: repo.listRelationships(s), stale: stale(s) }) });
   }));
   router.get('/workspaces/:wid/changes/log', wrap((req, res) => {
     const since = typeof req.query.since === 'string' && !Number.isNaN(Date.parse(req.query.since)) ? new Date(req.query.since).toISOString() : undefined;

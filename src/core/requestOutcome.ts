@@ -65,17 +65,3 @@ export class OpenActs {
     for (const [s, o] of this.open) if (s === signature || (path && !MAKES.test(path) && o.path === path)) { this.open.delete(s); this.known(o.key); }
   }
 }
-
-/** the lists that changed, with each row once (the first one stays): the same new row can come twice, from the state read again and from the answer */
-export function rowsOnce<T extends object>(next: T, was: T): T {
-  if (next === was) return next;
-  const out = next as Record<string, unknown>;
-  let fixed: Record<string, unknown> | undefined;
-  for (const [k, v] of Object.entries(out)) {
-    if (!Array.isArray(v) || v === (was as Record<string, unknown>)[k]) continue;
-    const seen = new Set<unknown>();
-    const once = v.filter((r) => { const id = (r as { id?: unknown } | null)?.id; if (typeof id !== 'string') return true; if (seen.has(id)) return false; seen.add(id); return true; });
-    if (once.length !== v.length) (fixed ??= { ...out })[k] = once;
-  }
-  return (fixed ?? next) as T;
-}

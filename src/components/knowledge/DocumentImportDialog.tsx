@@ -21,7 +21,6 @@ interface Props {
   workspaceId: string;
   onClose: () => void;
   /** the notes are saved: the page reloads what it shows */
-  onImported: () => void;
   /** «دیدن یادداشت‌ها»: the section the notes went to, with them shown (raw material, listed in «فکر» since decisions §۸۴) */
   onShowNotes?: (nodeId: string) => void;
   /** the other way in of this dialog (memory of another tool) */
@@ -36,7 +35,7 @@ const PREVIEW_CHARS = 420;
  * only. Step 1 pick → step 2 PREVIEW (merge two chunks, split one, leave one out; headings as suggested sections only if you ask)
  * → step 3 saved. By default everything lands in the default place («تازه‌ها»). The whole text stays as a source file.
  */
-export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, onImported, onShowNotes, onSwitch }) => {
+export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, onShowNotes, onSwitch }) => {
   const { managedEnabled } = useAiStatus(); // reading another tool's memory needs the managed AI; the document import itself does not
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -77,8 +76,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
     setBusy(true); setError(null);
     try {
       const r = await dataApi.importDocument(workspaceId, { name: preview.name, text: preview.text, chunks: kept.map((c) => ({ text: c.text, ...(withSections && c.sectionHint ? { section: c.sectionHint } : {}) })) });
-      setDone(r);
-      onImported(); // the dialog's own last step says what was made, and where: no toast repeating it under the dialog
+      setDone(r); // the dialog's own last step says what was made, and where: no toast repeating it under the dialog
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
 

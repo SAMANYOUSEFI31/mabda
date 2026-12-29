@@ -3009,15 +3009,18 @@ try {
         await read.release();
         await shows('از نه تا هشت', 'از نه تا هفت');
       });
-      await guard('a save whose own reading again fails: the page stays, and says it may be behind', async () => {
+      await guard('a save that a server of an older build stored, and whose reading again fails: the page stays, and says it may be behind', async () => {
         await api(A.id, 'PATCH', `/objects/${hours.id}`, { content: 'از نه تا هشت و نیم', asDraft: true });
         // the read itself is waited for: «networkidle» is already true when it has not been sent yet, and the form then opened without the draft
         const fresh = page.waitForResponse((r) => r.url().endsWith('/ws_late_a/state')); await comeBack(); await (await fresh).finished(); await settled(page);
         await openHours();
+        // it does not say which rows changed, so the page reads them
+        const older = async (route) => { const res = await route.fetch(); const body = await res.json(); delete body.changed?.space; await route.fulfill({ response: res, json: body }); };
+        await page.route('**/ws_late_a/objects/**', older);
         const read = await holdRead(true);
         await page.getByRole('dialog').getByRole('button', { name: /^جایگزینی/ }).first().click();
         await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: /جایگزین/ }).last().click();
-        await read.asked; await read.release();
+        await read.asked; await read.release(); await page.unroute('**/ws_late_a/objects/**', older);
         await news.getByText('صفحه تازه نشد').first().waitFor();
         assert.equal(await page.getByText('این فضا باز نشد').count(), 0, 'the whole page gave way to an error after a save that was stored');
         await news.getByRole('button', { name: 'دوباره' }).first().click(); await page.waitForLoadState('networkidle');
@@ -3069,6 +3072,20 @@ try {
         page.off('request', count);
         await page.keyboard.press('Escape');
         await nav(page, 'فکر');
+      });
+      await guard('§۱۵۵ two answers that cross: the one of the earlier act does not bring back what the later act took away', async () => {
+        for (const t of ['پیام اول شب', 'پیام آخر شب']) await api(A.id, 'POST', '/notes', { nodeId: root[A.id], content: `[ایده] ${t}` });
+        await go(B); await go(A); await nav(page, 'فکر');
+        const { thoughts } = await api(A.id, 'GET', '/state'), first = thoughts.find((t) => t.text.includes('پیام اول شب'));
+        const aside = async (title) => { await page.getByRole('menu').waitFor({ state: 'detached' }); await page.getByRole('listitem').filter({ hasText: title }).first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کنار گذاشتن' }).click(); };
+        const held = await holdAnswer(`**/thoughts/${first.id}/set-aside`);
+        await aside('پیام اول شب'); await held.stored;
+        await aside('پیام آخر شب'); await page.locator('main').getByRole('listitem').filter({ hasText: 'پیام آخر شب' }).waitFor({ state: 'detached' });
+        await held.release();
+        await page.locator('main').getByRole('listitem').filter({ hasText: 'پیام اول شب' }).waitFor({ state: 'detached' });
+        assert.equal(await page.locator('main').getByRole('listitem').filter({ hasText: 'پیام آخر شب' }).count(), 0, 'the older answer put the list as it was over the newer one');
+        await page.unroute(`**/thoughts/${first.id}/set-aside`);
+        await page.reload(); await page.locator('main').getByText('دفتر سبز').first().waitFor(); // its two messages would be in the way of the next guards
       });
       /** a thought of the first space set aside, answered only after she is in the second */
       const lateSetAside = async (title) => {

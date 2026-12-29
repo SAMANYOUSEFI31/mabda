@@ -22,8 +22,6 @@ interface Props {
   workspaces: Workspace[];
   currentWorkspaceId: string;
   onClose: () => void;
-  /** something came back or went for good: the page reloads its data */
-  onChanged: () => void;
   onWorkspacesChange: (list: Workspace[]) => void;
 }
 
@@ -33,7 +31,7 @@ interface Props {
  */
 export const ArchiveDialog: React.FC<Props> = (props) => (props.open ? <Inner {...props} /> : null);
 
-const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nodes, workspaces, onClose, onChanged, onWorkspacesChange }) => {
+const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nodes, workspaces, onClose, onWorkspacesChange }) => {
   const toast = useToast();
   const [section, setSection] = useState<ArchiveSection>(initialSection);
   const [data, setData] = useState<Awaited<ReturnType<typeof dataApi.archive>> | null>(null);
@@ -60,7 +58,6 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
       const res = await fn();
       toast.show({ intent: 'success', message: typeof done === 'function' ? done(res) : done });
       await load();
-      onChanged();
     } catch (e) {
       toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.' });
     } finally {
@@ -199,7 +196,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
         description={`${dropRem?.label ?? ''}. دیگر نمی‌شود این بخش‌ها را یک‌جا برگرداند. موردها و یادداشت‌هایشان هر جا هستند همان‌جا می‌مانند.`}
         footer={<><Button variant="ghost" onClick={() => setDropRem(null)}>بماند</Button><Button variant="danger" loading={!!dropRem && busy === `d${dropRem.id}`} onClick={async () => { const r = dropRem!; await run(`d${r.id}`, () => dataApi.dismissRemoval(workspaceId, r.id), 'از فهرست پاک شد.'); setDropRem(null); }}>پاک کردن</Button></>}
       />
-      <PurgeDialog workspaceId={workspaceId} object={purge} onClose={() => setPurge(null)} onDone={(r) => { setPurge(null); toast.show({ intent: 'success', message: `برای همیشه حذف شد${r.scrubbed.thoughts ? `؛ ${formatNumber(r.scrubbed.thoughts)} فکر هم پاک شد` : ''}.` }); void load(); onChanged(); }} />
+      <PurgeDialog workspaceId={workspaceId} object={purge} onClose={() => setPurge(null)} onDone={(r) => { setPurge(null); toast.show({ intent: 'success', message: `برای همیشه حذف شد${r.scrubbed.thoughts ? `؛ ${formatNumber(r.scrubbed.thoughts)} فکر هم پاک شد` : ''}.` }); void load(); }} />
       <DangerDialog
         open={!!deleteWs} onClose={() => setDeleteWs(null)} title={`حذف دائمی «${deleteWs?.name ?? ''}»`}
         description="همه‌چیز این فضا پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. فضاهای دیگر دست نمی‌خورند." madeUp={deleteWs?.isDemo}
