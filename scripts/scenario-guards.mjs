@@ -28,7 +28,23 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
 const step = (m) => console.log('•', m);
 const failures = [];
-const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : e.message.split('\n')[0]); } };
+/** what it was waiting for and on which line of this file: «Timeout» alone cannot be looked into when it only happens in CI */
+const whereOf = (e) => [/waiting for .*/.exec(e.message)?.[0], /scenario-guards\.mjs:\d+:\d+/.exec(e.stack ?? '')?.[0]].filter(Boolean).join(' · ');
+/** what stood on the page when a guard gave up: taken as its context closes, printed only for a red one */
+let lastScene = '';
+const sceneOf = () => JSON.stringify({
+  title: document.querySelector('main h1')?.textContent,
+  chosen: [...document.querySelectorAll('[role=radio][aria-checked=true]')].map((r) => r.textContent.trim()),
+  dialogs: [...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map((d) => `${d.querySelector('h2')?.textContent ?? '?'}${d.closest('[inert]') ? ' (leaving)' : ''}`),
+  focus: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim().slice(0, 40),
+  events: (window.__guardEvents ?? []).slice(-12),
+});
+const noteEvents = () => {
+  const seen = (window.__guardEvents = []); const say = (what) => seen.push(`${Math.round(performance.now())} ${what}`);
+  addEventListener('mabda:add', (e) => say(`add ${e.detail?.kind}`), true); addEventListener('mabda:dialog', (e) => say(`dialog ${e.detail?.dialogKey} ${e.detail?.open ? 'open' : 'closed'}`));
+  addEventListener('popstate', () => say('popstate'), true); addEventListener('click', (e) => say(`click ${e.target?.closest?.('button')?.textContent?.trim().slice(0, 24) ?? e.target?.tagName}`), true);
+};
+const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
 
 let browser;
 const open = async (width, height) => {
@@ -36,7 +52,9 @@ const open = async (width, height) => {
   const ctx = await browser.newContext({ viewport: { width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
   // the dev server sends every module by itself; past 250 the browser stops noting requests, and guards read the space's id from them
   await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
+  await ctx.addInitScript(noteEvents);
   const page = await ctx.newPage();
+  const close = ctx.close.bind(ctx); ctx.close = async () => { lastScene = await Promise.race([page.evaluate(sceneOf).catch(() => ''), new Promise((r) => setTimeout(r, 2000, ''))]); await close(); };
   // some guards read the space's address from the page's own requests; the browser keeps 250 of them, fewer than a dev page's modules
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.goto(BASE, { waitUntil: 'networkidle' });
@@ -1062,6 +1080,33 @@ try {
         await row.waitFor({ state: 'detached' });
         await page.getByRole('button', { name: 'واگرد', exact: true }).last().click();
         await row.waitFor();
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('«افزودن» pressed while a closed box is still leaving opens the box, also after two boxes in a row (the leaving copy is never taken for an open dialog); and with every box closed the page is free', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await nav(page, 'فکر');
+        const add = () => (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first());
+        await add().click(); await page.getByRole('dialog').waitFor(); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'hidden' }); // its code is here
+        const r = await (await add().elementHandle()).evaluate(async (btn) => {
+          const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((f) => requestAnimationFrame(f)); };
+          const real = () => [...document.querySelectorAll('[role=dialog]')].filter((d) => !d.closest('[aria-hidden=true]')).length;
+          const until = async (n) => { for (let i = 0; i < 120 && real() !== n; i++) await frames(1); await frames(2); };
+          // the exit is held on screen, so the presses fall inside it on any machine
+          const slow = document.createElement('style'); slow.textContent = '.mb-dialog-layer[data-state=closed] .mb-dialog { animation-duration: 20s !important; }'; document.head.append(slow);
+          for (let i = 0; i < 2; i++) { btn.click(); await until(1); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await until(0); }
+          const leaving = [...document.querySelectorAll('.mb-dialog-layer[data-state=closed]')]; const reachable = leaving.filter((l) => !l.hasAttribute('inert')).length;
+          btn.click(); await until(1); const opened = real(); slow.remove();
+          return { leaving: leaving.length, reachable, opened };
+        });
+        assert.ok(r.leaving >= 2, `the exits were not on screen: ${r.leaving}`); assert.equal(r.reachable, 0, 'a leaving copy can be reached'); assert.equal(r.opened, 1, 'the third press opened nothing');
+        // two boxes at once: words in the box, so closing asks first, and «دور ریختن» closes the question and the box under it together
+        const box = page.getByRole('dialog'); await box.locator('textarea').fill('الف'); await page.keyboard.press('Escape');
+        await page.getByRole('alertdialog').getByRole('button', { name: 'دور ریختن' }).click(); await box.waitFor({ state: 'hidden' });
+        await page.waitForFunction(() => !document.querySelector('.mb-dialog-layer'));
+        assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('body > [inert]').length, document.body.style.overflow]), [0, ''], 'the page was left locked');
       } finally { await ctx.close(); }
     }
   });

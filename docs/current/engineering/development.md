@@ -49,6 +49,7 @@ CI (`.github/workflows/check.yml`) سه دروازه، `bench` و `test:guards` 
 | حدس یا هشدار | `src/core/heuristicPrecision.test.ts` · `bun run bench` | یک «غلط» هم رد است ([bench.md](bench.md)) |
 | متن یا نام دکمه | `src/ui/language.test.ts` · `src/ui/labelGrammar.test.ts` | واژهٔ ممنوع، یا فعل امری ([متن رابط](../design/system/content.md)) |
 | توکن، رنگ یا فاصله | `src/ui/tokens.test.ts` · `check:design` در build | خروجی ساخته‌شده کهنه است (`bun run tokens`)، یا کنتراست یا مقدار خام |
+| شنوندهٔ `window` یا `document` در یک جزء | `src/ui/listeners.test.ts` | پس از هر رسم دیر دوباره گذاشته می‌شود، پس فشارِ درست پس از تغییر، جواب صفحهٔ قبل را می‌گیرد |
 | آیکن | `src/ui/iconMeaning.test.ts` | یک آیکن دو معنا گرفته |
 | پنجره یا متن تازه در رابط | `src/ui/clarityPrivacy.test.ts` · `src/core/activity.test.ts` | متن کاربر ممکن است به ضبط یا رویداد برسد |
 | چیدمان، فوکوس یا جریان یک صفحه | `bun run test:guards` | تصمیمی از دفتر عوض شده؛ پیام همان نگهبان می‌گوید کدام |

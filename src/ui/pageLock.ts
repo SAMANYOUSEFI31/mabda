@@ -9,6 +9,8 @@ type Doc = { body: { style: { overflow: string }; children: ArrayLike<Element> }
 let scrollLocks = 0;
 let scrollBefore = '';
 const inertCounts = new Map<Element, number>();
+/** inert before anyone held them (the copy that plays a dialog's exit): not ours to make reachable again */
+const inertAlready = new Set<Element>();
 
 export function lockScroll(doc: Doc = document): () => void {
   if (scrollLocks++ === 0) { scrollBefore = doc.body.style.overflow; doc.body.style.overflow = 'hidden'; }
@@ -20,11 +22,11 @@ export function lockScroll(doc: Doc = document): () => void {
   };
 }
 
-/** make these elements inert; each one stays inert until every holder released it */
+/** make these elements inert; each one stays inert until every holder released it, and one that was inert before stays so after */
 export function holdInert(els: Element[]): () => void {
   for (const el of els) {
     const n = inertCounts.get(el) ?? 0;
-    if (n === 0) el.setAttribute('inert', '');
+    if (n === 0) { if (el.hasAttribute('inert')) inertAlready.add(el); else el.setAttribute('inert', ''); }
     inertCounts.set(el, n + 1);
   }
   let released = false;
@@ -33,7 +35,7 @@ export function holdInert(els: Element[]): () => void {
     released = true;
     for (const el of els) {
       const n = (inertCounts.get(el) ?? 1) - 1;
-      if (n <= 0) { inertCounts.delete(el); el.removeAttribute('inert'); } else inertCounts.set(el, n);
+      if (n <= 0) { inertCounts.delete(el); if (!inertAlready.delete(el)) el.removeAttribute('inert'); } else inertCounts.set(el, n);
     }
   };
 }
