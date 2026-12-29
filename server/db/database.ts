@@ -15,7 +15,7 @@ export const DEFAULT_DB_PATH = process.env.MABDA_DB_PATH || path.join(process.cw
  * Which engine holds the data is one setting, read here and nowhere else:
  *   DATABASE_URL=postgres://…  → Postgres (any provider; add `?sslmode=require` for an encrypted link)
  *   otherwise                   → SQLite in MABDA_DB_PATH (a file on the disk)
- * Goal: the hosting choice (Render, an Iranian host, a VPS) stays open; moving is a setting, not a code change.
+ * Goal: the hosting choice (a managed host, a VPS) stays open; moving is a setting, not a code change.
  */
 export const databaseUrl = (env: NodeJS.ProcessEnv = process.env): string | undefined => env.DATABASE_URL?.trim() || undefined;
 
