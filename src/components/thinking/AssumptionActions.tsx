@@ -6,10 +6,11 @@
 import React, { useState } from 'react';
 import { stripAbout } from '../../core/thoughtAbout';
 import { Button, DateField, Dialog, Menu, Textarea } from '../../ui';
+import type { MenuItem } from '../../ui';
 
 /**
  * An assumption in «فکر» (docs/decisions §۵۸): two states and a review of three ways, none of them automatic.
- *   raw              → «رویش کار می‌کنم» (an optional review date)
+ *   raw              → «رویش کار می‌کنم» (an optional review date), or «بازبینی» for what is already known: «درست بود» / «غلط بود»
  *   working          → «بازبینی»: «درست بود» (a fact in «مبنا», with optional evidence) · «غلط بود» (closed, kept in history) ·
  *                      «هنوز زود است» (the next look when there can be new evidence)
  * The same words and the same dialogs on a thought's row, in «منتظر تو» and on Home.
@@ -61,14 +62,20 @@ export const AssumptionActions: React.FC<{
   };
   const later = () => void run('later', () => handlers.onReview(id, 'later'));
   const copy = mode ? COPY[mode] : null;
+  const verdicts: MenuItem[] = [{ label: 'درست بود…', icon: 'Check', onSelect: () => open('right') }, { label: 'غلط بود…', icon: 'X', onSelect: () => open('wrong') }];
+  const review = (items: MenuItem[]) => (
+    <Menu label="بازبینی فرض" align="end" items={items}
+      trigger={<Button size="sm" variant="secondary" iconStart="ClipboardCheck" iconEnd="ChevronDown" loading={busy === 'later'}>بازبینی</Button>} />
+  );
   return (
     <>
       {!thought.workingSince && !inline
-        // a raw assumption: work on it, or (already known) say it was right; «درست بود» is its one way to «مبنا» (§۵۸)
+        // a raw assumption: work on it, or say what is already known. The answers are the ones under «بازبینی»
+        // of a worked-on one: with «درست بود» alone, one that proved wrong had to be worked on first, or set aside with no word of why (§۵۸)
         ? (
           <span className="flex flex-wrap gap-inline-xs">
             <Button size="sm" variant="secondary" iconStart="CircleDot" onClick={() => open('work')}>رویش کار می‌کنم</Button>
-            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => open('right')}>درست بود</Button>
+            {review(verdicts)}
           </span>
         )
         : inline
@@ -80,18 +87,12 @@ export const AssumptionActions: React.FC<{
             </span>
           )
           : (
-            <Menu
-              label="بازبینی فرض"
-              align="end"
-              trigger={<Button size="sm" variant="secondary" iconStart="ClipboardCheck" iconEnd="ChevronDown" loading={busy === 'later'}>بازبینی</Button>}
-              items={[
-                { label: 'درست بود…', icon: 'Check', onSelect: () => open('right') },
-                { label: 'غلط بود…', icon: 'X', onSelect: () => open('wrong') },
-                { label: 'هنوز زود است', icon: 'Hourglass', onSelect: later },
-                { label: 'تاریخ بازبینی…', icon: 'CalendarDays', onSelect: () => open('date') },
-                { label: 'دیگر رویش کار نمی‌کنم', icon: 'Undo2', onSelect: () => void run('stop', () => handlers.onWork(id, { working: false })) },
-              ]}
-            />
+            review([
+              ...verdicts,
+              { label: 'هنوز زود است', icon: 'Hourglass', onSelect: later },
+              { label: 'تاریخ بازبینی…', icon: 'CalendarDays', onSelect: () => open('date') },
+              { label: 'دیگر رویش کار نمی‌کنم', icon: 'Undo2', onSelect: () => void run('stop', () => handlers.onWork(id, { working: false })) },
+            ])
           )}
       {mode && copy && (
         <Dialog
