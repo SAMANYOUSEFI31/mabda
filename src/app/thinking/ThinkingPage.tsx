@@ -74,7 +74,7 @@ export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, options
               shown={noteShown}
               files={{ count: data.files.length, onOpen: () => setFilesOpen(true) }}
               onOpenObject={(o) => openContext(o)}
-              handlers={{ extractingId: extractingNoteId, onAdd: handleAddNote, onUpdate: handleUpdateNote, onDelete: askDeleteNote, onExtract: handleExtractNote, onSplit: handleSplitNote, onToThought: handleNoteToThought, onVersions: (id) => openVersions('note', id), onMove: handleMoveNote, onCreateSection: thoughtActs.onCreateSection, onToBasis: (note, raw) => openContext(lineDraft(note, raw), note.nodeId) }}
+              handlers={{ wid: data.workspace.id, extractingId: extractingNoteId, onAdd: handleAddNote, onUpdate: handleUpdateNote, onDelete: askDeleteNote, onExtract: handleExtractNote, onSplit: handleSplitNote, onToThought: handleNoteToThought, onVersions: (id) => openVersions('note', id), onMove: handleMoveNote, onCreateSection: thoughtActs.onCreateSection, onToBasis: (note, raw) => openContext(lineDraft(note, raw), note.nodeId) }}
             /></PageSuspense>
             </div>
           ) : (

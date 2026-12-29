@@ -21,12 +21,16 @@ import { NO_ROW_EDITS, ThoughtBatchRows, pickedRows } from './ThoughtBatchRows';
 import type { ThoughtRowEdits } from './ThoughtBatchRows';
 import { useContinuous } from '../shared/continuousAdd';
 import type { NotePayload } from '../../core/thoughtBatch';
+import { UnsentAdds, useAddCount } from '../shared/UnsentAdds';
+import { sendAdd } from '../../services/unsentAdds';
+import type { TellHere } from '../../core/notStored';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { AboutPicker } from './AboutPicker';
 import { aboutToken } from '../../core/thoughtAbout';
 import type { AboutTarget } from '../../core/thoughtAbout';
 
 interface Props {
+  wid: string;
   open: boolean;
   onClose: () => void;
   nodes: TreeNode[];
@@ -39,9 +43,9 @@ interface Props {
   /** text to start with (search «افزودن به‌عنوان فکر») */
   initialText?: string;
   initialAbout?: AboutTarget[];
-  onSave: (nodeId: string, content: string) => Promise<unknown>;
+  onSave: (nodeId: string, content: string, quiet?: TellHere) => Promise<unknown>;
   /** several thoughts at once: one note per section */
-  onSaveMany?: (notes: NotePayload[], count: number) => Promise<unknown>;
+  onSaveMany?: (notes: NotePayload[], count: number, quiet?: TellHere) => Promise<unknown>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
 
@@ -49,7 +53,7 @@ interface Props {
  * «فکر تازه»: one box, four chips (ایده by default; a text that ends with «؟» becomes a سؤال by itself, and she can change it).
  * No bracket to learn: the marker is written FOR her. A Thought is never Knowledge; it reaches AI only when explicitly selected for a request.
  */
-export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts = [], nodeId = '', initialKind, initialAbout, initialText, onSave, onSaveMany, onCreateSection }) => {
+export const ThoughtDialog: React.FC<Props> = ({ wid, open, onClose, nodes, objects, thoughts = [], nodeId = '', initialKind, initialAbout, initialText, onSave, onSaveMany, onCreateSection }) => {
   const [text, setText] = useState('');
   const [kind, setKind] = useState<ThinkingKind | null>(null);
   const [touched, setTouched] = useState(false);
@@ -74,10 +78,12 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   // «ثبت پشت‌سرهم»: the same preference as every other «افزودن» (continuousAdd.ts); the count of what was saved sits by it
   const [continuous, setContinuous] = useContinuous();
   const [saved, setSaved] = useState(0);
+  const savedText = useAddCount({ wid, kind: 'thought' }, saved);
+  const opening = React.useRef({}); // «N مورد ثبت شد» counts what this opening sent
   const savedInOpen = React.useRef(false);
   const hadText = React.useRef(false);
   hadText.current = Boolean(text.trim() && text !== (initialText ?? ''));
-  useEffect(() => { if (open) savedInOpen.current = false; }, [open]);
+  useEffect(() => { if (open) { savedInOpen.current = false; opening.current = {}; } }, [open]);
   const handleClose = () => {
     if (!savedInOpen.current) logUi('capture_abandoned', { source: 'thought', hadText: hadText.current });
     onClose();
@@ -98,21 +104,22 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   const ownClose = useOwnClose(onClose, open);
   const save = async () => {
     if (busy) return; // a second Ctrl/⌘+Enter while saving: the button is disabled then, the shortcut must be too
-    // closing, or — with «ثبت پشت‌سرهم» — an empty box for the next one, in the same place and about the same things
-    const close = ownClose();
-    const done = (n: number) => { savedInOpen.current = true; if (continuous) { setSaved((c) => c + n); fresh(); } else close(); };
-    if (batch && onSaveMany) {
-      const notes = composeThoughtBatch(rows.map((r) => ({ ...r, text: `${r.text} ${tokens}`.trim() })));
-      if (!notes.length) return;
-      setBusy(true);
-      try { if ((await onSaveMany(notes, rows.length)) !== false) done(rows.length); } finally { setBusy(false); }
+    const n = batch && onSaveMany ? rows.length : 1;
+    const notes = batch && onSaveMany ? composeThoughtBatch(rows.map((r) => ({ ...r, text: `${r.text} ${tokens}`.trim() }))) : null;
+    const own = typed ? typed.rest : text;
+    const content = notes ? '' : composeThought(tokens ? `${own.trim()} ${tokens}` : own, kind);
+    if (notes ? !notes.length : !content) return;
+    const run = async (quiet?: TellHere) => (await (notes ? onSaveMany!(notes, n, quiet) : onSave(node, content, quiet))) !== false;
+    // «ثبت پشت‌سرهم»: an empty box for the next one at once (§۱۷۱), in the same place and about the same things
+    if (continuous) {
+      const from = opening.current; savedInOpen.current = true;
+      void sendAdd({ wid, kind: 'thought', nodeId: node, text }, run, () => { if (opening.current === from) setSaved((c) => c + n); });
+      fresh(); box.current?.querySelector('textarea')?.focus();
       return;
     }
-    const own = typed ? typed.rest : text;
-    const content = composeThought(tokens ? `${own.trim()} ${tokens}` : own, kind);
-    if (!content) return;
+    const close = ownClose();
     setBusy(true);
-    try { if ((await onSave(node, content)) !== false) done(1); } finally { setBusy(false); }
+    try { if (await run()) { savedInOpen.current = true; close(); } } finally { setBusy(false); }
   };
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
@@ -122,7 +129,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
       dirty={!!text.trim() && text !== (initialText ?? '')}
       footer={<><Button variant="ghost" data-cancel onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `افزودن ${formatNumber(rows.length)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
-          <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
+          <span className="body-sm text-text-subtle" role="status">{savedText}</span></div></>}
     >
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -131,6 +138,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         <div ref={box} className="flex flex-col gap-stack-xs">
         <MentionTextarea label="فکرت را بنویس" pasteShape="box" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); clearDropped(); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several && !touch && splitMode === 'line' ? 'Shift+Enter: خط در همین فکر' : undefined} />
         </div>
+        <UnsentAdds wid={wid} kind="thought" onEdit={text.trim() ? undefined : setText} />
         {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); clearDropped(); }} text={text} unit="thought" />}
         {!batch && <ThoughtKindPicker value={kind} onChange={(v) => { if (typed) { setText(relabel(text, v ? THOUGHT_WORD[v] : null)); setKind(v); return; } setKind(v); setTouched(true); }} />}
         {!batch && !touched && text.trim() && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}

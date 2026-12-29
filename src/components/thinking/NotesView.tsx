@@ -29,7 +29,7 @@ interface Props {
   /** a file is kept as a note is, as it stands (§۱۱۰): the way to the files is here */
   files: { count: number; onOpen: () => void };
   onOpenObject: (o: ContextObject) => void;
-  handlers: Pick<React.ComponentProps<typeof NodeNotes>, 'extractingId' | 'onAdd' | 'onUpdate' | 'onDelete' | 'onExtract' | 'onSplit' | 'onToBasis' | 'onToThought' | 'onVersions' | 'onMove' | 'onCreateSection'>;
+  handlers: Pick<React.ComponentProps<typeof NodeNotes>, 'wid' | 'extractingId' | 'onAdd' | 'onUpdate' | 'onDelete' | 'onExtract' | 'onSplit' | 'onToBasis' | 'onToThought' | 'onVersions' | 'onMove' | 'onCreateSection'>;
 }
 
 /**

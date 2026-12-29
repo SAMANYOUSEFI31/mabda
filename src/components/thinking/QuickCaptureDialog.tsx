@@ -24,12 +24,17 @@ import { logUi } from '../../services/activity';
 import { getSlotProvider } from '../../core/suggestionSlots';
 import type { SlotSuggestion } from '../../core/suggestionSlots';
 import type { NotePayload } from '../../core/thoughtBatch';
+import { UnsentAdds, useAddCount } from '../shared/UnsentAdds';
+import { sendAdd } from '../../services/unsentAdds';
+import type { Run } from '../../services/unsentAdds';
+import type { TellHere } from '../../core/notStored';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { NO_ROW_EDITS, ThoughtBatchRows, pickedRows } from './ThoughtBatchRows';
 import type { ThoughtRowEdits } from './ThoughtBatchRows';
 import { kindWord } from '../../core/kinds';
 
 interface Props {
+  wid: string;
   open: boolean;
   onClose: () => void;
   nodes: TreeNode[];
@@ -45,8 +50,8 @@ interface Props {
   continuous: boolean;
   onContinuousChange: (on: boolean) => void;
   /** the SAME save path as «فکر تازه» (useNotes); both return false when saving failed, so the draft is kept */
-  onSave: (nodeId: string, content: string, quiet?: boolean) => Promise<boolean>;
-  onSaveMany: (notes: NotePayload[], count: number, quiet?: boolean) => Promise<boolean>;
+  onSave: (nodeId: string, content: string, quiet?: TellHere) => Promise<boolean>;
+  onSaveMany: (notes: NotePayload[], count: number, quiet?: TellHere) => Promise<boolean>;
   /** «فکر · حقیقت · فایل» at the top (patterns.md §۳) */
   switcher?: React.ReactNode;
   /** the same move as the switcher's «حقیقت», for «تصمیم: …» typed here (absent where the box is locked to «فکر») */
@@ -73,7 +78,7 @@ function useSlot(slot: 'place' | 'duplicate', text: string, node: string, enable
  * It saves through the same path as «فکر تازه» (a note with a marker → a Thought); there is no second way to store anything.
  * Enter: new line · Shift+Enter: a line inside the same thought (matters when «هر خط یک فکر») · Ctrl/⌘+Enter: save.
  */
-export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, onCreateSection, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth, onUseAnswer }) => {
+export const QuickCaptureDialog: React.FC<Props> = ({ wid, open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, onCreateSection, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth, onUseAnswer }) => {
   // how several lines become thoughts: a visible choice (typedKind.ts), preset from explicit signs only; null = follow that preset
   const [mode, setMode] = useState<SplitMode | null>(null);
   // several thoughts: her changes per row (kind, place, removed), the same rows as a section's «افزودن فکر» (ThoughtBatchRows)
@@ -89,6 +94,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   useEffect(() => { if (open && !text.trim()) setKindTouched(false); }, [open, text]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(0);
+  const savedText = useAddCount({ wid, kind: 'thought' }, saved);
+  const opening = useRef({}); // «N مورد ثبت شد» counts what this opening sent
   const savedInOpen = useRef(false);
   const hadTextOnOpenClose = useRef(false);
   hadTextOnOpenClose.current = Boolean(text.trim());
@@ -103,7 +110,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   // gesture, and a timer lost it (a blue ring, no keyboard, a second tap). The later try stays for a box that was not there yet
   useEffect(() => {
     if (!open) return;
-    setSaved(0);
+    setSaved(0); opening.current = {};
     const ta = box.current?.querySelector('textarea');
     ta?.focus();
     if (ta && document.activeElement === ta) return;
@@ -137,30 +144,33 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   };
 
   const ownClose = useOwnClose(onClose, open);
+  /** «ثبت پشت‌سرهم»: the box is hers again at once (§۱۷۱) */
+  const sendOn = (run: Run) => {
+    const from = opening.current, n = count;
+    void sendAdd({ wid, kind: 'thought', nodeId: node, text }, run, () => { if (opening.current === from) setSaved((s) => s + n); });
+    savedInOpen.current = true;
+    onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); setKindTouched(false);
+    box.current?.querySelector('textarea')?.focus(); // in the same task as the tap: a phone keeps its keyboard
+  };
   const save = async () => {
     if (!text.trim() || busy) return;
+    const notes = split ? composeThoughtBatch(rows) : null;
+    // the label is a command, not content: «فرض: الف» is saved as the assumption «الف»
+    const content = notes ? '' : composeThought(typed ? typed.rest : text, kind);
+    if (notes ? !notes.length : !content) return;
+    const run = (quiet?: TellHere) => (notes ? onSaveMany(notes, count, quiet) : onSave(node, content, quiet));
+    // quiet only while the dialog stays open and its footer says it; closing, the toast says where it went (§۴۸)
+    if (continuous) { sendOn(run); return; }
     setBusy(true); const close = ownClose();
     try {
-      let ok: boolean;
-      if (split) {
-        const notes = composeThoughtBatch(rows);
-        if (!notes.length) return;
-        ok = await onSaveMany(notes, rows.length, continuous);
-      } else {
-        // the label is a command, not content: «فرض: الف» is saved as the assumption «الف»
-        const content = composeThought(typed ? typed.rest : text, kind);
-        if (!content) return;
-        // quiet only while the dialog stays open and its footer says it; closing, the toast says where it went (§۴۸)
-        ok = await onSave(node, content, continuous);
-      }
-      if (!ok) return; // the error toast («دوباره») is already shown and the draft stays
+      if (!(await run())) return; // the error toast («دوباره») is already shown and the draft stays
       savedInOpen.current = true;
       setSaved((n) => n + count);
       onTextChange((now) => (now === text ? '' : now)); // left meanwhile and written on: those words are not stored yet
       setMode(null);
       setEdits(NO_ROW_EDITS);
       setKindTouched(false);
-      if (continuous) focusBox(); else close();
+      close();
     } finally { setBusy(false); }
   };
 
@@ -176,7 +186,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       footer={<><Button variant="ghost" data-cancel onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
           {/* the proof of a save sits in the footer, which is always on screen: in the body it fell below a phone's fold (§۴۸) */}
-          <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
+          <span className="body-sm text-text-subtle" role="status">{savedText}</span></div></>}
     >
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -197,6 +207,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             hint={several && !touch && splitMode === 'line' ? 'Shift+Enter: خط در همین فکر' : undefined}
           />
         </div>
+        <UnsentAdds wid={wid} kind="thought" onEdit={text.trim() ? undefined : (t) => { write(t); focusBox(); }} />
         {structured && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="smart-paste-note">
             <span>تیتر یا جدول دارد.</span>

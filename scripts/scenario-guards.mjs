@@ -557,6 +557,42 @@ try {
     } finally { await ctx.close(); }
   });
 
+  step('§۱۷۱ · «ثبت پشت‌سرهم»: the next one can be written the moment one is sent, and what is not stored stays by the box');
+  for (const width of [390, 1280]) await guard(`[${width}] on a slow line; refused while the next is being written; three when the line is gone; no answer; left before the answer`, async () => {
+    const { ctx, page } = await open(width);
+    try {
+      await sample(page); await nav(page, 'فکر'); const NOTES = /\/api\/workspaces\/[^/]+\/notes$/, sent = [];
+      const refuse = (r) => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 'bad', message: 'متن پذیرفته نشد (آزمون)' } }) });
+      const line = (answer) => page.route(NOTES, async (r) => { const { content } = r.request().postDataJSON(); await wait(1200); const other = answer?.(content); if (other) return other(r); sent.push(content); return r.continue(); });
+      const add = () => (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
+      const box = page.getByLabel('چه چیزی به ذهنت رسید؟'), dialog = page.getByRole('dialog'), press = () => dialog.getByRole('button', { name: /^افزودن فکر/ }).click();
+      const alert = dialog.getByRole('alert'), rows = dialog.getByTestId('unsent-add'), again = dialog.getByRole('button', { name: 'دوباره', exact: true }), back = dialog.getByRole('button', { name: 'برگرداندن به کادر' });
+      const toasts = () => page.locator('.mb-toast-stack .mb-toast:not([data-state=closed])').count();
+      await add(); await box.waitFor(); await dialog.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' }).click();
+      await line(); await box.fill('پشت‌سرهم یک'); await press(); await page.keyboard.type('پشت‌سرهم دو', { delay: 15 });
+      assert.equal(await box.inputValue(), 'پشت‌سرهم دو', 'keys pressed right after «افزودن» went nowhere'); await press();
+      await dialog.getByText('۲ مورد ثبت شد.').waitFor({ timeout: 8000 }); assert.equal(sent.length, 2); await page.unrouteAll(); const quiet = await toasts();
+      // refused: the reason stands by the box and nowhere else; the words begun since are not touched, and the old ones cannot go over them
+      await line((t) => t.includes('سه') && refuse); await box.fill('پشت‌سرهم سه'); await press(); await page.keyboard.type('پشت‌سرهم چهار', { delay: 15 });
+      await alert.getByText('این فکر ثبت نشد').waitFor({ timeout: 5000 }); await alert.getByText('متن پذیرفته نشد (آزمون)').waitFor(); assert.equal(await toasts(), quiet, 'the same thing is said twice');
+      assert.equal(await rows.textContent(), '«پشت‌سرهم سه»'); assert.equal(await box.inputValue(), 'پشت‌سرهم چهار', 'the words begun since were touched'); assert.equal(await back.count(), 0, 'a text could be put over another');
+      assert.equal(await again.count(), 0, '«دوباره» for words that are refused every time'); await alert.getByText('اول نوشتهٔ کادر را ثبت یا پاک کن').waitFor();
+      await box.fill(''); await back.click(); assert.equal(await box.inputValue(), 'پشت‌سرهم سه'); assert.equal(await alert.count(), 0); await page.unrouteAll();
+      // the line is gone for a while: one place for all, one press for all
+      await ctx.setOffline(true); for (const t of ['زنگ به علی', 'خرید دانهٔ تازه', 'قرار با حسابدار برای آخر ماه']) { await box.fill(t); await press(); }
+      await alert.getByText('۳ فکر ثبت نشد').waitFor({ timeout: 8000 }); assert.equal(await alert.count(), 1); assert.equal(await rows.count(), 3); assert.equal(await again.count(), 1);
+      await ctx.setOffline(false); await again.click(); await alert.waitFor({ state: 'detached', timeout: 8000 }); await dialog.getByText('۵ مورد ثبت شد.').waitFor();
+      // no answer is not a refusal
+      await line(() => (r) => r.abort()); await box.fill('بی‌جواب'); await press(); await alert.getByText('معلوم نیست این فکر ثبت شد یا نه').waitFor({ timeout: 8000 });
+      assert.equal(await alert.getByText('ثبت نشد').count(), 0, 'said as not stored, with no answer to say it from'); assert.equal(await back.count(), 0);
+      await page.unrouteAll(); await again.click(); await alert.waitFor({ state: 'detached', timeout: 8000 });
+      // left before the answer: said where she is, with the way back to it
+      await line(() => refuse); await box.fill('پیش از رفتن'); await press(); await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' });
+      await page.getByText('در «افزودن» مانده است').first().waitFor({ timeout: 6000 }); await page.unrouteAll(); await page.getByRole('button', { name: 'دیدن', exact: true }).last().click();
+      await rows.waitFor(); assert.equal(await rows.textContent(), '«پیش از رفتن»'); await back.click(); assert.equal(await box.inputValue(), 'پیش از رفتن');
+    } finally { await ctx.setOffline(false); await page.unrouteAll({ behavior: 'ignoreErrors' }); await ctx.close(); }
+  });
+
   step('§۵۳ ۱۱ · a saved template has a way back');
   {
     const { ctx, page } = await open(1280); await sample(page);

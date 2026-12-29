@@ -22,6 +22,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { pageHistory, useToast, type ToastApi } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
 import { errText } from '../shared';
+import { refusedForGood } from '../../core/notStored';
+import type { TellHere } from '../../core/notStored';
 import type { WaitingGroup } from '../../core/homeActions';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { LogView, type Asked } from '../../core/changeLogView';
@@ -226,16 +228,18 @@ export function useAppCore() {
 
   /**
    * run an API call; failures are shown (never swallowed, never replaced by fake data). `onConflict` gets the stored state when the item
-   * was newer than the one she acted on
+   * was newer than the one she acted on. `here`: the caller shows the failure in its own place, so no message is shown
    */
   const open = useRef(new Map<string, string>()).current;
   // «معلوم نیست ذخیره شد یا نه» is true only until the same act has its answer
   useEffect(() => listenToKnown((question) => { const said = open.get(question); if (said) { open.delete(question); appToast.dismiss(said); } }), [appToast, open]);
-  const attempt = async <T,>(fn: () => Promise<T>, onConflict?: (now: WorkspaceState) => void): Promise<T | undefined> => {
+  const attempt = async <T,>(fn: () => Promise<T>, onConflict?: (now: WorkspaceState) => void, here?: TellHere): Promise<T | undefined> => {
     try { return await fn(); } catch (e) {
       const stored = e instanceof DataApiError && e.outcome === 'stored';
-      const said = toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
-      if (e instanceof DataApiError && e.question) { const before = open.get(e.question); if (before) appToast.dismiss(before); open.set(e.question, said); }
+      // the box she wrote in is open and says it itself: no second message over the page
+      const said = here ? undefined : toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
+      here?.({ outcome: stored ? 'stored' : e instanceof DataApiError && e.outcome === 'unknown' ? 'unknown' : 'refused', why: errText(e), never: e instanceof DataApiError && !e.outcome && refusedForGood(e.status) });
+      if (said && e instanceof DataApiError && e.question) { const before = open.get(e.question); if (before) appToast.dismiss(before); open.set(e.question, said); }
       // already stored the first time: the screen takes what is there. Nothing went wrong, so it does not look like an error
       // a conflict (409): the stored copy is newer than the one she edited, so the screen takes the stored one
       // an unknown outcome: the act may have been stored, so the screen asks what is there instead of guessing
@@ -247,8 +251,8 @@ export function useAppCore() {
   };
 
   /** several acts under one press: all stored and shown, or none (docs/decisions §۱۵۴). Nothing back: not stored, and the message said which one and why */
-  const together = async (write: (add: AddAct) => void, onConflict?: (now: WorkspaceState) => void): Promise<Together | undefined> => {
-    return attempt(() => dataApi.together(wid, write), onConflict);
+  const together = async (write: (add: AddAct) => void, onConflict?: (now: WorkspaceState) => void, here?: TellHere): Promise<Together | undefined> => {
+    return attempt(() => dataApi.together(wid, write), onConflict, here);
   };
 
   const createSection = async (label: string, parentId?: string): Promise<string | null> => {
