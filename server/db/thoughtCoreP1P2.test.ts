@@ -297,7 +297,7 @@ test('P2-4, P2-5, P2-6, P2-7, P2-8, P2-9: Derivation, branching, synthesis, spli
   // Branching: root -> branch1, branch2, branch3
   const b1 = repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'idea', text: 'شاخه ۱' });
   const b2 = repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'question', text: 'شاخه ۲؟' });
-  const b3 = repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'assumption', text: 'شاخه ۳' });
+  repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'assumption', text: 'شاخه ۳' });
 
   const rootChildren = repo.listDerivedThoughts(s, root.id);
   assert.equal(rootChildren.length, 3, 'branching produces 3 children');
@@ -326,8 +326,7 @@ test('P2-4, P2-5, P2-6, P2-7, P2-8, P2-9: Derivation, branching, synthesis, spli
   assert.equal(splitSources[0], root.id, 'split child carries source thought lineage');
 
   // Multi-source lineage report
-  const lineage = repo.getSynthesisLineage(s, synth.thought.id);
-  assert.equal(lineage.parentThoughts.length, 2);
+  assert.equal(repo.listThoughtParents(s, synth.thought.id).length, 2);
 
   db.close();
 });
@@ -395,9 +394,9 @@ test('P2-11, P2-12, P2-13: Stable about relations, ambiguous title safety, and s
     nodeId: 'business',
   });
 
-  const about1 = repo.getThoughtAbout(s, th.id);
-  assert.equal(about1.objectIds.length, 1);
-  assert.equal(about1.objectIds[0], obj1.id);
+  const about1 = repo.getThought(s, th.id)!;
+  assert.equal(about1.aboutObjectIds!.length, 1);
+  assert.equal(about1.aboutObjectIds![0], obj1.id);
 
   // Ambiguous title safety: create duplicate title object
   repo.createObject(s, {
@@ -415,14 +414,14 @@ test('P2-11, P2-12, P2-13: Stable about relations, ambiguous title safety, and s
     text: 'اشاره مبهم به @«ساختار پایگاه داده»',
     nodeId: 'business',
   });
-  const aboutAmbiguous = repo.getThoughtAbout(s, thAmbiguous.id);
-  assert.equal(aboutAmbiguous.objectIds.length, 0, 'ambiguous @ titles are never guessed');
+  const aboutAmbiguous = repo.getThought(s, thAmbiguous.id)!;
+  assert.equal((aboutAmbiguous.aboutObjectIds ?? []).length, 0, 'ambiguous @ titles are never guessed');
 
   // Stripping @ text from thought does not destroy durable about relation
   repo.reviseThought(s, th.id, 'بررسی مجدد برای مقیاس‌پذیری');
-  const aboutAfterEdit = repo.getThoughtAbout(s, th.id);
-  assert.equal(aboutAfterEdit.objectIds.length, 1, 'durable about relation survived removal of @ text');
-  assert.equal(aboutAfterEdit.objectIds[0], obj1.id);
+  const aboutAfterEdit = repo.getThought(s, th.id)!;
+  assert.equal(aboutAfterEdit.aboutObjectIds!.length, 1, 'durable about relation survived removal of @ text');
+  assert.equal(aboutAfterEdit.aboutObjectIds![0], obj1.id);
 
   // Querying thoughts about via thoughtsAbout
   const objs = repo.listObjects(s);

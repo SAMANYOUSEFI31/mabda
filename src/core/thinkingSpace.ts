@@ -4,7 +4,7 @@
  *                    knowledge (a draft) — «منتظر تو»; drawn on Home since §۸۳ (WaitingDecisions asks this engine for the waiting kind only)
  *   • due          : open thoughts whose review day, set by her, has come (decisions §۱۲۴) — they wait for her too
  *   • thoughts     : open Thoughts that have not become Knowledge. An assumption is one of them, raw or worked on; it is never
- *                    knowledge, so it never shows in «حقیقت» (docs/current/product/product-scope.md → «هویت بخش‌ها», decisions §۵۸)
+ *                    knowledge, so it never shows in «مبنا» (docs/current/product/product-scope.md → «هویت بخش‌ها», decisions §۵۸)
  *   • contradictions: two truths that do not agree. A decision that waits for her like a proposal, so it is part of «منتظر تو»
  *                    and obeys the same filters: the «what» facet (only with «منتظر تو» or nothing ticked) and the section (a
  *                    pair is in a section when either claim is in its sub-tree). It used to be drawn above the filters, so it
@@ -13,7 +13,7 @@
  */
 
 import { nowDate } from './clock';
-import { isStale } from './contextStatus';
+import { isStale, isActiveContext } from './contextStatus';
 import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode } from '../types';
 import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
@@ -43,7 +43,7 @@ export interface SpaceView {
   counts: SpaceCounts;
 }
 
-const live = (o: ContextObject) => o.status !== 'Archived' && o.status !== 'Superseded' && !o.sample;
+const live = (o: ContextObject) => isActiveContext(o) && !o.sample;
 
 /**
  * THE open thoughts: the stored Thoughts (the `thoughts` table, with their stable ids) that are not resolved and did not become

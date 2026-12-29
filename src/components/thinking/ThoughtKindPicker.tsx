@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
 import { Tag } from '../../ui';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';

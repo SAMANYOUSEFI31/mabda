@@ -20,7 +20,7 @@ import type { Scene, SceneBox, SceneEdge, SceneInput, SceneItem } from './canvas
 import { dependencyEdges } from './decisionGraph';
 import { redundantLinks } from './dependencyReduction';
 import { stronglyConnected, layersOf } from './graphAlgo';
-import { isProposal } from './contextStatus';
+import { isProposal, isActiveContext } from './contextStatus';
 import { EDGE_LABEL } from './sceneEdges';
 import { badges, extract } from './sceneParts';
 import { childrenOf, primaryDepth } from './nodeTree';
@@ -90,7 +90,6 @@ export interface OverviewData {
   layers: number;
 }
 
-const isLive = (o: ContextObject) => o.status !== 'Superseded' && o.status !== 'Archived';
 
 /** which row (a node id) an object of `nodeId` belongs to */
 export function rowOfNode(nodes: TreeNode[], nodeId: string, opened: Set<string> = new Set()): string {
@@ -116,13 +115,13 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   };
   const stale = (o: ContextObject) => input.reviewIds.has(o.id); // the one «قدیمی»; past its «معتبر تا» is «گذشته», another state (§۷۲)
 
-  let objects = input.objects.filter((o) => isLive(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && (opts.showPending || !isProposal(o)));
+  let objects = input.objects.filter((o) => isActiveContext(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && (opts.showPending || !isProposal(o)));
   if (opts.onlyReview) objects = objects.filter(stale);
   if (opts.keep) objects = objects.filter((o) => opts.keep!.has(o.id));
   const shown = new Set(objects.map((o) => o.id));
 
   // columns: the dependency layer (the depended-on thing first), cycles in one layer
-  const edges = dependencyEdges(input.objects.filter(isLive), input.relationships).filter((e) => shown.has(e.from) && shown.has(e.to));
+  const edges = dependencyEdges(input.objects.filter(isActiveContext), input.relationships).filter((e) => shown.has(e.from) && shown.has(e.to));
   const out = new Map<string, string[]>();
   for (const e of edges) out.set(e.to, [...(out.get(e.to) ?? []), e.from]);
   const ids = objects.map((o) => o.id).sort();

@@ -30,13 +30,13 @@ import { dataApi, DataApiError } from '../../services/dataApi';
 import { titleAfter } from '../../core/knowledgeGuess';
 import { todayIso } from '../../core/tehranDate';
 import { whenSaid } from '../../ui/format';
-import { Alert, Badge, Button, Checkbox, DateField, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatJalaliDate, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, DateField, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { KIND_WORD, kindWord } from '../../core/kinds';
 import { reveal } from '../../ui/keyboard';
 import { composeThought } from '../../core/thoughts';
-import { addSwitchable, clearPendingAddText, clearPendingDocText, importableFile, markAddSwitchable, pendingImportFile, setPendingDocText, setPendingImportFile, takePendingAddText } from '../../core/addRequest';
+import { addSwitchable, clearPendingAddText, markAddSwitchable, pendingImportFile, setPendingDocText, setPendingImportFile, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { copyText } from '../../services/clipboard';
 

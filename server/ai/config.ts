@@ -57,5 +57,3 @@ export function costUsd(tier: TierConfig, u: TokenUsage): number {
   const usd = (u.inputTokens * p.inputPerM + u.cachedTokens * p.cachedInputPerM + (u.outputTokens + u.thinkingTokens) * p.outputPerM) / 1_000_000;
   return Math.round(usd * 1e8) / 1e8;
 }
-
-export const emptyUsage = (): TokenUsage => ({ inputTokens: 0, cachedTokens: 0, outputTokens: 0, thinkingTokens: 0 });

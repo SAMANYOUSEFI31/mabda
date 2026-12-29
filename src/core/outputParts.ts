@@ -3,6 +3,7 @@
  * settled; a piece that settles something itself (a plan she approved, a promise made only there) belongs in «مبنا». Pure: it cuts by
  * the shape of the text alone, claims nothing about what a piece means, and nothing is saved before the form is.
  */
+import { isActiveContext } from './contextStatus';
 import { nowDate } from './clock';
 import type { ContextObject, GeneratedDeliverable, ObjectSource } from '../types';
 import { guessTitle, guessType } from './knowledgeGuess';
@@ -100,7 +101,7 @@ export const hasTable = (text: string): boolean => partsOf(text).some((p) => p.k
 export function madeFromParts<T extends Pick<ContextObject, 'status' | 'source'>>(outputId: string, objects: readonly T[]): Map<string, T> {
   const out = new Map<string, T>();
   for (const o of objects) {
-    if (o.source?.kind !== 'asset' || o.source.outputId !== outputId || o.status === 'Archived' || o.status === 'Superseded') continue;
+    if (o.source?.kind !== 'asset' || o.source.outputId !== outputId || !isActiveContext(o)) continue;
     for (const k of o.source.partKeys ?? []) if (!out.has(k)) out.set(k, o);
   }
   return out;
@@ -127,5 +128,5 @@ type Offered = Pick<ContextObject, 'id' | 'status' | 'supersededById'>;
 export function inForceOf<T extends Offered>(refs: readonly { id: string }[], objects: readonly T[]): T[] {
   const byId = new Map(objects.map((o) => [o.id, o]));
   const heads = new Set(refs.map((r) => headId(r.id, byId)));
-  return objects.filter((o) => heads.has(o.id) && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
+  return objects.filter((o) => heads.has(o.id) && isActiveContext(o) && o.status !== 'Proposed');
 }

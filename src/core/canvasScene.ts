@@ -10,13 +10,11 @@
  */
 
 import { nowDate } from './clock';
-import { redundantLinks } from './dependencyReduction';
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, TreeNode } from '../types';
 import type { CanvasItem } from '../types/state';
-import { buildCanvasModel, CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from './canvasModel';
+import { CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from './canvasModel';
 import type { BoardColumns, BoardRows } from './canvasModel';
-import { isExpired, reachOf } from './effectiveContext';
-import { isProposal } from './contextStatus';
+import { isProposal, isActiveContext } from './contextStatus';
 import { isSingleThought } from './thinkingMarkers';
 import { keepsThoughtsOnly } from './noteRecord';
 import type { NoteThinkingItem } from './thinkingMarkers';
@@ -40,7 +38,6 @@ export const EDGE_ABOUT: Record<EdgeKind, string> = {
 
 export const NOTE_W = 220;
 export const NOTE_H = 120;
-export const HEAD = 44; // board column headers sit above the rows
 
 export type SceneItemKind = 'object' | 'node' | 'asset' | 'assets' | 'note';
 export interface SceneItem {
@@ -132,7 +129,6 @@ export const cardEditText = (item: SceneItem, notes: Pick<Note, 'id' | 'content'
 export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneOptions = {}): Scene {
   const now = input.now ?? nowDate();
   const byId = new Map(input.objects.map((o) => [o.id, o]));
-  const filterObjects = (list: ContextObject[]) => (opts.onlyReview ? list.filter((o) => input.reviewIds.has(o.id)) : list);
 
   if (layout === 'lineage') return buildLineageScene({ objects: input.objects, relationships: input.relationships, reviewIds: input.reviewIds, now }, { centerId: opts.centerId ?? '', depth: opts.depth, showPending: opts.showPending });
   if (layout === 'overview') return buildOverviewScene(input, { showPending: opts.showPending, onlyReview: opts.onlyReview, keep: opts.keep, opened: opts.opened, rowOrder: opts.rowOrder, scopeNodeId: opts.scopeNodeId, rowsBy: opts.rowsBy });
@@ -203,7 +199,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
 /** objects that can be placed in the free space: live, not placed yet */
 export const placeable = (objects: ContextObject[], free: CanvasItem[]): ContextObject[] => {
   const placed = new Set(free.filter((i) => i.itemRef.startsWith('obj:')).map((i) => i.itemRef.slice(4)));
-  return objects.filter((o) => o.status !== 'Superseded' && o.status !== 'Archived' && !placed.has(o.id));
+  return objects.filter((o) => isActiveContext(o) && !placed.has(o.id));
 };
 
 /**

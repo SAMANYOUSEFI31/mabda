@@ -11,7 +11,7 @@
  * one-time-code so password managers and the SMS code fill in; the password can be shown instead of typed twice; every error sits
  * on its field and says what to do.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, BrandMark, Button, PasswordField, TextField, toFaDigits } from '../../ui';
 import { SessionError, errorPlace, inviteCodeFrom, sessionApi } from '../../services/session';
 import type { SessionInfo } from '../../services/session';

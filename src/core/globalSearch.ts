@@ -8,6 +8,7 @@
  * (docs/current/engineering/data-model.md: «یادداشت … هرگز تزریق نمی‌شود»). Examples (samples), archived and superseded objects are not searched.
  * Pure.
  */
+import { isActiveContext } from './contextStatus';
 import { clipWords } from './said';
 import { parseThinking } from './thinkingMarkers';
 import { ownNotes } from './noteRecord';
@@ -117,7 +118,7 @@ export function buildSearchIndex(input: {
   for (const n of input.nodes) raw.push({ kind: 'node', id: n.id, title: n.label, content: n.description, text: `${n.label} ${n.label} ${n.label} ${n.description}`, path: n.parentId ? path(n.parentId) : undefined });
   const partners = conflictPartners(input.objects, input.conflicts);
   for (const o of input.objects) {
-    if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
+    if (o.sample || !isActiveContext(o)) continue;
     const state = displayState(o, partners, input.reviews);
     const sub = [kindWord(o.type), state === 'truth' ? '' : DISPLAY_LABEL[state]].filter(Boolean).join('، ');
     raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${words(o.nodeId)}`, subtitle: sub, path: path(o.nodeId), state, labels: o.facets });

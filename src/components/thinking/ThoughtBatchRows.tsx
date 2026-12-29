@@ -4,15 +4,13 @@
  */
 
 import { ThoughtKindPicker } from './ThoughtKindPicker';
-import React from 'react';
 import type { TreeNode } from '../../types';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import type { BatchLine } from '../../core/thoughtBatch';
 import type { SplitMode } from '../../core/typedKind';
-import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { joinToPrevious, splitFromPrevious, canSplit } from '../../core/batchLines';
 import { clipWords } from '../../core/said';
-import { Button, IconButton, SegmentedControl, formatNumber } from '../../ui';
+import { Button, IconButton, formatNumber } from '../../ui';
 import { NodePlaceChip } from '../structure/NodePicker';
 import type { NodePickerOption } from '../structure/NodePicker';
 

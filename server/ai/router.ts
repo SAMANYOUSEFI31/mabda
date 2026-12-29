@@ -108,7 +108,6 @@ export async function route(input: RouteInput, deps: RouteDeps): Promise<{ plan:
   const cfg = deps.cfg ?? modelsConfig;
   const band = BANDS[input.jobKind];
   const explicitTier = input.explicitTier;
-  const explicit = input.userMode !== 'auto' || Boolean(explicitTier);
 
   // Explicit modes: final plan from the table, no decision call, confidence 1.
   if (input.userMode !== 'auto' || explicitTier) {

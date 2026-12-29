@@ -187,14 +187,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @media (hover:hover){.mb-tag--toggle.is-selected:hover:not(:disabled){background:var(--bg-selected-hover)}}
 .mb-tag--toggle:disabled{background:var(--bg-disabled);color:var(--text-disabled);border-color:var(--border-disabled);cursor:not-allowed}
 
-/* ---------- Avatar ---------- */
-.mb-avatar{display:inline-grid;place-items:center;flex:none;border-radius:var(--radius-pill);background:var(--surface-sunken);color:var(--text-default);border:var(--border-width-thin) solid var(--border-default);overflow:hidden}
-.mb-avatar img{inline-size:100%;block-size:100%;object-fit:cover}
-.mb-avatar--xs{inline-size:var(--avatar-xs);block-size:var(--avatar-xs)}
-.mb-avatar--sm{inline-size:var(--avatar-sm);block-size:var(--avatar-sm)}
-.mb-avatar--md{inline-size:var(--avatar-md);block-size:var(--avatar-md)}
-.mb-avatar--lg{inline-size:var(--avatar-lg);block-size:var(--avatar-lg)}
-
 /* ---------- Card: a sheet on the desk ---------- */
 .mb-card{display:block;inline-size:100%;text-align:start;color:var(--text-default);background:var(--card-surface);border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius);box-shadow:var(--card-shadow);font:inherit;
   transition:border-color var(--duration-base) var(--ease-standard),box-shadow var(--duration-base) var(--ease-standard),scale var(--duration-instant) var(--ease-standard)}
@@ -209,9 +201,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-card--interactive:active{scale:var(--scale-press)}
 
 .mb-divider{border:0;border-block-start:var(--border-width-thin) solid var(--border-subtle);margin:0;inline-size:100%}
-.mb-divider--v{display:inline-block;inline-size:0;block-size:auto;align-self:stretch;border-block-start:0;border-inline-start:var(--border-width-thin) solid var(--border-subtle)}
-.mb-divider--label{display:flex;align-items:center;gap:var(--inline-md);color:var(--text-subtlest)}
-.mb-divider--label::before,.mb-divider--label::after{content:"";flex:1;border-block-start:var(--border-width-thin) solid var(--border-subtle)}
 .mb-stat{display:flex;flex-direction:column;gap:var(--stack-xs);padding:var(--inset-lg);background:var(--card-surface);border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius)}
 .mb-stat__label{color:var(--text-subtle)}
 .mb-stat__value{color:var(--text-default);font-variant-numeric:tabular-nums}
@@ -434,7 +423,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    under the pointer (the hover fill is close to the selected one) */
 .mb-nav-current::before{content:"";position:absolute;inset-block:var(--space-2);inset-inline-start:0;inline-size:var(--space-0\.5);border-radius:var(--radius-full);background:var(--border-selected)}
 /* the glide (motion.md «نشانگر ناوبری»): one fill under the top places of the sidebar and rail moves to the chosen one; inside a
-   glided nav the chosen item draws no fill of its own. The places of a group inside the nav (the sections of «حقیقت») share the same
+   glided nav the chosen item draws no fill of its own. The places of a group inside the nav (the sections of «مبنا») share the same
    glide: one «you are here», one motion at every level (its size follows the item, so a narrower nested place eases into place). */
 .mb-nav-glided{position:relative}
 .mb-nav-glide{position:absolute;inset-block-start:0;inset-inline-start:0;pointer-events:none;border-radius:var(--radius-control);background:var(--bg-selected);opacity:0;transition:opacity var(--duration-fast) var(--ease-standard)}
@@ -660,23 +649,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-li__chev{flex:none;color:var(--icon-subtle)}
 .mb-li.is-disabled .mb-li__row{color:var(--text-disabled);cursor:not-allowed}
 .mb-li.is-disabled .mb-li__desc,.mb-li.is-disabled .mb-li__lead{color:var(--text-disabled)}
-
-/* ---------- Breadcrumb ---------- */
-.mb-crumbs ol{display:flex;flex-wrap:wrap;align-items:center;list-style:none;margin:0;padding:0;gap:var(--inline-xs)}
-.mb-crumbs li{display:inline-flex;align-items:center;gap:var(--inline-xs);min-inline-size:0}
-.mb-crumbs__link{color:var(--text-subtle);text-decoration:none;border-radius:var(--radius-indicator)}
-@media (hover:hover){.mb-crumbs__link:hover{color:var(--text-default);text-decoration:underline;text-underline-offset:0.35em}}
-.mb-crumbs__link:active{color:var(--text-default)}
-.mb-crumbs__cur{color:var(--text-default)}
-.mb-crumbs__sep{color:var(--icon-subtle)}
-
-/* ---------- Tooltip ---------- */
-.mb-tooltip-anchor{position:relative;display:inline-flex}
-.mb-tooltip{position:absolute;inset-block-end:calc(100% + var(--space-2));inset-inline:0;margin-inline:auto;z-index:var(--layer-tooltip);inline-size:max-content;max-inline-size:var(--overlay-width-xs);
-  padding:var(--inset-xs) var(--inset-sm);background:var(--bg-neutral-bold);color:var(--text-on-neutral);border-radius:var(--radius-control-sm);box-shadow:var(--shadow-overlay);
-  opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--duration-fast) var(--ease-standard),visibility var(--duration-fast)}
-.mb-tooltip.is-bottom{inset-block-end:auto;inset-block-start:calc(100% + var(--space-2))}
-.mb-tooltip.is-open{opacity:1;visibility:visible}
 
 /* ---------- Dialog: a sheet from below on phones, a centred card from 640px ---------- */
 .mb-dialog-layer{position:fixed;inset:0;z-index:var(--layer-dialog);display:flex;align-items:flex-end;justify-content:center}

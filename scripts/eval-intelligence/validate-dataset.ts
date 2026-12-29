@@ -31,7 +31,6 @@ export function validateDataset(d: Dataset): string[] {
 
   const check = (scope: string, sections: Dataset['sections'], corpus: Dataset['corpus'], tasks: Partial<Dataset['tasks']>, prefix: string, outer?: { sectionIds: Set<string>; corpusIds: Set<string>; corpusKinds: Map<string, string> }) => {
     const sectionIds = new Set<string>(outer?.sectionIds ?? []);
-    const seen = new Set<string>();
     for (const s of sections ?? []) {
       if (!nonEmpty(s.id) || !nonEmpty(s.label)) p.push(`${scope}: بخش بدون id/label`);
       if (sectionIds.has(s.id)) p.push(`${scope}: شناسهٔ بخش تکراری ${s.id}`);

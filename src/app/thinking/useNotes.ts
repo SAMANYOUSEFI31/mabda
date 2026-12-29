@@ -11,7 +11,7 @@ import { clipWords } from '../../core/said';
 import { formatNumber } from '../../ui';
 import { optionsOf, recordOfChoice } from '../../core/decisionOptions';
 import { sectionNameFromThought } from '../../core/thoughts';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { labelOf } from '../../core/nodeTree';
 import { labelsOf } from '../../core/labels';
 import type { ThoughtActs } from '../../components/thinking/useThoughtMenu';

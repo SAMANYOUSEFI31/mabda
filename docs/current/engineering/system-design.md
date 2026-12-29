@@ -110,6 +110,7 @@ flowchart LR
 | جهت وابستگی لایه‌ها | یک فهرست | `scripts/layers.test.ts` |
 | یک کار، یک نوشتن | پیش‌فرض مسیر (`wrap`) | `server/db/writeBoundary.test.ts` مسیر بیرون از آن را رد می‌کند |
 | این مورد قدیمی است؟ | یک فایل، `src/core/contextStatus.ts` ([§۱۳۸](../../decisions/138-stale-is-not-a-status.md)) | نوع داده: «قدیمی» وضعیت نیست و با آن سنجیدن ساخته نمی‌شود |
+| این مورد هنوز در کار است یا گذشته (جایگزین‌شده، بایگانی‌شده)؟ | همان فایل، `isActiveContext`؛ پیش از آن ۲۶ فایل هر کدام خودش می‌نوشت. SQL واژهٔ خودش را دارد | `src/core/contextStatus.test.ts` نسخهٔ دیگر را رد می‌کند |
 | جواب سرور در کدام فضا می‌نشیند | یک جا، در `src/app/shell/useAppCore.tsx` | نگهبان مرورگر |
 | جدول تازه در پشتیبان و حذف دائمی | یک فهرست | `server/db/purgeTrace.test.ts` · `server/db/workspaceBackup.test.ts` |
 | نوشتن یک مورد یا فکر همراه تاریخچه‌اش | یک فایل برای هر کدام، `server/db/objectRow.ts` و `server/db/thoughtRow.ts` ([§۱۳۹](../../decisions/139-a-record-and-its-history-have-one-writer.md)) | نوع داده: نوشتنِ بی خبر از تاریخچه ساخته نمی‌شود؛ `scripts/writers.test.ts` |

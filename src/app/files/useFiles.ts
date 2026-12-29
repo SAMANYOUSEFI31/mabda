@@ -10,7 +10,7 @@ import type { AppCoreScope } from '../shell/useAppCore';
 export type FilesScope = ReturnType<typeof useFiles>;
 
 export function useFiles(p: AppCoreScope) {
-  const { activeTab, ai, attempt, openThinkingSpace, ahead, reload, setQuota, setWs, toast, wid, workspacesRef } = p;
+  const { activeTab, attempt, openThinkingSpace, ahead, reload, setQuota, setWs, toast, wid, workspacesRef } = p;
   // ── files ──────────────────────────────────────────────────────────────────────────────────────
   const handleUploadFile = async (file: File, nodeId: string) => {
     const r = await attempt(() => dataApi.uploadFile(wid, file, nodeId));

@@ -13,7 +13,7 @@ import {
   // one icon, one meaning (docs/current/design/system/iconography.md «یک آیکن، یک معنا»)
   CircleDashed, FlaskConical, Replace, GitCompareArrows, Combine, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, Paperclip, Hash, Printer, SearchCheck,
-  Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarX, Bookmark, ListPlus,
+  Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarX, Bookmark, 
   Heading, Bold, Table, SquareCheck, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
   Lightbulb, Anchor, Hourglass, ClipboardCheck,
@@ -41,7 +41,7 @@ const InkThought = createLucideIcon('thought', [
   ['circle', { cx: '6.6', cy: '19.6', r: '1.5', fill: 'currentColor', stroke: 'none', key: 'd1', className: 'mb-rise' }],
   ['circle', { cx: '3.2', cy: '22', r: '.9', fill: 'currentColor', stroke: 'none', key: 'd2', className: 'mb-rise is-first' }],
 ]);
-// «حقیقت» is read: when it becomes the current place a page turns, the left leaf lifting over the spine to the right, the way a
+// «مبنا» is read: when it becomes the current place a page turns, the left leaf lifting over the spine to the right, the way a
 // Persian book is read. The leaf (`mb-turn`) is a copy of the left page's outline, invisible except while it turns.
 const InkBookOpen = createLucideIcon('book-open', [
   ['path', { d: 'M12 7v14', key: '1akyts' }],

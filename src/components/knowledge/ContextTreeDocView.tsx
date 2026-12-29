@@ -5,7 +5,7 @@
 
 import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { nowDate, nowMs } from '../../core/clock';
-import { isStale } from '../../core/contextStatus';
+import { isStale, isActiveContext } from '../../core/contextStatus';
 import { itemMenu } from '../shared/itemMenu';
 import { restatesTitle } from '../../core/persianFold';
 import { markdownGlance } from '../../core/markdownPlain';
@@ -13,7 +13,7 @@ import { requestAdd } from '../../core/addRequest';
 import type { Contradiction, GeneratedDeliverable } from '../../types';
 import { outputsByObject } from '../../core/outputsOfTruth';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
-import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useMemo, useState } from 'react';
 import { AttentionFilter } from '../shared/AttentionFilter';
 import { conflictPartners, displayState, lookParts, needsLook, rivalsPhrase } from '../../core/displayState';
 import { isExpired } from '../../core/validity';
@@ -24,13 +24,13 @@ import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFo
 import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
-import { childrenOf, flatten, subtreeIds, primaryDepth, sectionPath, sectionNumbers, labelOf } from '../../core/nodeTree';
-import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, knowledgeState, useMedia, PHONE } from '../../ui';
+import { childrenOf, flatten, primaryDepth, sectionPath, sectionNumbers, labelOf } from '../../core/nodeTree';
+import { Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { defaultReach, kindWord } from '../../core/kinds';
+import { defaultReach } from '../../core/kinds';
 import { exceptionsOf, reachOf } from '../../core/effectiveContext';
 import { reachSaid } from '../../core/packScope';
 import { Facts } from '../shared/Facts';
@@ -47,7 +47,7 @@ interface ContextTreeDocViewProps {
   showPast?: boolean;
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
   conflicts?: Contradiction[];
-  /** the outputs, to say on a truth what it was used for (the way back from «حقیقت» to «خروجی‌ها») */
+  /** the outputs, to say on a truth what it was used for (the way back from «مبنا» to «خروجی‌ها») */
   deliverables?: GeneratedDeliverable[];
   onOpenAssets?: () => void;
   objects: ContextObject[];
@@ -97,7 +97,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const { objects, nodes, conflicts } = props;
   // the Coach is Mabda's own AI: frozen (hidden) while MABDA_MANAGED_AI is off
   const { managedEnabled } = useAiStatus();
-  const activeObjects = objects.filter((o) => o.status !== 'Archived' && o.status !== 'Superseded');
+  const activeObjects = objects.filter((o) => isActiveContext(o));
   /** «نمایش گذشته‌ها» (NEW-06): what was replaced stays out of the way by default and comes back, in its section, on request */
   const narrow = useMedia(PHONE); // a phone: the section's steps fold into its «⋯» (mb-section-head__wide hides them)
   const showPast = !!props.showPast;
@@ -106,7 +106,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const [compare, setCompare] = useState<{ before: ContextObject; after: ContextObject } | null>(null);
   // entering / leaving a section moves focus to its heading: keyboard and screen-reader users land IN the new place (Alt+↑ and the arrows keep working)
   useEffect(() => { if (!props.focusId) return; const t = requestAnimationFrame(() => document.getElementById(`node-${props.focusId}`)?.focus({ preventScroll: true })); return () => cancelAnimationFrame(t); }, [props.focusId]);
-  // «حقیقت» answers at once: the first two main sections (what fills the first screen) are drawn with the page, the rest right after,
+  // «مبنا» answers at once: the first two main sections (what fills the first screen) are drawn with the page, the rest right after,
   // in a transition the browser can interrupt for a click or a key. Drawing all 34 sections of the sample at once held the page for
   // 180–220ms on a desktop and about 900ms on a mid-range phone, with no answer to the press (INP)
   const [allRoots, setAllRoots] = useState(false);
@@ -136,7 +136,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     if (need && obj.status === 'Confirmed') notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>{reviewReason(need, (id) => objects.find((o) => o.id === id)?.title ?? id)} پیش از استفاده نگاهش کن.</MarginNote>);
     else if (!props.reviews && isStale(obj)) notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>پیش از استفاده نگاهش کن.</MarginNote>);
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
-    else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
+    else if (!isActiveContext(obj)) notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
     if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="revised" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن پیش‌نویس</button>}>پیش‌نویسی داری که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
     // every claim it disagrees with, not only the first found (three rents: «و ۱ مورد دیگر»); the way to settle it is the note's own

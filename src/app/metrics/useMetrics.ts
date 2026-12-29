@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Metric, MetricDirection } from '../../types';
+import type { MetricDirection } from '../../types';
 import { dataApi } from '../../services/dataApi';
 import { formatNumber } from '../../ui';
 import type { AppCoreScope } from '../shell/useAppCore';

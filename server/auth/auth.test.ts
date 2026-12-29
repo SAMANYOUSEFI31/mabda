@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
-import Database from 'better-sqlite3';
 import { createApp, proxyHopsFrom } from '../app.ts';
-import { migrate } from '../db/migrations.ts';
 import { resolveAuthMode } from './http.ts';
 import type { AiService } from '../ai/service.ts';
 import { OWNER_NOTICE_VERSION } from '../../src/core/ownerNotice.ts';

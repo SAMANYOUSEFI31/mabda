@@ -16,7 +16,7 @@ import { pairsToJudge } from '../../../src/core/contradictionCandidates.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerContradictionsRoutes(ctx: RouteContext): void {
-  const { repo, ai, on, scopeOf, body, metaOf, wrap, wrapJoin, wrapAsync, userOf, stale, today } = ctx;
+  const { repo, ai, on, scopeOf, body, metaOf, wrap, wrapJoin, wrapAsync, stale, today } = ctx;
   on('POST /workspaces/:wid/contradictions/judge', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const objects = repo.engineObjects(s);

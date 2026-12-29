@@ -35,7 +35,7 @@ import { basisToOffer, hasTable, kindUnsaid } from '../../core/outputParts';
 import { DecisionRecordFields } from './DecisionRecordFields';
 import { recordDraftOf, recordDraftOk, recordOf } from '../../core/decisionRecordDraft';
 import { BasisOffer } from './BasisOffer';
-import { TYPE_CHIP_FA, draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign } from '../../core/knowledgeGuess';
+import { draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign } from '../../core/knowledgeGuess';
 import { findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from '../../core/quickCapture';
 import type { ExactDuplicate } from '../../core/quickCapture';
 import { KnowledgeBatchBody, useKnowledgeBatch } from './KnowledgeBatchDialog';
@@ -63,7 +63,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose, clearOnceSaved } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { DateField, stopAtUnreadDate, Alert, Badge, Button, Card, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { REACH_WORD, KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -216,11 +216,6 @@ export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => 
   return <ContextDetailForm key={`${round.n}:${props.opening ?? 0}:${props.object?.id ?? ''}`} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved, switchable: round.switchable } } : {})} onAgain={props.object ? undefined : onAgain} />;
 };
 
-const TYPE_OPTIONS = [
-  { value: 'Fact', label: 'واقعیت اثبات‌شده' },
-  { value: 'Decision', label: 'تصمیم آگاهانه' },
-  { value: 'Constraint', label: 'خط قرمز' },
-];
 /**
  * The state of a piece of knowledge is a LIFECYCLE moved by actions (approve, replace, archive, restore), not a field to pick:
  * «گذشته» without a successor or an archive entry was a broken state, and «قدیمی» is set by the engines. The only choice the form
@@ -288,7 +283,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onChangeSection = out(onChangeSectionRaw)!, onOpenNote = out(onOpenNoteRaw);
   const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
-  // the kind switch only when opened from the global «افزودن»; a section's «+ حقیقت» is locked to «حقیقت» (addRequest.ts)
+  // the kind switch only when opened from the global «افزودن»; a section's «+ مبنا» is locked to «مبنا» (addRequest.ts)
   const [switchable] = useState(() => !object && (again ? again.switchable : addSwitchable()));
   // «ثبت پشت‌سرهم»: the same preference as every «افزودن» (continuousAdd.ts); only for a NEW truth written here (not a prefilled one)
   const [continuous, setContinuous] = useContinuous();
@@ -336,7 +331,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [nodePicked, setNodePicked] = useState(false);
   const [nodePickerOpen, setNodePickerOpen] = useState(false);
   const nodePickerBtn = useRef<HTMLButtonElement>(null);
-  const [provenance, setProvenance] = useState<ContextProvenance>(
+  const [provenance] = useState<ContextProvenance>(
     object?.provenance || 'User Input'
   );
   const [reach, setReach] = useState<'global' | 'position'>(object?.reach ?? (!object?.id ? 'global' : defaultReach(object.type)));
@@ -364,7 +359,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [deps, setDeps] = useState<string[]>(currentDeps);
   const currentEffects = object && isEditing ? affectedBy(object.id, relationships) : [];
   const [effects, setEffects] = useState<string[]>(currentEffects);
-  const candidates = allObjects.filter((o) => o.id !== object?.id && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
+  const candidates = allObjects.filter((o) => o.id !== object?.id && isActiveContext(o) && o.status !== 'Proposed');
   /** taken out of an output: what THAT was made from, offered as what this rests on (core/outputParts.ts, §۱۱۶) */
   const offered = !isEditing ? basisToOffer(object?.source, deliverables, allObjects) : [];
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');
@@ -796,7 +791,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} onCreate={onCreateSection} />}
         <GoverningRedLines lines={redLines} nodes={nodes} open={type === 'Decision'} broken={broken} />
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions §۵۸) */}
-        {/* with the «فکر · حقیقت» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «حقیقت»,
+        {/* with the «فکر · مبنا» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «مبنا»,
             or when she typed a thought's word («فرض: …») */}
         {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">

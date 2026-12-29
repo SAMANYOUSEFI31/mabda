@@ -5,7 +5,7 @@
  *  • planDecisions   — layers of an order (what is ready, what is blocked) and «concurrent decisions» (cycles are not errors)
  *  • dependentsOf    — transitive dependents of an object
  *  • needsReview     — THE one definition of «قدیمی» (a truth that needs a look), read by every count and list (Home, the
- *                      margin, «فکر», the tree, the weekly review): a dependent whose (transitive) dependency changed after it
+ *                      margin, «فکر», the tree): a dependent whose (transitive) dependency changed after it
  *                      was last written or reviewed, unless an item between them answered that change, OR one whose stored status is «Needs Review» (older data, samples, an
  *                      import). «هنوز درست است» / «پذیرفتن بدون تغییر» writes a `review_accepted` Change, which clears both
  */
@@ -294,7 +294,7 @@ export function flipFlops(objects: ContextObject[], changes: ContextChange[], mi
 }
 
 /**
- * why a truth needs a look, in one clause, for every place that says it (Home, «فکر», the weekly review, the truth itself):
+ * why a truth needs a look, in one clause, for every place that says it (Home, «فکر», the truth itself):
  * ««الف» عوض شده است» / ««الف» و «ب» عوض شده‌اند» for a changed dependency, or the reason given when it was marked by hand.
  */
 export function reviewReason(need: ReviewNeed, titleOf: (id: string) => string): string {

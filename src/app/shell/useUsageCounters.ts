@@ -5,7 +5,6 @@
 
 import type { ImpactInfo } from '../../types/state';
 import { Contradiction, WorkstreamSpec } from '../../types';
-import { dataApi } from '../../services/dataApi';
 import { enabledBuiltInSpecs } from '../../core/specs';
 import { impactMessage } from '../../core/impactEngine';
 import { track } from '../../services/usage';
@@ -16,7 +15,7 @@ import type { SearchAndFocusScope } from './useSearchAndFocus';
 export type UsageCountersScope = ReturnType<typeof useUsageCounters>;
 
 export function useUsageCounters(p: AppCoreScope & SearchAndFocusScope) {
-  const { activeTab, aiRequest, contextViewMode, data, isContextModalOpen, isImportOpen, isMemoryOpen, isOnboardingOpen, isPacksOpen, paletteOpen, selectedSpecId, setSelectedSpecId, toast, workspaceContexts } = p;
+  const { activeTab, aiRequest, contextViewMode, data, isContextModalOpen, isImportOpen, isMemoryOpen, isOnboardingOpen, isPacksOpen, paletteOpen, setSelectedSpecId, toast } = p;
   // ── local usage counters (a feature KEY only, never data; src/core/usage.ts) ──
   useEffect(() => { track(`view.${activeTab}`); }, [activeTab]);
   useEffect(() => { if (activeTab === 'context') track(`context.${contextViewMode}`); }, [activeTab, contextViewMode]);

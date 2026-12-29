@@ -4,8 +4,6 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
-import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import { buildScene } from '../../src/core/canvasScene.ts';
 import { thinkingSpace } from '../../src/core/thinkingSpace.ts';

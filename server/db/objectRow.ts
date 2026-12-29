@@ -4,7 +4,7 @@
  * that is approved (or becomes a proposal again) says which red lines it sets aside now. `scripts/writers.test.ts` keeps every other
  * file from writing this table.
  */
-import { storedStatus } from '../../src/core/contextStatus.ts';
+import { storedStatus, isPastStatus } from '../../src/core/contextStatus.ts';
 import type { ContextObject, ContextState } from '../../src/types/index.ts';
 import type { Repo, Scope } from './repo.ts';
 import { restoreTarget } from './restoreTarget.ts';
@@ -24,7 +24,6 @@ const COLUMN: Record<keyof Fields | 'status', string> = {
 };
 const stored = (v: unknown): unknown => (v === true ? 1 : v === false || v === undefined ? null : v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
 
-const isPast = (status: string) => status === 'Archived' || status === 'Superseded';
 
 /** change an item's row and say so in its log, as one unit */
 export function changeObject(repo: Repo, s: Scope, id: string, asked: ObjectSet, said: ObjectSaid): void {
@@ -32,7 +31,7 @@ export function changeObject(repo: Repo, s: Scope, id: string, asked: ObjectSet,
     const was = asked.status !== undefined || asked.version !== undefined ? repo.getObjectAny(s, id) : undefined;
     // an item kept as history stays with the section it was in, also when that section is gone; on every way back it needs one that
     // stands («برگردان» shows the same place beforehand: restoreTarget)
-    const home = was && isPast(was.status) && asked.status !== undefined && !isPast(asked.status) ? restoreTarget(repo, s, asked.nodeId ?? was.nodeId) : undefined;
+    const home = was && isPastStatus(was.status) && asked.status !== undefined && !isPastStatus(asked.status) ? restoreTarget(repo, s, asked.nodeId ?? was.nodeId) : undefined;
     const moved = was && home !== undefined && home !== (asked.nodeId ?? was.nodeId);
     const set: ObjectSet = moved ? { ...asked, nodeId: home } : asked;
     const names = Object.keys(set) as Array<keyof ObjectSet>;

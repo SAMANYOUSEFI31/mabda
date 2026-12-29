@@ -194,7 +194,7 @@ export function restoreWorkspace(repo: Repo, userId: string, raw: unknown, now: 
       }
     }
     if (typeof b.weeklyReview === 'string') repo.db.prepare('INSERT INTO kv (user_id, key, value) VALUES (?, ?, ?)').run(userId, `weekly_review:${wsId}`, b.weeklyReview);
-    // a backup from before assumptions moved to «فکر» (migration 34) brings them as Facts: they move the same way, never back into «حقیقت»
+    // a backup from before assumptions moved to «فکر» (migration 34) brings them as Facts: they move the same way, never back into «مبنا»
     if ((b.schemaVersion ?? 0) < ASSUMPTIONS_MOVED_AT) moveAssumptionsToThinking(repo.db, { userId, workspaceId: wsId });
   });
   return repo.getWorkspace(userId, wsId)!;

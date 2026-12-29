@@ -1,4 +1,4 @@
-import { stateOf } from '../../src/core/contextStatus.ts';
+import { stateOf, isActiveContext } from '../../src/core/contextStatus.ts';
 import type { ContextSource } from '../ai/routes.ts';
 import { AiError } from '../ai/errors.ts';
 import type { ContextObjectLite } from '../ai/context.ts';
@@ -12,7 +12,6 @@ import type { FileService } from '../files/service.ts';
 import type { Repo, Scope } from './repo.ts';
 
 const rejectedOf = (o: ContextObject) => (o.record?.options ?? []).filter((x) => x.rejectedReason).map((x) => ({ title: x.title, reason: x.rejectedReason! }));
-const live = (o: { status: string }) => o.status !== 'Archived' && o.status !== 'Superseded';
 
 /**
  * Builds what the AI gets from the database. Notes are never read here (they are not injected).
@@ -38,7 +37,7 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
    */
   const whole = (s: Scope): ContextObjectLite[] => {
     const rank = rankOf(s);
-    return repo.engineObjects(s).filter((o) => live(o) && !isExpired(o, clock()) && !(o.type === 'Constraint' && reachOf(o) === 'position')).map((o) => toLite(o, rank));
+    return repo.engineObjects(s).filter((o) => isActiveContext(o) && !isExpired(o, clock()) && !(o.type === 'Constraint' && reachOf(o) === 'position')).map((o) => toLite(o, rank));
   };
   /**
    * What is IN FORCE at a node (src/core/effectiveContext.ts): its own and inherited objects, global Constraints, minus
@@ -50,7 +49,7 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
     const list = new Map(effectiveObjects(nodeId, all, nodes, repo.listRelationships(s), clock()).map((o) => [o.id, o]));
     if (withSubtree) {
       const sub = new Set(subtreeIds(nodes, nodeId));
-      for (const o of all) if (sub.has(o.nodeId) && live(o) && !isExpired(o, clock())) list.set(o.id, o);
+      for (const o of all) if (sub.has(o.nodeId) && isActiveContext(o) && !isExpired(o, clock())) list.set(o.id, o);
     }
     const rank = rankOf(s);
     return [...list.values()].map((o) => toLite(o, rank));

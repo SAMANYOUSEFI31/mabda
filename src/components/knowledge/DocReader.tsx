@@ -6,7 +6,7 @@
 import { nowDate } from '../../core/clock';
 import { copyText } from '../../services/clipboard';
 import { track } from '../../services/usage';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { OutlineItem } from '../../core/contextMarkdown';
 import type { HeadingAnchor } from '../../ui/Markdown';
 import { Button, IconButton, Menu, Markdown, Switch, formatJalaliDate, useToast } from '../../ui';

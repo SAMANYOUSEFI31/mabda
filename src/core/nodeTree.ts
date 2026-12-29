@@ -217,7 +217,7 @@ export function defaultTransferTarget(nodes: TreeNode[], id: string): string | u
 /**
  * The level a person thinks in (decisions §۵۳ ۷). A tree with ONE root that has children (the work tree «کسب‌وکار») is a wrapper:
  * its children are the main sections. With several roots (the personal tree) the roots are. One rule for every place that shows
- * «the main sections»: the sidebar under «حقیقت», the document's tabs, the structure's «فهرست» and scrubber, the overview's rows.
+ * «the main sections»: the sidebar under «مبنا», the document's tabs, the structure's «فهرست» and scrubber, the overview's rows.
  * Before, the outline and the overview counted from the wrapper, so in a one-root space the scrubber had 3 parts and did not show
  * at all, and the overview spent one of its two row levels on the wrapper.
  */

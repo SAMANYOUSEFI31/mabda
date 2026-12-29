@@ -30,9 +30,7 @@ import { ContextReplayCard } from './ContextReplayCard';
 import { asAiError, generateDeliverableApi, previewPlan } from '../../services/apiClient';
 import type { PlanPreview } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
-import { AiErrorNotice, PlanLine } from '../shared/AiNotices';
-import { BlockView } from '../shared/BlockView';
-import { contextDraftFromBlock } from '../../core/blocks';
+import { AiErrorNotice } from '../shared/AiNotices';
 import { Alert, Badge, Button, Card, EmptyState, IconButton, List, ListItem, Menu, OptionCard, Progress, Select, Spinner, Switch, Tabs, TextField, formatNumber, useToast } from '../../ui';
 
 interface WorkstreamStudioProps {

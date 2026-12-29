@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { Figure } from './Figure.tsx';
@@ -82,18 +82,7 @@ export function Tag({ children, selected, onToggle, onRemove, removeLabel = 'ح�
   );
 }
 
-/* ---------------- Avatar ---------------- */
-const AVATAR_TEXT = { xs: 'label-sm', sm: 'label-sm', md: 'label', lg: 'headline' } as const;
-export function Avatar({ name, size = 'md', className }: { name: string; size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('‌');
-  return (
-    <span className={cx('mb-avatar', `mb-avatar--${size}`, AVATAR_TEXT[size], className)} role="img" aria-label={name}>
-      <span aria-hidden="true">{initials}</span>
-    </span>
-  );
-}
-
-/* ---------------- Card / Divider / Stat / EmptyState ---------------- */
+/* ---------------- Card / Stat / EmptyState ---------------- */
 export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> {
   padding?: 'none' | 'md' | 'lg' | 'xl';
   /** a section of a page (a panel with its own heading and items), not an item: a card where there is room; on a phone a plain
@@ -145,11 +134,6 @@ export function Card({ interactive = false, href, selected, knowledge, lead, pad
   return <div className={cls} {...rest}>{children}</div>;
 }
 
-export function Divider({ orientation = 'horizontal', label, className }: { orientation?: 'horizontal' | 'vertical'; label?: ReactNode; className?: string }) {
-  if (orientation === 'vertical') return <span role="separator" aria-orientation="vertical" className={cx('mb-divider', 'mb-divider--v', className)} />;
-  if (label) return <div role="separator" className={cx('mb-divider--label', 'caption', className)}><span>{label}</span></div>;
-  return <hr className={cx('mb-divider', className)} />;
-}
 
 export interface StatProps { label: ReactNode; value: ReactNode; delta?: ReactNode; trend?: 'up' | 'down'; className?: string }
 export function Stat({ label, value, delta, trend, className }: StatProps) {
@@ -293,25 +277,6 @@ export function Skeleton({ variant = 'text', width, height, lines = 1, className
     );
   }
   return <span aria-hidden="true" className={cx('mb-skel', `mb-skel--${variant}`, className)} style={{ inlineSize: width, blockSize: height }} />;
-}
-
-/* ---------------- Tooltip ---------------- */
-export function Tooltip({ content, children, side = 'top', forceOpen = false }: { content: ReactNode; children: React.ReactElement<Record<string, unknown>>; side?: 'top' | 'bottom'; forceOpen?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <span
-      className="mb-tooltip-anchor"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
-      onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-    >
-      {cloneElement(children, { 'aria-describedby': id })}
-      <span role="tooltip" id={id} className={cx('mb-tooltip', 'body-sm', side === 'bottom' && 'is-bottom', (open || forceOpen) && 'is-open')}>{content}</span>
-    </span>
-  );
 }
 
 /* ---------------- BrandMark: the lapis diamond (identity.md; the only non-button use of the brand colour) ---------------- */

@@ -6,7 +6,7 @@
 import { stateOf } from '../../core/contextStatus';
 import type { MovePayload } from '../../components/canvas/ContextCanvas';
 import type { VersionBaseline } from '../../core/judgePolicy';
-import { ContextDraft, ContextObject, ContextType, Contradiction } from '../../types';
+import { ContextObject, ContextType, Contradiction } from '../../types';
 import { JUDGE_SETTLE_MS, baselineOf, changedSince, pairsAfterChange } from '../../core/judgePolicy';
 import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isActiveContext, isSettled, isStale, readStatus, stateOf, storedStatus } from './contextStatus.ts';
@@ -23,4 +25,18 @@ test('«قدیمی» is one question and never takes an item out of the truth (�
 test('every stored word comes back as it was written', () => {
   for (const w of ['Confirmed', 'Proposed', 'Needs Review', 'Superseded', 'Archived'] as const) assert.equal(storedStatus(readStatus(w)), w);
   assert.equal(storedStatus({ status: 'Archived', reviewMark: true }), 'Archived', 'the mark belongs to a truth only');
+});
+
+test('«is it history?» is answered in one place: no other file compares an item with both words', () => {
+  const root = path.resolve(import.meta.dirname, '../..');
+  // the two words joined by one test, or together in a list: `x.status === 'Archived' || x.status === 'Superseded'`, `['Superseded', 'Archived']`
+  const [first, other] = [String.raw`'(Archived|Superseded)'`, String.raw`(?:Archived|Superseded)'`];
+  const both = new RegExp(String.raw`([!=]==) ${first}\s*(?:&&|\|\|)\s*[\w.!?]+ \1 '(?!\2)${other}|\[\s*${first},\s*'(?!\3)${other}\s*\]`);
+  const OWN: Record<string, string> = {
+    'src/core/contextStatus.ts': 'the owner',
+    'server/db/assumptionMove.ts': 'part of a migration: it keeps the rule of its own time',
+  };
+  const files = ['src', 'server'].flatMap((d) => (fs.readdirSync(path.join(root, d), { recursive: true }) as string[]).map((f) => `${d}/${f.replaceAll('\\', '/')}`)).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+  assert.deepEqual(files.filter((f) => both.test(fs.readFileSync(path.join(root, f), 'utf8'))).sort(), Object.keys(OWN).sort());
+  for (const q of ["a.status !== 'Archived' && a.status !== 'Superseded'", "o!.status === 'Superseded' || o!.status === 'Archived'", "['Superseded', 'Archived']"]) assert.ok(both.test(q), q);
 });

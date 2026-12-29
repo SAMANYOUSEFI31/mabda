@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
 import { useAppCore } from './app/shell/useAppCore';
 import { useSearchAndFocus } from './app/shell/useSearchAndFocus';
 import { useUsageCounters } from './app/shell/useUsageCounters';

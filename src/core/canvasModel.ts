@@ -10,6 +10,7 @@
  * x / y of a card are only where it is drawn; no engine reads them. Free notes keep raw x/y (display only).
  */
 
+import { isActiveContext } from './contextStatus';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { dependencyEdges } from './decisionGraph';
 import { layersOf } from './graphAlgo';
@@ -103,7 +104,7 @@ export function buildCanvasModel(input: CanvasInput): CanvasModel {
     colOf = (o) => o.facets?.[0] ?? NO_FACET_ROW;
     colDefs = [...new Set(onB.map(colOf))].sort((a, b) => (a === NO_FACET_ROW ? 1 : b === NO_FACET_ROW ? -1 : a.localeCompare(b))).map((k) => ({ key: k, label: k }));
   } else if (columns === 'layer') {
-    const live = input.objects.filter((o) => o.status !== 'Superseded' && o.status !== 'Archived');
+    const live = input.objects.filter((o) => isActiveContext(o));
     const edges = dependencyEdges(live, input.relationships ?? []);
     const out = new Map<string, string[]>();
     for (const e of edges) out.set(e.to, [...(out.get(e.to) ?? []), e.from]); // the depended-on thing comes first

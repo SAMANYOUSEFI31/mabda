@@ -973,7 +973,7 @@ test('a removed line leaves its Thought OPEN with «خط حذف شد»; writing 
 test('walkthrough ب: deleting a note keeps its open Thoughts («یادداشت حذف شد»); the user may remove them too; converted ones always stay', () => {
   const { repo, s } = fresh();
   const n1 = repo.createNote(s, 'offer', '[ایده] یک\n[سؤال] دو؟');
-  assert.equal(repo.countOpenThoughtsOf(s, n1.id), 2);
+  assert.equal(repo.listThoughts(s).filter((t) => t.sourceNoteId === n1.id).length, 2);
   const r1 = repo.deleteNote(s, n1.id);
   assert.deepEqual(r1, { keptThoughts: 2, removedThoughts: 0 });
   const kept = repo.listThoughts(s);

@@ -22,7 +22,7 @@ import { laneOf, moveEffect } from '../../core/canvasModel';
 import { itemsMoveEffect } from '../../core/scopeMove';
 import { saidText } from '../../core/said';
 import type { Lane } from '../../core/canvasModel';
-import { buildScene, cardEditText, HEAD, LAYOUT_ABOUT, LAYOUT_FA, neighbourInDirection, NOTE_H, NOTE_W, placeable } from '../../core/canvasScene';
+import { buildScene, cardEditText, LAYOUT_ABOUT, LAYOUT_FA, neighbourInDirection, NOTE_H, NOTE_W, placeable } from '../../core/canvasScene';
 import type { CanvasLayout, Scene, SceneItem } from '../../core/canvasScene';
 import { canRedo, canUndo, createHistory, record, redo, undo } from '../../core/canvasHistory';
 import type { CanvasAction, HistoryEntry } from '../../core/canvasHistory';
@@ -197,7 +197,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [tipsDone, setTipsDone] = useState<number[]>(readTips);
   const [hist, setHist] = useState(() => createHistory());
   useEffect(() => { try { const old = readPrefs(); localStorage.setItem(PREF_KEY, JSON.stringify({ layouts: { ...old.layouts, [mode]: layout }, rowOrder })); } catch { /* a per-viewer convenience only */ } }, [layout, mode, rowOrder]);
-  // the filter comes on with the arrival from «فکر › اگر همه را تأیید کنم» only: each request is used once, so opening «حقیقت»
+  // the filter comes on with the arrival from «فکر › اگر همه را تأیید کنم» only: each request is used once, so opening «مبنا»
   // directly later shows the truth as it is (round 4, the user)
   useEffect(() => { if (p.previewNonce && p.previewNonce > previewUsed) { previewUsed = p.previewNonce; setShowPending(true); } }, [p.previewNonce]);
 
@@ -297,7 +297,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const x0 = gx * SNAP - SNAP, y0 = gy * SNAP - SNAP, x1 = (gx + gw) * SNAP + SNAP, y1 = (gy + gh) * SNAP + SNAP;
     return scene.items.filter((v) => (v.x + v.w >= x0 && v.x <= x1 && v.y + v.h >= y0 && v.y <= y1) || selection.includes(v.id));
   }, [scene.items, gx, gy, gw, gh, selection]);
-  const shownIds = useMemo(() => new Set(shown.map((i) => i.id)), [shown]);
   const shownBoxes = useMemo(() => scene.boxes.filter((b) => b.x + b.w >= gx * SNAP - SNAP && b.x <= (gx + gw) * SNAP + SNAP && b.y + b.h >= gy * SNAP - SNAP && b.y <= (gy + gh) * SNAP + SNAP), [scene.boxes, gx, gy, gw, gh]);
   const clusters = useMemo(() => (lod === 'far' && layoutEff !== 'overview' && shown.length > 900 ? clusterItems(shown, view.k) : null), [lod, layoutEff, shown, view.k]);
 
@@ -914,7 +913,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const tip = tips.findIndex((_, i) => !tipsDone.includes(tipBase + i)) < 0 ? undefined : tips.findIndex((_, i) => !tipsDone.includes(tipBase + i));
   const dismissTip = (i: number) => { const next = [...tipsDone, tipBase + i]; setTipsDone(next); try { localStorage.setItem(TIPS_KEY, JSON.stringify(next)); } catch { /* optional */ } };
 
-  const itemObj = (id: string) => byId.get(id)?.objectId;
   const hasContent = mode === 'truth' ? p.objects.some(isActiveContext) : p.objects.length > 0 || p.deliverables.length > 0 || p.notes.length > 0;
   const sel1 = selection.length === 1 ? byId.get(selection[0]) : undefined;
   // what the selection holds that can go into a section (notes, thoughts, knowledge); files and outputs cannot

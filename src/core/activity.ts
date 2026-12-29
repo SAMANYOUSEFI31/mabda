@@ -160,12 +160,14 @@ export function actionCategoryOf(e: Pick<ActivityEvent, 'name' | 'props'>): Acti
   return categoryOf(e.name);
 }
 
-/** a knowledge item became the person's truth: approved, accepted on review, or created / patched as Confirmed */
-export function isConfirm(e: ActivityEvent): boolean {
-  if (!isOwnAction(e)) return false;
-  if (categoryOf(e.name) === 'confirm') return true;
-  return /^(POST|PATCH) \/workspaces\/:wid\/objects(\/:id)?$/.test(e.name) && e.props?.status === 'Confirmed';
-}
+/** an act that makes a knowledge item the person's truth: approved, accepted on review, or created / patched as Confirmed. The
+ *  server's record and the page's own note of the act (src/services/activity.ts → noteAction) both ask here */
+export const confirmsTruth = (e: { name: string; props?: { status?: unknown } }): boolean =>
+  categoryOf(e.name) === 'confirm' || (/^(POST|PATCH) \/workspaces\/:wid\/objects(\/:id)?$/.test(e.name) && e.props?.status === 'Confirmed');
+export const isConfirm = (e: ActivityEvent): boolean => isOwnAction(e) && confirmsTruth(e);
+
+/** a well-formed Microsoft Clarity project id; anything else is as if none was set (read by the server that passes it on and by the page that loads it) */
+export const isClarityId = (v: string | undefined): v is string => !!v && /^[a-z0-9]{6,16}$/i.test(v);
 const ok = (e: ActivityEvent) => e.status === undefined || (e.status >= 200 && e.status < 300);
 const isAction = (e: ActivityEvent) => e.kind === 'action' && ok(e);
 /**

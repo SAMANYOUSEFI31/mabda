@@ -4,7 +4,7 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
-import { RepoError, Scope, now } from './shared.ts';
+import { RepoError, Scope } from './shared.ts';
 import { LIMITS, objectsRemaining, storageAllows, storageLimitMessage, workspaceLimitMessage } from '../../../src/core/limits.ts';
 import { LIBRARY, purposeOf } from '../../../src/core/specs.ts';
 import { chooseStartTemplate } from '../../../src/core/spaceTemplates.ts';

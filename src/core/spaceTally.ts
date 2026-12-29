@@ -6,6 +6,7 @@
  * Home and «منبع حقیقت» both read their numbers from here, so the same thing is never called by two words or counted two ways. Pure.
  */
 
+import { isActiveContext } from './contextStatus';
 import { nowDate } from './clock';
 import type { ContextObject } from '../types';
 import { displayState } from './displayState';
@@ -27,7 +28,7 @@ export interface SpaceTally {
   thoughts: number;
 }
 
-const live = (o: Pick<ContextObject, 'status' | 'sample'>) => o.status !== 'Archived' && o.status !== 'Superseded' && !o.sample;
+const live = (o: Pick<ContextObject, 'status' | 'sample'>) => isActiveContext(o) && !o.sample;
 
 export function spaceTally(
   objects: Array<Pick<ContextObject, 'id' | 'status' | 'sample' | 'validUntil'>>,

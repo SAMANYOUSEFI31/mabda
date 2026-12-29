@@ -124,7 +124,7 @@ export class SessionResolver {
       admin: Boolean(this.deps.admin),
     };
     try {
-      const s = await this.resolve(userId);
+      await this.resolve(userId);
       return { ...base, available: true };
     } catch (e) {
       if (e instanceof AiError) return { ...base, unavailable: { kind: e.kind, message: e.message } };
