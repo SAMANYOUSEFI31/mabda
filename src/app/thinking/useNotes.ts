@@ -17,6 +17,8 @@ import { labelsOf } from '../../core/labels';
 import type { ThoughtActs } from '../../components/thinking/useThoughtMenu';
 import type { ContextObject, Note } from '../../types';
 import { PENDING_NOTE } from '../../core/pendingNote';
+import { tellOf } from '../../core/notStored';
+import type { Quiet } from '../../core/notStored';
 import { sayTextUndo } from '../shell/textUndo';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
@@ -37,9 +39,9 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     if (!r) return;
     toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و متنش در «فکرهای بسته» است.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); } } } : {}) });
   };
-  /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
-  const handleSaveThought = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
-    if (!(await addRow(nodeId, content))) return false;
+  /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation, and is told why when it fails (ثبت سریع) */
+  const handleSaveThought = async (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => {
+    if (!(await addRow(nodeId, content, undefined, quiet))) return false;
     if (!quiet) toast.show({ intent: 'success', message: 'فکر ثبت شد.', ...seeThoughts() });
     return true;
   };
@@ -57,8 +59,8 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     if (!r) return false;
     return true;
   };
-  const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
-    if (!(await together((add) => { for (const n of notes) add(labelOf(nodes, n.nodeId, 'فکرها'), () => dataApi.createNote(wid, n.nodeId, n.content)); }))) return false;
+  const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet?: Quiet): Promise<boolean> => {
+    if (!(await together((add) => { for (const n of notes) add(labelOf(nodes, n.nodeId, 'فکرها'), () => dataApi.createNote(wid, n.nodeId, n.content)); }, undefined, tellOf(quiet)))) return false;
     if (quiet) return true;
     toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد.`, ...seeThoughts() });
     return true;
@@ -91,19 +93,19 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
    * returns false, so the writer keeps her text (NodeNotes puts it back in the field) */
-  const handleAddNote = (nodeId: string, content: string): Promise<boolean> => addRow(nodeId, content, 'note').then(Boolean);
+  const handleAddNote = (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => addRow(nodeId, content, 'note', quiet).then(Boolean);
   /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
-  const handleSaveNote = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
-    if (!(await handleAddNote(nodeId, content))) return false;
+  const handleSaveNote = async (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => {
+    if (!(await handleAddNote(nodeId, content, quiet))) return false;
     if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', action: { label: 'دیدن', onClick: () => openNotes(nodeId) } });
     return true;
   };
   /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰). Gives the id it was stored under, or nothing */
-  const addRow = async (nodeId: string, content: string, as?: 'note'): Promise<string | undefined> => {
+  const addRow = async (nodeId: string, content: string, as?: 'note', quiet?: Quiet): Promise<string | undefined> => {
     const now = nowDate().toISOString();
     const temp: Note = { id: `${PENDING_NOTE}${now}-${Math.random().toString(36).slice(2, 8)}`, workspaceId: wid, nodeId, content, ...(as ? { asThought: false } : {}), createdAt: now, updatedAt: now };
     ahead((d) => ({ ...d, notes: [temp, ...d.notes] }));
-    const r = await attempt(() => dataApi.createNote(wid, nodeId, content, as));
+    const r = await attempt(() => dataApi.createNote(wid, nodeId, content, as), undefined, tellOf(quiet));
     ahead((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== temp.id) })); // stored: the note itself is there by now; not stored: it is taken away again
     return r?.note.id;
   };

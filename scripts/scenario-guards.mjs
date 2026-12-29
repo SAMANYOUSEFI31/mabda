@@ -73,6 +73,8 @@ const open = async (width, height) => {
   await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await ctx.addInitScript(noteEvents);
   const page = await ctx.newPage(); lastPage = page;
+  // an async question here would pass at once, whatever its answer (see `toEnd`): it is refused where it is written
+  const until = page.waitForFunction.bind(page); page.waitForFunction = (fn, ...rest) => { assert.notEqual(fn?.constructor?.name, 'AsyncFunction', 'waitForFunction does not wait for an async function'); return until(fn, ...rest); };
   const close = ctx.close.bind(ctx); ctx.close = async () => { lastScene = await Promise.race([page.evaluate(sceneOf).catch(() => ''), new Promise((r) => setTimeout(r, 2000, ''))]); await close(); };
   // some guards read the space's address from the page's own requests; the browser keeps 250 of them, fewer than a dev page's modules
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
@@ -555,6 +557,42 @@ try {
       await nav(page, 'مبنا'); await item.click(); await page.getByRole('dialog').waitFor(); await page.goBack(); await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
       assert.ok((await page.locator('main h1').textContent()).startsWith('مبنا:'), 'back left the page instead of closing the window'); assert.ok(await page.evaluate(() => history.length) <= depth + 1, 'stale steps were left behind');
     } finally { await ctx.close(); }
+  });
+
+  step('§۱۷۱ · «ثبت پشت‌سرهم»: the next one can be written the moment one is sent, and what is not stored stays by the box');
+  for (const width of [390, 1280]) await guard(`[${width}] on a slow line; refused while the next is being written; three when the line is gone; no answer; left before the answer`, async () => {
+    const { ctx, page } = await open(width);
+    try {
+      await sample(page); await nav(page, 'فکر'); const NOTES = /\/api\/workspaces\/[^/]+\/notes$/, sent = [];
+      const refuse = (r) => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 'bad', message: 'متن پذیرفته نشد (آزمون)' } }) });
+      const line = (answer) => page.route(NOTES, async (r) => { const { content } = r.request().postDataJSON(); await wait(1200); const other = answer?.(content); if (other) return other(r); sent.push(content); return r.continue(); });
+      const add = () => (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
+      const box = page.getByLabel('چه چیزی به ذهنت رسید؟'), dialog = page.getByRole('dialog'), press = () => dialog.getByRole('button', { name: /^افزودن فکر/ }).click();
+      const alert = dialog.getByRole('alert'), rows = dialog.getByTestId('unsent-add'), again = dialog.getByRole('button', { name: 'دوباره', exact: true }), back = dialog.getByRole('button', { name: 'برگرداندن به کادر' });
+      const toasts = () => page.locator('.mb-toast-stack .mb-toast:not([data-state=closed])').count();
+      await add(); await box.waitFor(); await dialog.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' }).click();
+      await line(); await box.fill('پشت‌سرهم یک'); await press(); await page.keyboard.type('پشت‌سرهم دو', { delay: 15 });
+      assert.equal(await box.inputValue(), 'پشت‌سرهم دو', 'keys pressed right after «افزودن» went nowhere'); await press();
+      await dialog.getByText('۲ مورد ثبت شد.').waitFor({ timeout: 8000 }); assert.equal(sent.length, 2); await page.unrouteAll(); const quiet = await toasts();
+      // refused: the reason stands by the box and nowhere else; the words begun since are not touched, and the old ones cannot go over them
+      await line((t) => t.includes('سه') && refuse); await box.fill('پشت‌سرهم سه'); await press(); await page.keyboard.type('پشت‌سرهم چهار', { delay: 15 });
+      await alert.getByText('این فکر ثبت نشد').waitFor({ timeout: 5000 }); await alert.getByText('متن پذیرفته نشد (آزمون)').waitFor(); assert.equal(await toasts(), quiet, 'the same thing is said twice');
+      assert.equal(await rows.textContent(), '«پشت‌سرهم سه»'); assert.equal(await box.inputValue(), 'پشت‌سرهم چهار', 'the words begun since were touched'); assert.equal(await back.count(), 0, 'a text could be put over another');
+      assert.equal(await again.count(), 0, '«دوباره» for words that are refused every time'); await alert.getByText('اول نوشتهٔ کادر را ثبت یا پاک کن').waitFor();
+      await box.fill(''); await back.click(); assert.equal(await box.inputValue(), 'پشت‌سرهم سه'); assert.equal(await alert.count(), 0); await page.unrouteAll();
+      // the line is gone for a while: one place for all, one press for all
+      await ctx.setOffline(true); for (const t of ['زنگ به علی', 'خرید دانهٔ تازه', 'قرار با حسابدار برای آخر ماه']) { await box.fill(t); await press(); }
+      await alert.getByText('۳ فکر ثبت نشد').waitFor({ timeout: 8000 }); assert.equal(await alert.count(), 1); assert.equal(await rows.count(), 3); assert.equal(await again.count(), 1);
+      await ctx.setOffline(false); await again.click(); await alert.waitFor({ state: 'detached', timeout: 8000 }); await dialog.getByText('۵ مورد ثبت شد.').waitFor();
+      // no answer is not a refusal
+      await line(() => (r) => r.abort()); await box.fill('بی‌جواب'); await press(); await alert.getByText('معلوم نیست این فکر ثبت شد یا نه').waitFor({ timeout: 8000 });
+      assert.equal(await alert.getByText('ثبت نشد').count(), 0, 'said as not stored, with no answer to say it from'); assert.equal(await back.count(), 0);
+      await page.unrouteAll(); await again.click(); await alert.waitFor({ state: 'detached', timeout: 8000 });
+      // left before the answer: said where she is, with the way back to it
+      await line(() => refuse); await box.fill('پیش از رفتن'); await press(); await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' });
+      await page.getByText('در «افزودن» مانده است').first().waitFor({ timeout: 6000 }); await page.unrouteAll(); await page.getByRole('button', { name: 'دیدن', exact: true }).last().click();
+      await rows.waitFor(); assert.equal(await rows.textContent(), '«پیش از رفتن»'); await back.click(); assert.equal(await box.inputValue(), 'پیش از رفتن');
+    } finally { await ctx.setOffline(false); await page.unrouteAll({ behavior: 'ignoreErrors' }); await ctx.close(); }
   });
 
   step('§۵۳ ۱۱ · a saved template has a way back');
@@ -1811,7 +1849,7 @@ try {
       await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
       await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.notEqual(await fig.getAttribute('data-play'), 'run', 'it plays again on every visit'); await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 1500 });
       // the picture belongs to the place, not to one of its views; a table with nothing in it does not blame filters nobody set
-      const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
+      const view = (name) => radio(page, name);
       await view('بوم'); await page.getByText('بوم خالی است').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'thinking'); await clear('بوم فکر');
       await nav(page, 'مبنا');
       for (const v of ['نمای کلی', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
@@ -1833,7 +1871,7 @@ try {
       const rest = () => page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 9000 });
       const instrument = { خانه: 'pen', فکر: 'last', مبنا: 'compass', 'خروجی‌ها': 'square' };
       for (const [name, part] of Object.entries(instrument)) {
-        await nav(page, name); if (name === 'مبنا') await page.locator('main [role=radio]', { hasText: 'جدول' }).first().click();
+        await nav(page, name); if (name === 'مبنا') await radio(page, 'جدول');
         await page.locator(`main .mb-figure [data-body=${part}]`).waitFor();
         at.push(await fig.evaluate((f) => {
           const e = f.closest('.mb-empty'), r = (x) => x.getBoundingClientRect(), t = r(e.querySelector('.mb-empty__title')), w = r(f);
@@ -1879,10 +1917,14 @@ try {
     try {
       await sample(page);
       const end = page.locator('main .mb-page-end .mb-figure'), played = new Set();
-      // a page still taking its height moves the end away under a scroll that had reached it (Safari's engine does not hold the place): there means there, and still
-      const toEnd = () => page.waitForFunction(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); }, null, { timeout: 5000 });
+      // Safari's engine can put the page back where its own smooth scroll (the tab pressed again) had left it, about 100ms after this jump: there means there, and still.
+      // The loop is here and not in waitForFunction: that takes the promise of an async question for a yes, and never asks again.
+      const toEnd = async () => {
+        for (const until = Date.now() + 5000; Date.now() < until;) if (await page.evaluate(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); })) return;
+        assert.fail('the end of the page is not reached, or does not stay');
+      };
       for (const [name, view] of [['خانه'], ['فکر', 'فکرها'], ['فکر', 'یادداشت‌ها'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
-        await nav(page, name); if (view) await page.locator('main [role=radio]', { hasText: view }).first().click(); await page.waitForTimeout(700);
+        await nav(page, name); if (view) await radio(page, view); await page.waitForTimeout(700); // `radio` waits for the view itself: on a slow machine 700ms was still the view before it
         const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
         assert.equal(await end.count(), !['خانه', 'یادداشت‌ها', 'بوم', 'نمای کلی'].includes(view ?? name) && long ? 1 : 0, `${name}: long = ${long}`);
         if (!(await end.count())) continue;
@@ -1919,7 +1961,7 @@ try {
         }
       }
       // it says «that is all of it»: a list with something left out has none, however long
-      await nav(page, 'فکر'); await page.locator('main [role=radio]', { hasText: 'فکرها' }).first().click();
+      await nav(page, 'فکر'); await radio(page, 'فکرها');
       await page.getByTestId('thinking-filter-button').click(); await page.getByRole('group', { name: 'کدام نوع؟' }).getByRole('checkbox').first().evaluate((e) => e.click()); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
       await page.setViewportSize({ width, height: 90 }); await settled(page);
       assert.ok(await page.evaluate(() => document.querySelector('.mb-page').offsetHeight >= 2 * document.documentElement.clientHeight), 'the narrowed list is not long enough to say anything');
@@ -1937,7 +1979,7 @@ try {
       await page.getByLabel('نام فضا', { exact: true }).fill(name); await page.getByRole('button', { name: 'افزودن فضا' }).click();
       await page.getByRole('dialog').waitFor({ state: 'detached' }); await nav(page, 'مبنا');
     };
-    const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
+    const view = (name) => radio(page, name);
     const figure = page.locator('main .mb-figure');
     try {
       await make(`قالب ${width}`);

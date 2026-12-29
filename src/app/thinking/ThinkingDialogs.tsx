@@ -28,7 +28,7 @@ export function ThinkingDialogs({ createSection, data, handleDeleteNote, handleS
         <p className="body-sm text-text-subtle">با «واگرد» متن یادداشت برمی‌گردد و فکرهایش دوباره ساخته می‌شوند، ولی بی تاریخچهٔ قبلی.</p>
       </div>
     </Dialog>
-    <Deferred when={!!thoughtDialog}><ThoughtDialog open={!!thoughtDialog} onClose={() => setThoughtDialog(null)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts ?? []} nodeId={thoughtDialog?.nodeId} initialKind={thoughtDialog?.initialKind} initialAbout={thoughtDialog?.initialAbout} initialText={thoughtDialog?.initialText} onSave={handleSaveThought} onSaveMany={handleSaveThoughts} onCreateSection={createSection} /></Deferred>
+    <Deferred when={!!thoughtDialog}><ThoughtDialog wid={data.workspace.id} open={!!thoughtDialog} onClose={() => setThoughtDialog(null)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts ?? []} nodeId={thoughtDialog?.nodeId} initialKind={thoughtDialog?.initialKind} initialAbout={thoughtDialog?.initialAbout} initialText={thoughtDialog?.initialText} onSave={handleSaveThought} onSaveMany={handleSaveThoughts} onCreateSection={createSection} /></Deferred>
     </>
   );
 }

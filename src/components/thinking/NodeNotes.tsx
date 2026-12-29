@@ -15,10 +15,14 @@ import { itemMenu, notHere } from '../shared/itemMenu';
 import { noteState } from '../../core/noteRecord';
 import { WHOLE_LINES, textFits } from '../../core/outputText';
 import { Button, FormScope, IconButton, Menu, cx, formatJalaliDate, useLeaving } from '../../ui';
+import { UnsentAdds } from '../shared/UnsentAdds';
+import { sendAdd } from '../../services/unsentAdds';
+import type { TellHere } from '../../core/notStored';
 import { useNoteEdit } from './useNoteEdit';
 import { useAiStatus } from '../../services/aiStatus';
 
 interface Props {
+  wid: string;
   nodeId: string;
   notes: Note[];
   /** the thoughts her lines became: a line that only ends with «؟» is a thought when one of these is it (§۱۱۰) */
@@ -26,7 +30,7 @@ interface Props {
   /** for «@»: the knowledge a note can name (a note itself holds no relationship) */
   objects: ContextObject[];
   extractingId: string | null;
-  onAdd: (nodeId: string, content: string) => Promise<unknown>;
+  onAdd: (nodeId: string, content: string, tell?: TellHere) => Promise<unknown>;
   /** `false` = it was not saved (a conflict, the network): the edit box stays open with what she typed */
   onUpdate: (noteId: string, content: string, base?: string) => Promise<boolean>;
   onDelete: (noteId: string) => Promise<void>;
@@ -54,7 +58,7 @@ interface Props {
 }
 
 /** Free-form notes of one node. They are not injected automatically; «استخراج» reads one only on explicit click. */
-export const NodeNotes: React.FC<Props> = ({ nodes, onMove, onCreateSection, nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onToBasis, onToThought, onVersions, onOpenObject, compose, shown }) => {
+export const NodeNotes: React.FC<Props> = ({ wid, nodes, onMove, onCreateSection, nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onToBasis, onToThought, onVersions, onOpenObject, compose, shown }) => {
   const { managedEnabled } = useAiStatus(); // «استخراج» reads a note with the managed AI: with it off it is not offered
   const [draft, setDraft] = useState('');
   // a long note is its first lines and «بقیهٔ متن», as an output is (§۱۰۷): the view is a list to find a text in
@@ -64,12 +68,12 @@ export const NodeNotes: React.FC<Props> = ({ nodes, onMove, onCreateSection, nod
   const noteEdit = useNoteEdit((e) => onUpdate(e.id, e.text.trim(), e.base)), editing = noteEdit.editing;
 
   // optimistic (useNotes.handleAddNote): the note is in the list on the press and the field is empty for the next one; if the
-  // server refuses it, the note leaves the list and her words come back into the field (unless she has started a new one)
+  // server refuses it, the note leaves the list and stands by the field as not stored yet (§۱۷۱)
   const add = async () => {
     const text = draft.trim();
     if (!text) return;
     setDraft('');
-    if ((await onAdd(nodeId, text)) === false) setDraft((d) => d || text);
+    await sendAdd({ wid, kind: 'note', nodeId, text }, async (tell) => (await onAdd(nodeId, text, tell)) !== false);
   };
 
   // a note added comes in under the others; a deleted one fades and its gap closes (motion.md «حذف و بایگانی ردیف»)
@@ -131,6 +135,8 @@ export const NodeNotes: React.FC<Props> = ({ nodes, onMove, onCreateSection, nod
         <Button size="sm" variant="secondary" iconStart="Plus" disabled={!draft.trim()} onClick={add}>افزودن یادداشت</Button>
       </div>
       </>}
+      {/* no box here, no way back into it: then it is said with the way to «افزودن», which shows it (`useUnsentReminder`) */}
+      {compose && <UnsentAdds wid={wid} kind="note" nodeId={nodeId} onEdit={draft.trim() ? undefined : setDraft} />}
       {moving && <ChangeSectionDialog nodes={nodes} from={moving.nodeId} onClose={() => setMoving(null)} onMove={(to) => onMove(moving, to)} onCreateSection={onCreateSection} />}
     </div>
   );

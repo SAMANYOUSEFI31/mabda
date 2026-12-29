@@ -22,6 +22,7 @@ import { registerPaletteCommand } from '../../core/globalSearch';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 import { letterKeysOn } from '../../core/shortcuts';
+import { useUnsentReminder } from '../../components/shared/UnsentAdds';
 import { useContinuous } from '../../components/shared/continuousAdd';
 
 const QuickCaptureDialog = lazyNamed(() => import('../../components/thinking/QuickCaptureDialog'), 'QuickCaptureDialog', { warm: true });
@@ -57,6 +58,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
   const [text, setText] = useDraft('quickDraft', wid);
   const [noteText, setNoteText] = useDraft('noteDraft', wid);
   const [node, setNode] = useState('');
+  useUnsentReminder(wid);
   // another space: its own place too. A dialog opened while the space was still loading stays open (closing what she just opened
   // would lose her place); it takes the new space's draft and place
   // … and only then: a refreshed tree or a section opened behind the dialog does not move the place she picked in it
@@ -122,7 +124,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
     <>
       <Deferred when={open}>
         <QuickCaptureDialog
-          open={open} onClose={() => setOpen(false)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts}
+          wid={wid} open={open} onClose={() => setOpen(false)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts}
           text={text} onTextChange={setText} node={node} onNodeChange={setNode}
           continuous={continuous} onContinuousChange={setContinuous}
           onSave={handleSaveThought} onSaveMany={handleSaveThoughts} onCreateSection={createSection}
@@ -133,7 +135,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
       </Deferred>
       <Deferred when={!!noteOpen}>
         {noteOpen && <NoteAddDialog
-          nodes={nodes} objects={workspaceContexts} text={noteText} onTextChange={setNoteText}
+          wid={wid} nodes={nodes} objects={workspaceContexts} text={noteText} onTextChange={setNoteText}
           node={noteOpen.nodeId} onNodeChange={(nodeId) => setNoteOpen((o) => o && { ...o, nodeId })} onCreateSection={createSection}
           continuous={continuous} onContinuousChange={setContinuous} onSave={handleSaveNote} onClose={() => setNoteOpen(null)}
           switcher={noteOpen.scoped ? undefined : <AddKindSwitch value="note" text={noteText} nodeId={noteOpen.nodeId} onLeave={() => { setNoteOpen(null); setNoteText(''); }} />}

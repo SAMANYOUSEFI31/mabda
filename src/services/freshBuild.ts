@@ -8,6 +8,7 @@
  *   once per build, since that part cannot open anyway.
  * The service worker keeps one build's files and drops older caches when the new page arrives (public/sw.js).
  */
+import { anyUnsent } from './unsentAdds';
 import { dialogOpen } from '../core/addRequest';
 import { buildOf, shouldReload } from '../core/freshBuild';
 
@@ -28,8 +29,8 @@ function pageState() {
   // loses its text on a reload as surely as a textarea does. Read-only and disabled fields hold nothing of hers. (Whether the text is
   // already saved cannot be told from the page, so a field with text always waits: a reload that waits loses nothing.)
   const fields = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input')]
-    .filter((f) => !f.readOnly && !f.disabled && (f.tagName === 'TEXTAREA' || TEXT_INPUTS.has((f as HTMLInputElement).type)));
-  const unsavedText = fields.some((f) => f.value.trim() !== '')
+    .filter((f) => (!f.readOnly || f.dataset.still !== undefined) && !f.disabled && (f.tagName === 'TEXTAREA' || TEXT_INPUTS.has((f as HTMLInputElement).type)));
+  const unsavedText = anyUnsent() || fields.some((f) => f.value.trim() !== '')
     || [...document.querySelectorAll<HTMLElement>('[contenteditable="true"]')].some((e) => (e.textContent ?? '').trim() !== '');
   return { dialogOpen: dialogOpen(), editing, unsavedText };
 }
