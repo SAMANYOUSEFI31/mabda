@@ -422,7 +422,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   const keepAsNote = () => {
     if (text.trim().length > LIMITS.importTextChars) { logUi('validation_error', { form: 'import_answer', field: 'text_limit' }); setParseError(importTextLimitMessage()); return; }
     setParseError(null); setBlockErrors({});
-    setRes({ blocks: [], method: 'raw', packId: null, packTitle: null, packSpecId: null, packDeliverableId: null, usedContext: [], ledger: [] });
+    setRes({ blocks: [], method: 'raw', packId: null, packTitle: null, packSpecId: null, packDeliverableId: null, usedContext: [] });
     setFromThoughts([]); setBlocks([wholeAsNote(text)]); setParts(null); setWhole(true);
     setBeforeMerge(null); setRemoved([]); setEditingBlock(null); setExpandedDone(new Set()); setEditingSource(false);
   };

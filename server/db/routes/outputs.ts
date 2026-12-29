@@ -9,8 +9,8 @@ import { forStoring } from '../../../src/core/outputText.ts';
 import { validateSpec } from '../../../src/core/specGraph.ts';
 
 export function registerOutputsRoutes(ctx: RouteContext): void {
-  const { repo, router, scopeOf, body, wrap, userOf, stale } = ctx;
-  router.put('/workspaces/:wid/deliverables/:id', wrap((req, res) => {
+  const { repo, on, scopeOf, body, wrap, userOf, stale } = ctx;
+  on('PUT /workspaces/:wid/deliverables/:id', wrap((req, res) => {
     const s = scopeOf(req);
     const d = body(req) as GeneratedDeliverable;
     if (d.id !== req.params.id) throw new RepoError('invalid', 'شناسهٔ دارایی نامطابق است.');
@@ -29,13 +29,13 @@ export function registerOutputsRoutes(ctx: RouteContext): void {
     res.json({ deliverable: saved, state: () => ({ stale: stale(s) }) });
   }));
   // «نسخه‌های قبلی» of a note or an output (§۱۱۷): read when she opens them, never with the space
-  router.get('/workspaces/:wid/versions/:kind/:id', wrap((req, res) => { res.json({ versions: repo.listTextVersions(scopeOf(req), req.params.kind, req.params.id) }); }));
-  router.delete('/workspaces/:wid/versions/:kind/:id', wrap((req, res) => { res.json({ versions: repo.clearTextVersions(scopeOf(req), req.params.kind, req.params.id) }); }));
-  router.post('/workspaces/:wid/versions/:kind/:id', wrap((req, res) => { const s = scopeOf(req); repo.putTextVersionsBack(s, req.params.kind, req.params.id, body(req).versions); res.json({ versions: repo.listTextVersions(s, req.params.kind, req.params.id) }); }));
-  router.post('/workspaces/:wid/ledger', wrap((req, res) => { res.json({ entry: repo.addLedger(scopeOf(req), body(req) as LedgerEntry) }); }));
-  router.put('/workspaces/:wid/sessions/:id', wrap((req, res) => { res.json({ session: repo.saveSession(scopeOf(req), body(req) as ChatSession) }); }));
-  router.delete('/workspaces/:wid/sessions/:id', wrap((req, res) => { repo.deleteSession(scopeOf(req), req.params.id); res.json({ ok: true }); }));
-  router.put('/workspaces/:wid/specs/:id', wrap((req, res) => {
+  on('GET /workspaces/:wid/versions/:kind/:id', wrap((req, res) => { res.json({ versions: repo.listTextVersions(scopeOf(req), req.params.kind, req.params.id) }); }));
+  on('DELETE /workspaces/:wid/versions/:kind/:id', wrap((req, res) => { res.json({ versions: repo.clearTextVersions(scopeOf(req), req.params.kind, req.params.id) }); }));
+  on('POST /workspaces/:wid/versions/:kind/:id', wrap((req, res) => { const s = scopeOf(req); repo.putTextVersionsBack(s, req.params.kind, req.params.id, body(req).versions); res.json({ versions: repo.listTextVersions(s, req.params.kind, req.params.id) }); }));
+  on('POST /workspaces/:wid/ledger', wrap((req, res) => { res.json({ entry: repo.addLedger(scopeOf(req), body(req) as LedgerEntry) }); }));
+  on('PUT /workspaces/:wid/sessions/:id', wrap((req, res) => { res.json({ session: repo.saveSession(scopeOf(req), body(req) as ChatSession) }); }));
+  on('DELETE /workspaces/:wid/sessions/:id', wrap((req, res) => { repo.deleteSession(scopeOf(req), req.params.id); res.json({ ok: true }); }));
+  on('PUT /workspaces/:wid/specs/:id', wrap((req, res) => {
     const s = scopeOf(req);
     const spec = body(req) as WorkstreamSpec;
     if (spec.id !== req.params.id) throw new RepoError('invalid', 'شناسهٔ spec نامطابق است.');

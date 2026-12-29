@@ -15,7 +15,7 @@ import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerMemoryRoutes(ctx: RouteContext): void {
-  const { repo, ai, router, scopeOf, body, wrap, wrapAsync, userOf, today } = ctx;
+  const { repo, ai, on, scopeOf, body, wrap, wrapAsync, userOf, today } = ctx;
   const docs = new DocImportService(repo);
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
 
@@ -24,25 +24,25 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
    * no AI). Deterministic: headings, bullets, blank lines and length only. The client sends the text back unchanged with the
    * chunks the user kept (merged / split) to the commit below.
    */
-  router.post('/workspaces/:wid/memory/document/preview', upload.single('file'), wrapAsync(async (req, res) => {
+  on('POST /workspaces/:wid/memory/document/preview', upload.single('file'), wrapAsync(async (req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     // browsers send the name as latin1 bytes inside multipart; restore UTF-8 names (Persian file names)
     const file = req.file ? { name: Buffer.from(req.file.originalname, 'latin1').toString('utf8'), buffer: req.file.buffer } : undefined;
     res.json(await docs.preview(s, { text: typeof b.text === 'string' ? b.text : undefined, name: typeof b.name === 'string' ? b.name : undefined, file }));
   }));
-  router.post('/workspaces/:wid/memory/document', wrap((req, res) => {
+  on('POST /workspaces/:wid/memory/document', wrap((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     res.json(docs.commit(s, { name: typeof b.name === 'string' ? b.name : undefined, text: String(b.text ?? ''), chunks: Array.isArray(b.chunks) ? b.chunks : [] }));
   }));
-  router.get('/workspaces/:wid/notes/:id/source', wrap((req, res) => {
+  on('GET /workspaces/:wid/notes/:id/source', wrap((req, res) => {
     const r = docs.sourceOf(scopeOf(req), req.params.id);
     if (!r) throw new RepoError('not_found', 'این یادداشت منبعی ندارد.');
     res.json(r);
   }));
 
-  router.post('/workspaces/:wid/memory/import', wrapAsync(async (req, res, store) => {
+  on('POST /workspaces/:wid/memory/import', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const ws = repo.getWorkspace(s.userId, s.workspaceId)!;
     const text = String(body(req).text ?? '').trim();
@@ -72,7 +72,7 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
    * «پیشنهاد دانش از این خروجی»: an output is NOT a Context type. The existing extraction path reads its text and makes
    * Proposed Facts/Decisions/Constraints, each with a verified quote from the output; the user confirms them one by one.
    */
-  router.post('/workspaces/:wid/deliverables/:id/extract', wrapAsync(async (req, res, store) => {
+  on('POST /workspaces/:wid/deliverables/:id/extract', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const del = repo.getDeliverable(s, req.params.id);
     if (!del) throw new RepoError('not_found', 'دارایی پیدا نشد.');

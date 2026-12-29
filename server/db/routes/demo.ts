@@ -11,8 +11,8 @@ import { RepoError } from '../repo.ts';
 import { isDevelopment } from '../../runMode.ts';
 
 export function registerDemoRoutes(ctx: RouteContext): void {
-  const { repo, clock, router, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
-  router.post('/demo/reset', wrap((req, res) => {
+  const { repo, clock, on, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
+  on('POST /demo/reset', wrap((req, res) => {
     // the sample is the owner's tool now that a new space starts from a template (decisions §۶۵ب): a tester cannot build one
     if (req.mabdaUser?.role === 'tester') throw new RepoError('forbidden', 'فضای نمونه فقط برای صاحب محصول است.');
     const demo = applyDemo(repo, userOf(req), clock());
@@ -20,7 +20,7 @@ export function registerDemoRoutes(ctx: RouteContext): void {
   }));
 
   // the long-use sample «زندگی من»: eight weeks of one person's use, told through these same routes (docs/current/operations/life-sample.md); replaces that space
-  router.post('/demo/life/reset', wrapAsync(async (req, res) => {
+  on('POST /demo/life/reset', wrapAsync(async (req, res) => {
     // a bulk rebuild: the owner (or the one local person) only, and only when the host has switched it on
     const role = req.mabdaUser?.role;
     if (role !== 'owner' && role !== 'local') throw new RepoError('forbidden', 'ساختن نمونهٔ کامل فقط برای صاحب محصول است.');
@@ -29,8 +29,8 @@ export function registerDemoRoutes(ctx: RouteContext): void {
     res.json({ workspaces: repo.listWorkspaces(userOf(req)), workspaceId: ws.id });
   }));
 
-  router.get('/workspaces', wrap((req, res) => { res.json({ workspaces: repo.listWorkspaces(userOf(req)) }); }));
-  router.put('/workspaces/:wid', wrap((req, res) => {
+  on('GET /workspaces', wrap((req, res) => { res.json({ workspaces: repo.listWorkspaces(userOf(req)) }); }));
+  on('PUT /workspaces/:wid', wrap((req, res) => {
     const ws = body(req) as Workspace;
     if (ws.id !== req.params.wid) throw new RepoError('invalid', 'شناسهٔ فضا نامطابق است.');
     // a rename travels through this save: a name is one trimmed line, never empty
@@ -39,5 +39,5 @@ export function registerDemoRoutes(ctx: RouteContext): void {
     res.json(repo.saveWorkspace(userOf(req), ws));
   }));
 
-  router.get('/workspaces/:wid/state', wrap((req, res) => { res.json({ ...repo.state(scopeOf(req)), seq: nextSeq() }); }));
+  on('GET /workspaces/:wid/state', wrap((req, res) => { res.json({ ...repo.state(scopeOf(req)), seq: nextSeq() }); }));
 }

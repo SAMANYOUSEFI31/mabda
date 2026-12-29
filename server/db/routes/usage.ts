@@ -8,8 +8,8 @@ import { periodOf } from '../../files/service.ts';
 import { costReport } from '../../../src/core/costReport.ts';
 
 export function registerUsageRoutes(ctx: RouteContext): void {
-  const { repo, clock, router, scopeOf, body, wrap, deps, userOf, today } = ctx;
-  router.get('/workspaces/:wid/usage', wrap((req, res) => {
+  const { repo, clock, on, scopeOf, body, wrap, deps, userOf, today } = ctx;
+  on('GET /workspaces/:wid/usage', wrap((req, res) => {
     const s = scopeOf(req);
     const month = periodOf(clock());
     res.json({
@@ -20,14 +20,14 @@ export function registerUsageRoutes(ctx: RouteContext): void {
   }));
 
   // usage counters: any client may add one (a catalog key only); only an admin may read them
-  router.post('/usage', wrap((req, res) => { repo.bumpUsage(userOf(req), body(req).feature); res.json({ ok: true }); }));
+  on('POST /usage', wrap((req, res) => { repo.bumpUsage(userOf(req), body(req).feature); res.json({ ok: true }); }));
   // the manager views: the operator flag AND the owner (or the one local user); the cost report reads every person's rows
   const adminOf = (req: { mabdaUser?: { role: string } }) => !!deps.admin && (req.mabdaUser?.role === 'owner' || req.mabdaUser?.role === 'local');
-  router.get('/admin/usage', wrap((req, res) => {
+  on('GET /admin/usage', wrap((req, res) => {
     if (!adminOf(req)) throw new RepoError('not_found', 'نمای مدیر فعال نیست (MABDA_ADMIN).');
     res.json({ rows: repo.listUsage(userOf(req)) });
   }));
-  router.get('/admin/cost-report', wrap((req, res) => {
+  on('GET /admin/cost-report', wrap((req, res) => {
     if (!adminOf(req)) throw new RepoError('not_found', 'نمای مدیر فعال نیست (MABDA_ADMIN).');
     const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month) ? req.query.month : clock().toISOString().slice(0, 7);
     const rows = repo.ledgerByWorkspaceForMonth(month).map((w) => ({ userId: w.userId, workspaceId: w.workspaceId, name: w.name, ...costReport(w.entries) }));

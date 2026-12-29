@@ -8,7 +8,7 @@ import { tieToOutput } from '../outputTie.ts';
 import { keepStoredKind } from '../kindsCompat.ts';
 
 export function registerObjectsRoutes(ctx: RouteContext): void {
-  const { repo, router, scopeOf, body, metaOf, wrap, wrapJoin, stale } = ctx;
+  const { repo, on, scopeOf, body, metaOf, wrap, wrapJoin, stale } = ctx;
   /** optimistic check (phone + laptop, two tabs): a write made from a copy older than what is stored is refused with 409, never
    *  applied over the newer text. Every write that replaces an item's text asks it: edit, approving a draft, replacing. */
   const expectFresh = (s: ReturnType<typeof scopeOf>, id: string, expected: unknown, said = CHANGED_ELSEWHERE) => {
@@ -19,7 +19,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
   /** a yes or a no is not a change she can «make again»: she reads the newer text and decides on that */
   const NOT_DECIDED = 'این مورد پس از آنکه بازش کردی عوض شد، پس چیزی تأیید یا رد نشد. متن تازه آمد؛ آن را بخوان و دوباره تصمیم بگیر.';
   const mustSay = (expected: unknown) => { if (typeof expected !== 'string') throw new RepoError('invalid', 'معلوم نیست کدام نسخهٔ پیش‌نویس را دیدی. صفحه را تازه کن و دوباره امتحان کن.'); };
-  router.post('/workspaces/:wid/objects', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/objects', wrapJoin((req, res) => {
     const s = scopeOf(req);
     // the server names a new row and its origin's «Sample»: a client's `id` is never used, and it cannot claim to be an example
     const { change: _c, reason: _r, id: _id, dependsOn, affects, ...input } = body(req);
@@ -27,7 +27,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const object = repo.transaction(() => { const o = repo.createObject(s, input as never, metaOf(body(req))); tieToOutput(repo, s, o); repo.tieNew(s, o.id, { dependsOn, affects }, metaOf(body(req))); return o; });
     return { own: { object }, state: () => ({ relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), ...(object.source?.outputId ? { deliverables: repo.listDeliverables(s), stale: stale(s) } : {}) }) };
   }));
-  router.patch('/workspaces/:wid/objects/:id', wrapJoin((req, res) => {
+  on('PATCH /workspaces/:wid/objects/:id', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const { change: _c, reason: _r, expectedUpdatedAt, ...patch } = body(req);
     expectFresh(s, req.params.id, expectedUpdatedAt);
@@ -37,7 +37,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
   }));
   /** several items labelled or moved together (decisions §۱۱۳): all of them or none, so a stop in the middle never leaves half. Only
    *  what gathers and places an item is taken here; its text, kind and status are answered one by one. */
-  router.post('/workspaces/:wid/objects/arrange', wrap((req, res) => {
+  on('POST /workspaces/:wid/objects/arrange', wrap((req, res) => {
     const s = scopeOf(req);
     const items = (Array.isArray(body(req).items) ? body(req).items : []) as Array<Record<string, unknown>>;
     if (!items.length) throw new RepoError('invalid', 'موردی انتخاب نشده.');
@@ -50,7 +50,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     res.json({ objects, state: () => ({ stale: stale(s), changes: repo.listChanges(s) }) });
   }));
   /** an unapproved edit of confirmed knowledge: approve (it replaces the text) or reject (it is thrown away) */
-  router.post('/workspaces/:wid/objects/:id/draft/approve', wrap((req, res) => {
+  on('POST /workspaces/:wid/objects/:id/draft/approve', wrap((req, res) => {
     const s = scopeOf(req);
     // the draft she approves is the one she saw: another tab that saved a newer draft (or wrote the text) since makes this a 409. Without
     // saying which one she saw there is nothing to approve, so it is refused, never taken for the newest
@@ -60,8 +60,8 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     res.json({ ...r, state: () => ({ stale: stale(s) }) });
   }));
   // rejecting a draft throws it away: only the draft she saw (another tab that saved a newer one since makes this a 409)
-  router.delete('/workspaces/:wid/objects/:id/draft', wrap((req, res) => { const s = scopeOf(req); mustSay(body(req).expectedUpdatedAt); expectFresh(s, req.params.id, body(req).expectedUpdatedAt, NOT_DECIDED); res.json({ object: repo.rejectDraft(s, req.params.id) }); }));
-  router.post('/workspaces/:wid/objects/:id/supersede', wrap((req, res) => {
+  on('DELETE /workspaces/:wid/objects/:id/draft', wrap((req, res) => { const s = scopeOf(req); mustSay(body(req).expectedUpdatedAt); expectFresh(s, req.params.id, body(req).expectedUpdatedAt, NOT_DECIDED); res.json({ object: repo.rejectDraft(s, req.params.id) }); }));
+  on('POST /workspaces/:wid/objects/:id/supersede', wrap((req, res) => {
     const s = scopeOf(req);
     const { change: _c, reason: _r, expectedUpdatedAt, ...input } = body(req);
     expectFresh(s, req.params.id, expectedUpdatedAt);
@@ -69,9 +69,9 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const r = repo.supersedeObject(s, req.params.id, (old && keepStoredKind(input, old).type === undefined && input.type !== undefined ? { ...input, type: old.type } : input) as never, metaOf(body(req)));
     res.json({ ...r, state: () => ({ relationships: repo.listRelationships(s), stale: stale(s) }) });
   }));
-  router.get('/workspaces/:wid/changes/log', wrap((req, res) => {
+  on('GET /workspaces/:wid/changes/log', wrap((req, res) => {
     const since = typeof req.query.since === 'string' && !Number.isNaN(Date.parse(req.query.since)) ? new Date(req.query.since).toISOString() : undefined;
     res.json({ changes: repo.listChanges(scopeOf(req), { objectId: typeof req.query.objectId === 'string' ? req.query.objectId : undefined, since }) });
   }));
-  router.post('/workspaces/:wid/weekly-review/done', wrap((req, res) => { res.json({ weeklyReviewAt: repo.markWeeklyReview(scopeOf(req)) }); }));
+  on('POST /workspaces/:wid/weekly-review/done', wrap((req, res) => { res.json({ weeklyReviewAt: repo.markWeeklyReview(scopeOf(req)) }); }));
 }

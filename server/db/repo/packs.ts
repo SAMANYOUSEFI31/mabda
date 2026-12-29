@@ -8,9 +8,8 @@ import type { Repo } from './index.ts';
 import { RepoError, Scope, cleanFacets, newId, now, claimId } from './shared.ts';
 import { REQUEST_MAX_CHARS, isRequestKind } from '../../../src/core/aiRequest.ts';
 import type { PackSelection, SavedPack } from '../../../src/types/index.ts';
+import type { PackRequest } from '../../../src/core/contract.ts';
 
-/** what an «درخواست برای ابزار دیگر» asked (kept on its record so «درخواست دوباره» reopens the same request) */
-export interface PackRequest { kind: string; request: string; scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; /** taken off by hand */ excludeIds?: string[]; /** «درخواست دوباره» of an output: its answer updates THAT output (ImportAnswerDialog), not a twin */ replaces?: string }
 const parseRequest = (raw: string): PackRequest | undefined => {
   try { const v = JSON.parse(raw) as PackRequest; return v && typeof v === 'object' && isRequestKind(v.kind) ? v : undefined; } catch { return undefined; }
 };

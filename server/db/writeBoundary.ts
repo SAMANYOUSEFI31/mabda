@@ -20,8 +20,14 @@ import { CHANGED_HEADER, READS_ROWS, type Changed } from '../../src/core/changeL
 import { CHECKING, nothingYet, spaceChanged } from './changeSet.ts';
 import { newJournal, type LogJournal } from './repo/changes.ts';
 import { refuseDone, rememberDone, type Act } from './doneActs.ts';
+import type { ActName, Answered, Sent } from '../../src/core/contract.ts';
 
 type Handler = (req: Request, res: Response) => unknown;
+/** the request and the answer of one row of the contract (src/core/contract.ts); `state`: the lists, for a page opened before §۱۵۵ */
+export type ActRequest<K extends ActName> = Request<Record<string, string>, unknown, Exclude<Sent<K>, FormData>>;
+export type ActResponse<K extends ActName> = Response<Answered<K> & { state?: () => Record<string, unknown> }>;
+/** a handler that answers one row of the contract, and can be put under that name only */
+export type ActHandler<K extends ActName> = RequestHandler & { readonly answers?: (k: K) => K };
 /** everything a route stores after its wait: all or none, with the act's key */
 export type Store = <T>(fn: () => T) => T;
 const actOf = (res: Response) => res.locals.act as Act | undefined;
@@ -38,7 +44,7 @@ const mark = (h: RequestHandler, kind: Boundary): RequestHandler => Object.assig
  * §۱۵۵ only: they are read, once, just before such a page is answered. A page that reads the rows has them from `changed` already, so for
  * it they are neither read nor sent.
  */
-export interface Answer { own: Record<string, unknown>; state?: () => Record<string, unknown> }
+export interface Answer<Own = Record<string, unknown>> { own: Own; state?: () => Record<string, unknown> }
 export type JoinHandler = (req: Request, res: Response) => Answer;
 /** on a route whose act may be one of a group (server/db/routes/together.ts): the act itself, without its answer being sent */
 export const JOINS = Symbol('may be one of a group');
@@ -64,7 +70,8 @@ export function writeBoundary(repo: Repo, userOf: (req: Request) => string = () 
     const { changes, ...rest } = said as { changes?: unknown };
     return { ...rest, ...(changes !== undefined && !req.get(CHANGED_HEADER) ? { changes } : {}), changed };
   };
-  const wrap = (fn: Handler): RequestHandler => {
+  const wrap = <K extends ActName>(typed: (req: ActRequest<K>, res: ActResponse<K>) => unknown): ActHandler<K> => {
+    const fn = typed as unknown as Handler;
     if (isAsync(fn)) throw new Error('an async route cannot be one transaction: use wrapAsync and put what it stores through `store`');
     return mark((req: Request, res: Response, next: NextFunction) => {
       const json = res.json;
@@ -85,7 +92,8 @@ export function writeBoundary(repo: Repo, userOf: (req: Request) => string = () 
       if (answer) res.json(answer.body);
     }, 'one-write');
   };
-  const wrapAsync = (fn: (req: Request, res: Response, store: Store) => Promise<unknown>): RequestHandler => mark(async (req, res, next) => {
+  const wrapAsync = <K extends ActName>(typed: (req: ActRequest<K>, res: ActResponse<K>, store: Store) => Promise<unknown>): ActHandler<K> => mark(async (req, res, next) => {
+    const fn = typed as unknown as (req: Request, res: Response, store: Store) => Promise<unknown>;
     const act = actOf(res);
     let kept = false;
     const j = opened(req);
@@ -106,6 +114,9 @@ export function writeBoundary(repo: Repo, userOf: (req: Request) => string = () 
     try { if (act) refuseDone(repo.db, act); await fn(req, res, once); } catch (e) { next(e); }
   }, 'waits-outside');
   /** an act that can also be one of several under one press (docs/decisions §۱۵۴): alone it answers as every other route does */
-  const wrapJoin = (fn: JoinHandler): RequestHandler => Object.assign(wrap((req, res) => { const a = fn(req, res); res.json({ ...a.own, state: a.state }); }), { [JOINS]: fn });
+  const wrapJoin = <K extends ActName>(typed: (req: ActRequest<K>, res: ActResponse<K>) => Answer<Answered<K>>): ActHandler<K> => {
+    const fn = typed as unknown as JoinHandler;
+    return Object.assign(wrap<K>((req, res) => { const a = fn(req as unknown as Request, res); (res as Response).json({ ...a.own, state: a.state }); }), { [JOINS]: fn });
+  };
   return { wrap, wrapAsync, wrapJoin };
 }

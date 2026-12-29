@@ -3,6 +3,7 @@
  * Registered on the shared router by routes.ts in the original order (Express matches in order).
  */
 import type { RouteContext } from './context.ts';
+import type { ImpactInfo } from '../../../src/types/state.ts';
 import type { Scope } from '../repo.ts';
 import { AiError } from '../../ai/errors.ts';
 import { RepoError, newId } from '../repo.ts';
@@ -15,8 +16,8 @@ import { pairsToJudge } from '../../../src/core/contradictionCandidates.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerContradictionsRoutes(ctx: RouteContext): void {
-  const { repo, ai, router, scopeOf, body, metaOf, wrap, wrapJoin, wrapAsync, userOf, stale, today } = ctx;
-  router.post('/workspaces/:wid/contradictions/judge', wrapAsync(async (req, res, store) => {
+  const { repo, ai, on, scopeOf, body, metaOf, wrap, wrapJoin, wrapAsync, userOf, stale, today } = ctx;
+  on('POST /workspaces/:wid/contradictions/judge', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const objects = repo.engineObjects(s);
     // optional scope: only pairs that involve these objects (the client sends the ones changed in this session)
@@ -41,7 +42,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
   }));
 
   /** the user's decision on a pair: keep one (the other becomes Superseded) or keep both and move one to another node */
-  router.post('/workspaces/:wid/contradictions/resolve', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/contradictions/resolve', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     const aId = String(b.aId ?? ''), bId = String(b.bId ?? '');
@@ -50,7 +51,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const find = (id: string) => repo.getObject(s, id) ?? engine.find((x) => x.id === id && x.assumption);
     const a = find(aId), o = find(bId);
     if (!a || !o) throw new RepoError('not_found', 'یکی از دو مورد پیدا نشد.');
-    let impact = { count: 0, assets: [] as Array<{ id: string; title: string; reasons: string[] }> };
+    let impact: ImpactInfo = { count: 0, items: [], assets: [] };
     let undoId: string | undefined;
     const assumed = [a, o].find((x) => x.assumption);
     const globalRule = [a, o].find((x) => x.type === 'Constraint' && reachOf(x) === 'global');
@@ -130,8 +131,8 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const used = repo.dailyUsage(s, today(), 'coach');
     return { used, limit, remaining: Math.max(0, limit - used) };
   };
-  router.get('/workspaces/:wid/coach/quota', wrap((req, res) => { res.json(coachQuota(scopeOf(req))); }));
-  router.post('/workspaces/:wid/coach', wrapAsync(async (req, res, store) => {
+  on('GET /workspaces/:wid/coach/quota', wrap((req, res) => { res.json(coachQuota(scopeOf(req))); }));
+  on('POST /workspaces/:wid/coach', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const b = body(req);
     const text = String(b.text ?? '').trim();

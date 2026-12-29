@@ -8,8 +8,8 @@ import { importLegacy, seedPayload } from '../legacy.ts';
 import { ensureOwnerSample } from '../lifeSample/index.ts';
 
 export function registerBootstrapRoutes(ctx: RouteContext): void {
-  const { repo, clock, router, body, wrapAsync, userOf } = ctx;
-  router.post('/bootstrap', wrapAsync(async (req, res) => {
+  const { repo, clock, on, body, wrapAsync, userOf } = ctx;
+  on('POST /bootstrap', wrapAsync(async (req, res) => {
     let imported: unknown = null;
     if (!repo.isImported(userOf(req))) {
       const legacy = body(req).legacy as LegacyPayload | undefined;

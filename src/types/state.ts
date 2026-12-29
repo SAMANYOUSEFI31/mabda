@@ -115,5 +115,4 @@ export interface ImportParseResult {
   packReplaces?: string | null;
   /** the Context versions the pack contained — the lineage of anything saved from this answer */
   usedContext: import('./index').UsedContextRef[];
-  ledger: import('./index').LedgerEntry[];
 }

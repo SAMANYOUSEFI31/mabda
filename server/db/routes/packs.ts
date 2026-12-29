@@ -24,9 +24,9 @@ import { labelOf } from '../../../src/core/nodeTree.ts';
 import { listNames } from '../../../src/core/said.ts';
 
 export function registerPacksRoutes(ctx: RouteContext): void {
-  const { repo, ai, clock, router, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
+  const { repo, ai, clock, on, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
   const specList = (s: Scope) => [...repo.listSpecs(s), ...enabledBuiltInSpecs(repo.getWorkspace(s.userId, s.workspaceId))];
-  router.post('/workspaces/:wid/packs', wrap((req, res) => {
+  on('POST /workspaces/:wid/packs', wrap((req, res) => {
     const s = scopeOf(req);
     const ws = repo.getWorkspace(s.userId, s.workspaceId)!;
     const b = body(req);
@@ -43,7 +43,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     res.json({ id: saved.id, title, createdAt: saved.createdAt, markdown: pack.markdown, tokens: pack.tokens, chars: pack.chars, counts: pack.counts });
   }));
   // «درخواست برای AI»: kind + one line (+ scope) → the assembled prompt. `record` stores the pack (lineage for the import of the answer); a preview does not
-  router.post('/workspaces/:wid/ai-requests', wrap((req, res) => {
+  on('POST /workspaces/:wid/ai-requests', wrap((req, res) => {
     const s = scopeOf(req);
     const ws = repo.getWorkspace(s.userId, s.workspaceId)!;
     const b = body(req);
@@ -78,15 +78,15 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     const kept = record ? repo.recordCopy(s, { title: `${KIND_LABEL[b.kind]} — ${(request || where).slice(0, 60)}`, refs: r.refs, tokens: r.tokens, request: spec }, packId) : packId;
     res.json({ ...r, markdown: withMarker(r.markdown, packId, kept), packId: kept, recorded: record });
   }));
-  router.get('/workspaces/:wid/packs', wrap((req, res) => { res.json({ packs: repo.listPacks(scopeOf(req)) }); }));
-  router.get('/workspaces/:wid/packs/:id', wrap((req, res) => {
+  on('GET /workspaces/:wid/packs', wrap((req, res) => { res.json({ packs: repo.listPacks(scopeOf(req)) }); }));
+  on('GET /workspaces/:wid/packs/:id', wrap((req, res) => {
     const p = repo.getPack(scopeOf(req), req.params.id);
     if (!p) throw new RepoError('not_found', 'این درخواست پیدا نشد.');
     res.json({ pack: p });
   }));
 
   /** pasted answer → blocks: headings first (free, instant), the cheap decision layer only when there are none */
-  router.post('/workspaces/:wid/imports/parse', wrapAsync(async (req, res) => {
+  on('POST /workspaces/:wid/imports/parse', wrapAsync(async (req, res) => {
     const s = scopeOf(req);
     const text = String(body(req).text ?? '').trim();
     if (!text) throw new RepoError('invalid', 'متنی برای وارد کردن چسبانده نشده است.');

@@ -207,7 +207,7 @@
 ### `server/db/routes/`
 `routes.ts` فقط `makeRouteContext(deps)` را می‌سازد و تابع ثبت هر حوزه را به ترتیبی ثابت روی **یک** Router ثبت می‌کند (Express به ترتیب تطبیق می‌دهد، پس ترتیب بخشی از قرارداد است). `routes.manifest.test.ts` فهرست (متد، مسیر، middleware، ترتیب) را با `routes.manifest.json` مقایسه می‌کند؛ مسیر تازه یعنی یک ردیف تازه در همان فایل.
 
-**سند جدای API نداریم:** `/api` فقط برای همین رابط است و مصرف‌کنندهٔ بیرونی ندارد. مرجع هر مسیر همین فایل‌هاست و مرجع شکل داده `src/types`.
+**قرارداد صفحه و سرور (`src/core/contract.ts`، [§۱۵۶](../../decisions/156-one-table-says-what-is-asked-and-answered.md)):** هر درخواست یک ردیف دارد که می‌گوید چه فرستاده و چه جواب داده می‌شود. مثل فرمی که هر دو طرف همان یک نسخه‌اش را دارند. سرور مسیر را فقط با `on` و صفحه درخواست را فقط با `ask` از روی همان ردیف می‌سازد، پس نامی که یک طرف عوض کند طرف دیگر را هم قرمز می‌کند. پیش از هر تغییر، سرور جنس آنچه رسیده را با ردیفش می‌سنجد و اگر نخورد چیزی ذخیره نمی‌کند. درستیِ مقدار (عنوان خالی، روزی که نیست) با خود آن کار است. جز این جدول سند جدای API نداریم: `/api` مصرف‌کنندهٔ بیرونی ندارد. ورود، «افراد آزمون» و AI (فریز) ردیف ندارند.
 
 `context.ts` (کمکی‌های مشترک: `stale`، `today`، …) · `bootstrap.ts` · `demo.ts` · `nodes.ts` · `archive.ts` · `account.ts` · `objects.ts` · `canvas.ts` (بوم و رابطه‌ها) · `notes-thoughts.ts` · `metrics.ts` · `outputs.ts` (Asset، دفتر، گفتگو، spec) · `judgments.ts` · `memory.ts` · `threads.ts` · `contradictions.ts` · `starters.ts` · `saved-packs.ts` · `packs.ts` · `usage.ts` · `files.ts`.
 

@@ -5,6 +5,7 @@ import Database from 'better-sqlite3';
 import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import { createDataRouter } from './routes.ts';
+import { CONTRACT } from '../../src/core/contract.ts';
 import type { AiService } from '../ai/service.ts';
 
 /**
@@ -28,4 +29,8 @@ test('the API route list (method + path + middleware, in registration order) is 
   const before = JSON.parse(readFileSync(FILE, 'utf8')) as string[];
   assert.deepEqual(now, before);
   assert.ok(now.length >= 100, `${now.length} routes`);
+});
+
+test('every route has its row in the contract, and every row its route (§۱۵۶)', () => {
+  assert.deepEqual(Object.keys(CONTRACT).sort(), manifest().filter((r) => !r.startsWith('use:')).sort());
 });

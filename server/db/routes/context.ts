@@ -7,11 +7,12 @@ import { FileService } from '../../files/service.ts';
 import { Repo, RepoError } from '../repo.ts';
 import type { ChangeMeta, Scope } from '../repo.ts';
 import express from 'express';
-import type { Request, Router } from 'express';
+import type { Request, RequestHandler, Router } from 'express';
 
 import { LOCAL_USER, userIdOf } from '../../auth/http.ts';
 import { onceOnly } from '../onceOnly.ts';
-import { writeBoundary } from '../writeBoundary.ts';
+import { writeBoundary, type ActHandler } from '../writeBoundary.ts';
+import { misfitOf, type ActName } from '../../../src/core/contract.ts';
 import { downgradeKinds, knowsKinds } from '../kindsCompat.ts';
 /** the one user of the local mode (server/auth/http.ts); in the invite mode every request carries its own signed-in user */
 export { LOCAL_USER };
@@ -19,6 +20,15 @@ export { LOCAL_USER };
 export const ACCOUNT_WIPE_WORDS = 'حذف همهٔ داده‌ها';
 
 export interface DataRouterDeps { repo: Repo; ai: AiService; files?: FileService; /** builds the AI context from the database for one person (thread: only the node + its parents) */ sourceFor?: (userId: string) => ContextSource; admin?: boolean; clock?: () => Date; /** an unexpected fault in a route (reported to the owner, server/diagnostics.ts) */ onServerError?: (req: Request, err: unknown) => void }
+
+/**
+ * The door: what was sent must have the shape its row says (src/core/contract.ts), before any of it is read. A field its row
+ * does not name is let through unread, so a page of another build is not turned away for saying more.
+ */
+const NOT_THIS_SHAPE = 'این درخواست درست به سرور نرسید و چیزی ذخیره نشد. صفحه را تازه کن و دوباره امتحان کن.';
+export function door(name: string, sent: unknown): void {
+  if (misfitOf(name, sent ?? {}) !== undefined) throw new RepoError('invalid', NOT_THIS_SHAPE);
+}
 
 /** Everything the route files share: the dependencies, the request helpers and the helpers that more than one route file uses. Built once per router. */
 export function makeRouteContext(deps: DataRouterDeps) {
@@ -38,14 +48,24 @@ export function makeRouteContext(deps: DataRouterDeps) {
     res.json = (b?: unknown) => json(downgradeKinds(b));
     next();
   });
-  const scopeOf = (req: Request): Scope => {
+  /** a route under its name in the contract: the only way one is added, so each has its row, and what it sends and answers is that row's */
+  const on = <K extends ActName>(name: K, ...handlers: [...RequestHandler[], ActHandler<K>]): void => {
+    const [method, path] = name.split(' ') as ['GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', string];
+    const last = handlers.pop()!;
+    // the marks of the write boundary stay on it (server/db/writeBoundary.ts)
+    const held: RequestHandler = method === 'GET' ? last : Object.assign(((req, res, next) => { try { door(name, req.body); } catch (e) { return next(turnedAway(req, e)); } return last(req, res, next); }) as RequestHandler, last);
+    router[method.toLowerCase() as 'get'](path, ...handlers, held);
+  };
+  const scopeOf = (req: Request<any, any, any>): Scope => {
     const workspaceId = String(req.params.wid);
     const userId = userIdOf(req);
     // the workspace must be this person's: someone else's id answers exactly like an id that does not exist
     if (!repo.getWorkspace(userId, workspaceId)) throw new RepoError('not_found', 'فضا پیدا نشد.');
     return { userId, workspaceId };
   };
-  const body = (req: Request) => (req.body ?? {}) as Record<string, any>;
+  /** someone else's space answers «not found» whatever was sent to it, also when what was sent had no right shape */
+  const turnedAway = (req: Request, why: unknown): unknown => { try { if (req.params.wid && req.route.path !== '/workspaces/:wid') scopeOf(req); return why; } catch (e) { return e; } };
+  const body = <B,>(req: Request<any, any, B>): B => req.body ?? ({} as B);
   const ACTORS = ['user', 'chat', 'coach', 'import', 'system'];
   /** who did it and why, from the optional `change` field of a request (without an explicit actor the repo infers it from the object's source; no source = the user) */
   const metaOf = (b: Record<string, any>, extra: Partial<ChangeMeta> = {}): ChangeMeta => {
@@ -62,7 +82,7 @@ export function makeRouteContext(deps: DataRouterDeps) {
   // daily allowances and «today» follow the Tehran day (src/core/tehranDate.ts), not the UTC one
   const today = () => tehranDay(clock());
 
-  return { repo, ai, clock, files, router, scopeOf, body, ACTORS, metaOf, wrap, wrapAsync, wrapJoin, deps, userOf: userIdOf, ACCOUNT_WIPE_WORDS, stale, today };
+  return { repo, ai, clock, files, router, on, scopeOf, body, ACTORS, metaOf, wrap, wrapAsync, wrapJoin, deps, userOf: userIdOf, ACCOUNT_WIPE_WORDS, stale, today };
 }
 
 export type RouteContext = ReturnType<typeof makeRouteContext>;
