@@ -13,7 +13,8 @@ import { dataApi } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { labelOf } from '../../core/nodeTree';
 import { livingRelations } from '../../core/openDecisions';
-import { observationOfThought } from '../../core/noteDraft';
+import { needsAnswer } from '../../core/answering';
+import { answerToThought, observationOfThought } from '../../core/noteDraft';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
@@ -28,8 +29,10 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
     if (!item.id) return;
     // an observation claims a day, and the thought may be about another one («دیروز دیدم…»): its form opens, filled in (§۹۸)
-    const thought = type === 'Observation' ? (data?.thoughts ?? []).find((t) => t.id === item.id) : undefined;
-    if (thought) { openContext(observationOfThought(thought), thought.nodeId); return; }
+    const thought = (data?.thoughts ?? []).find((t) => t.id === item.id);
+    if (thought && type === 'Observation' && !needsAnswer(thought.kind)) { openContext(observationOfThought(thought), thought.nodeId); return; }
+    // a question goes there by its answer, so the form opens on it, from every screen (§۱۷۲)
+    if (thought && needsAnswer(thought.kind)) { openContext(answerToThought(thought), thought.nodeId); return; }
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
     if (!r) return;
     sayWentToTruth(r.object);

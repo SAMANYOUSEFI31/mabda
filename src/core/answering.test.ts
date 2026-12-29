@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { ContextObject } from '../types';
+import { answerOf, isAnswer, needsAnswer, questionOf } from './answering';
+
+test('only a question and an open decision ask for an answer; a thought with no kind is never read for «؟» (§۱۷۲)', () => {
+  assert.deepEqual([null, undefined, 'idea', 'assumption', 'question', 'open_decision'].map((k) => needsAnswer(k as never)), [false, false, false, false, true, true]);
+});
+
+test('the question again, with other signs or spaces, is not its answer', () => {
+  const q = 'قیمت اشتراک چقدر باشد؟';
+  for (const t of ['', '  ', '؟', q, '**قیمت  اشتراک چقدر باشد**', 'قيمت اشتراك چقدر باشد']) assert.equal(isAnswer(q, t), false, t);
+  for (const t of ['بله', '۴۵۰ هزار تومان', 'قیمت اشتراک ۴۵۰ هزار تومان باشد']) assert.equal(isAnswer(q, t), true, t);
+});
+
+const item = (id: string, over: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: id, content: id, nodeId: 'n', version: 1, createdAt: '', updatedAt: '', source: { kind: 'user', thoughtId: 't', quote: 'کی؟', asked: true, at: '' }, ...over });
+
+test('a closed question says the answer that holds today, and nothing where there is none', () => {
+  const t = { resolvedObjectId: 'a' };
+  assert.equal(answerOf(t, [item('a')])?.id, 'a');
+  assert.equal(answerOf(t, [item('a', { status: 'Superseded', supersededById: 'b' }), item('b', { source: undefined })])?.id, 'b');
+  assert.equal(answerOf(t, [item('a', { status: 'Archived' })]), undefined);
+  assert.equal(answerOf(t, [item('a', { status: 'Superseded', supersededById: 'a' })]), undefined, 'a circle ends');
+  // it went there before §۱۷۲, by its own words: it is never said to be answered
+  const old = item('a', { source: { kind: 'user', thoughtId: 't', quote: 'کی؟', at: '' } });
+  assert.deepEqual([answerOf(t, [old]), questionOf(old), questionOf(item('a'))], [undefined, undefined, 'کی؟']);
+});

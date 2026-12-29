@@ -49,6 +49,7 @@ import { lineageText } from '../../core/lineage';
 import { beside, clearOf, frameAt, freeFrames, partsOf, shiftFrame, tidyFree } from '../../core/canvasFrames';
 import { usePanZoom } from './usePanZoom';
 import { promotionTypesForThought, sectionNameFromThought } from '../../core/thoughts';
+import { needsAnswer } from '../../core/answering';
 import { GUTTER, PAD } from '../../core/swimlane';
 import { WaitingAside } from '../knowledge/WaitingAside';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -602,6 +603,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [anchorId, setAnchorId] = useState('');
   const [newNote, setNewNote] = useState<{ content: string; nodeId: string; x: number; y: number } | null>(null);
   const [toKnowledge, setToKnowledge] = useState<SceneItem | null>(null);
+  /** a question goes by its answer: straight to the form, with no kind asked first (§۱۷۲) */
+  const takeToBasis = (it?: SceneItem) => { if (it?.thought && needsAnswer(it.thought.kind)) void p.onThoughtToKnowledge(it.thought, promotionTypesForThought(it.thought.kind)[0]); else setToKnowledge(it ?? null); };
   const noteEdit = useNoteEdit(async (e) => (e.noteId ? p.onUpdateNote(e.noteId, e.text, e.base) : false)), editing = noteEdit.editing;
   const [noteDrag, setNoteDrag] = useState<{ id: string; x: number; y: number } | null>(null);
 
@@ -924,7 +927,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     // all from one section: the new one goes under it (the cluster is a part of that section); otherwise a main section
     setFromItems({ label, parentId: shared.size === 1 ? [...shared][0] : '' });
   };
-  const { menu: thoughtMenu, edit: editThought, dialogs: thoughtDialogs } = useThoughtMenu(p.thoughtActs, { options: p.onThoughtOptions, toBasis: (t) => setToKnowledge(scene.items.find((i) => i.thought?.key === t.key) ?? null), changeSection: (t) => openMoveTo(scene.items.find((i) => i.thought?.key === t.key)) });
+  const { menu: thoughtMenu, edit: editThought, dialogs: thoughtDialogs } = useThoughtMenu(p.thoughtActs, { options: p.onThoughtOptions, toBasis: (t) => takeToBasis(scene.items.find((i) => i.thought?.key === t.key)), changeSection: (t) => openMoveTo(scene.items.find((i) => i.thought?.key === t.key)) });
   const editCard = (it: SceneItem) => (it.thought ? editThought(it.thought) : noteEdit.start({ id: it.id, noteId: it.noteId, text: cardEditText(it, p.notes), base: p.notes.find((n) => n.id === it.noteId)?.updatedAt }));
   const openMoveTo = (it?: SceneItem) => setMoveTo(it ?? null);
   /** the same line she draws with the mouse, from this card: then she picks the other one */
@@ -1251,7 +1254,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   if (i.kind === 'note') {
                     return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text, saving: editing.saving } : undefined} dragging={noteDrag?.id === i.id} onPointerDown={startDrag} onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })}
                       onEdit={editCard} onEditText={noteEdit.write}
-                      onSave={() => void noteEdit.save()} onCancel={noteEdit.cancel} onConvert={setToKnowledge} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
+                      onSave={() => void noteEdit.save()} onCancel={noteEdit.cancel} onConvert={takeToBasis} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
                   }
                   return <CanvasItemCard key={i.id} item={at} {...common} neighbour={neighbours.has(i.id)} dragging={noteDrag?.id === i.id} tint={colorFacet && i.facet ? FACET_TINT[facetNames.indexOf(i.facet) % FACET_TINT.length] : undefined}
                     dimmed={focusSet.size > 0 && !showAllEdges && !focusSet.has(i.id) && !neighbours.has(i.id)} onPeek={i.kind === 'object' ? onPeek : undefined} onOpen={(it) => { const o = it.objectId ? objectById.get(it.objectId) : undefined; if (o) p.onOpenObject(o); else if (it.kind === 'asset' || it.kind === 'assets') p.onOpenAssets(); }}

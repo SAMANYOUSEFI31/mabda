@@ -14,6 +14,7 @@ import { labelOf } from './nodeTree';
 import type { ParsedBlock } from './answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind } from './answerParser';
 import { promotionTypesForThought } from './thoughts';
+import { isAnswer, needsAnswer } from './answering';
 import { clipWords } from './said';
 import { stripAbout } from './thoughtAbout';
 import { jaccard, normalizeFa, titleTokens } from './contextEngine';
@@ -259,7 +260,8 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
 function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open: NonNullable<MapContext['thoughts']>, refThought: NonNullable<MapContext['thoughts']>[number] | undefined): BlockMapping {
   if (!isContextKind(block.kind)) return m;
   const type: ContextType = contextTypeOf(block.kind);
-  const fits = (t: { kind: Thought['kind'] }) => promotionTypesForThought(t.kind ?? 'idea').includes(type);
+  // a text that only says the question again closes nothing (§۱۷۲)
+  const fits = (t: { kind: Thought['kind']; text: string }) => promotionTypesForThought(t.kind ?? 'idea').includes(type) && (!needsAnswer(t.kind) || isAnswer(t.text, m.body));
   if (refThought) {
     if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `در متن آمده که این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط وقتی به مبنا می‌رود که خودت در «فکر» بگویی «درست بود».` };
     if (fits(refThought)) return { ...m, action: m.action === 'duplicate' ? m.action : 'new', ...(m.action === 'duplicate' ? {} : { targetId: undefined }), nodeId: m.basis === 'explicit' && m.nodeId ? m.nodeId : refThought.nodeId, basis: 'explicit', thoughtId: refThought.id, closesThought: m.action !== 'duplicate', reason: `در متن آمده که این جواب فکر «${clipT(refThought.text)}» است.` };

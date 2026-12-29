@@ -349,3 +349,10 @@ test('the example id in the request has the shape of the ids it carries (§۱۲�
   const shown = COMMON_RULES.join(' ').match(/`([a-z]+)_\w+@v\d+`/)?.[1];
   assert.equal(shown, refOf({ id: newId('ctx'), version: 2 }).split('_')[0]);
 });
+
+test('an answer goes with the question it answers; one from before §۱۷۲ adds nothing', () => {
+  const source = { kind: 'user' as const, thoughtId: 't', quote: 'دانه را آسیاب‌شده هم بفرستیم؟', at: '' };
+  const md = (asked?: true) => buildAiRequest(base({ objects: [o('a', { title: 'بله', content: 'بله، از مهر', source: { ...source, ...(asked ? { asked } : {}) } })] })).markdown;
+  assert.ok(md(true).includes('بله، از مهر\nجوابِ این سؤال: دانه را آسیاب‌شده هم بفرستیم؟'));
+  assert.ok(!md().includes('آسیاب‌شده'));
+});

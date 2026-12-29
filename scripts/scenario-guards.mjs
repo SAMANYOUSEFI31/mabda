@@ -3656,6 +3656,32 @@ try {
       });
     });
 
+    await guard('§۱۷۲ a question goes to «مبنا» by its answer, from the list and from the board; the closed question says it, an older one claims none', async () => {
+      const ask = async (words) => (await api('POST', '/notes', { nodeId, content: `[سؤال] ${words}` })).thoughts.find((t) => t.text === words);
+      const first = await ask('دانه را آسیاب‌شده هم بفرستیم؟'), second = await ask('بسته‌بندی را چه کسی می‌زند؟');
+      const items = async (t) => (await state()).objects.filter((o) => o.source?.thoughtId === t.id);
+      const answerIt = async (page, q, words) => {
+        const form = page.getByRole('dialog'); await form.getByTestId('asked').getByText(q.text).waitFor();
+        assert.equal(await page.locator('#context-content').inputValue(), '', 'the question stands as its own answer');
+        await page.locator('#context-content').fill(words); const save = page.locator('.mb-dialog__foot .mb-btn--primary').last(); await save.click();
+        await page.locator('#context-kind-error').waitFor(); assert.equal((await items(q)).length, 0, 'a kind was chosen for her');
+        await form.getByRole('radiogroup', { name: 'نوع' }).getByText('واقعیت', { exact: true }).click(); await save.click(); await form.waitFor({ state: 'detached' });
+        await becomes('the answer is not what was stored', (st) => st.objects.some((o) => o.source?.thoughtId === q.id && o.content === words && o.status === 'Confirmed'));
+      };
+      await inSpace(390, async (page) => {
+        await nav(page, 'فکر'); const row = page.locator('main [data-knowledge]').filter({ hasText: first.text }).first();
+        await row.getByRole('button', { name: 'به مبنا', exact: true }).click(); await answerIt(page, first, 'فقط دانهٔ کامل می‌فرستیم');
+        await row.waitFor({ state: 'detached' }); await page.getByRole('button', { name: /^فکرهای بسته/ }).first().click();
+        assert.match(await page.locator('main li').filter({ hasText: first.text }).getByTestId('answer').innerText(), /فقط دانهٔ کامل می‌فرستیم/);
+      });
+      await api('PUT', `/canvas/free/items/${second.sourceNoteId}`, { x: 80, y: 80 });
+      await inSpace(1280, async (page) => {
+        await nav(page, 'فکر'); await radio(page, 'بوم'); await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
+        await page.getByTestId('canvas-stage').getByText(second.text).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
+        await answerIt(page, second, 'علی بسته‌بندی را می‌زند');
+      });
+    });
+
     await guard('daily · two notes on the canvas become a section of their own', async () => {
       const ids = []; for (const [i, t] of ['سفر بهار', 'بودجهٔ سفر'].entries()) { const { note } = await api('POST', '/canvas/free/notes', { content: t }); ids.push(note.id); await api('PUT', `/canvas/free/items/${note.id}`, { x: 80 + i * 500, y: 700 }); }
       await inSpace(1280, async (page) => {

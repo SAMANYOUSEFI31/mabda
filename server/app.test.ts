@@ -228,7 +228,15 @@ test('Thought API: stable revision/reclassification, explicit derivation, and Pr
     assert.notEqual(derived.json.thought.id, thought.id);
 
     // «به حقیقت» on one thought is her own act, so it is the confirmation (decisions §۶۴)
-    const promoted = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, { type: 'Decision' });
+    // a question goes by its answer (§۱۷۲): not as it stands, not said again, and the thought stays open
+    for (const form of [undefined, { title: 'قیمت', content: 'قیمت اشتراک ۴۹۰ باشد؟' }]) {
+      const asIs = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, { type: 'Decision', form });
+      assert.deepEqual([asIs.status, /جواب/.test(asIs.json.error?.message ?? JSON.stringify(asIs.json))], [400, true]);
+    }
+    assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.id === thought.id).status, 'open');
+    const answer = { type: 'Decision', form: { content: 'اشتراک ماهی ۴۹۰ هزار تومان است' } };
+    const promoted = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, answer);
+    assert.deepEqual([promoted.json.object.content, promoted.json.object.source.quote, promoted.json.object.source.asked], ['اشتراک ماهی ۴۹۰ هزار تومان است', 'قیمت اشتراک ۴۹۰ باشد', true]);
     assert.equal(promoted.json.object.status, 'Confirmed');
     assert.equal(promoted.json.object.source.thoughtId, thought.id);
     assert.equal(promoted.json.thoughts.find((x: any) => x.id === thought.id).status, 'resolved');
@@ -239,7 +247,7 @@ test('Thought API: stable revision/reclassification, explicit derivation, and Pr
     assert.equal(undone.json.thoughts.find((x: any) => x.id === thought.id).status, 'open');
     assert.ok(!(await t.call('GET', '/workspaces/ws_studio/state')).json.changes.some((c: any) => c.objectId === promoted.json.object.id), 'no trace of the undone truth');
     // once changed it is ordinary knowledge: «واگرد» no longer applies (it leaves by «بایگانی»)
-    const again = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, { type: 'Decision' });
+    const again = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, answer);
     await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { content: 'متن تازه' });
     assert.equal((await t.call('POST', `/workspaces/ws_studio/objects/${again.json.object.id}/undo-create`, {})).status, 400);
     await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { status: 'Archived' });
@@ -1092,7 +1100,7 @@ test('§۱۱۴: an open decision rests on another by the same relation; it goes 
     assert.deepEqual(before, [`${house.id}>${question.id}`, `${house.id}>${school.id}`, `${item.id}>${house.id}`].sort());
 
     // decided: what it rested on and what waits for it are now the item's, and the closed thought is waited for by nobody
-    const made = (await t.call('POST', `${W}/thoughts/${house.id}/promote`, { type: 'Decision' })).json;
+    const made = (await t.call('POST', `${W}/thoughts/${house.id}/promote`, { type: 'Decision', form: { content: 'خانه را نگه می‌داریم' } })).json;
     assert.deepEqual(made.relationships.filter((r: any) => [r.sourceId, r.targetId].includes(made.object.id)).map((r: any) => `${r.sourceId}>${r.targetId}`).sort(), [`${made.object.id}>${question.id}`, `${made.object.id}>${school.id}`, `${item.id}>${made.object.id}`].sort());
     assert.ok(!made.relationships.some((r: any) => [r.sourceId, r.targetId].includes(house.id)));
     // the carried relations are not «used since»: undone, and the thought has exactly its own again
@@ -1109,7 +1117,7 @@ test('§۱۱۴: an open decision rests on another by the same relation; it goes 
     assert.ok(kinds.includes('rests_on'), 'its history says it');
 
     // a relation she drew on the new item herself IS something since: then it is archived, not undone
-    const again = (await t.call('POST', `${W}/thoughts/${house.id}/promote`, { type: 'Decision' })).json.object;
+    const again = (await t.call('POST', `${W}/thoughts/${house.id}/promote`, { type: 'Decision', form: { content: 'خانه را نگه می‌داریم' } })).json.object;
     await t.call('PUT', `${W}/objects/${again.id}/dependencies`, { dependsOn: [school.id, question.id, item.id] });
     assert.equal((await t.call('POST', `${W}/objects/${again.id}/undo-create`, {})).status, 400);
   } finally { t.close(); }
