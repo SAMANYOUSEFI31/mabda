@@ -73,6 +73,8 @@ const open = async (width, height) => {
   await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await ctx.addInitScript(noteEvents);
   const page = await ctx.newPage(); lastPage = page;
+  // an async question here would pass at once, whatever its answer (see `toEnd`): it is refused where it is written
+  const until = page.waitForFunction.bind(page); page.waitForFunction = (fn, ...rest) => { assert.notEqual(fn?.constructor?.name, 'AsyncFunction', 'waitForFunction does not wait for an async function'); return until(fn, ...rest); };
   const close = ctx.close.bind(ctx); ctx.close = async () => { lastScene = await Promise.race([page.evaluate(sceneOf).catch(() => ''), new Promise((r) => setTimeout(r, 2000, ''))]); await close(); };
   // some guards read the space's address from the page's own requests; the browser keeps 250 of them, fewer than a dev page's modules
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
@@ -1915,8 +1917,12 @@ try {
     try {
       await sample(page);
       const end = page.locator('main .mb-page-end .mb-figure'), played = new Set();
-      // a page still taking its height moves the end away under a scroll that had reached it (Safari's engine does not hold the place): there means there, and still
-      const toEnd = () => page.waitForFunction(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); }, null, { timeout: 5000 });
+      // Safari's engine can put the page back where its own smooth scroll (the tab pressed again) had left it, about 100ms after this jump: there means there, and still.
+      // The loop is here and not in waitForFunction: that takes the promise of an async question for a yes, and never asks again.
+      const toEnd = async () => {
+        for (const until = Date.now() + 5000; Date.now() < until;) if (await page.evaluate(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); })) return;
+        assert.fail('the end of the page is not reached, or does not stay');
+      };
       for (const [name, view] of [['خانه'], ['فکر', 'فکرها'], ['فکر', 'یادداشت‌ها'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
         await nav(page, name); if (view) await radio(page, view); await page.waitForTimeout(700); // `radio` waits for the view itself: on a slow machine 700ms was still the view before it
         const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
