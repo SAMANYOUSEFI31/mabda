@@ -24,8 +24,10 @@ interface Props {
   onToBasis?: (raw: string) => void;
   /** the item this line already became, and the way to it */
   made?: (raw: string) => { open: () => void } | undefined;
-  /** a long note, closed: only its first lines of text (NodeNotes); the lines keep their own numbers, so a mark lands on the right one */
+  /** a long note, closed: only its first lines of text (NoteList); the lines keep their own numbers, so a mark lands on the right one */
   first?: number;
+  /** the line is the whole note (noteRecord.onlyLine): the note's own «⋯» has its acts, so the line has none beside it */
+  bare?: boolean;
 }
 
 const words = (text: string) => strongRuns(text).map((r, i) => (r.strong ? <strong key={i}>{r.text}</strong> : <React.Fragment key={i}>{r.text}</React.Fragment>));
@@ -43,7 +45,7 @@ const Line: React.FC<{ shape: NoteLineShape; className?: string | false; lead?: 
       </p>
     );
   }
-  // the note stands under its section's name (h3): its headings are below that
+  // the note stands under the view's name (h2): its headings are below that
   const heading = shape.kind === 'heading' ? { role: 'heading', 'aria-level': Math.min(6, shape.level + 2) } : {};
   // the weight goes on a span, as in MarkdownImpl: `body` sets its own on the element
   const look = shape.kind === 'heading' && shape.level > 2 ? 'body text-text-subtle' : 'body text-text-default';
@@ -55,7 +57,7 @@ const Line: React.FC<{ shape: NoteLineShape; className?: string | false; lead?: 
  * It is there at rest: seen only under a pointer, nobody knew a line could be more than text (decisions §۱۰۷).
  * Nobody has to learn a bracket, and the note text is never changed except by choosing from this menu.
  */
-export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasis, made, first }) => {
+export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasis, made, first, bare }) => {
   const press = useRef<number | undefined>(undefined);
   const lines = content.split('\n');
   const items = new Map(parseThinking(content).filter((i) => !i.inferred || linked?.(i.hash)).map((i) => [i.line, i]));
@@ -93,7 +95,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasi
               lead={isThought && <ThinkingBadge kind={kind} className="me-inline-xs align-middle" />}
               tail={there && <Button size="sm" variant="ghost" className="ms-inline-xs align-middle" onClick={there.open}>در مبنا</Button>}
             />
-            <Menu
+            {!bare && <Menu
               label="علامت‌گذاری"
               align="end"
               trigger={<IconButton icon="Ellipsis" size="sm" label={`علامت‌گذاری: ${clipWords(plain(shape), 80)}`} className="note-mark shrink-0" />}
@@ -105,7 +107,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasi
                 // a line she stands behind is no kind of thought: the form asks which of the five it is, and its day if it is an observation
                 ...(onToBasis && !isThought && !there ? [{ divider: true } as const, { label: actRow('toBasis'), icon: ACTS.toBasis.icon, onSelect: () => onToBasis(raw) }] : []),
               ]}
-            />
+            />}
           </div>
         );
       })}
