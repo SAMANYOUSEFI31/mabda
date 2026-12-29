@@ -46,9 +46,9 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     res.json({ thought: repo.resolveThought(scopeOf(req), req.params.id, { ...(typeof b.objectId === 'string' ? { objectId: b.objectId } : {}), ...(typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : {}) }) });
   }));
   /** «کنار گذاشتن» an open thought (closed, kept in history) and its «واگرد» */
-  on('POST /workspaces/:wid/thoughts/:id/set-aside', wrap((req, res) => {
+  on('POST /workspaces/:wid/thoughts/:id/set-aside', wrapJoin((req) => {
     const s = scopeOf(req);
-    res.json({ thought: repo.setAsideThought(s, req.params.id), state: () => ({ relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
+    return { own: { thought: repo.setAsideThought(s, req.params.id) }, state: () => ({ relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
   /** a thought that was only text to keep: a note with its words, and the thought closed (decisions §۱۱۰) */
   on('POST /workspaces/:wid/thoughts/:id/keep-as-note', wrap((req, res) => {

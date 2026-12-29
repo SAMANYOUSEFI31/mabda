@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { reliedOn } from '../../core/assumptions';
 import React, { useMemo, useState } from 'react';
 import type { ContextObject, ContextRelationship, ThoughtKind, TreeNode } from '../../types';
 import { ACTS } from '../../core/itemActions';
@@ -53,8 +54,8 @@ export interface ThoughtActs {
   onGoToNode: (nodeId: string) => void;
   /** a request with this one thought (the same as ticking it and using the selection bar) */
   onThinkWithAi: (ids: string[]) => void;
-  /** an open thought she no longer needs leaves the list (kept in history; the toast undoes it) */
-  onSetAside: (item: NoteThinkingItem) => void;
+  /** open thoughts she no longer needs leave the list, one or several at once (kept in history; the toast undoes it). `false` = not stored */
+  onSetAside: (items: NoteThinkingItem[]) => Promise<boolean>;
   /** opens the item a thought became, from its history */
   onOpenObject: (o: ContextObject) => void;
 }
@@ -110,7 +111,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
     open: !convertedTo(it, objects),
     settles: promotionTypesForThought(it.kind).length > 0, choice: it.kind === 'open_decision',
     plain: onlyWords(it, it.kind === 'open_decision' ? acts.optionCount(it) : 0, relationships.some((r) => r.sourceId === it.id || r.targetId === it.id)),
-    relied: it.kind === 'assumption' && !!it.workingSince,
+    relied: reliedOn(it),
   }, {
     options: next ? () => next.options(it) : BESIDE, toBasis: next ? () => next.toBasis(it) : BESIDE,
     edit: () => edit(it),
@@ -121,7 +122,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
     goSection: () => acts.onGoToNode(it.nodeId),
     request: () => { if (it.id) acts.onThinkWithAi([it.id]); },
     history: () => setHistoryItem(it),
-    setAside: () => acts.onSetAside(it),
+    setAside: () => void acts.onSetAside([it]),
   });
   const dialogs = (
     <>

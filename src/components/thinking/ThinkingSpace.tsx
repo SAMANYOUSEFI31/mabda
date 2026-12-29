@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { reliedOn } from '../../core/assumptions';
 import { nowDate } from '../../core/clock';
 import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -159,6 +160,16 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const offered = KINDS.filter((c) => kinds.includes(c.id) || view.counts[c.id] > 0);
 
   const phone = useMedia(PHONE);
+  // the bar over the picked thoughts: beside the notes the column has room for the short names only
+  const beside = p.filters?.beside !== undefined, short = phone || beside;
+  const relied = selectedThoughts.some(reliedOn);
+  const why = relied ? 'فرضی که رویش کار می‌کنی کنار گذاشته نمی‌شود؛ با بازبینی‌اش بسته می‌شود' : tooMany ? `برای ابزار دیگر تا ${formatNumber(12)} فکر` : selectedThoughts.length < 2 ? 'برای ترکیب، یکی دیگر هم انتخاب کن' : '';
+  const clearPicked = <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={() => setSelectedIds([])} />;
+  const [leaving, setLeaving] = useState(false);
+  const setAside = async () => {
+    setLeaving(true);
+    try { if (await p.acts.onSetAside(selectedThoughts)) setSelectedIds([]); } finally { setLeaving(false); }
+  };
   const chips = [
     ...kinds.map((k) => ({ id: k, label: KINDS.find((c) => c.id === k)?.label ?? k, onRemove: () => toggleKind(k) })),
     ...(p.nodeId ? [{ id: 'node', label: scopeWords(p.nodes, p.nodeId, p.own), onRemove: () => p.onNodeChange(undefined) }] : []),
@@ -207,13 +218,18 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           <div className="flex min-h-control-sm items-center justify-between gap-inline-sm"><h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>{toClosed}</div>
           {attention}
           {selectMode && selectedThoughts.length > 0 && (
-            <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
-              {/* one row at every width (a phone too): the count, the two things to do, and a way out. «درخواست برای ابزار دیگر» is on the bar
-                  itself (it was under ⋯, and with one thought it was the only thing that worked); on a phone the labels are short */}
-              <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{formatNumber(selectedThoughts.length)} {phone ? 'انتخاب' : 'فکر انتخاب شده'}{tooMany ? `؛ برای ابزار دیگر تا ${formatNumber(12)} فکر` : !phone && selectedThoughts.length < 2 ? '؛ برای ترکیب، یکی دیگر هم انتخاب کن' : ''}</span>
-              <Button size="sm" variant="secondary" iconStart="Combine" disabled={selectedThoughts.length < 2} aria-label={phone ? 'ساخت فکر ترکیبی' : undefined} onClick={startSynthesis}>{phone ? 'ترکیب' : 'ساخت فکر ترکیبی'}</Button>
-              <Button size="sm" variant="secondary" iconStart="PackageOpen" disabled={tooMany} aria-label={phone ? 'درخواست برای ابزار دیگر' : undefined} onClick={() => p.acts.onThinkWithAi(selectedThoughtIds)}>{phone ? 'ابزار دیگر' : ACTS.request.label}</Button>
-              <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={() => setSelectedIds([])} />
+            <Card padding="none" className="think-bar flex flex-wrap items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
+              {/* the count, the three things to do, and a way out. All are on the bar itself (one was under ⋯, and with one thought it was the only
+                  thing that worked). One row; on a phone two, the acts in a row of their own with their short names, so none is cut (§۱۷۵) */}
+              <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{`${formatNumber(selectedThoughts.length)} فکر انتخاب شده`}{why && !beside ? `؛ ${why}` : ''}</span>
+              {phone && clearPicked}
+              <div className={phone ? 'flex basis-full gap-inline-sm' : 'contents'}>
+                <Button size="sm" variant="secondary" iconStart={phone ? undefined : 'Combine'} disabled={selectedThoughts.length < 2} aria-label={short ? 'ساخت فکر ترکیبی' : undefined} onClick={startSynthesis}>{short ? 'ترکیب' : 'ساخت فکر ترکیبی'}</Button>
+                <Button size="sm" variant="secondary" iconStart={phone ? undefined : 'PackageOpen'} disabled={tooMany} aria-label={short ? 'درخواست برای ابزار دیگر' : undefined} onClick={() => p.acts.onThinkWithAi(selectedThoughtIds)}>{short ? 'ابزار دیگر' : ACTS.request.label}</Button>
+                <Button size="sm" variant="secondary" iconStart={phone ? undefined : ACTS.setAside.icon} disabled={relied} loading={leaving} onClick={() => void setAside()}>{ACTS.setAside.label}</Button>
+              </div>
+              {!phone && clearPicked}
+              {why && beside && <p className="body-sm basis-full text-text-subtle">{why}</p>}
             </Card>
           )}
           <ThinkingList
