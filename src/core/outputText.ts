@@ -58,6 +58,14 @@ export const textOf = (d: GeneratedDeliverable): EarlierOutputText => ({
 const answerOf = (d: Pick<EarlierOutputText, 'source' | 'sourcePackId'>): string => JSON.stringify([d.sourcePackId ?? null, d.source?.at ?? null]);
 const basisOf = (d: Pick<EarlierOutputText, 'usedContext'>): string => (d.usedContext ?? []).map((r) => `${r.id}@${r.version}`).sort().join();
 
+/** the days of an output as the server keeps them (§۱۵۸). A day it already holds is the one it gave; any other was read from the page's clock,
+ *  which can be a second behind it, and then a text would look older than the change it was made after. So a new day is the server's own */
+export function datedHere(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined, versions: TextVersion[], now: string): GeneratedDeliverable {
+  const held = [stored, stored?.previous, ...versions.map((v) => v.output)].flatMap((t) => (t ? [t.createdAt, t.source?.at, t.editedAt] : []));
+  const day = (at: string) => (held.includes(at) ? at : now);
+  return { ...next, createdAt: day(next.createdAt), ...(next.source?.at ? { source: { ...next.source, at: day(next.source.at) } } : {}), ...(next.editedAt ? { editedAt: day(next.editedAt) } : {}) };
+}
+
 /** what is stored on a save. The text it replaces is kept by the save itself (Repo.saveDeliverable, §۱۱۷); the one earlier text from before
  *  that stays on the record, unless it is the text that has come back */
 export function forStoring(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined, versions: TextVersion[] = []): GeneratedDeliverable {

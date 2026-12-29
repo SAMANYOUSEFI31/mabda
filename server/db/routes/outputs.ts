@@ -5,7 +5,7 @@
 import type { ChatSession, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../../src/types/index.ts';
 import type { RouteContext } from './context.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
-import { forStoring } from '../../../src/core/outputText.ts';
+import { datedHere, forStoring } from '../../../src/core/outputText.ts';
 import { validateSpec } from '../../../src/core/specGraph.ts';
 
 export function registerOutputsRoutes(ctx: RouteContext): void {
@@ -21,9 +21,11 @@ export function registerOutputsRoutes(ctx: RouteContext): void {
     const cur = repo.getDeliverable(s, d.id);
     if (cur && typeof expectedUpdatedAt === 'string' && (cur.updatedAt ?? cur.createdAt) !== expectedUpdatedAt) throw new RepoError('conflict', CHANGED_ELSEWHERE);
     // «واگرد» of a delete: the output comes back with its versions (`versions`), in one step
+    const now = new Date().toISOString(), back = !cur && !!versions;
     const saved = repo.transaction(() => {
-      const r = repo.saveDeliverable(s, { ...forStoring(rest, cur, cur && cur.content !== rest.content ? repo.listTextVersions(s, 'output', d.id) : []), updatedAt: new Date().toISOString() });
-      if (!cur && versions) { repo.putTextVersionsBack(s, 'output', d.id, versions); return repo.getDeliverable(s, d.id)!; }
+      const kept = cur && cur.content !== rest.content ? repo.listTextVersions(s, 'output', d.id) : [];
+      const r = repo.saveDeliverable(s, { ...forStoring(back ? rest : datedHere(rest, cur, kept, now), cur, kept), updatedAt: now });
+      if (back) { repo.putTextVersionsBack(s, 'output', d.id, versions); return repo.getDeliverable(s, d.id)!; }
       return r;
     });
     res.json({ deliverable: saved, state: () => ({ stale: stale(s) }) });
