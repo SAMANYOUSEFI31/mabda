@@ -29,6 +29,8 @@ const PORT = 3121;
 const BASE = `http://127.0.0.1:${PORT}`;
 const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
 const ENGINE = process.env.ENGINE ?? 'chromium', SAFARI = ENGINE === 'webkit';
+/** the wheel. A phone in Safari's engine has none: there the page is moved by the same steps the wheel gives */
+const wheel = async (page, dy) => { if (!SAFARI) return page.mouse.wheel(0, dy); for (let i = 1; i <= 6; i++) { await page.evaluate((d) => window.scrollBy({ top: d, behavior: 'instant' }), dy / 6); await settled(page); } };
 /** a finger on the screen. Only Chromium lets a test move a real one; elsewhere the page is told the same events, which scrolls nothing by itself */
 const finger = async (ctx, page) => {
   if (!SAFARI) {
@@ -130,13 +132,14 @@ try {
     const cards = page.locator('#waiting-body-reviews li', { has: page.getByRole('button', { name: 'هنوز درست است' }) });
     await guard(`[${width}] §۱۰۹ Home and «خروجی‌ها» agree on how many outputs are behind: what Home leaves out, both say`, async () => {
       const num = (t) => Number((t.match(/[۰-۹]+/)?.[0] ?? '0').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+      await reviews.waitFor(); // the page's name stands before its rows
       const row = page.locator('button[aria-controls=waiting-body-outputs]');
       const [name, why] = await row.count() ? [await row.innerText(), (await row.innerText()).split(/\.\s*/)[1] ?? ''] : ['', ''];
       const home = num(name), left = num(why);
       await nav(page, 'خروجی‌ها');
       const detail = page.getByTestId('outputs-behind-detail');
       const elsewhere = await detail.count() ? num(await detail.innerText()) : 0;
-      assert.equal(num(await page.getByTestId('outputs-behind').innerText()), home + elsewhere);
+      const here = num(await page.getByTestId('outputs-behind').innerText()); assert.equal(here, home + elsewhere, `«خروجی‌ها» says ${here}; Home ${home} and ${elsewhere} it leaves out`);
       if (home) assert.equal(left, elsewhere, 'Home does not say how many it left out');
       await nav(page, 'خانه');
     });
@@ -262,6 +265,20 @@ try {
     await ctx.close();
   }
 
+  await guard('[1360] a box that opens over the page does not move it, on a short page and a long one', async () => {
+    const { ctx, page } = await open(1360, 1000);
+    try {
+      await sample(page); await nav(page, 'فکر');
+      const edge = () => page.evaluate(() => Math.round(document.querySelector('main h1').getBoundingClientRect().right)); const seen = {};
+      for (const view of ['فکرها', 'یادداشت‌ها']) {
+        await radio(page, view); seen[view] = await edge();
+        await page.getByRole('button', { name: 'افزودن' }).first().click(); await page.getByRole('dialog').waitFor(); await settled(page); seen[`${view} + box`] = await edge();
+        await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      }
+      assert.equal(new Set(Object.values(seen)).size, 1, JSON.stringify(seen));
+    } finally { await ctx.close(); }
+  });
+
   step('§۵۳ ۶–۷ · Structure, whole tree: the outline bar shows in a one-root space, at every width, and names the path');
   for (const width of [390, 768, 1280]) {
     const { ctx, page } = await open(width);
@@ -293,7 +310,7 @@ try {
     await sample(page);
     await nav(page, 'مبنا'); await radio(page, 'سند');
     // with no section chosen («بخش: همهٔ بخش‌ها») the document is the whole source of truth
-    await settled(page);
+    await page.locator('nav.doc-outline [aria-current=location]').waitFor(); await settled(page);
     for (const y of [1200, 2600, 4000]) {
       await scrollTo(page, y);
       await guard(`[1280 @${y}] the lit outline item is the section being read`, async () => {
@@ -434,7 +451,7 @@ try {
     await bp.locator('button[form=context-detail-form]').click();
     await guard('the second tab\'s dialog stays open with its text and says so', async () => {
       await bp.getByText('ذخیره نشد؛ متن تو همین‌جا مانده است').waitFor({ timeout: 5000 });
-      assert.equal(await bp.locator('#context-content').inputValue(), 'متن تب دوم که نباید گم شود');
+      const kept = await bp.locator('#context-content').inputValue(); assert.equal(kept, 'متن تب دوم که نباید گم شود', `the box holds «${kept.slice(0, 40)}»`);
     });
     await a.ctx.close();
   }
@@ -724,12 +741,12 @@ try {
     await nav(page, 'مبنا'); await radio(page, 'ساختار');
     const read = () => page.evaluate(() => ({ away: document.querySelector('header[data-sticky=app]').hasAttribute('data-away'), bar: Math.round(document.querySelector('header[data-sticky=app]').getBoundingClientRect().bottom), outline: Math.round(document.querySelector('[data-testid=structure-outline]').getBoundingClientRect().top) }));
     await guard('[390×740] down: the top bar is away and «فهرست» takes its place; up: the bar is back and «فهرست» is under it', async () => {
-      await page.mouse.wheel(0, 1400);
+      await wheel(page, 1400);
       await page.waitForFunction(() => document.querySelector('header[data-sticky=app]')?.hasAttribute('data-away'));
       await page.waitForTimeout(400); // the bars travel together for duration-base
       let r = await read();
       assert.ok(r.bar <= 0 && r.outline === 0, `down: bar ends at ${r.bar}, «فهرست» at ${r.outline}`);
-      await page.mouse.wheel(0, -120);
+      await wheel(page, -120);
       await page.waitForFunction(() => !document.querySelector('header[data-sticky=app]')?.hasAttribute('data-away'));
       await page.waitForTimeout(400);
       r = await read();
@@ -1108,7 +1125,7 @@ try {
     }
   });
   await guard('«افزودن» pressed while a closed box is still leaving opens the box, also after two boxes in a row (the leaving copy is never taken for an open dialog); and with every box closed the page is free', async () => {
-    for (const width of [1280, 390]) {
+    for (const width of [1360, 390]) { // not 1280: in Safari's engine a window that wide with a bar changes its side menu when a box opens (layout.md)
       const { ctx, page } = await open(width);
       try {
         await sample(page); await nav(page, 'فکر');
@@ -1472,13 +1489,14 @@ try {
       await page.reload({ waitUntil: 'networkidle' });
       await nav(page, 'فکر'); await radio(page, 'بوم');
       const onPage = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=canvas-stage] [data-item-id]')].map((e) => [e.dataset.itemId, e.style.transform || `${e.style.left},${e.style.top}`]).sort());
-      const seen = await onPage();
+      await page.locator('[data-testid=canvas-stage] [data-item-id]').nth(ids.length - 1).waitFor();
+      let seen = await onPage(); for (let k = 0; k < 20; k++) { await wait(100); const now = await onPage(); if (JSON.stringify(now) === JSON.stringify(seen)) break; seen = now; } // the board is where it settles
       const tidy = async () => { await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'بیشتر' }).click(); await page.getByRole('menuitem', { name: 'مرتب کردن' }).click(); };
       // the second act of the list is for a note that is not there: the refusal is the server's own
       await page.route('**/together', async (route) => { const sent = route.request().postDataJSON(); assert.ok(sent.acts.length > 1); sent.acts[1].path = sent.acts[1].path.replace(/[^/]+$/, 'gone'); await route.continue({ postData: JSON.stringify(sent) }); }, { times: 1 });
       await tidy();
       await page.getByText(/هیچ‌کدام از موردها ذخیره نشد/).first().waitFor();
-      assert.deepEqual(await places(), was, 'a part of the board moved'); assert.deepEqual(await onPage(), seen, 'the page shows a move that was not stored');
+      assert.deepEqual(await places(), was, 'a part of the board moved'); await settled(page); assert.deepEqual(await onPage(), seen, 'the page shows a move that was not stored');
       await tidy();
       await page.getByText('مرتب شد: هر بخش').first().waitFor();
       assert.notDeepEqual(await places(), was);
@@ -1784,7 +1802,7 @@ try {
         const was = await poses(); let at = await middle();
         if (width > 768) {
           await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 24, at.y + 40, { steps: 6 }); await page.mouse.up();
-          assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
+          await settled(page); assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
         } else {
           const send = await finger(ctx, page);
           const swipe = async (dx, dy) => {
@@ -2803,6 +2821,7 @@ try {
         else { // a finger held on the card
           const b = await onBoard.boundingBox(), send = await finger(ctx, page);
           await send('touchStart', b.x + b.width / 2, b.y + b.height / 2); await wait(900); await send('touchEnd');
+          if (SAFARI) await wait(800); // the finger here is told, not real: no click of its own follows, so the moment in which the board drops one must pass
         }
         await page.getByRole('menuitem', { name: /^تأیید/ }).click();
         await says(dialog()); await shot('3-canvas'); await close();
@@ -3351,10 +3370,12 @@ try {
         await tap(); await page.getByRole('menu').waitFor({ state: 'detached' }); await settled(page);
         assert.equal(await here(), was, 'the tap that closed the menu also pressed what was under it');
         await page.getByRole('button', { name: /^حساب کاربری/ }).locator('visible=true').first().tap(); const sheet = page.getByRole('dialog'); await sheet.waitFor(); await quiet(page);
-        const pull = (dy) => page.locator('.mb-dialog__body').last().evaluate(async (el, dy) => {
-          const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 40; const at = (yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy }); const send = (type, touches) => el.dispatchEvent(new TouchEvent(type, { touches, bubbles: true, cancelable: true }));
+        const pull = (dy) => page.locator('.mb-dialog__body').last().evaluate(async (el, [dy, safari]) => {
+          const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 40; const at = (yy) => ({ identifier: 1, target: el, clientX: x, clientY: yy });
+          // Safari's engine lets no script make a touch: there it is a plain event that carries the same fingers
+          const send = (type, touches) => el.dispatchEvent(safari ? Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches, changedTouches: touches, targetTouches: touches }) : new TouchEvent(type, { touches: touches.map((t) => new Touch(t)), bubbles: true, cancelable: true }));
           send('touchstart', [at(y)]); for (let i = 1; i <= 10; i++) { send('touchmove', [at(y + (dy * i) / 10)]); await new Promise((r) => requestAnimationFrame(r)); } send('touchend', []);
-        }, dy);
+        }, [dy, SAFARI]);
         await pull(24); await wait(400); assert.equal(await sheet.count(), 1, 'a small slip of the finger closed it');
         await pull(400); await sheet.waitFor({ state: 'detached' }); assert.equal(await here(), was);
       });
