@@ -1454,6 +1454,8 @@ try {
         // a line that is gone: said, the words stay over a refresh, and go when it is back
         await page.route('**/thoughts/*/session', (r) => r.abort()); await draft.fill('فقط بالای پانصد هزار تومان. و پیک جدا.'); await s.getByRole('button', { name: 'دوباره' }).waitFor({ timeout: 8000 });
         await page.reload({ waitUntil: 'networkidle' }); await s.waitFor(); assert.equal(await draft.inputValue(), 'فقط بالای پانصد هزار تومان. و پیک جدا.', 'the words were lost with the line');
+        // the page tries by itself after a refresh; the line comes back only once it has given up, else there is rightly nothing to press
+        await s.getByRole('button', { name: 'دوباره' }).waitFor({ timeout: 15000 });
         await page.unroute('**/thoughts/*/session'); await s.getByRole('button', { name: 'دوباره' }).click(); await saved();
         // written meanwhile on another device: she says which one stays, and it stays
         const now = (await mine()).session; await api('PUT', `/thoughts/${thought.id}/session`, { session: { sources: now.sources, draft: 'از دستگاه دیگر' }, seen: now.at });
