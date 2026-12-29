@@ -4,18 +4,17 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { ContextObject, Thought, ThoughtKind, TreeNode } from '../../types';
+import type { ContextObject, Thought, TreeNode } from '../../types';
 import { Button, Checkbox, Dialog, formatNumber, useOwnClose } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThoughtKindPicker } from './ThoughtKindPicker';
-import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '../../core/thoughts';
+import { composeThought, guessThoughtKind } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
 import { insertSoftBreak } from '../../core/batchLines';
 import { THOUGHT_WORD, defaultSplit, hasSeveralLines, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
-import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
 import { looksStructured } from '../../core/answerStructure';
 import { defaultNodeId } from '../../core/nodeTree';
 import { findExactDuplicate } from '../../core/quickCapture';
