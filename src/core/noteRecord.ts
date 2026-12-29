@@ -87,6 +87,15 @@ export const wholeNote = (content: string, holdsThoughts: boolean): boolean => !
 export const holdsQuestion = (note: Pick<Note, 'id' | 'content' | 'asThought'>, thoughts: Array<Line & { status?: string }>): boolean =>
   thoughts.some((t) => t.sourceNoteId === note.id && !t.sourceState && t.status !== 'resolved' && needsAnswer(t.kind)) && keepsThoughtsOnly(note, thoughts);
 
+/**
+ * The one line of a note that has only one, and is not a thought yet; null otherwise (decisions §۱۴۶). There the line IS the note, so what
+ * is done with either is one list: a mark on the line would leave the same sentence twice, as a note and as a thought.
+ */
+export function onlyLine(content: string, holdsThoughts: boolean): string | null {
+  const written = content.split(/\r?\n/).filter((l) => l.trim());
+  return written.length === 1 && wholeNote(content, holdsThoughts) ? written[0] : null;
+}
+
 /** what the «⋯» of a note depends on (core/itemActions.ts), read the same way in the list and on the canvas */
 export const noteState = (n: Pick<Note, 'id' | 'content' | 'earlierTexts'>, thoughts: Array<{ noteId: string; sourceState?: string }>): ItemState['note'] =>
   ({ whole: wholeNote(n.content, thoughts.some((t) => t.noteId === n.id && !t.sourceState)), earlier: !!n.earlierTexts });

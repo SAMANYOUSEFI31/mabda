@@ -92,7 +92,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return true;
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
-   * returns false, so the writer keeps her text (NodeNotes puts it back in the field) */
+   * returns false, so the writer keeps her text (it stands by the box as not stored yet, §۱۷۱) */
   const handleAddNote = (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => addRow(nodeId, content, 'note', quiet).then(Boolean);
   /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
   const handleSaveNote = async (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => {
