@@ -20,7 +20,7 @@ export function registerStartersRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/samples/delete', wrap((req, res) => {
     const s = scopeOf(req);
     const ids = Array.isArray(body(req).nodeIds) ? (body(req).nodeIds as unknown[]).map(String) : undefined;
-    res.json({ removed: repo.deleteSamples(s, ids), samples: repo.listSampleObjects(s) });
+    res.json({ removed: repo.deleteSamples(s, ids), state: () => ({ samples: repo.listSampleObjects(s) }) });
   }));
   router.get('/templates', wrap((req, res) => { res.json({ templates: repo.listTemplates(userOf(req)) }); }));
   router.delete('/templates/:id', wrap((req, res) => { const template = repo.listTemplates(userOf(req)).find((t) => t.id === req.params.id); repo.deleteTemplate(userOf(req), req.params.id); res.json({ ok: true, template }); }));
@@ -74,6 +74,6 @@ export function registerStartersRoutes(ctx: RouteContext): void {
     }
     let added = 0;
     if (withSamples) for (const o of tpl.samples) { const nid = made.get(o.node); if (nid && repo.createSample(s, { type: o.type, title: o.title, content: o.content, nodeId: nid, facets: o.facets, slotKey: o.slotKey })) added++; }
-    return { nodes: repo.listNodes(s), samples: repo.listSampleObjects(s), added, rootId: made.get(tpl.nodes[0].key) };
+    return { added, rootId: made.get(tpl.nodes[0].key), state: () => ({ nodes: repo.listNodes(s), samples: repo.listSampleObjects(s) }) };
   };
 }

@@ -23,7 +23,7 @@ import { impactMessage } from '../../core/impactEngine';
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { activeTab, attempt, together, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, openThought, setAllChangesOpen, patch, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, together, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -70,7 +70,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
 
   // her own act on one thought or note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
   const sayWentToTruth = (made: ContextObject, linked?: string[]) => {
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id, linked)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, deliverables: u.deliverables, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id, linked)).then((u) => { if (u) { toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
   };
 
   const toldNewer = useRef(new Set<string>());
@@ -150,7 +150,6 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
   const handlePatchObject = async (id: string, p: Parameters<typeof dataApi.updateObject>[2]) => {
     const r = await attempt(() => dataApi.updateObject(wid, id, p));
     if (!r) return undefined;
-    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale,  }));
     showImpact(r.impact);
     return r.object;
   };
@@ -160,8 +159,6 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     const send = async (list: typeof items) => {
       const res = await attempt(() => dataApi.arrangeObjects(wid, list));
       if (!res) return undefined;
-      const now = new Map(res.objects.map((o) => [o.id, o]));
-      patch((d) => (d.workspace.id === wid ? { ...d, objects: d.objects.map((o) => now.get(o.id) ?? o), stale: res.stale } : d));
       return res.objects;
     };
     const made = await send(items);

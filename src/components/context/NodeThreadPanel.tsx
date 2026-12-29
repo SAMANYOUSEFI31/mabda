@@ -4,7 +4,7 @@
  */
 
 import React, { useRef, useState } from 'react';
-import type { ContextObject, LedgerEntry, Note, TreeNode } from '../../types';
+import type { ContextObject, TreeNode } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { Alert, Badge, Button, Dialog, Markdown, Textarea, TypeBadge, formatNumber, useToast } from '../../ui';
 
@@ -14,8 +14,6 @@ interface Props {
   node: TreeNode | null;
   onClose: () => void;
   /** Proposed objects the server created for this node */
-  onProposed: (created: ContextObject[], ledger: LedgerEntry[]) => void;
-  onSummary: (note: Note, ledger: LedgerEntry[]) => void;
 }
 
 interface Turn { role: 'user' | 'assistant'; content: string; created?: ContextObject[] }
@@ -27,7 +25,7 @@ interface Turn { role: 'user' | 'assistant'; content: string; created?: ContextO
  */
 export const NodeThreadPanel: React.FC<Props> = (props) => (props.open && props.node ? <Thread {...props} node={props.node} /> : null);
 
-const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClose, onProposed, onSummary }) => {
+const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClose }) => {
   const toast = useToast();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
@@ -44,7 +42,6 @@ const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClo
       const r = await dataApi.threadTurn(workspaceId, node.id, { message: text, history });
       setTurns([...base, { role: 'user', content: text }, { role: 'assistant', content: r.markdown, created: r.created }]);
       setDraft('');
-      if (r.created.length) onProposed(r.created, r.ledger);
     } catch (e) {
       setError({ message: e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.', retry: () => void send(text, base) });
     } finally { setBusy(null); }
@@ -55,7 +52,6 @@ const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClo
     try {
       const r = await dataApi.threadFinish(workspaceId, node.id, turns.map((t) => ({ role: t.role, content: t.content })));
       setSummary(r.note.content);
-      onSummary(r.note, r.ledger);
       toast.show({ intent: 'success', message: 'خلاصهٔ گفتگو روی این بخش ذخیره شد.' });
     } catch (e) {
       setError({ message: e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.', retry: () => void finish() });

@@ -28,7 +28,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attempt, contradictions, currentWorkspace, data, dueThoughts, dueDecisions, handlePatchObject, isPacksOpen, nodes, openContext, patch, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attempt, contradictions, currentWorkspace, data, dueThoughts, dueDecisions, handlePatchObject, isPacksOpen, nodes, openContext, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -77,7 +77,6 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const linkToTruth = async (metricId: string, objectId: string) => {
     const r = await attempt(() => dataApi.updateMetric(wid, metricId, { objectId }));
     if (!r) return;
-    patch((d) => ({ ...d, metrics: r.metrics, measurements: r.measurements, ...(r.stale ? { stale: r.stale } : {}) }));
     setLinkingMetricId('');
     toast.show({ intent: 'success', message: 'عددها روی این مورد آمدند.' });
     const o = workspaceContexts.find((x) => x.id === objectId);
@@ -119,7 +118,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     },
     onOutcome: async (id: string, text: string, verdict?: ExpectationVerdict, asObservation = false) => {
       const r = await attempt(() => dataApi.noteOutcome(wid, id, text, verdict, asObservation));
-      if (r) { patch((d) => ({ ...d, ...(r.object ? { objects: [r.object, ...d.objects], relationships: r.relationships ?? d.relationships } : {}) })); toast.show({ intent: 'success', message: r.object ? 'نتیجه ثبت شد و مشاهده‌ای در مبنا ماند.' : 'نتیجه ثبت شد.' }); }
+      if (r) { toast.show({ intent: 'success', message: r.object ? 'نتیجه ثبت شد و مشاهده‌ای در مبنا ماند.' : 'نتیجه ثبت شد.' }); }
       return !!r;
     },
     expectations: expRows,

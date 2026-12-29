@@ -16,8 +16,8 @@ export function registerMetricsRoutes(ctx: RouteContext): void {
   router.get('/workspaces/:wid/metrics', wrap((req, res) => { res.json(metricsState(scopeOf(req))); }));
   router.post('/workspaces/:wid/metrics', wrapJoin((req, res) => { const s = scopeOf(req); const b = body(req); const metric = repo.createMetric(s, b, metaOf(b)); return { own: { metric }, state: () => metricsState(s) }; }));
   router.put('/workspaces/:wid/metrics/:id', wrapJoin((req, res) => { const s = scopeOf(req); const b = body(req); const metric = repo.updateMetric(s, req.params.id, b, metaOf(b)); return { own: { metric }, state: () => metricsState(s) }; }));
-  router.post('/workspaces/:wid/metrics/:id/archive', wrap((req, res) => { const s = scopeOf(req); const metric = repo.archiveMetric(s, req.params.id, metaOf(body(req))); res.json({ metric, ...metricsState(s) }); }));
-  router.post('/workspaces/:wid/metrics/:id/restore', wrap((req, res) => { const s = scopeOf(req); const metric = repo.restoreMetric(s, req.params.id, metaOf(body(req))); res.json({ metric, ...metricsState(s) }); }));
+  router.post('/workspaces/:wid/metrics/:id/archive', wrap((req, res) => { const s = scopeOf(req); const metric = repo.archiveMetric(s, req.params.id, metaOf(body(req))); res.json({ metric, state: () => metricsState(s) }); }));
+  router.post('/workspaces/:wid/metrics/:id/restore', wrap((req, res) => { const s = scopeOf(req); const metric = repo.restoreMetric(s, req.params.id, metaOf(body(req))); res.json({ metric, state: () => metricsState(s) }); }));
   router.post('/workspaces/:wid/measurements', wrapJoin((req, res) => {
     const s = scopeOf(req); const b = body(req);
     // Measurements submitted through the browser are manual regardless of request data.
@@ -30,16 +30,16 @@ export function registerMetricsRoutes(ctx: RouteContext): void {
     const at = typeof b.at === 'string' ? b.at : undefined;
     const entries = (Array.isArray(b.entries) ? b.entries : []).slice(0, 100) as Array<{ metricId?: unknown; value?: unknown; note?: unknown }>;
     const added = repo.transaction(() => entries.map((e) => repo.addMeasurement(s, { metricId: String(e.metricId ?? ''), value: e.value, at, note: e.note, source: 'manual' }, metaOf(b))));
-    res.json({ added, ...metricsState(s) });
+    res.json({ added, state: () => metricsState(s) });
   }));
   router.post('/workspaces/:wid/measurements/csv', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     const r = repo.addMeasurementsCsv(s, typeof b.text === 'string' ? b.text.slice(0, 200_000) : '', metaOf(b));
-    res.json({ added: r.added.length, errors: r.errors, ...metricsState(s) });
+    res.json({ added: r.added.length, errors: r.errors, state: () => metricsState(s) });
   }));
-  router.post('/workspaces/:wid/measurements/:id/confirm', wrap((req, res) => { const s = scopeOf(req); const measurement = repo.confirmMeasurement(s, req.params.id, metaOf(body(req))); res.json({ measurement, ...metricsState(s) }); }));
-  router.post('/workspaces/:wid/measurements/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); const m = (b.measurement ?? {}) as Record<string, unknown>; repo.restoreMeasurement(s, { ...m, id: String(m.id ?? ''), metricId: String(m.metricId ?? '') } as never, metaOf(b)); res.json(metricsState(s)); }));
-  router.delete('/workspaces/:wid/measurements/:id', wrap((req, res) => { const s = scopeOf(req); repo.removeMeasurement(s, req.params.id, metaOf(body(req))); res.json(metricsState(s)); }));
+  router.post('/workspaces/:wid/measurements/:id/confirm', wrap((req, res) => { const s = scopeOf(req); const measurement = repo.confirmMeasurement(s, req.params.id, metaOf(body(req))); res.json({ measurement, state: () => metricsState(s) }); }));
+  router.post('/workspaces/:wid/measurements/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); const m = (b.measurement ?? {}) as Record<string, unknown>; repo.restoreMeasurement(s, { ...m, id: String(m.id ?? ''), metricId: String(m.metricId ?? '') } as never, metaOf(b)); res.json({ state: () => metricsState(s) }); }));
+  router.delete('/workspaces/:wid/measurements/:id', wrap((req, res) => { const s = scopeOf(req); repo.removeMeasurement(s, req.params.id, metaOf(body(req))); res.json({ state: () => metricsState(s) }); }));
   router.post('/workspaces/:wid/notes/:id/extract', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const note = repo.getNote(s, req.params.id);
@@ -52,7 +52,7 @@ export function registerMetricsRoutes(ctx: RouteContext): void {
     res.json(store(() => {
       const created = r.objects.slice(0, repo.objectSlots(s)).map((o) => repo.createObject(s, { type: o.type, status: 'Proposed', provenance: 'AI Suggested', title: o.title, content: o.content, nodeId: o.nodeId, source: { kind: 'note', at: nowIso() } }));
       const ledger = repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'استخراج از یادداشت', mode: 'note_extract', usage: r.usage, id: newId('led') }));
-      return { created, ledger, usage: r.usage };
+      return { created, usage: r.usage, state: () => ({ ledger }) };
     }));
   }));
 }

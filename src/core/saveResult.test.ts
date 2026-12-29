@@ -1,7 +1,7 @@
 /** What the page says and does when the answer to a write does not come (src/services/dataApi.ts `call`; docs/decisions §۱۳۵). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACT_HEADER, ACT_LIFE_MS, OpenActs, UNKNOWN_OUTCOME, UNKNOWN_OUTCOME_WORDS, actSignature, rowsOnce } from './requestOutcome';
+import { ACT_HEADER, ACT_LIFE_MS, OpenActs, UNKNOWN_OUTCOME, UNKNOWN_OUTCOME_WORDS, actSignature } from './requestOutcome';
 
 const store = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), key: () => null, get length() { return m.size; } }; };
 Object.assign(globalThis, { window: Object.assign(new EventTarget(), { localStorage: store(), sessionStorage: store(), location: { hash: '' } }), localStorage: store(), sessionStorage: store() });
@@ -114,14 +114,6 @@ test('an open question ends when she has gone on with the same thing; making ano
   acts.settled('reopen', thing); acts.settled('make another', list);
   assert.notEqual(acts.keyFor('close'), 'a', 'closed, opened again, closed again: that is a new act');
   assert.equal(acts.keyFor('make'), 'b');
-});
-
-test('a new row that comes twice is shown once', () => {
-  const was = { objects: [{ id: 'a' }], notes: [{ id: 'n' }] };
-  const next = { ...was, objects: [{ id: 'b', v: 2 }, { id: 'b', v: 1 }, { id: 'a' }] };
-  const out = rowsOnce(next, was);
-  assert.deepEqual(out.objects, [{ id: 'b', v: 2 }, { id: 'a' }]); assert.equal(out.notes, was.notes);
-  assert.equal(rowsOnce(was, was), was);
 });
 
 test('a question that was open says so once when it has its answer: by the same act, or by a later one on the same thing', () => {

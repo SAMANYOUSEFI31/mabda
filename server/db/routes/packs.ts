@@ -122,6 +122,6 @@ export function registerPacksRoutes(ctx: RouteContext): void {
       }
     }
     if (res.locals.olderKinds) blocks = blocks.map(olderBlock); // an open tab of an older build has no row for the two newer kinds
-    res.json({ blocks, method, warning, packId: pack?.id ?? null, ...(marked && !pack ? { packUnknown: true } : {}), packTitle: pack?.title ?? null, packSpecId: pack?.specId ?? null, packDeliverableId: pack?.deliverableId ?? null, packReplaces: pack?.request?.replaces ?? null, usedContext: pack?.refs ?? [], ledger: repo.listLedger(s) });
+    res.json({ blocks, method, warning, packId: pack?.id ?? null, ...(marked && !pack ? { packUnknown: true } : {}), packTitle: pack?.title ?? null, packSpecId: pack?.specId ?? null, packDeliverableId: pack?.deliverableId ?? null, packReplaces: pack?.request?.replaces ?? null, usedContext: pack?.refs ?? [], state: () => ({ ledger: repo.listLedger(s) }) });
   }));
 }

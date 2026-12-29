@@ -5,7 +5,7 @@
 
 import { nowDate } from '../../core/clock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { AiErrorInfo, ContextDraft, ContextObject, GeneratedDeliverable, LedgerEntry, TreeNode } from '../../types';
+import type { AiErrorInfo, ContextDraft, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import type { PackInfo } from '../../types/state';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { asAiError, generateDeliverableApi } from '../../services/apiClient';
@@ -21,7 +21,6 @@ interface Props {
   open: boolean;
   onClose: () => void;
   workspaceId: string;
-  onImported: (created: ContextObject[], ledger: LedgerEntry[]) => void;
   onCreateObjects: (drafts: ContextDraft[]) => Promise<ContextObject[]>;
   /** false: none of them was confirmed, and the message said why */
   onConfirmMany: (ids: string[]) => Promise<boolean>;
@@ -48,7 +47,7 @@ const SOURCES = ['ChatGPT', 'Claude', 'Gemini', 'ابزار دیگر'];
  */
 export const QuickStartDialog: React.FC<Props> = (props) => (props.open ? <Wizard {...props} /> : null);
 
-const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObjects, onConfirmMany, onSampleDone, nodes, onGoToNode, onOpenThinking, onOpenDocumentImport, purpose }) => {
+const Wizard: React.FC<Props> = ({ onClose, workspaceId, onCreateObjects, onConfirmMany, onSampleDone, nodes, onGoToNode, onOpenThinking, onOpenDocumentImport, purpose }) => {
   const QUESTIONS = useMemo(() => quickStartQuestions(purpose, nodes, defaultNodeId(nodes)), [purpose, nodes]);
   const ai = useAiStatus();
   const toast = useToast();
@@ -82,7 +81,6 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
     setBusy(true); setError(null);
     try {
       const r = await dataApi.importMemory(workspaceId, { text, sourceLabel: source, mode: path === 'text' ? 'text' : 'memory' });
-      onImported(r.created, r.ledger);
       setCreated(r.created);
       setPicked(new Set(r.created.map((o) => o.id)));
       setStep('review');
