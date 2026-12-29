@@ -48,24 +48,24 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   /** «کنار گذاشتن» an open thought (closed, kept in history) and its «واگرد» */
   router.post('/workspaces/:wid/thoughts/:id/set-aside', wrap((req, res) => {
     const s = scopeOf(req);
-    res.json({ thought: repo.setAsideThought(s, req.params.id), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ thought: repo.setAsideThought(s, req.params.id), state: () => ({ relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   /** a thought that was only text to keep: a note with its words, and the thought closed (decisions §۱۱۰) */
   router.post('/workspaces/:wid/thoughts/:id/keep-as-note', wrap((req, res) => {
     const s = scopeOf(req);
-    res.json({ ...repo.keepThoughtAsNote(s, req.params.id), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ ...repo.keepThoughtAsNote(s, req.params.id), state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   /** the other way: a note that is one thought, whole, and its «واگرد» (decisions §۱۱۰) */
   router.post('/workspaces/:wid/notes/:id/to-thought', wrap((req, res) => {
     const s = scopeOf(req);
     const was = repo.getNote(s, req.params.id);
-    res.json({ ...repo.noteToThought(s, req.params.id), was, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ ...repo.noteToThought(s, req.params.id), was, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   router.post('/workspaces/:wid/notes/:id/to-thought/undo', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     const was = { ...(b.note as import('../../../src/types/index.ts').Note), id: req.params.id };
     if (typeof was.content !== 'string' || typeof was.updatedAt !== 'string') throw new RepoError('invalid', 'یادداشت پیدا نشد.');
-    res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? '')), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? '')), state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   router.post('/workspaces/:wid/thoughts/:id/reopen', wrapJoin((req) => {
     const s = scopeOf(req);
@@ -78,27 +78,28 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const list = Array.isArray(b.dependsOn) ? (b.dependsOn as unknown[]).filter((x): x is string => typeof x === 'string') : null;
     if (!list) throw new RepoError('invalid', 'فهرست وابستگی‌ها لازم است.');
     if (Array.isArray(b.expectedDependsOn) && [...b.expectedDependsOn].map(String).sort().join('|') !== repo.dependenciesOf(s, req.params.id).sort().join('|')) throw new RepoError('conflict', CHANGED_ELSEWHERE);
-    res.json({ relationships: repo.setDependencies(s, req.params.id, list).relationships });
+    const { relationships } = repo.setDependencies(s, req.params.id, list);
+    res.json({ state: () => ({ relationships }) });
   }));
   /** an open decision with no line of its own gets one (a note in its section), so its options have somewhere to live */
   router.post('/workspaces/:wid/thoughts/:id/decision-note', wrap((req, res) => {
     const s = scopeOf(req);
     const r = repo.anchorDecisionNote(s, req.params.id);
-    res.json({ ...r, notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ ...r, state: () => ({ notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   /** an assumption: «رویش کار می‌کنم» on / off and its review date (docs/decisions §۵۸) */
   router.post('/workspaces/:wid/thoughts/:id/working', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     const reviewBy = b.reviewBy === null || b.reviewBy === '' ? null : typeof b.reviewBy === 'string' ? b.reviewBy : undefined;
     const thought = repo.setAssumptionWork(s, req.params.id, { ...(typeof b.working === 'boolean' ? { working: b.working } : {}), ...(reviewBy !== undefined ? { reviewBy } : {}) });
-    res.json({ thought, thoughts: repo.listThoughts(s, { includeResolved: true }), stale: repo.computeStale(s) });
+    res.json({ thought, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }), stale: repo.computeStale(s) }) });
   }));
   /** the review of an assumption: «درست بود» (a fact in «حقیقت»), «غلط بود» (closed, in history); of any thought, «هنوز زود است» (a new date) */
   router.post('/workspaces/:wid/thoughts/:id/review', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     if (!['right', 'wrong', 'later'].includes(String(b.verdict))) throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');
     const r = repo.reviewAssumption(s, req.params.id, { verdict: b.verdict as 'right' | 'wrong' | 'later', ...(typeof b.note === 'string' ? { note: b.note } : {}), ...(typeof b.reviewBy === 'string' ? { reviewBy: b.reviewBy } : {}) });
-    res.json({ ...r, objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), changes: repo.listChanges(s), stale: repo.computeStale(s) });
+    res.json({ ...r, state: () => ({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), changes: repo.listChanges(s), stale: repo.computeStale(s) }) });
   }));
   router.get('/workspaces/:wid/thoughts/:id/history', wrap((req, res) => {
     res.json(repo.getThoughtHistory(scopeOf(req), req.params.id));
@@ -125,7 +126,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const expected = body(req).expectedUpdatedAt;
     if (typeof expected === 'string') { const cur = repo.getNote(s, req.params.id); if (cur && cur.updatedAt !== expected) throw new RepoError('conflict', CHANGED_ELSEWHERE); }
     const note = repo.updateNote(s, req.params.id, String(body(req).content ?? ''));
-    res.json({ note, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ note, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   // a deleted note is handed back (with its place) so «برگرداندن» can put it exactly where it was
   // `?thoughts=remove`: the note's OPEN thoughts go with it; by default they stay and say «یادداشت حذف شد»
@@ -141,7 +142,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const r = repo.deleteNote(s, req.params.id, { removeThoughts });
     return { own: { ok: true, note: note && { ...note, ...(earlier ? { earlier } : {}), ...(versions.length ? { versions } : {}), ...(questions.length ? { questions } : {}) }, position, ...r }, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
-  router.post('/workspaces/:wid/notes/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); res.json({ note: repo.restoreNote(s, b.note as never, b.position as never), thoughts: repo.listThoughts(s, { includeResolved: true }) }); }));
+  router.post('/workspaces/:wid/notes/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); res.json({ note: repo.restoreNote(s, b.note as never, b.position as never), state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) }); }));
 
   /** «ببر بالاتر»-style split: every ## section of a note becomes a child node (the note stays) */
   router.post('/workspaces/:wid/notes/:id/split', wrap((req, res) => {
@@ -149,7 +150,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const note = repo.getNote(s, req.params.id);
     if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
     const nodes = repo.nodesFromNote(s, note.id, headingSections(note.content), metaOf(body(req)));
-    res.json({ nodes: repo.listNodes(s), created: nodes, notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ created: nodes, state: () => ({ nodes: repo.listNodes(s), notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   router.post('/workspaces/:wid/objects/:id/outcome', wrap((req, res) => {
     const s = scopeOf(req);
@@ -158,6 +159,6 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const change = repo.noteOutcome(s, req.params.id, text, metaOf(b), b.verdict as never);
     // her words kept as an observation too, when she asked (the checkbox under the answer)
     const object = b.asObservation === true && text.trim() ? repo.outcomeObservation(s, req.params.id, text, metaOf(b)) : undefined;
-    res.json({ change, changes: repo.listChanges(s), ...(object ? { object, relationships: repo.listRelationships(s) } : {}) });
+    res.json({ change, ...(object ? { object } : {}), state: () => ({ changes: repo.listChanges(s), ...(object ? { relationships: repo.listRelationships(s) } : {}) }) });
   }));
 }

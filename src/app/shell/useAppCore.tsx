@@ -13,7 +13,6 @@ import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, Workstream
 import { approvalsOf } from '../../core/versionHistory';
 import { dataApi, DataApiError, isNewerElsewhere, listenToKnown, listenToStored } from '../../services/dataApi';
 import type { AddAct, Together } from '../../services/dataApi';
-import { withTogether } from '../../core/sharedLists';
 import { defaultNodeId } from '../../core/nodeTree';
 import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
@@ -25,7 +24,6 @@ import { switchPage } from '../../ui/pageTransition';
 import { errText } from '../shared';
 import type { WaitingGroup } from '../../core/homeActions';
 import type { SpaceKind } from '../../core/thinkingSpace';
-import { rowsOnce } from '../../core/requestOutcome';
 import { LogView, type Asked } from '../../core/changeLogView';
 import { SpaceView } from '../../core/spaceView';
 import { staleOf } from '../../core/impactEngine';
@@ -127,14 +125,14 @@ export function useAppCore() {
   }, [appToast, setWs, log, readState, view]);
   const loadAgain = useRef(load);
   loadAgain.current = load;
-  const refreshAgain = useRef<(id: string) => Promise<unknown>>(load);
-  // the change log has one owner: the server says what each act added, and it is put in here for every act alike. No handler sets it (`patch`).
+  // the change log has one owner: the server says what each act added, and it is put in here for every act alike. No handler sets it (`ahead`).
   useEffect(() => listenToStored((id, changed) => {
     answered.set(id, (answered.get(id) ?? 0) + 1);
     const space = changed?.space;
     if (space) { view.add(space); setData((d) => view.withAct(d, space)); }
-    // a server that does not say its rows (an older build, after going back): what is stored is read again, as the page always could
-    else if (wanted.current === id) { void refreshAgain.current(id); return; }
+    // a server that does not say its rows (an older build, after going back): what is stored is read again, as the page always could;
+    // this reading holds what she has just stored, so when it fails the page says it may be behind
+    else if (wanted.current === id) { void loadAgain.current(id); return; }
     const show = () => setData((d) => (d && d.workspace.id === id && d.changes !== log.now ? { ...d, changes: log.now } : d));
     if (changed && changed.log !== 'reread') { log.add(id, changed.log); if (wanted.current === id) show(); return; }
     // older rows changed (an erase for good), or an older server that does not say: the whole log is read again
@@ -153,7 +151,6 @@ export function useAppCore() {
       return now;
     } catch { return undefined; }
   }, [setWs, readState, view]);
-  refreshAgain.current = refresh;
   // switching spaces keeps the page she was on until the new one arrives (patterns.md §5: nothing jumps, no full-screen wait)
   useEffect(() => { if (currentWorkspaceId) { void load(currentWorkspaceId); rememberLastSpace(currentWorkspaceId); } }, [currentWorkspaceId, load]);
   // back to a tab that was hidden for a while (the laptop after the phone, the phone after a call): the space is read again,
@@ -185,9 +182,11 @@ export function useAppCore() {
   // space changes nothing there: it is stored, it is said with its space's name, and that space is read afresh when she returns.
   /** is she still in the space this render's acts belong to? */
   const here = useCallback(() => selectedWorkspaceRef.current === wid, [wid]);
-  // each row once: after a lost answer the state is read again, and the answer that comes to the second press brings the same new row
-  // the change log is not hers to set: it is put in from every stored act, in one place (`listenToStored` above)
-  const patch = (fn: (d: Patched) => Patched) => setData((d) => (d && d.workspace.id === wid ? rowsOnce({ ...fn(d as unknown as Patched), changes: d.changes }, d) : d));
+  /**
+   * What shows on a press, before the server has answered (a new note, a moved card), and what takes it back when it was not stored.
+   * Nothing else: what an act DID is put in for every act alike (`listenToStored` above), so no handler writes an answer into a list.
+   */
+  const ahead = (fn: (d: Patched) => Patched) => setData((d) => (d && d.workspace.id === wid ? { ...fn(d as unknown as Patched), changes: d.changes } : d));
   /** `reload(wid)` after an act would otherwise pull the space she left back over the one she is in */
   const reload = async (id: string) => { if (id !== wid || here()) await load(id); };
   const setQuota = (q: FileQuotaInfo | null) => { if (here()) setAnyQuota(q); };
@@ -249,15 +248,12 @@ export function useAppCore() {
 
   /** several acts under one press: all stored and shown, or none (docs/decisions §۱۵۴). Nothing back: not stored, and the message said which one and why */
   const together = async (write: (add: AddAct) => void, onConflict?: (now: WorkspaceState) => void): Promise<Together | undefined> => {
-    const r = await attempt(() => dataApi.together(wid, write), onConflict);
-    if (r) patch((d) => withTogether(d, r));
-    return r;
+    return attempt(() => dataApi.together(wid, write), onConflict);
   };
 
   const createSection = async (label: string, parentId?: string): Promise<string | null> => {
     const r = await attempt(() => dataApi.createNode(wid, { label, ...(parentId ? { parentId } : {}) }));
     if (!r) return null;
-    patch((d) => ({ ...d, nodes: r.nodes }));
     // not to be picked in another space
     if (!here()) { toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد.` }); return null; }
     return r.node.id;
@@ -271,12 +267,12 @@ export function useAppCore() {
     if (!cur) return false;
     const next = fn(cur);
     setWs(workspacesRef.current.map((w) => (w.id === id ? next : w)));
-    patch((d) => (d.workspace.id === id ? { ...d, workspace: next } : d));
+    ahead((d) => (d.workspace.id === id ? { ...d, workspace: next } : d));
     const saved = await attempt(() => dataApi.saveWorkspace(next));
     if (saved !== undefined) return true;
     // not saved: the screen goes back to what the server still holds (only where nothing newer was set meanwhile)
     setWs(workspacesRef.current.map((w) => (w.id === id && w === next ? cur : w)));
-    patch((d) => (d.workspace.id === id && d.workspace === next ? { ...d, workspace: cur } : d));
+    ahead((d) => (d.workspace.id === id && d.workspace === next ? { ...d, workspace: cur } : d));
     return false;
   };
 
@@ -482,5 +478,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

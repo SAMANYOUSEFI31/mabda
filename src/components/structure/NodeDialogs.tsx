@@ -17,7 +17,6 @@ import { SaidText } from '../shared/Names';
 import { MoveEffectNote } from '../shared/MoveEffectNote';
 import { CoachPanel } from '../knowledge/CoachPanel';
 import { useAiStatus } from '../../services/aiStatus';
-import type { LedgerEntry } from '../../types';
 
 export type NodeDialogState =
   | { kind: 'create'; parentId: string; /** prefilled name (a thought turned into a section) */ label?: string; /** show the parent picker (with the top level) */ chooseParent?: boolean; thought?: { id: string } }
@@ -43,7 +42,6 @@ interface Props {
   onCreate: (parentId: string, label: string, description: string, quiet?: boolean) => Promise<string>;
   onOpenCoach: (nodeId: string) => void;
   onSaveProposals: (proposals: Array<{ type: 'Fact' | 'Decision' | 'Constraint'; title: string; content: string; nodeId: string }>) => Promise<boolean>;
-  onLedger: (ledger: LedgerEntry[]) => void;
   onRename: (nodeId: string, label: string, description: string) => Promise<void>;
   onMove: (nodeId: string, parentId: string, reason?: string) => Promise<void>;
   /** «بالاتر» / «پایین‌تر» among its sisters, at once (nothing that reaches it changes) */
@@ -57,7 +55,7 @@ interface Props {
 /** The dialogs of the node tree: create under any node, rename (system nodes too), move, delete (empty or with transfer). */
 export const NodeDialogs: React.FC<Props> = (props) => (props.state ? <NodeDialogBody key={`${props.state.kind}-${'nodeId' in props.state ? props.state.nodeId : props.state.parentId}`} {...props} state={props.state} /> : null);
 
-const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> = ({ state, nodes, objects, notes, myNotes = notes, thoughts = [], files = [], relationships = [], workspaceId, onClose, onCreate, onOpenCoach, onSaveProposals, onLedger, onRename, onMove, onReorder, onDelete, onThoughtSectioned }) => {
+const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> = ({ state, nodes, objects, notes, myNotes = notes, thoughts = [], files = [], relationships = [], workspaceId, onClose, onCreate, onOpenCoach, onSaveProposals, onRename, onMove, onReorder, onDelete, onThoughtSectioned }) => {
   const node = 'nodeId' in state ? nodes.find((n) => n.id === state.nodeId) : undefined;
   const [label, setLabel] = useState(state.kind === 'rename' ? node?.label ?? '' : state.kind === 'create' ? state.label ?? '' : '');
   const [createParent, setCreateParent] = useState(state.kind === 'create' ? state.parentId : '');
@@ -80,7 +78,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     if (!n) return null;
     return (
       <Dialog open onClose={onClose} size="lg" title={`مربی دانش برای «${n.label}»`} description="چند سؤال برای روشن شدن این بخش؛ بی‌تأیید تو چیزی ثبت نمی‌شود." footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
-        <CoachPanel workspaceId={workspaceId} scope="node" nodeId={n.id} nodes={nodes} seedText={[n.label, n.description].filter(Boolean).join(': ')} onSaveProposals={onSaveProposals} onLedger={onLedger} />
+        <CoachPanel workspaceId={workspaceId} scope="node" nodeId={n.id} nodes={nodes} seedText={[n.label, n.description].filter(Boolean).join(': ')} onSaveProposals={onSaveProposals} />
       </Dialog>
     );
   }

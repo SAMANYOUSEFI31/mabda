@@ -64,7 +64,7 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
       const created = r.objects.slice(0, repo.objectSlots(s)).map((o) => repo.createObject(s, { type: o.type, status: 'Proposed', provenance: 'Imported', title: o.title, content: o.content, nodeId: o.nodeId, source: { kind: 'paste', label: sourceName, at, ...(o.quote ? { quote: o.quote } : {}) } }));
       repo.addDailyUsage(s, today(), 'judge', 1);
       repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: plain ? 'وارد کردن متن چسبانده‌شده' : `وارد کردن حافظهٔ ${label}`, mode: 'memory_import', usage: r.usage, id: newId('led') }));
-      return { created, found: r.objects.length, skipped: r.objects.length - created.length, truncated: r.truncated, ledger: repo.listLedger(s) };
+      return { created, found: r.objects.length, skipped: r.objects.length - created.length, truncated: r.truncated, state: () => ({ ledger: repo.listLedger(s) }) };
     }));
   }));
 
@@ -85,7 +85,7 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
     res.json(store(() => {
       const created = r.objects.slice(0, repo.objectSlots(s)).map((o) => repo.createObject(s, { type: o.type, status: 'Proposed', provenance: 'Asset Derived', title: o.title, content: o.content, nodeId: o.nodeId, source: { kind: 'asset', label: del.title, at, ...(o.quote ? { quote: o.quote } : {}) } }));
       repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: `پیشنهاد دانش از «${del.title}»`, mode: 'asset_extract', usage: r.usage, id: newId('led') }));
-      return { created, found: r.objects.length, skipped: r.objects.length - created.length, ledger: repo.listLedger(s) };
+      return { created, found: r.objects.length, skipped: r.objects.length - created.length, state: () => ({ ledger: repo.listLedger(s) }) };
     }));
   }));
 }

@@ -4,7 +4,6 @@
  */
 
 import { stateOf } from '../../core/contextStatus';
-import type { CanvasBundle } from '../../services/dataApi';
 import type { MovePayload } from '../../components/canvas/ContextCanvas';
 import type { VersionBaseline } from '../../core/judgePolicy';
 import { ContextDraft, ContextObject, ContextType, Contradiction } from '../../types';
@@ -17,7 +16,6 @@ import { outputsUsing } from '../../core/acceptance';
 import { livingRelations } from '../../core/openDecisions';
 import { restsOn } from '../../core/relationPlan';
 import { clipWords } from '../../core/said';
-import { withTogether } from '../../core/sharedLists';
 import type { CanvasAction } from '../../core/canvasHistory';
 import { impactAhead } from '../../core/impactEngine';
 import { togetherSteps, wouldAsk } from '../../core/decisionGraph';
@@ -36,20 +34,18 @@ export const replaceAsk = (title: string, reach: { items: string[]; outputs: num
 });
 
 export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { ai, attempt, together, data, deliverables, openContext, patch, reload, showImpact, showNow, toast, wid, workspaceContexts } = p;
+  const { ai, attempt, together, data, deliverables, openContext, ahead, showImpact, showNow, toast, wid, workspaceContexts } = p;
   /** what a new text for this item would leave behind, for the question asked before it */
   const reachOfChange = (id: string) => ({
     items: wouldAsk(id, data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []).map((x) => data!.objects.find((o) => o.id === x)!.title),
     outputs: outputsUsing(id, deliverables),
   });
   // ── boards: every action returns the pieces of state it touched ──
-  const applyBundle = (r: CanvasBundle) => patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, notes: r.notes, thoughts: r.thoughts, stale: r.stale, canvas: r.canvas }));
   const handleCanvasMove = async (m: MovePayload) => {
     const before = data?.objects.find((o) => o.id === m.objectId);
     const r = await attempt(() => dataApi.canvasMove(wid, m));
     if (!r) return false;
-    applyBundle(r);
-    const after = r.objects.find((o) => o.id === m.objectId);
+    const after = r.object;
     if (before?.status === 'Proposed' && after?.status === 'Confirmed') {
       const used = deliverables.filter((d) => d.usedContext?.some((u) => u.id === m.objectId)).length;
       toast.show({ intent: 'success', message: used ? `«${after.title}» تأیید شد؛ ${formatNumber(used)} خروجی تو از آن استفاده می‌کنند.` : `«${after.title}» تأیید شد و حالا در مبناست.` });
@@ -58,12 +54,10 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   };
   const handleCanvasConnect = async (c: Parameters<typeof dataApi.canvasConnect>[1]) => {
     const r = await attempt(() => dataApi.canvasConnect(wid, c));
-    if (r) applyBundle(r);
     return !!r;
   };
   const handleFreeNoteCreate = async (n: { content: string; x: number; y: number; nodeId?: string }): Promise<boolean> => {
     const r = await attempt(() => dataApi.freeNoteCreate(wid, n));
-    if (r) applyBundle(r);
     return !!r;
   };
   /** several notes put on the board at once (a canvas file): all of them or none */
@@ -78,7 +72,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const refOf = (a: CanvasAction) => (a.type === 'moveNote' ? `note:${a.noteId}` : a.type === 'placeObject' || a.type === 'unplaceObject' ? `obj:${a.objectId}` : undefined);
     const refs = new Set(actions.map(refOf).filter(Boolean));
     // only THESE cards' entries: the whole board in an answer is older than the other moves still on their way
-    const only = (from: Free) => patch((d) => ({ ...d, canvas: { ...d.canvas, free: [...d.canvas.free.filter((i) => !refs.has(i.itemRef)), ...from.filter((i) => refs.has(i.itemRef))] } }));
+    const only = (from: Free) => ahead((d) => ({ ...d, canvas: { ...d.canvas, free: [...d.canvas.free.filter((i) => !refs.has(i.itemRef)), ...from.filter((i) => refs.has(i.itemRef))] } }));
     const before = data?.canvas.free ?? [];
     only(actions.flatMap((a) => (a.type === 'moveNote' || a.type === 'placeObject' ? [{ ...before.find((i) => i.itemRef === refOf(a)), itemRef: refOf(a)!, x: a.x, y: a.y }] : [])));
     const living = livingRelations(data?.relationships ?? [], data?.thoughts ?? []);
@@ -97,9 +91,6 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     };
     const r = await attempt(() => dataApi.together(wid, (add) => { for (const a of actions) add(nameOf(a), () => send(a)); }));
     if (!r) { only(before); return false; }
-    const { canvas, ...rest } = r;
-    patch((d) => { const n = withTogether(d, rest); return canvas ? { ...n, canvas: { ...n.canvas, decisions: canvas.decisions } } : n; });
-    if (canvas) only(canvas.free);
     return true;
   };
   const handleNoteToKnowledge = async (id: string, type: ContextType) => {
@@ -108,10 +99,9 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     if (note) { openContext(observationOfNote(note), note.nodeId); return; }
     const r = await attempt(() => dataApi.freeNoteToKnowledge(wid, id, type));
     if (!r) return;
-    applyBundle(r);
     // her own act on one note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
     const made = r.object;
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
   };
   const handleAutoLayout = async () => {
     await together((add) => { add('ستون‌ها', () => dataApi.canvasReset(wid)); add('یادداشت‌ها', () => dataApi.freeReset(wid)); });
@@ -127,9 +117,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     if (!(await askConfirm(replaceAsk(shown.title, reachOfChange(objectId))))) return false;
     const r = await attempt(() => dataApi.approveDraft(wid, objectId, shown.updatedAt), showNow(objectId));
     if (!r) return false;
-    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale }));
     showImpact(r.impact);
-    void reload(wid);
     return true;
   };
   const handleRejectDraft = async (shown: ContextObject): Promise<boolean> => {
@@ -137,14 +125,11 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // the draft she saw: one saved since in another tab is not thrown away in silence (409)
     const r = await attempt(() => dataApi.rejectDraft(wid, objectId, shown.updatedAt), showNow(objectId));
     if (!r) return false;
-    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)) }));
     // «رد» like a proposal's: at once, and «واگرد» puts the same text back as the same waiting rewrite (patterns.md §۴). Rejecting
     // used to throw the text away with no way back, one tap from «جایگزینی»
     const draft = shown.draft;
     toast.show({ intent: 'info', message: 'پیش‌نویس رد شد؛ متن تأییدشده همان ماند.', ...(draft ? { duration: 10000, action: { label: 'واگرد', onClick: () => {
-      void attempt(() => dataApi.updateObject(wid, objectId, { title: draft.title, content: draft.content, ...(draft.examples ? { examples: draft.examples } : {}), ...(draft.reason ? { reason: draft.reason } : {}), asDraft: true, expectedUpdatedAt: r.object.updatedAt })).then((u) => {
-        if (u) patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === objectId ? u.object : o)), stale: u.stale }));
-      });
+      void attempt(() => dataApi.updateObject(wid, objectId, { title: draft.title, content: draft.content, ...(draft.examples ? { examples: draft.examples } : {}), ...(draft.reason ? { reason: draft.reason } : {}), asDraft: true, expectedUpdatedAt: r.object.updatedAt }));
     } } } : {}) });
     return true;
   };
@@ -153,7 +138,6 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const handleAcceptReview = async (objectId: string, quiet = false, seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt) => {
     const r = await attempt(() => dataApi.acceptReview(wid, objectId, seen));
     if (!r) return;
-    patch((d) => ({ ...d, stale: r.stale, ...(r.object ? { objects: d.objects.map((o) => (o.id === r.object!.id ? r.object! : o)) } : {}) }));
     if (!quiet) toast.show({ intent: 'success', message: 'بی‌تغییر تأیید شد.' });
   };
 
@@ -167,15 +151,13 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const setStatus = async (id: string, status: ContextObject['status'], reason?: string, shownAt?: string) => {
     const before = workspaceContexts.find((o) => o.id === id);
     const seen = shownAt ?? before?.updatedAt;
-    const here = (d: { workspace: { id: string } }) => d.workspace.id === wid;
-    if (before) patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id ? { ...o, status } : o)) } : d));
+    if (before) ahead((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? { ...o, status } : o)) }));
     const r = await attempt(() => dataApi.updateObject(wid, id, { status, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }), showNow(id));
     if (!r) {
       // only what this press changed goes back (a reload after a conflict already holds the stored copy)
-      if (before) patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id && o.status === status && o.updatedAt === before.updatedAt ? before : o)) } : d));
+      if (before) ahead((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id && o.status === status && o.updatedAt === before.updatedAt ? before : o)) }));
       return undefined;
     }
-    patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) } : d));
     return r.impact;
   };
 
@@ -221,7 +203,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const impact = await setStatus(id, 'Archived');
     if (!impact) return; // not stored: `setStatus` said why, and «بایگانی شد» would be false
     showImpact(impact);
-    if (o0) toast.show({ intent: 'success', message: `«${o0.title}» بایگانی شد؛ تاریخچه‌اش می‌ماند.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
+    if (o0) toast.show({ intent: 'success', message: `«${o0.title}» بایگانی شد؛ تاریخچه‌اش می‌ماند.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, id)); } } });
   };
 
   /** conflict: keep one (the other becomes Superseded) */
@@ -254,11 +236,9 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const had = (data?.pairJudgments ?? []).find((j) => j.key === key && !j.resolution);
     const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'separate', moveId, nodeId }));
     if (!r) return;
-    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
     toast.show({ intent: 'success', message: r.exception ? 'خط قرمز در این بخش و زیربخش‌هایش اعمال نمی‌شود؛ در بخش‌های دیگر می‌ماند.' : 'بخش‌ها جدا شد؛ دامنهٔ هر مورد از جای تازه‌اش پیروی می‌کند.', duration: 10000, action: { label: 'واگرد', onClick: () => {
       void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unseparate', moveId, nodeId: from, ...(r.exception?.added ? { removeException: true } : {}), ...(had ? { previous: { conflict: had.conflict, reason: had.reason } } : {}) })).then((u) => {
-        if (u) patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, pairJudgments: u.pairJudgments, stale: u.stale }));
       });
     } } });
   };
@@ -275,7 +255,6 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     setJudging(true);
     try {
       const r = await dataApi.judgeContradictions(wid, objectIds);
-      patch((d) => ({ ...d, pairJudgments: r.pairJudgments, ledger: r.ledger }));
       refreshJudged();
       return r;
     } finally { setJudging(false); }

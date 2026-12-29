@@ -19,7 +19,7 @@ export function registerJudgmentsRoutes(ctx: RouteContext): void {
     const left = Math.max(0, LIMITS.decisionJudgmentsPerDay - repo.dailyUsage(s, today(), 'judge'));
     const limited = todo.length > left;
     if (limited) todo.length = left;
-    const answer = () => ({ judgments: repo.listJudgments(s), ledger: repo.listLedger(s), limited });
+    const answer = () => ({ limited, state: () => ({ judgments: repo.listJudgments(s), ledger: repo.listLedger(s) }) });
     if (todo.length) {
       const ctl = new AbortController();
       res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });

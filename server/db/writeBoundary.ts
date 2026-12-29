@@ -33,7 +33,11 @@ export const BOUNDARY = Symbol('write boundary');
 export type Boundary = 'one-write' | 'waits-outside';
 const mark = (h: RequestHandler, kind: Boundary): RequestHandler => Object.assign(h, { [BOUNDARY]: kind });
 
-/** what an act answers: what is its own, and the shared lists as they are after it (read once, after the last act, when it is one of a group) */
+/**
+ * What an act answers: what is its own, and under `state` the lists of the space as they are after it. The lists are for a page opened before
+ * §۱۵۵ only: they are read, once, just before such a page is answered. A page that reads the rows has them from `changed` already, so for
+ * it they are neither read nor sent.
+ */
 export interface Answer { own: Record<string, unknown>; state?: () => Record<string, unknown> }
 export type JoinHandler = (req: Request, res: Response) => Answer;
 /** on a route whose act may be one of a group (server/db/routes/together.ts): the act itself, without its answer being sent */
@@ -49,9 +53,15 @@ export function writeBoundary(repo: Repo, userOf: (req: Request) => string = () 
     const said = j.touched && spaceChanged(repo, j.touched), space = req.get(CHANGED_HEADER) === READS_ROWS ? said : undefined;
     return { workspaceId: req.params.wid, log: repo.changesOf(req.params.wid, j), ...(space ? { space } : {}) };
   };
+  /** the lists of an answer (`state`), read now, or left out for a page that has the rows. Called inside the act's transaction: a list that cannot be read takes the act back with it */
+  const withLists = <T,>(body: T, changed: ReturnType<typeof changedIn>): T => {
+    const { state, ...own } = (body && typeof body === 'object' ? body : {}) as { state?: unknown };
+    return typeof state !== 'function' ? body : { ...own, ...(changed?.space ? {} : (state as () => object)()) } as T;
+  };
   const withChanged = (req: Request, body: unknown, changed: ReturnType<typeof changedIn>) => {
-    if (!changed || !body || typeof body !== 'object' || Array.isArray(body)) return body;
-    const { changes, ...rest } = body as { changes?: unknown };
+    const said = withLists(body, changed);
+    if (!changed || !said || typeof said !== 'object' || Array.isArray(said)) return said;
+    const { changes, ...rest } = said as { changes?: unknown };
     return { ...rest, ...(changes !== undefined && !req.get(CHANGED_HEADER) ? { changes } : {}), changed };
   };
   const wrap = (fn: Handler): RequestHandler => {
@@ -82,8 +92,9 @@ export function writeBoundary(repo: Repo, userOf: (req: Request) => string = () 
     let changed: ReturnType<typeof changedIn>;
     const store: Store = (write) => repo.transaction(() => {
       if (act && !kept) refuseDone(repo.db, act); // another server may have stored it during the wait
-      const out = noting(j, write);
+      const wrote = noting(j, write);
       changed = changedIn(req, j);
+      const out = withLists(wrote, changed);
       if (act && !kept) rememberDone(repo.db, act);
       return out;
     });
@@ -95,6 +106,6 @@ export function writeBoundary(repo: Repo, userOf: (req: Request) => string = () 
     try { if (act) refuseDone(repo.db, act); await fn(req, res, once); } catch (e) { next(e); }
   }, 'waits-outside');
   /** an act that can also be one of several under one press (docs/decisions §۱۵۴): alone it answers as every other route does */
-  const wrapJoin = (fn: JoinHandler): RequestHandler => Object.assign(wrap((req, res) => { const a = fn(req, res); res.json({ ...a.own, ...a.state?.() }); }), { [JOINS]: fn });
+  const wrapJoin = (fn: JoinHandler): RequestHandler => Object.assign(wrap((req, res) => { const a = fn(req, res); res.json({ ...a.own, state: a.state }); }), { [JOINS]: fn });
   return { wrap, wrapAsync, wrapJoin };
 }

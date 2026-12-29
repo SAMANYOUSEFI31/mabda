@@ -25,7 +25,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const left = Math.max(0, LIMITS.decisionJudgmentsPerDay - repo.dailyUsage(s, today(), 'judge'));
     const limited = todo.length > left;
     if (limited) todo.length = left;
-    const answer = () => ({ pairJudgments: repo.listPairJudgments(s), ledger: repo.listLedger(s), judged: todo.length, limited });
+    const answer = () => ({ judged: todo.length, limited, state: () => ({ pairJudgments: repo.listPairJudgments(s), ledger: repo.listLedger(s) }) });
     if (todo.length) {
       const ctl = new AbortController();
       res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });
@@ -153,7 +153,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
       repo.addDailyUsage(s, today(), 'coach'); // counted only after a successful answer
       repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'Context Coach', mode: 'coach', usage: r.usage, id: newId('led') }));
       const { usage: _u, ...result } = r;
-      return { result, quota: coachQuota(s), ledger: repo.listLedger(s) };
+      return { result, quota: coachQuota(s), state: () => ({ ledger: repo.listLedger(s) }) };
     }));
   }));
 }

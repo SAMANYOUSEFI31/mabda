@@ -73,6 +73,6 @@ export function registerTogetherRoutes(ctx: RouteContext): void {
       const n = d.note as { id: string } | undefined; if (n) d.note = repo.getNote(s, n.id);
     }
     res.locals.actsDone = said;
-    res.json({ acts: done, impact, ...Object.assign({}, ...[...states.values()].map((read) => read())) });
+    res.json({ acts: done, impact, state: () => Object.assign({}, ...[...states.values()].map((read) => read())) });
   }));
 }

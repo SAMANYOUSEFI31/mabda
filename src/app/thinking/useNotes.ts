@@ -25,7 +25,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
+  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -35,7 +35,6 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   const handleThoughtSectioned = async (t: { id: string }, label: string, nodeId: string) => {
     const r = await attempt(() => dataApi.resolveThought(wid, t.id, { nodeId }));
     if (!r) return;
-    patch((d) => ({ ...d, thoughts: d.thoughts.map((x) => x.id === t.id ? r.thought : x) }));
     toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و متنش در «فکرهای بسته» است.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); } } } : {}) });
   };
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
@@ -56,7 +55,6 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     if (!text.trim() || !parentIds.length) return false;
     const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text: text.trim() }));
     if (!r) return false;
-    patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));
     return true;
   };
   const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
@@ -77,7 +75,6 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     if (item.id && (!note || item.sourceState || item.line < 0)) {
       const r = await attempt(() => dataApi.anchorDecisionNote(wid, item.id!));
       if (!r) return;
-      patch((d) => ({ ...d, notes: r.notes, thoughts: r.thoughts }));
     }
     setOptionsItemKey(item.key);
   };
@@ -89,7 +86,6 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
       source: { kind: 'note', thoughtId: optionsItem.id, noteId: optionsItem.noteId, lineKey: optionsItem.sourceLineKey ?? optionsItem.hash, quote: optionsItem.text, at: nowDate().toISOString() },
     }));
     if (!r) return false;
-    patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     toast.show({ intent: 'success', message: `تصمیم ثبت شد؛ ${formatNumber(p.others.length)} گزینهٔ دیگر با دلیل ماندند. در «خانه» منتظر تأیید توست.`, ...(activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(optionsItem.nodeId, ['waiting']) } } : {}) });
     return true;
   };
@@ -106,25 +102,20 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   const addRow = async (nodeId: string, content: string, as?: 'note'): Promise<string | undefined> => {
     const now = nowDate().toISOString();
     const temp: Note = { id: `${PENDING_NOTE}${now}-${Math.random().toString(36).slice(2, 8)}`, workspaceId: wid, nodeId, content, ...(as ? { asThought: false } : {}), createdAt: now, updatedAt: now };
-    const here = (d: { workspace: { id: string } }) => d.workspace.id === wid;
-    patch((d) => (here(d) ? { ...d, notes: [temp, ...d.notes] } : d));
+    ahead((d) => ({ ...d, notes: [temp, ...d.notes] }));
     const r = await attempt(() => dataApi.createNote(wid, nodeId, content, as));
-    if (r) patch((d) => (here(d) ? { ...d, notes: [r.note, ...d.notes.filter((n) => n.id !== temp.id)], thoughts: r.thoughts } : d));
-    else patch((d) => (here(d) ? { ...d, notes: d.notes.filter((n) => n.id !== temp.id) } : d));
+    ahead((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== temp.id) })); // stored: the note itself is there by now; not stored: it is taken away again
     return r?.note.id;
   };
   /** «تبدیل به فکر»: the whole note is one thought; «واگرد» brings the note back as it was (§۱۱۰) */
   const handleNoteToThought = async (id: string) => {
     const r = await attempt(() => dataApi.noteToThought(wid, id));
     if (!r) return;
-    const put = (note: Note, thoughts: typeof r.thoughts) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? note : n)), thoughts }));
-    put(r.note, r.thoughts);
-    toast.show({ intent: 'success', message: 'حالا در «فکرهای باز» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoNoteToThought(wid, r.was, r.thought.id)).then((u) => { if (u) put(u.note, u.thoughts); }); } } });
+    toast.show({ intent: 'success', message: 'حالا در «فکرهای باز» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoNoteToThought(wid, r.was, r.thought.id)); } } });
   };
   /** a note to another section, with the thoughts written in it (they are its lines) */
   const putNoteIn = async (id: string, nodeId: string) => {
     const r = await attempt(() => dataApi.noteMoveNode(wid, id, nodeId));
-    if (r) patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? r.note : n)), thoughts: r.thoughts }));
     return !!r;
   };
   const handleMoveNote = async (note: Note, nodeId: string) => {
@@ -151,12 +142,10 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
       await attempt(() => Promise.reject(e));
       return e instanceof DataApiError && e.outcome === 'stored'; // her text is there, saved the first time
     }
-    const put = (x: NonNullable<typeof r>) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? x.note : n)), thoughts: x.thoughts }));
-    put(r);
     // an edit of a note's own words says so with a way back (§۱۱۷); marking a line, and the row a thought is kept in, stay quiet
     const saved = r.note;
     if (cur && withoutMarkers(cur.content) !== withoutMarkers(content) && myNotes.some((n) => n.id === id)) {
-      sayTextUndo(toast, 'یادداشت ذخیره شد.', () => { void attempt(() => dataApi.updateNote(wid, id, cur.content, saved.updatedAt)).then((u) => { if (u) put(u); }); });
+      sayTextUndo(toast, 'یادداشت ذخیره شد.', () => { void attempt(() => dataApi.updateNote(wid, id, cur.content, saved.updatedAt)); });
     }
     return true;
   };
@@ -168,11 +157,10 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   const handleDeleteNote = async (id: string, removeThoughts = false) => {
     const r = await attempt(() => dataApi.deleteNote(wid, id, removeThoughts));
     if (!r) return;
-    patch((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id), thoughts: r.thoughts }));
     const note = r.note;
     if (!note) return;
     const msg = r.removedThoughts ? `یادداشت و ${formatNumber(r.removedThoughts)} فکر باز آن حذف شد.` : r.keptThoughts ? `یادداشت حذف شد؛ ${formatNumber(r.keptThoughts)} فکر باز مانده است.` : 'یادداشت حذف شد.';
-    toast.show({ intent: 'success', message: msg, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreNote(wid, note, r.position)).then((x) => { if (x) patch((d) => ({ ...d, notes: [x.note, ...d.notes], thoughts: x.thoughts, canvas: r.position ? { ...d.canvas, free: [...d.canvas.free.filter((i) => i.itemRef !== `note:${note.id}`), { itemRef: `note:${note.id}`, ...r.position }] } : d.canvas })); }); } } });
+    toast.show({ intent: 'success', message: msg, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreNote(wid, note, r.position)); } } });
   };
   const [noteDeleteAsk, setNoteDeleteAsk] = useState<{ id: string; open: number } | null>(null);
   const [noteDeleteWithThoughts, setNoteDeleteWithThoughts] = useState(false);
@@ -186,7 +174,6 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     try {
       const r = await attempt(() => dataApi.extractNote(wid, id));
       if (!r) return;
-      patch((d) => ({ ...d, objects: [...r.created, ...d.objects], ledger: [r.ledger, ...d.ledger] }));
       const noteNodeId = data?.notes.find((n) => n.id === id)?.nodeId;
       toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و در «خانه» منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.', ...(r.created.length > 0 && activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(noteNodeId, ['waiting']) } } : {}) });
     } finally { setExtractingNoteId(null); }

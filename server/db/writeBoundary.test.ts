@@ -22,7 +22,7 @@ import type { SqlDatabase } from './sql/types.ts';
 import { WRITE, dump, faulty } from './faultyDb.ts';
 import { KINDS_VERSION } from '../../src/core/kinds.ts';
 import { ACT_HEADER } from '../../src/core/requestOutcome.ts';
-import { KIND_NAMES, KINDS_KEPT, putRows, SpaceView } from '../../src/core/spaceView.ts';
+import { KIND_NAMES, WHOLE_NAMES, KINDS_KEPT, putRows, SpaceView } from '../../src/core/spaceView.ts';
 import { WORKSTREAM_SPECS } from '../../src/core/specs.ts';
 import { nodeTemplateOf } from '../../src/core/templates.ts';
 import type { WorkspaceState } from '../../src/types/state.ts';
@@ -257,8 +257,8 @@ test('every act says what it did to the change log: the log before with what it 
     }
   } finally { t.close(); }
 });
-/** these answers name only the rows the act made or changed, and the page puts them in one by one */
-const PART: Record<string, string> = { 'سند وارد شده': 'notes', 'برچسب چند مورد با هم': 'objects' };
+/** these answers name the rows that are the act's own (what it made, the versions its «واگرد» needs), not a list of the space */
+const OWN: Record<string, string[]> = { 'سند وارد شده': ['notes', 'thoughts', 'nodes'], 'برچسب چند مورد با هم': ['objects'], 'خواندن فایل (پس از جواب مدل)': ['workspace'] };
 /** what the page holds after an act, with no reading of its own: the space it had, and what the answer says (the same code as the page's) */
 test('every route that can change a space: the page after its answer is the page a fresh full reading gives, in the same order (§۱۵۵)', async (tc) => {
   const t = await boot();
@@ -292,10 +292,11 @@ test('every route that can change a space: the page after its answer is the page
         assert.deepEqual(page(after), page(fresh));
         assert.deepEqual(page(view.read(was, was.seq)), page(after), 'an older reading that comes late gets the act back');
         if (LOOKS[name]) assert.deepEqual(page(after), page(before), 'nothing was stored');
-        // the lists an answer still carries beside the rows: the page puts some of them in by hand, so they must be the same lists
-        const said = { ...r.json, ...r.json.canvas } as Record<string, unknown>, now = { ...fresh, ...fresh.canvas } as unknown as Record<string, unknown[]>;
-        for (const k of KIND_NAMES) if (Array.isArray(said[k])) assert.deepEqual(putRows(said[k] as unknown[], { rows: [] }, KINDS_KEPT[k]), PART[name] === k ? now[k].filter((x) => (said[k] as Array<{ id: string }>).some((y) => y.id === (x as { id: string }).id)) : now[k], `the answer's own «${k}»`);
-        // and so must the one row it answers with
+        // no list of the space beside the rows: it would be read and sent for nothing, and a handler could put it over something newer
+        const said = r.json as Record<string, unknown>, now = { ...fresh, ...fresh.canvas } as unknown as Record<string, unknown[]>;
+        assert.deepEqual([...KIND_NAMES, ...WHOLE_NAMES, 'canvas', 'stale', 'changes', 'state'].filter((k) => said[k] !== undefined && !OWN[name]?.includes(k)), [], 'the lists of an answer go under `state` in its route, for pages opened before §۱۵۵');
+        for (const k of OWN[name] ?? []) if (k !== 'workspace' && Array.isArray(said[k])) for (const row of said[k] as Array<{ id: string }>) assert.deepEqual(row, (now[k] as Array<{ id: string }>).find((x) => x.id === row.id), `the answer's own «${k}»`);
+        // and the one row it answers with is the row as it is stored
         for (const [one, k] of [['object', 'objects'], ['note', 'notes'], ['thought', 'thoughts'], ['node', 'nodes'], ['metric', 'metrics'], ['measurement', 'measurements'], ['deliverable', 'deliverables'], ['session', 'sessions'], ['spec', 'specs'], ['file', 'files']] as const) {
           const row = said[one] as { id: string } | undefined, held = row && (now[k] as Array<{ id: string }>).find((x) => x.id === row.id);
           if (held) assert.deepEqual(row, held, `the answer's own «${one}»`);
