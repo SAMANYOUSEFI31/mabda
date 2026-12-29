@@ -9,7 +9,7 @@ import { answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { calculateReadinessAndGaps } from './contextEngine';
 import type { AmbiguityMap } from './contextEngine';
-import { ancestorIds, placeOf, resolveNodeId, subtreeIds , labelOf } from './nodeTree';
+import { ancestorIds, placeOf, resolveNodeId, labelOf } from './nodeTree';
 import { estimateTokens } from './tokens';
 import { IN_FORCE, exceptionsOf, reachOf } from './effectiveContext';
 import { fromText, inPickedSub, leftWhy, reachWhere, scopeSeeds, standingOver } from './packScope';
