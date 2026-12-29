@@ -285,7 +285,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           <NavItem icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
           {/* counters only for «منتظر تو» (navigation.md): a destination never shows how much it holds */}
           <NavItem icon="Thought" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
-          {/* places only (navigation.md). «حقیقت» lists no sections under it: the page's own «بخش» control chooses one, on every
+          {/* places only (navigation.md). «مبنا» lists no sections under it: the page's own «بخش» control chooses one, on every
               device (a phone has no sidebar), so a second list here was the same choice twice (round 4, the user: cognitive load) */}
           <NavItem icon="BookOpen" label="مبنا" selected={activeTab === 'context'} onClick={() => { go('context'); p.onOpenSection(null); }} />
           <NavItem icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />

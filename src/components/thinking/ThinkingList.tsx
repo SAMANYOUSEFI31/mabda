@@ -102,7 +102,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
             <span className="mb-row-actions body flex flex-wrap items-center gap-inline-xs">
               {!done && onOptions && it.kind === 'open_decision' && (it.id || it.noteId) && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{acts.optionCount(it) ? `گزینه‌ها (${formatNumber(acts.optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
-              {/* an assumption reaches «حقیقت» only by its review («درست بود», §۵۸): it has no promotion types */}
+              {/* an assumption reaches «مبنا» only by its review («درست بود», §۵۸): it has no promotion types */}
               {!done && promotionTypesForThought(it.kind).length > 0 && (
                 <Menu
                   label="انتقال فکر به مبنا"

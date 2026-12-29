@@ -197,7 +197,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [tipsDone, setTipsDone] = useState<number[]>(readTips);
   const [hist, setHist] = useState(() => createHistory());
   useEffect(() => { try { const old = readPrefs(); localStorage.setItem(PREF_KEY, JSON.stringify({ layouts: { ...old.layouts, [mode]: layout }, rowOrder })); } catch { /* a per-viewer convenience only */ } }, [layout, mode, rowOrder]);
-  // the filter comes on with the arrival from «فکر › اگر همه را تأیید کنم» only: each request is used once, so opening «حقیقت»
+  // the filter comes on with the arrival from «فکر › اگر همه را تأیید کنم» only: each request is used once, so opening «مبنا»
   // directly later shows the truth as it is (round 4, the user)
   useEffect(() => { if (p.previewNonce && p.previewNonce > previewUsed) { previewUsed = p.previewNonce; setShowPending(true); } }, [p.previewNonce]);
 

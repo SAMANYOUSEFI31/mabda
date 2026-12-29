@@ -25,7 +25,7 @@ export const stateMethods = {
     };
   },
 
-  /** when the weekly review («این هفته») was last finished (null = never) */
+  /** when the weekly review was last finished (null = never). The review itself is gone (decisions §۷۴): the mark stays because older backups carry it */
   weeklyReviewAt(this: Repo, s: Scope): string | null {
     const r = this.db.prepare('SELECT value FROM kv WHERE user_id = ? AND key = ?').get(s.userId, `weekly_review:${s.workspaceId}`) as { value: string } | undefined;
     return r ? (JSON.parse(r.value) as { at: string }).at : null;

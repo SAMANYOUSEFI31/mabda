@@ -101,7 +101,7 @@ export interface ThoughtHistoryEntry {
     | 'kept_as_note'
     /** what an open decision rests on was changed (§۱۱۴) */
     | 'rests_on'
-    /** what happened to it while it was kept as a fact-with-a-flag in «حقیقت» (before §۵۸), carried over word for word */
+    /** what happened to it while it was kept as a fact-with-a-flag in «مبنا» (before §۵۸), carried over word for word */
     | 'truth_history';
   at: string;
   actor: string;

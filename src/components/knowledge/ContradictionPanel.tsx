@@ -79,7 +79,7 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
   );
 };
 
-/** what keeping one side does to the other, in words: a truth leaves «حقیقت»; a working assumption is closed in «فکر» (§۵۸) */
+/** what keeping one side does to the other, in words: a truth leaves «مبنا»; a working assumption is closed in «فکر» (§۵۸) */
 const keepDescription = ({ keep, other, otherOrdinal }: { keep: ContextObject; other: ContextObject; otherOrdinal: string }) =>
   other.assumption
     ? `فرض «${other.title}» (${otherOrdinal}) «غلط بود» می‌شود و بسته می‌شود، ولی در تاریخچه می‌ماند.`

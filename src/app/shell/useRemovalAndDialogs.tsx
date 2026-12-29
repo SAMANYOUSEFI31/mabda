@@ -207,7 +207,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   );
   const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter, onPendingShown?: (on: boolean) => void) => (
     <div className="flex flex-col gap-stack-sm">
-    {/* «حقیقت» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
+    {/* «مبنا» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
     {mode === 'thinking' && scopeChip}
     <PageSuspense minHeight="75vh"><ContextCanvas
       mode={mode}

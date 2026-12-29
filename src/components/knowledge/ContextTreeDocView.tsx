@@ -47,7 +47,7 @@ interface ContextTreeDocViewProps {
   showPast?: boolean;
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
   conflicts?: Contradiction[];
-  /** the outputs, to say on a truth what it was used for (the way back from «حقیقت» to «خروجی‌ها») */
+  /** the outputs, to say on a truth what it was used for (the way back from «مبنا» to «خروجی‌ها») */
   deliverables?: GeneratedDeliverable[];
   onOpenAssets?: () => void;
   objects: ContextObject[];
@@ -106,7 +106,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const [compare, setCompare] = useState<{ before: ContextObject; after: ContextObject } | null>(null);
   // entering / leaving a section moves focus to its heading: keyboard and screen-reader users land IN the new place (Alt+↑ and the arrows keep working)
   useEffect(() => { if (!props.focusId) return; const t = requestAnimationFrame(() => document.getElementById(`node-${props.focusId}`)?.focus({ preventScroll: true })); return () => cancelAnimationFrame(t); }, [props.focusId]);
-  // «حقیقت» answers at once: the first two main sections (what fills the first screen) are drawn with the page, the rest right after,
+  // «مبنا» answers at once: the first two main sections (what fills the first screen) are drawn with the page, the rest right after,
   // in a transition the browser can interrupt for a click or a key. Drawing all 34 sections of the sample at once held the page for
   // 180–220ms on a desktop and about 900ms on a mid-range phone, with no answer to the press (INP)
   const [allRoots, setAllRoots] = useState(false);

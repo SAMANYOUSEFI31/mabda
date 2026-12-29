@@ -81,7 +81,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
 
   const reset = () => { setPreview(null); setChunks([]); setDone(null); setError(null); };
 
-  // the notes are not where a new user looks first (they wait under their section in «حقیقت»): the step after saving takes her there
+  // the notes are not where a new user looks first (they wait under their section in «مبنا»): the step after saving takes her there
   const notesAt = done?.notes[0]?.nodeId;
   const footer = done
     ? notesAt && onShowNotes

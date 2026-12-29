@@ -596,7 +596,7 @@ export const thoughtsMethods = {
 
   /**
    * The review of an assumption, three ways, none of them automatic (docs/decisions §۵۸):
-   *   • 'right'  «درست بود»: it becomes a fact in «حقیقت» (Confirmed: she just said so), in the same section, with her optional
+   *   • 'right'  «درست بود»: it becomes a fact in «مبنا» (Confirmed: she just said so), in the same section, with her optional
    *              evidence or note under the text; the fact keeps «از فرض آمد» (source.thoughtId) and the thought is resolved to it
    *   • 'wrong'  «غلط بود»: closed and kept in history (refuted_at), with her optional note
    *   • 'later'  «هنوز زود است»: a new review date — the one she gives, else the next look when there can be new evidence

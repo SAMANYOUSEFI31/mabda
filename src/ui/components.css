@@ -423,7 +423,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    under the pointer (the hover fill is close to the selected one) */
 .mb-nav-current::before{content:"";position:absolute;inset-block:var(--space-2);inset-inline-start:0;inline-size:var(--space-0\.5);border-radius:var(--radius-full);background:var(--border-selected)}
 /* the glide (motion.md «نشانگر ناوبری»): one fill under the top places of the sidebar and rail moves to the chosen one; inside a
-   glided nav the chosen item draws no fill of its own. The places of a group inside the nav (the sections of «حقیقت») share the same
+   glided nav the chosen item draws no fill of its own. The places of a group inside the nav (the sections of «مبنا») share the same
    glide: one «you are here», one motion at every level (its size follows the item, so a narrower nested place eases into place). */
 .mb-nav-glided{position:relative}
 .mb-nav-glide{position:absolute;inset-block-start:0;inset-inline-start:0;pointer-events:none;border-radius:var(--radius-control);background:var(--bg-selected);opacity:0;transition:opacity var(--duration-fast) var(--ease-standard)}

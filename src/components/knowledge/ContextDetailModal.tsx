@@ -283,7 +283,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onChangeSection = out(onChangeSectionRaw)!, onOpenNote = out(onOpenNoteRaw);
   const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
-  // the kind switch only when opened from the global «افزودن»; a section's «+ حقیقت» is locked to «حقیقت» (addRequest.ts)
+  // the kind switch only when opened from the global «افزودن»; a section's «+ مبنا» is locked to «مبنا» (addRequest.ts)
   const [switchable] = useState(() => !object && (again ? again.switchable : addSwitchable()));
   // «ثبت پشت‌سرهم»: the same preference as every «افزودن» (continuousAdd.ts); only for a NEW truth written here (not a prefilled one)
   const [continuous, setContinuous] = useContinuous();
@@ -791,7 +791,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} onCreate={onCreateSection} />}
         <GoverningRedLines lines={redLines} nodes={nodes} open={type === 'Decision'} broken={broken} />
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions §۵۸) */}
-        {/* with the «فکر · حقیقت» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «حقیقت»,
+        {/* with the «فکر · مبنا» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «مبنا»,
             or when she typed a thought's word («فرض: …») */}
         {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
