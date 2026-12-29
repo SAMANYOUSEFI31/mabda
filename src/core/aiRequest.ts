@@ -28,7 +28,7 @@ import { IN_FORCE, exceptionsOf, reachOf } from './effectiveContext';
 import { clip } from './said';
 import { fromText, inPickedSub, leftWhy, scopeSeeds, standingOver } from './packScope';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
-import { ancestorIds, placeOf, subtreeIds, labelOf } from './nodeTree';
+import { ancestorIds, placeOf, labelOf } from './nodeTree';
 import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { bm25Rank } from './retrieval';
 import { estimateTokens } from './tokens';
