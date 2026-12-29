@@ -39,7 +39,6 @@ export interface ObjectSource {
 }
 
 export type ThoughtStatus = 'open' | 'resolved';
-export type ThoughtHistoryActor = 'user' | 'system';
 
 /** A durable, actionable thought; its source Note is raw Material and may change independently. */
 export interface Thought {
@@ -90,12 +89,6 @@ export interface ThoughtRevision {
   at: string;
 }
 
-export interface ThoughtDerivation {
-  parentId: string;
-  childId: string;
-  createdAt: string;
-}
-
 export interface ThoughtHistoryEntry {
   kind: 'created' | 'revision' | 'reclassification' | 'resolved' | 'derived' | 'about_updated' | 'source_line_deleted' | 'source_note_deleted' | 'moved'
     /** an assumption: «رویش کار می‌کنم» on / off, its review date, and the three ways of its review */
@@ -108,7 +101,7 @@ export interface ThoughtHistoryEntry {
     | 'kept_as_note'
     /** what an open decision rests on was changed (§۱۱۴) */
     | 'rests_on'
-    /** what happened to it while it was kept as a fact-with-a-flag in «حقیقت» (before §۵۸), carried over word for word */
+    /** what happened to it while it was kept as a fact-with-a-flag in «مبنا» (before §۵۸), carried over word for word */
     | 'truth_history';
   at: string;
   actor: string;

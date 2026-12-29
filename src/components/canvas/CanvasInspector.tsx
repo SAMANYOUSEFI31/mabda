@@ -7,7 +7,7 @@ import React from 'react';
 import { labelOf } from '../../core/nodeTree';
 import { ACTS } from '../../core/itemActions';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../../types';
-import type { Scene, SceneEdge, SceneItem } from '../../core/canvasScene';
+import type { Scene, SceneEdge } from '../../core/canvasScene';
 import { cardEditText, EDGE_ABOUT, LAYOUT_ABOUT, LAYOUT_FA } from '../../core/canvasScene';
 import { LOD_FA } from '../../core/canvasLod';
 import type { Lod } from '../../core/canvasLod';

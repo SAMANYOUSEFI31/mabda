@@ -9,7 +9,7 @@ import { datedHere, forStoring } from '../../../src/core/outputText.ts';
 import { validateSpec } from '../../../src/core/specGraph.ts';
 
 export function registerOutputsRoutes(ctx: RouteContext): void {
-  const { repo, on, scopeOf, body, wrap, userOf, stale } = ctx;
+  const { repo, on, scopeOf, body, wrap, stale } = ctx;
   on('PUT /workspaces/:wid/deliverables/:id', wrap((req, res) => {
     const s = scopeOf(req);
     const d = body(req) as GeneratedDeliverable;

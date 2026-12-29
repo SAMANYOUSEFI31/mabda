@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { isActiveContext } from '../../../src/core/contextStatus.ts';
 import { sayThought } from '../thoughtRow.ts';
 import type { Repo } from './index.ts';
 import { among, ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
@@ -55,7 +56,7 @@ export const relationsMethods = {
       const waited = t ? undefined : this.getThought(s, id);
       if (waited && waited.status === 'open' && waited.kind && WAITED_KINDS.includes(waited.kind)) continue;
       if (!t) throw new RepoError('not_found', 'یکی از مورد‌های وابستگی پیدا نشد.');
-      if (t.status === 'Superseded' || t.status === 'Archived') throw new RepoError('invalid', 'به مورد جایگزین‌شده یا بایگانی‌شده نمی‌شود وابسته شد.');
+      if (!isActiveContext(t)) throw new RepoError('invalid', 'به مورد جایگزین‌شده یا بایگانی‌شده نمی‌شود وابسته شد.');
     }
     if (have.join('|') === want.join('|')) return { relationships: this.listRelationships(s) };
     this.db.transaction(() => {
@@ -82,7 +83,7 @@ export const relationsMethods = {
     const by = this.getObject(s, byId), target = this.getObject(s, targetId);
     const problem = overrideProblem(by, target, this.listNodes(s));
     if (problem) throw new RepoError('invalid', problem);
-    if (by!.status === 'Superseded' || by!.status === 'Archived' || target!.status === 'Superseded' || target!.status === 'Archived') throw new RepoError('invalid', 'مورد جایگزین‌شده یا بایگانی‌شده را نمی‌شود کنار گذاشت یا جایگزین کرد.');
+    if (!isActiveContext(by!) || !isActiveContext(target!)) throw new RepoError('invalid', 'مورد جایگزین‌شده یا بایگانی‌شده را نمی‌شود کنار گذاشت یا جایگزین کرد.');
     if (!meta?.reason?.trim()) throw new RepoError('invalid', 'برای کنار گذاشتن یک خط قرمز یا تصمیم، دلیل لازم است.');
     const have = this.overridesOf(s, byId).sort();
     if (have.includes(targetId)) return { relationships: this.listRelationships(s) };

@@ -6,7 +6,6 @@
 import { StaleReasons } from './StaleReasons';
 import { StaleWords } from './StaleWords';
 import { Facts } from '../shared/Facts';
-import { Names } from '../shared/Names';
 import React, { useState } from 'react';
 import { ACTS } from '../../core/itemActions';
 import { itemMenu, notHere } from '../shared/itemMenu';

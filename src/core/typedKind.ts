@@ -12,6 +12,7 @@
  */
 
 import type { ContextType } from '../types';
+import { THINKING_FA } from './thinkingMarkers';
 import type { ThinkingKind } from './thinkingMarkers';
 import { groupLines } from './batchLines';
 import type { LineGroup } from './batchLines';
@@ -113,7 +114,7 @@ export function splitGroups(text: string, mode: SplitMode): LineGroup[] {
 }
 
 /** the word that says each kind by typing (the first of its spellings); a truth kind with no word has none */
-export const THOUGHT_WORD: Record<ThinkingKind, string> = { idea: 'ایده', question: 'سؤال', assumption: 'فرض', open_decision: 'تصمیم باز' };
+export const THOUGHT_WORD: Record<ThinkingKind, string> = THINKING_FA;
 export const TRUTH_WORD: Partial<Record<ContextType, string>> = KIND_WORD;
 
 /**

@@ -4,15 +4,14 @@
  */
 
 import type {
-  ChatSession, ObjectSource, ContextObject, ContextProvenance, ContextStatus, ContextType, GeneratedDeliverable, LedgerEntry,
-  Note, StoredFile, TextOwner, TextVersion, TreeNode, Workspace, WorkstreamSpec,
+  ChatSession, ContextObject, ContextType, GeneratedDeliverable, LedgerEntry,
+  Note, TextOwner, TextVersion, Workspace, WorkstreamSpec,
 } from '../types';
-import type { ImportParseResult, PackInfo, CostReportRowInfo, UsageInfo, CoachQuota, CoachResultInfo, FileChargeInfo, FileQuotaInfo, ImpactInfo, ProcessedFile, WorkspaceState } from '../types/state';
+import type { ImpactInfo, WorkspaceState } from '../types/state';
 import { KINDS_VERSION } from '../core/kinds';
 import { addressOf, type ActName, type Answered, type ParamsOf, type PurgePicks, type Sent, type Together } from '../core/contract';
 /** one item of a group that is labelled or moved together: only its place and labels, from the copy she saw */
 export interface ArrangeItem { id: string; facets?: string[] | null; nodeId?: string; alsoIn?: string[] | null; expectedUpdatedAt?: string }
-import type { UsageSummary } from '../types/ai';
 import { getUserId } from './apiClient';
 import { SIGNED_OUT_EVENT } from './session';
 import { deadline } from './deadline';

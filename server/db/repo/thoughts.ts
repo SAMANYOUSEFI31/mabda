@@ -281,44 +281,6 @@ export const thoughtsMethods = {
     return this.getThought(s, thoughtId)!;
   },
 
-  getThoughtAbout(this: Repo, s: Scope, thoughtId: string): { objectIds: string[]; nodeIds: string[] } {
-    const rows = this.db.prepare('SELECT target_kind, target_id FROM thought_about WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').all(thoughtId, s.workspaceId, s.userId) as Array<{ target_kind: string; target_id: string }>;
-    return {
-      objectIds: rows.filter((r) => r.target_kind === 'object').map((r) => r.target_id),
-      nodeIds: rows.filter((r) => r.target_kind === 'node').map((r) => r.target_id),
-    };
-  },
-
-  listThoughtsAbout(this: Repo, s: Scope, objectId: string): Thought[] {
-    const targetThoughtIds = (this.db.prepare("SELECT thought_id FROM thought_about WHERE target_kind = 'object' AND target_id = ? AND workspace_id = ? AND user_id = ?").all(objectId, s.workspaceId, s.userId) as Array<{ thought_id: string }>).map((r) => r.thought_id);
-    const seen = new Set(targetThoughtIds);
-    const all = this.listThoughts(s, { includeResolved: true });
-    const obj = this.getObject(s, objectId);
-    if (obj) {
-      const token = `@«${obj.title}»`;
-      for (const t of all) {
-        if (!seen.has(t.id) && t.text.includes(token)) {
-          seen.add(t.id);
-        }
-      }
-    }
-    return [...seen].map((id) => this.getThought(s, id)).filter((t): t is Thought => !!t);
-  },
-
-  listThoughtsInScope(this: Repo, s: Scope, nodeIds: string[]): Thought[] {
-    const set = new Set(nodeIds);
-    const all = this.listThoughts(s, { includeResolved: true });
-    const objects = this.listObjects(s);
-    const nodes = this.listNodes(s);
-    return all.filter((t) => {
-      if (set.has(t.nodeId)) return true;
-      if (t.aboutNodeIds?.some((id) => set.has(id))) return true;
-      const at = new Map(objects.map((o) => [o.id, o.nodeId]));
-      if (t.aboutObjectIds?.some((id) => { const n = at.get(id); return !!n && set.has(n); })) return true;
-      return false;
-    });
-  },
-
   deriveThought(this: Repo, s: Scope, input: { parentIds: string[]; nodeId: string; kind: ThoughtKind | null; text: string }): { thought: Thought; derivedFrom: string[] } {
     const parents = [...new Set(input.parentIds)];
     if (!parents.length) throw new RepoError('invalid', 'فکر تازه باید دست‌کم یک فکر مبدأ داشته باشد.');
@@ -348,19 +310,6 @@ export const thoughtsMethods = {
     return childIds.map((id) => this.getThought(s, id)).filter((t): t is Thought => !!t);
   },
 
-  getThoughtSources(this: Repo, s: Scope, thoughtId: string): { note?: Note; parents: Thought[]; quote?: string; inferred?: boolean } {
-    const thought = this.getThought(s, thoughtId);
-    if (!thought) throw new RepoError('not_found', 'فکر پیدا نشد.');
-    const note = thought.sourceNoteId ? this.getNote(s, thought.sourceNoteId) : undefined;
-    const parents = this.listThoughtParents(s, thoughtId).map((id) => this.getThought(s, id)).filter((t): t is Thought => !!t);
-    return {
-      note,
-      parents,
-      quote: thought.sourceQuote,
-      inferred: thought.inferred,
-    };
-  },
-
   getProposedKnowledgeFromThought(this: Repo, s: Scope, thoughtId: string): ContextObject | undefined {
     const thought = this.getThought(s, thoughtId);
     if (thought?.resolvedObjectId) {
@@ -369,13 +318,6 @@ export const thoughtsMethods = {
     }
     const objects = this.listObjects(s);
     return objects.find((o) => o.source?.thoughtId === thoughtId);
-  },
-
-  getSynthesisLineage(this: Repo, s: Scope, thoughtId: string): { thought: Thought; parentThoughts: Thought[] } {
-    const thought = this.getThought(s, thoughtId);
-    if (!thought) throw new RepoError('not_found', 'فکر پیدا نشد.');
-    const parentThoughts = this.listThoughtParents(s, thoughtId).map((id) => this.getThought(s, id)).filter((t): t is Thought => !!t);
-    return { thought, parentThoughts };
   },
 
   splitThought(this: Repo, s: Scope, parentId: string, children: Array<{ text: string; kind: ThoughtKind; nodeId?: string }>): { parent: Thought; children: Thought[] } {
@@ -654,7 +596,7 @@ export const thoughtsMethods = {
 
   /**
    * The review of an assumption, three ways, none of them automatic (docs/decisions §۵۸):
-   *   • 'right'  «درست بود»: it becomes a fact in «حقیقت» (Confirmed: she just said so), in the same section, with her optional
+   *   • 'right'  «درست بود»: it becomes a fact in «مبنا» (Confirmed: she just said so), in the same section, with her optional
    *              evidence or note under the text; the fact keeps «از فرض آمد» (source.thoughtId) and the thought is resolved to it
    *   • 'wrong'  «غلط بود»: closed and kept in history (refuted_at), with her optional note
    *   • 'later'  «هنوز زود است»: a new review date — the one she gives, else the next look when there can be new evidence

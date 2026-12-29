@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { Icon, useBecame } from './Icon.tsx';
@@ -343,32 +343,11 @@ export function NavItem({ label, icon, trailing, selected, expanded, nested = fa
   );
 }
 
-/* ---------------- Breadcrumb ---------------- */
-export function Breadcrumb({ items, label = 'مسیر صفحه', className }: { items: Array<{ label: ReactNode; href?: string }>; label?: string; className?: string }) {
-  return (
-    <nav aria-label={label} className={cx('mb-crumbs', className)}>
-      <ol>
-        {items.map((it, i) => {
-          const last = i === items.length - 1;
-          return (
-            <li key={i}>
-              {last ? <span className="mb-crumbs__cur body-sm" aria-current="page">{it.label}</span>
-                : it.href ? <a className="mb-crumbs__link body-sm" href={it.href}>{it.label}</a>
-                : <span className="mb-crumbs__link body-sm">{it.label}</span>}
-              {!last && <Icon name="ChevronLeft" size="sm" className="mb-crumbs__sep mb-flip" />}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
-}
-
 /**
  * The sidebar's «you are here» glides from the old place to the new one (motion.md «نشانگر ناوبری»: the same rule as a tab's
  * indicator — base, ease-standard, transform only). One fill moves; the items do not. It follows the direct children of the nav
- * that carry aria-current (the top places) and the places of a group inside it (the sections of «حقیقت»): one «you are here», one
- * motion at every level, so a move from «حقیقت» to one of its sections, or between sections, glides like a move between top places.
+ * that carry aria-current (the top places) and the places of a group inside it (the sections of «مبنا»): one «you are here», one
+ * motion at every level, so a move from «مبنا» to one of its sections, or between sections, glides like a move between top places.
  * Reduced motion: the duration tokens make it a short fade-free jump (components.css). Forced colours: hidden, the item's own
  * Highlight shows.
  */

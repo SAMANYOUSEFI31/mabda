@@ -25,7 +25,8 @@ import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from '.
 import { exampleLines } from './redlineExamples';
 import { emptySections } from './emptyPlaces';
 import { IN_FORCE, exceptionsOf, reachOf } from './effectiveContext';
-import { fromText, leftWhy, scopeSeeds, standingOver } from './packScope';
+import { clip } from './said';
+import { fromText, inPickedSub, leftWhy, scopeSeeds, standingOver } from './packScope';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
 import { ancestorIds, placeOf, subtreeIds, labelOf } from './nodeTree';
 import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
@@ -211,7 +212,6 @@ export interface AiRequestResult {
   counts: { facts: number; assumptions: number; constraints: number; decisions: number; principles: number; rejected: number; changes: number; metrics: number; thoughts: number };
 }
 
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 /** a user's text must not be able to close our tags */
 const safe = (s: string) => s.replace(/<(\/?)(document|documents|data)\b/gi, '‹$1$2');
 
@@ -235,7 +235,6 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
 
   // 1) where does each live object stand at the scope? (whole tree = the best standing over every node) — src/core/packScope.ts
   const scope = scopeSeeds(nodes, [...(input.scopeNodeIds ?? []), ...(input.scopeNodeId ? [input.scopeNodeId] : [])], !!input.withChildren);
-  const scopeNode = scope.picked.length === 1 ? nodes.find((n) => n.id === scope.picked[0]) : undefined;
   const scopeName = scope.whole ? 'کل درخت' : scope.picked.map(path).join(' + ');
   const standing = standingOver(scope, input.objects, nodes, rels, now);
 
@@ -243,7 +242,6 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const facetSet = new Set(input.facets ?? []);
   const excluded: ExcludedItem[] = [];
   const itemTokens = (o: ContextObject) => estimateTokens(renderDoc(o, path(o.nodeId)));
-  const inPickedSub = (o: ContextObject) => scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
   const stale = (o: ContextObject) => isStale(o, input.reviews);
   const whyOf = (o: ContextObject, reason: ExcludeReason): string => {
     if (reason === 'scope' || reason === 'child' || reason === 'expired' || reason === 'overridden') return leftWhy(reason, o, nodes, { overriddenByTitle: input.objects.find((x) => x.id === standing.get(o.id)?.overriddenBy)?.title });
@@ -257,7 +255,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   for (const o of live) {
     const st = standing.get(o.id);
     if (o.sample) leave(o, 'sample');
-    else if (!st) leave(o, !scope.withChildren && inPickedSub(o) ? 'child' : 'scope');
+    else if (!st) leave(o, !scope.withChildren && inPickedSub(scope, nodes, o) ? 'child' : 'scope');
     else if (st.origin === 'expired') leave(o, 'expired');
     else if (st.origin === 'overridden') leave(o, 'overridden');
     else if (!IN_FORCE.has(st.origin)) leave(o, 'scope');

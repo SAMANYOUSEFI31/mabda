@@ -158,16 +158,6 @@ export function pairsToJudge(objects: ContextObject[], known: PairJudgment[], li
   });
 }
 
-export const REASON_FA: Record<CandidateReason, string> = {
-  same_slot: 'هر دو یک جای خالی را پر می‌کنند',
-  same_node: 'در یک بخش و با عنوان نزدیک',
-  linked: 'یکی به دیگری وابسته است',
-  same_node_same_type: 'هم‌نوع در یک بخش و با متن نزدیک',
-  inherits_conflict: 'یکی در بخش والدِ دیگری است و موضوعشان یکی است',
-  number_differs: 'عددهای متفاوت',
-  qualifier_differs: 'خط قرمزهای متفاوت',
-};
-
 const changes = (p: ContextObject, other: ContextObject, objects: ContextObject[]) => p.status === 'Proposed' && proposalContext(p, objects).replaces?.id === other.id;
 
 /**

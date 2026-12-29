@@ -298,7 +298,7 @@ export function useAppCore() {
   const tabOfHistory = () => { try { const t = (window.history.state as { tab?: unknown } | null)?.tab; return typeof t === 'string' ? t : docAnchor() ? 'context' : 'home'; } catch { return 'home'; } };
   const [activeTab, setTab] = useState<string>(tabOfHistory);
   // every change of page goes through one door, so it moves the same way wherever it starts (motion.md «رفتن بین صفحه‌ها»)
-  // the page we are going to, set at once: a second call for the same page in the same click (a section link asks for «حقیقت» and
+  // the page we are going to, set at once: a second call for the same page in the same click (a section link asks for «مبنا» and
   // then for its place) must not start a second fade over the first
   const goingTo = useRef(activeTab);
   // where she was on each page of each space (taste-review.md «جای اسکرول»): a page she comes BACK to from the bars or a shortcut
@@ -386,7 +386,7 @@ export function useAppCore() {
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
   const [memoryMode, setMemoryMode] = useState<'document' | 'memory'>('document');
   const openMemory = (mode: 'document' | 'memory' = 'document') => { setMemoryMode(mode); setIsMemoryOpen(true); };
-  /** «فایل‌ها» of «حقیقت» (its ⋯ and the palette open the same list) */
+  /** «فایل‌ها» of «مبنا» (its ⋯ and the palette open the same list) */
   const [filesOpen, setFilesOpen] = useState(false);
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [effectNodeId, setEffectNodeId] = useState<string | null>(null);

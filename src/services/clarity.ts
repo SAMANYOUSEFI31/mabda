@@ -10,6 +10,8 @@
  *   (moments on the replay's timeline and steps of a funnel), and a pseudonymous tester code (src/core/testerCode.ts), never a
  *   name, an account id, an item id or anything a person wrote.
  */
+import { isClarityId } from '../core/activity';
+
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[] };
 declare global { interface Window { clarity?: ClarityFn } }
 
@@ -28,7 +30,7 @@ export interface ClarityContext {
 }
 
 export function startClarity(projectId: string | undefined, ctx: ClarityContext) {
-  if (started || !projectId || typeof document === 'undefined' || !/^[a-z0-9]{6,16}$/i.test(projectId)) return;
+  if (started || !isClarityId(projectId) || typeof document === 'undefined') return;
   started = true;
   // before the script reads the page: a node's privacy is decided once, when Clarity first sees it (privacy.tsx)
   document.documentElement.setAttribute('data-clarity-mask', 'True');

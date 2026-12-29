@@ -2,7 +2,6 @@ import type { AiPlan, CheckResult, ContentBlock, CritiqueFeedback, StageUsage, T
 import { modelsConfig, nextTier, TIERS } from './config.ts';
 import type { ModelsConfig } from './config.ts';
 import { blocksToMarkdown, parseBlocks } from './blocks.ts';
-import { AiError } from './errors.ts';
 import { BLOCKS_INSTRUCTION, CRITIQUE_INSTRUCTION } from './prompts.ts';
 import type { DecisionLayer, DecisionQuestion } from './decision.ts';
 import type { Prompt } from './providers/provider.ts';

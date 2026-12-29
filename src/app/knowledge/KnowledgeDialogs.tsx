@@ -6,7 +6,7 @@
 /** The dialogs of knowledge: detail, compare, options, effect, reader, batch, memory import, archive. Each lazy dialog loads the first time it is opened. */
 
 import { nowDate } from '../../core/clock';
-import { defaultNodeId, labelOf } from '../../core/nodeTree';
+import { labelOf } from '../../core/nodeTree';
 import { convertedTo } from '../../core/thinkingMarkers';
 import { livingRelations, thoughtTitle } from '../../core/openDecisions';
 import { labelsOf } from '../../core/labels';

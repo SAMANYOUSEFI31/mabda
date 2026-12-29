@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SqlDatabase } from './sql/types.ts';
-import { migrate } from './migrations.ts';
 import { Repo, RepoError } from './repo.ts';
 import { archiveDeliverable, archiveWorkspace, archivedObjects, deleteDeliverable, deleteWorkspace, dismissRemoval, keepOne, listRemovals, purgeImpact, purgeObject, removeNode, restoreDeliverable, restoreObject, undoCreate, undoRemoval, wipeUser } from './removal.ts';
 import { restoreTarget } from './restoreTarget.ts';

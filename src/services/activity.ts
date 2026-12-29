@@ -6,7 +6,7 @@
  * (src/core/activity.ts → cleanProps). Events wait in a small queue and go in one request every 15 seconds, when the page is
  * hidden, or when 20 are waiting. Best effort: a failure is silent, never retried in a loop, and never blocks anything.
  */
-import { actionCategoryOf, cleanProps, detectInAppBrowser, isDialogActivityKey, isUiEvent, routeTemplate } from '../core/activity';
+import { actionCategoryOf, cleanProps, confirmsTruth, detectInAppBrowser, isDialogActivityKey, isUiEvent, routeTemplate } from '../core/activity';
 import type { UiEventName } from '../core/activity';
 import { clarityEvent, clarityFlag, clarityTag } from './clarity';
 
@@ -98,7 +98,7 @@ export function noteAction(method: string, path: string, status: number, body?: 
   try {
     const route = routeTemplate(method, path);
     if (status >= 200 && status < 300) {
-      const confirmed = /^(POST|PATCH) \/workspaces\/:wid\/objects(\/:id)?$/.test(route) && (body as { status?: unknown } | undefined)?.status === 'Confirmed';
+      const confirmed = confirmsTruth({ name: route, props: { status: (body as { status?: unknown } | undefined)?.status } });
       const rec = (body as { record?: unknown } | undefined)?.record === true;
       const cat = confirmed ? 'confirm' : actionCategoryOf({ name: route, props: rec ? { record: true } : undefined });
       if (cat !== 'other' && cat !== 'preview') clarityEvent(`did_${cat}`);

@@ -4,7 +4,7 @@
  */
 
 import { nowDate } from './clock';
-import { stateOf } from './contextStatus';
+import { stateOf, isActiveContext } from './contextStatus';
 import { answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { calculateReadinessAndGaps } from './contextEngine';
@@ -12,7 +12,7 @@ import type { AmbiguityMap } from './contextEngine';
 import { ancestorIds, placeOf, resolveNodeId, subtreeIds , labelOf } from './nodeTree';
 import { estimateTokens } from './tokens';
 import { IN_FORCE, exceptionsOf, reachOf } from './effectiveContext';
-import { fromText, leftWhy, reachWhere, scopeSeeds, standingOver } from './packScope';
+import { fromText, inPickedSub, leftWhy, reachWhere, scopeSeeds, standingOver } from './packScope';
 import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { guardrailText } from './redlineExamples';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
@@ -160,12 +160,11 @@ export function buildContextPack(input: PackInput): ContextPack {
     })),
   ];
   const included = new Set([...relevant.map((o) => o.id), ...guardObjects.map((o) => o.id)]);
-  const inPickedSub = (o: ContextObject) => scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
   const skipped: ExplainSkipped[] = [];
   for (const o of input.objects) {
-    if (included.has(o.id) || o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
+    if (included.has(o.id) || o.sample || !isActiveContext(o)) continue;
     const st = standing.get(o.id);
-    const reason: ExplainSkipped['reason'] = !st ? (!scope.withChildren && inPickedSub(o) ? 'child' : 'scope')
+    const reason: ExplainSkipped['reason'] = !st ? (!scope.withChildren && inPickedSub(scope, nodes, o) ? 'child' : 'scope')
       : st.origin === 'expired' ? 'expired' : st.origin === 'overridden' ? 'overridden'
       : !facetOk(o) ? 'facet' : !assumptionOk(o) ? 'assumption' : 'status';
     skipped.push({ id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId), reason, why: leftWhy(reason, o, nodes, { overriddenByTitle: st?.overriddenBy ? input.objects.find((x) => x.id === st.overriddenBy)?.title : undefined }) });

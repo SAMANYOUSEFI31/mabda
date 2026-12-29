@@ -1,4 +1,4 @@
-import { stateOf } from '../core/contextStatus';
+import { stateOf, isPastStatus } from '../core/contextStatus';
 import type { ContextObject, ContextType, ExecutionMode, GapItem, LedgerEntry, ReadinessResult, ContextState } from '../types';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
@@ -56,7 +56,7 @@ export const STATUS_META: Record<ContextState, Entry> = {
 const STATUS_NUQTA: Record<ContextState, NuqtaState> = { Confirmed: 'truth', Proposed: 'proposed', 'Needs Review': 'stale', Superseded: 'past', Archived: 'past' };
 /** `conflict`: the contradiction engine's verdict (src/core/displayState.ts) wins over the stored status */
 export function StatusBadge({ value, className, iconOnly, conflict }: { value: ContextState; className?: string; iconOnly?: boolean; conflict?: boolean }) {
-  const shown = conflict && value !== 'Superseded' && value !== 'Archived';
+  const shown = conflict && !isPastStatus(value);
   const label = shown ? 'تناقض' : STATUS_META[value].label;
   return (
     <span className={cx('inline-flex items-start gap-inline-xs body-sm text-text-default', className)}>

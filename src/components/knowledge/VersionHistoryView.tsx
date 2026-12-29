@@ -9,7 +9,7 @@ import type { ContextChange } from '../../types';
 import { CHANGE_KIND_FA, doneBy } from '../../core/changeLog';
 import { draftsLabel, milestoneLabel, newestFirst, versionHistory, versionTexts } from '../../core/versionHistory';
 import type { VersionHistory } from '../../core/versionHistory';
-import { Badge, Nuqta, Select, formatJalaliDate, formatNumber, whenSaid } from '../../ui';
+import { Nuqta, Select, formatJalaliDate, formatNumber, whenSaid } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { ChangeDetail, hasDetail, stateAfter } from './ChangeEntry';
 import { Timeline, TimelineRow } from '../shared/Timeline';

@@ -14,7 +14,7 @@
  */
 
 import { nowMs as clockMs } from './clock';
-import { readStatus } from './contextStatus';
+import { readStatus, isActiveContext } from './contextStatus';
 import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../types';
 import { normalizeFa } from './contextEngine';
 import { reachOf } from './effectiveContext';
@@ -102,7 +102,7 @@ export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now
   const chosen = (id: string) => !opts.only || opts.only.has(id);
   const out: TruthSet = new Map();
   for (const o of input.objects) {
-    if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
+    if (o.sample || !isActiveContext(o)) continue;
     let s: State | null = null;
     if (o.status === 'Confirmed') {
       const take = !!o.draft && chosen(o.id);

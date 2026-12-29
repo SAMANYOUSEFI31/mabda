@@ -22,7 +22,7 @@ import type { SqlDatabase } from './sql/types.ts';
 import { WRITE, dump, faulty } from './faultyDb.ts';
 import { KINDS_VERSION } from '../../src/core/kinds.ts';
 import { ACT_HEADER } from '../../src/core/requestOutcome.ts';
-import { KIND_NAMES, WHOLE_NAMES, KINDS_KEPT, putRows, SpaceView } from '../../src/core/spaceView.ts';
+import { KIND_NAMES, WHOLE_NAMES, SpaceView } from '../../src/core/spaceView.ts';
 import { WORKSTREAM_SPECS } from '../../src/core/specs.ts';
 import { nodeTemplateOf } from '../../src/core/templates.ts';
 import type { WorkspaceState } from '../../src/types/state.ts';

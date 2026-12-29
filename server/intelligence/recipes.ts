@@ -1,6 +1,6 @@
 import { instrument, type CallContext } from './callLog.ts';
 import { charMeter, chunkByStructure, CHUNKER_VERSION } from './chunker.ts';
-import type { FindRelatedRecipe, IntelligenceConfig, RecipeConfig, TranscribeRecipe, WhatIsThisRecipe, WhereToRecipe } from './config.ts';
+import type { IntelligenceConfig, RecipeConfig, TranscribeRecipe, WhatIsThisRecipe, WhereToRecipe } from './config.ts';
 import { IntelligenceError } from './errors.ts';
 import { lexicalRank } from './lexical.ts';
 import { cosine, normalizeForHash, rrf, sha1, toFloat32, type Ranked } from './math.ts';

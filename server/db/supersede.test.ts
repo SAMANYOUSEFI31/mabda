@@ -1,8 +1,6 @@
 /** CORE-09 and CORE-10: replacing knowledge keeps its exceptions, and history cannot be replaced again. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
-import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import type { Workspace } from '../../src/types/index.ts';
 import { openDatabase } from './database.ts';

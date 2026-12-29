@@ -23,7 +23,6 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
   const [withSamples, setWithSamples] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const chosen = options.find((t) => t.id === templateId) ?? options[0];
-  const preview = templatePreview(chosen);
   const pick = (p: WorkspacePurpose) => { setPurpose(p); setTemplateId(templatesFor(p)[0].id); setWithSamples(false); logUi('feature', { key: 'first_run.purpose', purpose: p, entry: Boolean(entry) }); onPurposeChange?.(p); };
   return (
     <>

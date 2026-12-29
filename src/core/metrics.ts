@@ -9,6 +9,7 @@
  * Pure.
  */
 
+import { isActiveContext } from './contextStatus';
 import { nowDate } from './clock';
 import { tehranDay } from './tehranDate';
 import { jaccard, normalizeFa, quantitySpans, titleTokens } from './contextEngine';
@@ -162,7 +163,7 @@ export function monitorsDue(metrics: Metric[], measurements: Measurement[], obje
   for (const m of metrics) {
     if (m.archived || !m.objectId || !m.cadence) continue;
     const object = objects.find((o) => o.id === m.objectId);
-    if (!object || object.status === 'Archived' || object.status === 'Superseded') continue;
+    if (!object || !isActiveContext(object)) continue;
     const last = latestOf(m.id, measurements);
     const cutoff = day(new Date(t - CADENCE_DAYS[m.cadence] * 86_400_000).toISOString());
     if (!last || last.at <= cutoff) out.push({ metric: m, object, ...(last ? { last } : {}) });
@@ -254,7 +255,7 @@ export function expectationRows(objects: ContextObject[], metrics: Metric[], mea
   const rows: ExpectationRow[] = [];
   for (const o of objects) {
     const exp = o.record?.metricExpectation;
-    if (o.type !== 'Decision' || o.sample || !exp || o.status === 'Archived' || o.status === 'Superseded' || o.status === 'Proposed') continue;
+    if (o.type !== 'Decision' || o.sample || !exp || !isActiveContext(o) || o.status === 'Proposed') continue;
     const moment = moments.get(o.id);
     const v = verdictOf(o.id, changes);
     rows.push({ decision: o, ...(moment ? { moment } : {}), expectation: exp, ...(metrics.find((m) => m.id === exp.metricId) ? { metric: metrics.find((m) => m.id === exp.metricId)! } : {}), reading: readExpectation(exp, moment?.at ?? o.createdAt, measurements, now), ...(v ? { verdict: v.verdict, verdictAt: v.at } : {}) });

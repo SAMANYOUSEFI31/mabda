@@ -13,7 +13,7 @@ export const THOUGHT_KINDS: ThinkingKind[] = ['idea', 'question', 'assumption', 
 export { THINKING_FA };
 
 export function promotionTypesForThought(kind: ThinkingKind | null): ContextType[] {
-  // an assumption reaches «حقیقت» one way only: its review «درست بود» (docs/decisions §۵۸), never a plain proposal
+  // an assumption reaches «مبنا» one way only: its review «درست بود» (docs/decisions §۵۸), never a plain proposal
   if (kind === 'assumption') return [];
   if (kind === 'open_decision') return ['Decision'];
   return [...KIND_ORDER];

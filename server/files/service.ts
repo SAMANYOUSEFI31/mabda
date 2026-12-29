@@ -67,13 +67,6 @@ export class FileService {
     });
   }
 
-  /** What processing would cost right now (quota can change between upload and confirm). */
-  chargeFor(s: Scope, fileId: string): FileCharge {
-    const file = this.repo.getFile(s, fileId);
-    if (!file) throw new RepoError('not_found', 'فایل پیدا نشد.');
-    return this.chargeOf(s, this.repo.fileUsage(s, periodOf(this.clock())), file.tokens);
-  }
-
   async process(s: Scope, fileId: string, userId: string, store: Store = (fn) => this.repo.transaction(fn)): Promise<ProcessResult> {
     const file = this.repo.getFile(s, fileId);
     if (!file) throw new RepoError('not_found', 'فایل پیدا نشد.');

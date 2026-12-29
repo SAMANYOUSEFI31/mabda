@@ -144,5 +144,3 @@ export type AiStreamEvent =
   | { type: 'block'; block: ContentBlock }
   | { type: 'done'; result: GenerationResult }
   | { type: 'error'; error: AiErrorInfo };
-
-export type ChatStreamEvent = AiStreamEvent;

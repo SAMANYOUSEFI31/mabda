@@ -37,7 +37,6 @@ import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { ThinkingList } from '../thinking/ThinkingList';
 import type { ThoughtActs } from '../thinking/useThoughtMenu';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
-import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
 import { joinMarked, joinNames } from '../../core/said';
 

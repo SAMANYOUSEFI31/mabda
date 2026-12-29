@@ -5,7 +5,7 @@
 
 import { nowMs } from '../../core/clock';
 import React, { useState } from 'react';
-import type { DeliverableSpec, OutputBandId, TreeNode, WorkstreamSpec } from '../../types';
+import type { OutputBandId, TreeNode, WorkstreamSpec } from '../../types';
 import { defaultNodeId } from '../../core/nodeTree';
 import { NodePickerField } from '../structure/NodePicker';
 import { validateSpec, wouldCreateCycle } from '../../core/specGraph';

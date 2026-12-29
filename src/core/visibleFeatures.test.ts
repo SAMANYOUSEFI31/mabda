@@ -4,7 +4,6 @@ import { visibleFeatures } from './visibleFeatures';
 import type { FeatureState } from './visibleFeatures';
 
 const NOW = new Date('2026-06-10T10:00:00Z');
-const day = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString();
 const empty = (p: Partial<FeatureState> = {}): FeatureState => ({ now: NOW, changes: [], relationships: [], contradictions: 0, metrics: 0, savedPacks: 0, proposed: 0, confirmed: 0, ...p });
 
 test('a new workspace shows none of the level-2 features', () => {

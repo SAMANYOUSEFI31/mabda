@@ -4,7 +4,7 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
-import { among, RepoError, Scope, claimId } from './shared.ts';
+import { among, Scope, claimId } from './shared.ts';
 import type { AnsweredChange, GeneratedDeliverable } from '../../../src/types/index.ts';
 import type { PackRequest } from '../../../src/core/contract.ts';
 import { textOf } from '../../../src/core/outputText.ts';

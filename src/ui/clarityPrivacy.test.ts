@@ -187,8 +187,7 @@ function localConst(name: string): boolean {
   if (following.has(name)) return false;
   const re = new RegExp(`\\bconst\\s+${name.replace('$', '\\$')}\\s*(?::[^=]+)?=\\s*`, 'g');
   const values: string[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(currentSrc))) {
+  while (re.exec(currentSrc)) {
     let j = re.lastIndex, depth = 0;
     const start = j;
     for (; j < currentSrc.length; j++) {
@@ -232,8 +231,7 @@ function itemLabels(expr: string): string[] | null {
   if (!/\blabel\s*:/.test(expr)) return null;
   const out: string[] = [];
   const re = /\blabel\s*:\s*/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(expr))) {
+  while (re.exec(expr)) {
     let j = re.lastIndex, depth = 0;
     const start = j;
     for (; j < expr.length; j++) {

@@ -10,9 +10,9 @@ import { Button, DateField, Dialog, Menu, Textarea } from '../../ui';
 /**
  * An assumption in «فکر» (docs/decisions §۵۸): two states and a review of three ways, none of them automatic.
  *   raw              → «رویش کار می‌کنم» (an optional review date)
- *   working          → «بازبینی»: «درست بود» (a fact in «حقیقت», with optional evidence) · «غلط بود» (closed, kept in history) ·
+ *   working          → «بازبینی»: «درست بود» (a fact in «مبنا», with optional evidence) · «غلط بود» (closed, kept in history) ·
  *                      «هنوز زود است» (the next look when there can be new evidence)
- * The same words and the same dialogs on a thought's row, in «منتظر تو», on Home and in the weekly review.
+ * The same words and the same dialogs on a thought's row, in «منتظر تو» and on Home.
  */
 export interface AssumptionHandlers {
   onWork: (thoughtId: string, input: { working?: boolean; reviewBy?: string | null }) => Promise<boolean>;
@@ -64,7 +64,7 @@ export const AssumptionActions: React.FC<{
   return (
     <>
       {!thought.workingSince && !inline
-        // a raw assumption: work on it, or (already known) say it was right; «درست بود» is its one way to «حقیقت» (§۵۸)
+        // a raw assumption: work on it, or (already known) say it was right; «درست بود» is its one way to «مبنا» (§۵۸)
         ? (
           <span className="flex flex-wrap gap-inline-xs">
             <Button size="sm" variant="secondary" iconStart="CircleDot" onClick={() => open('work')}>رویش کار می‌کنم</Button>

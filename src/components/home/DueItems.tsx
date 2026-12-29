@@ -8,7 +8,7 @@ import type { ContextObject, ExpectationVerdict } from '../../types';
 import type { ExpectationRow } from '../../core/metrics';
 import { asksVerdict, suggestVerdict } from '../../core/metrics';
 import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/metricsText';
-import { Badge, Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
+import { Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution } from '../../ui';
 import { clearOnceSaved } from '../../core/saveFlow';
 
 interface Props {

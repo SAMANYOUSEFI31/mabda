@@ -1,3 +1,4 @@
+import { isActiveContext } from '../../src/core/contextStatus.ts';
 import type { Prompt } from './providers/provider.ts';
 import { CORE_TEXT, SYSTEM_PROMPT } from './prompts.ts';
 import { ASSUMPTION_RULE, REJECTED_RULE } from '../../src/core/assumptions.ts';
@@ -43,12 +44,9 @@ export interface ContextThoughtLite {
 
 /** Exactly the objects a prompt built from `contexts` shows to the model (Superseded/Archived never are). */
 export function injectedRefs(contexts: ContextObjectLite[]): Array<{ id: string; version: number; nodeId?: string }> {
-  return contexts.filter((c) => !EXCLUDED.has(c.status)).sort(byStableOrder).map((c) => ({ id: c.id, version: c.version ?? 1, ...(c.nodeId ? { nodeId: c.nodeId } : {}) }));
+  return contexts.filter((c) => isActiveContext(c)).sort(byStableOrder).map((c) => ({ id: c.id, version: c.version ?? 1, ...(c.nodeId ? { nodeId: c.nodeId } : {}) }));
 }
 
-
-/** Statuses that are never shown to the model. */
-const EXCLUDED = new Set(['Superseded', 'Archived']);
 
 /** the order the knowledge is laid out in: the REAL order of the workspace's tree (`nodeRank`: depth first, siblings by order); a list from a client that has no rank falls back to time then id */
 const byStableOrder = (a: ContextObjectLite, b: ContextObjectLite) =>
@@ -83,7 +81,7 @@ export interface BuildPromptInput {
  */
 export function buildPrompt({ contexts, focusNodeIds = [], task, nodeLabels, excerpts = [], thoughts = [], responseFormat }: BuildPromptInput): Prompt {
   const labels = { ...(nodeLabels ?? {}) };
-  const live = contexts.filter((c) => !EXCLUDED.has(c.status));
+  const live = contexts.filter((c) => isActiveContext(c));
   const assumptions = live.filter((c) => c.assumption).sort(byStableOrder);
   const confirmed = live.filter((c) => c.status === 'Confirmed' && !c.assumption).sort(byStableOrder);
   const unconfirmed = live.filter((c) => c.status !== 'Confirmed' && !c.assumption).sort(byStableOrder);

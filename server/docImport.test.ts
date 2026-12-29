@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
 import JSZip from 'jszip';
-import { migrate } from './db/migrations.ts';
 import { Repo } from './db/repo.ts';
 import { DocImportService } from './docimport/service.ts';
 import { IMPORT_BUDGET_TOKENS, locateInSource, planChunks } from './docimport/plan.ts';
