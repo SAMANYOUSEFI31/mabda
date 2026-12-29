@@ -304,7 +304,8 @@ async function readAll(db: SqlDatabase): Promise<Record<string, unknown>> {
   try {
     const out: Record<string, unknown> = { workspaces: await get('/workspaces') };
     for (const w of (out.workspaces as { workspaces: Array<{ id: string }> }).workspaces) {
-      out[`state:${w.id}`] = await get(`/workspaces/${w.id}/state`);
+      const { seq: _of_the_reading, ...state } = await get(`/workspaces/${w.id}/state`) as Record<string, unknown>;
+      out[`state:${w.id}`] = state;
       out[`log:${w.id}`] = await get(`/workspaces/${w.id}/changes/log`);
       out[`archive:${w.id}`] = await get(`/workspaces/${w.id}/archive`);
     }

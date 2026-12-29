@@ -5,6 +5,7 @@
 
 /** The dialogs of knowledge: detail, compare, options, effect, reader, batch, memory import, archive. Each lazy dialog loads the first time it is opened. */
 
+import { nowDate } from '../../core/clock';
 import { defaultNodeId, labelOf } from '../../core/nodeTree';
 import { convertedTo } from '../../core/thinkingMarkers';
 import { livingRelations, thoughtTitle } from '../../core/openDecisions';
@@ -39,7 +40,7 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
   return (
     <>
     <Deferred when={!!moving}>{moving && <ChangeSectionDialog nodes={nodes} from={moving.nodeId} onClose={() => setMoving(null)} onCreateSection={createSection}
-      effectOf={(to) => { const e = itemsMoveEffect([moving], to, workspaceContexts, nodes, data?.relationships ?? [], new Date()); return [...e.redLines, ...e.reach]; }}
+      effectOf={(to) => { const e = itemsMoveEffect([moving], to, workspaceContexts, nodes, data?.relationships ?? [], nowDate()); return [...e.redLines, ...e.reach]; }}
       onMove={(to) => { const name = nodes.find((n) => n.id === to)?.label; return arrange([{ id: moving.id, nodeId: to, expectedUpdatedAt: moving.updatedAt }], `«${moving.title}» به ${name ? `«${name}»` : 'بخش تازه'} رفت.`); }} />}</Deferred>
     <Deferred when={archiveOpen}><ArchiveDialog open={archiveOpen} initialSection={archiveSection ?? 'knowledge'} workspaceId={wid} nodes={nodes} workspaces={workspaces} currentWorkspaceId={wid} onClose={() => setArchiveOpen(false)} onChanged={() => void reload(wid)} onWorkspacesChange={setWs} /></Deferred>
     <Deferred when={!!togetherId}><ConcurrentDecisionDialog
@@ -108,7 +109,7 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
     /></Deferred>
     {/* the comparison opens on a range that holds the latest changes Home shows (a fixed «۷ روز اخیر» opened empty when they were older, §۷۹) */}
     <Deferred when={!!allChangesOpen}><ChangesDialog open={!!allChangesOpen} returned={allChangesOpen === 'returned'} onClose={() => setAllChangesOpen(false)} changes={data?.changes ?? []} objects={data?.objects ?? []} onOpenObject={(o) => openContext(o, undefined, () => setAllChangesOpen('returned'))}
-      onCompare={() => { setAllChangesOpen(false); const { hasBefore: _h, ...range } = compareOpening(data?.changes ?? [], workspaceContexts, new Date()); setCompare({ ...range, scopeNodeId: focusNodeId ?? undefined, ofChanges: true }); }} /></Deferred>
+      onCompare={() => { setAllChangesOpen(false); const { hasBefore: _h, ...range } = compareOpening(data?.changes ?? [], workspaceContexts, nowDate()); setCompare({ ...range, scopeNodeId: focusNodeId ?? undefined, ofChanges: true }); }} /></Deferred>
     <Deferred when={!!compare}><TruthCompareDialog
       open={!!compare} returned={compare?.returned} onClose={() => setCompare(null)} onBack={compare?.ofChanges ? () => { setCompare(null); setAllChangesOpen('returned'); } : undefined} mode={compare?.mode} scopeNodeId={compare?.scopeNodeId} from={compare?.from}
       objects={data?.objects ?? []} changes={data?.changes ?? []} nodes={nodes} deliverables={deliverables}

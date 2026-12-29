@@ -6,6 +6,7 @@
  * of any serious-warning counter, and a tap on «دیدم» closes it. Pure: the “seen” keys are kept by the caller.
  */
 
+import { nowDate } from './clock';
 import type { ContextChange, ContextObject, ContextRelationship, TreeNode } from '../types';
 import { isContentChange } from './changeLog';
 import { effectiveFor, inForce, isExpired, reachOf } from './effectiveContext';
@@ -63,7 +64,7 @@ export function buildInheritNotices(input: {
   /** keys already closed with «دیدم» */
   seen?: Iterable<string>;
 }): InheritNotice[] {
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   const since = new Date(now.getTime() - (input.days ?? 7) * DAY_MS).toISOString();
   const seen = new Set(input.seen ?? []);
   const byId = new Map(input.objects.map((o) => [o.id, o]));

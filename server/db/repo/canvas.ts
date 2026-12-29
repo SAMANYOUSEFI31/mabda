@@ -4,11 +4,12 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
-import { ChangeMeta, RepoError, Scope } from './shared.ts';
+import { among, ChangeMeta, RepoError, Scope } from './shared.ts';
 
 export const canvasMethods = {
-  listCanvasItems(this: Repo, s: Scope, view: 'decisions' | 'free'): Array<{ itemRef: string; lane?: string; rank?: number; x?: number; y?: number }> {
-    return (this.db.prepare('SELECT * FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND view = ?').all(s.workspaceId, s.userId, view) as Array<Record<string, unknown>>)
+  listCanvasItems(this: Repo, s: Scope, view: 'decisions' | 'free', refs?: string[]): Array<{ itemRef: string; lane?: string; rank?: number; x?: number; y?: number }> {
+    const some = among('item_ref', refs);
+    return (this.db.prepare(`SELECT * FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND view = ?${some.sql} ORDER BY item_ref`).all(s.workspaceId, s.userId, view, ...some.args) as Array<Record<string, unknown>>)
       .map((r) => ({ itemRef: r.item_ref as string, ...(r.lane ? { lane: r.lane as string } : {}), ...(r.rank !== null ? { rank: r.rank as number } : {}), ...(r.x !== null ? { x: r.x as number } : {}), ...(r.y !== null ? { y: r.y as number } : {}) }));
   },
 

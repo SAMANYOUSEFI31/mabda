@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { tehranDayPlus } from '../../core/tehranDate';
 import { formatJalaliDate } from '../../ui';
 import { labelOf } from '../../core/nodeTree';
@@ -35,12 +36,12 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     dataApi.listSavedPacks(savedPacksWid).then((r) => setSavedPackCount(r.packs.length)).catch(() => { /* not read: the way to them stays as it was, never «there is none» */ });
   }, [savedPacksWid, isPacksOpen, aiRequest, setSavedPackCount]);
   const vf = visibleFeatures({
-    now: new Date(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictionGroups(contradictions).length,
+    now: nowDate(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictionGroups(contradictions).length,
     metrics: (data?.metrics ?? []).filter((m) => !m.archived).length, savedPacks: savedPackCount, proposed: workspaceContexts.filter((o) => o.status === 'Proposed').length,
     confirmed: workspaceContexts.filter((o) => o.status === 'Confirmed').length,
   });
   const homeInput = useMemo(() => ({
-    now: new Date(),
+    now: nowDate(),
     stale: openStale.map((x) => ({ deliverableId: x.deliverableId, reasons: x.reasons })),
     deliverables: (data?.deliverables ?? []).map((d) => ({ id: d.id, title: d.title, createdAt: d.createdAt })),
     contradictions: contradictionGroups(contradictions).map((g) => ({ id: g.id, titles: g.members.map((o) => o.title) })),
@@ -53,7 +54,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     dueDecisions: dueDecisions.length,
     dueThoughts: dueThoughts.length,
     // «پایش»: the calm upkeep of a monitored truth (its cadence passed), and numbers not on a truth yet (she links them)
-    monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
+    monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, nowDate()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
     unlinked: upkeep.filter((u) => u.kind === 'unlinked').map((u) => ({ id: u.id, name: u.title })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [openStale, data?.deliverables, contradictions, openReviews, waiting, dueThoughts.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
@@ -67,7 +68,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     const m = (data?.metrics ?? []).find((x) => x.id === metricId);
     setLinkingMetricId('');
     if (!m) return;
-    const at = new Date().toISOString();
+    const at = nowDate().toISOString();
     markAddSwitchable(false);
     setPendingMonitorLink(m.id);
     openContext({ id: '', workspaceId: wid, type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: m.name, content: '', nodeId: '', version: 1, createdAt: at, updatedAt: at });
@@ -95,7 +96,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const plusDays = (n: number) => tehranDayPlus(n); // calendar days in Tehran (core/tehranDate.ts)
   const metrics = data?.metrics ?? [];
   const measurements = data?.measurements ?? [];
-  const expRows = useMemo(() => expectationRows(data?.objects ?? [], data?.metrics ?? [], data?.measurements ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
+  const expRows = useMemo(() => expectationRows(data?.objects ?? [], data?.metrics ?? [], data?.measurements ?? [], data?.changes ?? [], nowDate()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
   const dueProps = {
     decisions: dueDecisions,
     // «هنوز زود است»: the next look comes when there can be new evidence (core/assumptions.ts tooEarlyWaitDays)

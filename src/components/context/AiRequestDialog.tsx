@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate, nowMs } from '../../core/clock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatMessage, ChatSession, ContentBlock, ContextObject, GenerationResult, TreeNode } from '../../types';
 import { EXCLUDE_REASON_FA, INCLUDE_REASON_FA, KIND_LABEL, REQUEST_KINDS } from '../../core/aiRequest';
@@ -79,7 +80,7 @@ interface Props {
 }
 
 const LEFT_ORDER: ExcludeReason[] = ['removed', 'budget', 'unranked', 'child', 'scope', 'facet', 'kind', 'overridden', 'expired', 'unconfirmed', 'sample'];
-const newPackId = () => `rq_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const newPackId = () => `rq_${nowMs().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /**
  * «درخواست برای ابزار دیگر» (was «درخواست برای AI»): pick the kind of work (default: سؤال), write one line, copy. Mabda assembles the prompt
@@ -219,10 +220,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         { onBlock: (b) => { live = [...live, b]; setAnswer({ blocks: live, text: '', streaming: true }); } },
       );
       setAnswer({ blocks: res.blocks, text: res.markdown, streaming: false });
-      const now = new Date().toISOString();
-      const user: ChatMessage = { id: `msg_u_${Date.now()}`, role: 'user', content: request.trim(), timestamp: now, executionMode: 'auto' };
-      const asst: ChatMessage = { id: `msg_a_${Date.now()}`, role: 'assistant', content: res.markdown, timestamp: now, executionMode: 'auto', blocks: res.blocks, plan: res.plan, usage: res.usage, usedContext: res.usedContext };
-      onSaveSession({ id: `sess_${Date.now()}`, workspaceId, title: request.trim().slice(0, 30), createdAt: now, updatedAt: now, chatMode: MODE_OF[kind], selectedNodeIds: scopes.length > 1 ? scopes : [], ...(scopes.length === 1 ? { scopeNodeId: scopes[0] } : {}), messages: [user, asst] });
+      const now = nowDate().toISOString();
+      const user: ChatMessage = { id: `msg_u_${nowMs()}`, role: 'user', content: request.trim(), timestamp: now, executionMode: 'auto' };
+      const asst: ChatMessage = { id: `msg_a_${nowMs()}`, role: 'assistant', content: res.markdown, timestamp: now, executionMode: 'auto', blocks: res.blocks, plan: res.plan, usage: res.usage, usedContext: res.usedContext };
+      onSaveSession({ id: `sess_${nowMs()}`, workspaceId, title: request.trim().slice(0, 30), createdAt: now, updatedAt: now, chatMode: MODE_OF[kind], selectedNodeIds: scopes.length > 1 ? scopes : [], ...(scopes.length === 1 ? { scopeNodeId: scopes[0] } : {}), messages: [user, asst] });
       onAnswered(res); track('action.ai-answer');
     } catch (e) { setAnswer(null); setAnswerError(asAiError(e)); } finally { setBusy(null); }
   };

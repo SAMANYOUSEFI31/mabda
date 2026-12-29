@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useMemo, useState } from 'react';
 import { subtreeIds, labelOf } from '../../core/nodeTree';
 import { isExpired } from '../../core/validity';
@@ -27,7 +28,7 @@ export const GapHaveDialog: React.FC<{
   const [error, setError] = useState('');
   const { list, near } = useMemo(() => {
     if (!gap) return { list: [], near: [] as string[] };
-    const now = new Date();
+    const now = nowDate();
     const here = new Set(subtreeIds(nodes, gap.nodeId));
     // only what the gap engine counts as an answer: a truth whose «معتبر تا» has passed is «گذشته», and picked here it left the gap open
     const all = objects.filter((o) => o.status === 'Confirmed' && !o.sample && !o.assumption && !o.slotKey && !isExpired(o, now));

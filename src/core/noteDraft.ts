@@ -4,6 +4,7 @@
  * («دیروز دیدم…»). The day offered is the day they were written, not the day she got round to them, and it stands in the form in
  * plain sight.
  */
+import { nowDate } from './clock';
 import type { ContextObject, ContextType, Note, ObjectSource, Thought } from '../types';
 import { guessTitle, guessType } from './knowledgeGuess';
 import { truthLabel } from './typedKind';
@@ -18,7 +19,7 @@ export const lineWords = (raw: string): string => raw.replace(/\\\s*$/, '').repl
  * One line of a note: any of the five kinds, chosen in the form. It opens on what the form itself would say of these words («تصمیم: …»
  * names its kind, else «واقعیت»), and carries the day of the note for when she says it is an observation (§۱۱۰).
  */
-export function lineDraft(note: Pick<Note, 'id' | 'nodeId' | 'createdAt' | 'workspaceId'>, raw: string, now = new Date().toISOString()): ContextObject {
+export function lineDraft(note: Pick<Note, 'id' | 'nodeId' | 'createdAt' | 'workspaceId'>, raw: string, now = nowDate().toISOString()): ContextObject {
   const line = lineWords(raw);
   const said = truthLabel(line);
   const text = said?.rest.trim() || line;
@@ -26,12 +27,12 @@ export function lineDraft(note: Pick<Note, 'id' | 'nodeId' | 'createdAt' | 'work
 }
 
 /** a whole note (its card on the canvas) */
-export function observationOfNote(note: Pick<Note, 'id' | 'nodeId' | 'createdAt' | 'workspaceId' | 'content'>, now = new Date().toISOString()): ContextObject {
+export function observationOfNote(note: Pick<Note, 'id' | 'nodeId' | 'createdAt' | 'workspaceId' | 'content'>, now = nowDate().toISOString()): ContextObject {
   return draftOf(note, withoutMarkers(note.content), { kind: 'note', noteId: note.id, at: now }, now);
 }
 
 /** a thought: saving the form closes it, like every «به مبنا» (`source.thoughtId`) */
-export function observationOfThought(thought: Pick<Thought, 'id' | 'nodeId' | 'createdAt' | 'workspaceId' | 'text' | 'facets'>, now = new Date().toISOString()): ContextObject {
+export function observationOfThought(thought: Pick<Thought, 'id' | 'nodeId' | 'createdAt' | 'workspaceId' | 'text' | 'facets'>, now = nowDate().toISOString()): ContextObject {
   return { ...draftOf(thought, thought.text, { kind: 'user', thoughtId: thought.id, quote: thought.text, at: now }, now), ...(thought.facets ? { facets: thought.facets } : {}) };
 }
 
@@ -54,7 +55,7 @@ export function madeFromLine<T extends Pick<ContextObject, 'status' | 'source'>>
  * thing of hers, so it is Confirmed at once (§۶۴), with the words as they were written as its origin. `form`: she went through the
  * item's form first (an observation, whose day she sees there; §۹۸), so its words, place, labels and dates are the ones she left in it.
  */
-export function toBasis(from: { thought: Thought } | { note: Note }, type: ContextType, form?: Record<string, unknown>, now = new Date().toISOString()) {
+export function toBasis(from: { thought: Thought } | { note: Note }, type: ContextType, form?: Record<string, unknown>, now = nowDate().toISOString()) {
   const own = 'thought' in from ? from.thought : from.note;
   const words = 'thought' in from ? from.thought.text : withoutMarkers(from.note.content);
   const facets = 'thought' in from ? from.thought.facets : undefined;

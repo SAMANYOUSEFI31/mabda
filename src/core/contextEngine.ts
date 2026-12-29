@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowMs } from './clock';
 import {  ContextObject,
   ContextRelationship,
   Contradiction,
@@ -42,7 +43,7 @@ export interface AmbiguityJudgment {
 export type AmbiguityMap = Record<string, AmbiguityJudgment>;
 
 // one definition of valid knowledge (validity.ts): an expired item never fills a gap or makes a workstream ready
-const activeOf = (objects: ContextObject[], now: Date | string | number = Date.now()) => objects.filter((o) => isValidKnowledge(o, now));
+const activeOf = (objects: ContextObject[], now: Date | string | number = nowMs()) => objects.filter((o) => isValidKnowledge(o, now));
 
 /** Persian-aware normalisation for title matching: ی/ک variants, ZWNJ, diacritics, case, spacing. */
 export function normalizeFa(text: string): string {
@@ -75,7 +76,7 @@ function hasNameOf(req: { label: string }, o: ContextObject): boolean {
 }
 
 /** The object that fills a required item, if any (same matching rule the readiness uses). Confirmed wins over Proposed; an explicit slot wins over a title match. */
-export function findForRequired(req: { key?: string; label: string }, objects: ContextObject[], now: Date | string | number = Date.now()): ContextObject | undefined {
+export function findForRequired(req: { key?: string; label: string }, objects: ContextObject[], now: Date | string | number = nowMs()): ContextObject | undefined {
   const rank = (o: ContextObject) => (o.status === 'Confirmed' && !o.assumption ? 0 : o.status === 'Confirmed' || o.status === 'Proposed' ? 1 : 2); // an assumption never counts as established
   return activeOf(objects, now)
     .filter((o) => fillsItem(req, o))
@@ -136,7 +137,7 @@ export function calculateReadinessAndGaps(
   objects: ContextObject[],
   _relationships: ContextRelationship[] = [],
   ambiguity: AmbiguityMap = {},
-  now: Date | string | number = Date.now(),
+  now: Date | string | number = nowMs(),
   /** the ONE «قدیمی» (decisionGraph.needsReview): a truth whose base changed is not settled, and one marked and accepted again is.
    *  Without it (a test, a sample) only the stored status is read */
   reviews?: { has: (id: string) => boolean },
@@ -411,7 +412,7 @@ function claimSeq(text: string, drop = false, keepCopula = false): { words: stri
 }
 export function detectContradictions(objects: ContextObject[], ctx: ContradictionContext = {}): Contradiction[] {
   const governs = ctx.governs ?? governanceOf({ objects, ...ctx });
-  const now = ctx.now ?? Date.now();
+  const now = ctx.now ?? nowMs();
   const active = objects.filter((o) => (o.status === 'Confirmed' || o.status === 'Proposed') && isValidKnowledge(o, now));
   const contradictions: Contradiction[] = [];
   const said = new Set<string>();

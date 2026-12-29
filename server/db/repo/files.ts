@@ -5,7 +5,7 @@
  */
 import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
-import { RepoError, Scope, StoredChunk, newId, now, rowToFile, claimId } from './shared.ts';
+import { among, RepoError, Scope, StoredChunk, newId, now, rowToFile, claimId } from './shared.ts';
 import type { FileStatus, StoredFile } from '../../../src/types/index.ts';
 
 export const filesMethods = {
@@ -48,8 +48,9 @@ export const filesMethods = {
     return r?.raw_text ?? undefined;
   },
 
-  listFiles(this: Repo, s: Scope): StoredFile[] {
-    return (this.db.prepare('SELECT * FROM files WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map((r) => rowToFile(r, this.chunkCount(s, r.id as string)));
+  listFiles(this: Repo, s: Scope, ids?: string[]): StoredFile[] {
+    const some = among('id', ids);
+    return (this.db.prepare(`SELECT * FROM files WHERE workspace_id = ? AND user_id = ?${some.sql} ORDER BY created_at DESC, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>).map((r) => rowToFile(r, this.chunkCount(s, r.id as string)));
   },
 
   setFileStatus(this: Repo, s: Scope, id: string, status: FileStatus, extra: { summary?: string; error?: string } = {}) {
