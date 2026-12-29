@@ -14,6 +14,9 @@ import { CHANGE_KIND_FA, basisChanges, latestItemChanges } from '../../core/chan
 import { useMemo } from 'react';
 import { compareOpening } from '../../core/truthCompare';
 import { MainSections } from '../../components/home/MainSections';
+import { ResumeList } from '../../components/home/ResumeList';
+import { trailHits } from '../../core/trail';
+import { useUnsentDrafts } from '../../services/unsentDrafts';
 import { WaitingPanel } from './WaitingPanel';
 import type { WaitingPanelProps } from './WaitingPanel';
 import { spaceTally } from '../../core/spaceTally';
@@ -27,7 +30,10 @@ import { Button, EmptyState, PageHead, } from '../../ui';
 import type { ReadyScope } from '../shared';
 
 
-export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection'>;
+export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection' | 'trail' | 'searchIdx' | 'handlePick'>;
+
+/** the last few places on «ادامهٔ کار» */
+const RESUME_SHOWN = 4;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
@@ -55,6 +61,12 @@ export function HomePage(p: HomePageProps) {
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
+  // «ادامهٔ کار»: a few, or it is a history; a closed thought is no work to go on with
+  const drafts = useUnsentDrafts(p.wid);
+  const lately = useMemo(() => {
+    const closed = new Set((data?.thoughts ?? []).filter((t) => t.status !== 'open').map((t) => t.id));
+    return trailHits(p.searchIdx, nodes, p.trail, RESUME_SHOWN, (kind, id) => kind === 'thought' && closed.has(id));
+  }, [p.searchIdx, nodes, p.trail, data?.thoughts]);
   const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => openSection(id, { view: 'basis' })} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;
   // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
   // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions §۴۹)
@@ -121,6 +133,7 @@ export function HomePage(p: HomePageProps) {
             <HomeSections
               sections={homeView}
               waiting={<WaitingPanel {...p} />}
+              resume={drafts.length + lately.length > 0 ? <ResumeList drafts={drafts} hits={lately} onOpen={p.handlePick} /> : undefined}
               places={<MainSections nodes={nodes} onOpen={(id) => openSection(id)} />}
               truthCount={count.truth}
               tally={stateRows}

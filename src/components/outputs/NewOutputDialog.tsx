@@ -60,7 +60,7 @@ export const NewOutputDialog: React.FC<{
   return (
     <Dialog open onClose={busy ? undefined : onClose} size="lg" activityKey="output_add" title={switcher ? 'افزودن' : 'افزودن خروجی'} steady={!!switcher}
       description="متنی که برای استفاده یا فرستادن آماده کرده‌ای."
-      dirty={!!text.trim() || !!name.trim() || labels.final().length > 0} onDiscard={() => { onText(''); onName(''); }}
+      dirty={!!text.trim() || !!name.trim() || labels.final().length > 0} keeps={!!text.trim() || !!name.trim()} onDiscard={() => { onText(''); onName(''); }}
       footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim()} onClick={() => void save()}>افزودن خروجی</Button></>}>
       <div className="flex flex-col gap-stack-lg">
         {switcher?.(node)}

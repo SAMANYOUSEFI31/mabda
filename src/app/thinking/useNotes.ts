@@ -27,7 +27,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
-  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThoughts, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, myNotes, openSection, sectionPlace, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
+  const { activeTab, remember, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThoughts, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, myNotes, openSection, sectionPlace, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -132,6 +132,7 @@ export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
    * in the same section, the way a confirmed knowledge keeps an edit as a draft (decisions §۵۳ ۲, §۵۶ ۷). Nothing is lost, nothing silent.
    */
   const handleUpdateNote = async (id: string, content: string, base?: string): Promise<boolean> => {
+    remember({ kind: 'note', id });
     const cur = data?.notes.find((n) => n.id === id);
     let r: Awaited<ReturnType<typeof dataApi.updateNote>> | undefined;
     try { r = await dataApi.updateNote(wid, id, content, base ?? cur?.updatedAt); } catch (e) {

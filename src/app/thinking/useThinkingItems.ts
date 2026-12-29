@@ -24,7 +24,7 @@ import type { KnowledgeScope } from '../knowledge/useKnowledge';
 export type ThinkingItemsScope = ReturnType<typeof useThinkingItems>;
 
 export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWentToTruth'>) {
-  const { attempt, together, data, nodes, openContext, sayWentToTruth, setAiRequest, toast, wid, workspaceContexts } = p;
+  const { attempt, remember, together, data, nodes, openContext, sayWentToTruth, setAiRequest, toast, wid, workspaceContexts } = p;
   // ── thinking items (derived from note lines; src/core/thinkingMarkers.ts) ──
   const thinking = useMemo(() => (data?.thoughts ?? []).map(thoughtItem).filter((t): t is NoteThinkingItem => !!t), [data?.thoughts]);
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
@@ -48,6 +48,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
       if (!r) return false;
       seen = r.thought.updatedAt;
     }
+    remember({ kind: 'thought', id: item.id! });
     const prevNodeId = item.nodeId;
     const aboutEdited = Boolean(about && (about.length !== had.size || about.some((t) => !had.has(`${t.kind}:${t.id}`))));
     const nodeChanged = Boolean(nodeId) && nodeId !== prevNodeId;

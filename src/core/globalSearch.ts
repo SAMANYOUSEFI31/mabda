@@ -19,6 +19,7 @@ import type { StoredFile, Thought } from '../types';
 import { sectionPath } from './nodeTree';
 import { normalizeText, tokenize } from './retrieval';
 import { kindWord } from './kinds';
+import type { SectionPlace } from './place';
 
 export type SearchKind = 'command' | 'node' | 'object' | 'thought' | 'note' | 'asset' | 'file';
 export const SEARCH_GROUP_LABEL: Record<SearchKind, string> = { command: 'فرمان‌ها', node: 'بخش‌ها', object: 'مبنا', thought: 'فکرها', note: 'یادداشت‌ها', asset: 'خروجی‌ها', file: 'فایل‌ها' };
@@ -44,6 +45,8 @@ export interface SearchHit {
   /** a piece of the text around the match, when the match is not in the title */
   snippet?: string;
   score: number;
+  /** «آخرین‌ها»: the list and reach she had in this section (core/trail.ts) */
+  section?: SectionPlace;
   /** the match is not in the title, so a snippet belongs under it (cut with `snippetFor` when not already present) */
   wantsSnippet?: boolean;
   /** the labels («برچسب») a typed word was found in, when its title and text do not have that word: the row says why it is here */
@@ -304,22 +307,6 @@ export function groupOrder(g: SearchGroups): SearchKind[] {
 export const FIRST_SHOWN = 5;
 export const MORE_STEP = 10;
 export const shownCount = (expanded: number | undefined): number => FIRST_SHOWN + (expanded ?? 0) * MORE_STEP;
-
-/**
- * «آخرین‌ها» (navigation.md «جست‌وجو و فرمان»: empty box = the latest): the ids last opened, newest first, read back
- * against the CURRENT index so a deleted or archived item never comes back. Commands are not remembered.
- */
-export function recentHits(index: SearchIndex, recent: Array<{ kind: SearchKind; id: string }>, max = 5): SearchHit[] {
-  const out: SearchHit[] = [];
-  for (const r of recent) {
-    const d = index.docs.find((x) => x.kind === r.kind && x.id === r.id);
-    if (d) out.push({ kind: d.kind, id: d.id, title: d.title, ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.path?.length ? { path: d.path } : {}), ...(d.state ? { state: d.state } : {}), score: 0 });
-    if (out.length >= max) break;
-  }
-  return out;
-}
-export const pushRecent = (recent: Array<{ kind: SearchKind; id: string }>, hit: Pick<SearchHit, 'kind' | 'id'>, max = 8) =>
-  hit.kind === 'command' ? recent : [{ kind: hit.kind, id: hit.id }, ...recent.filter((r) => !(r.kind === hit.kind && r.id === hit.id))].slice(0, max);
 
 /** a note's text without its marked thoughts (and the lines that continue them) */
 export function noteProse(content: string): string {

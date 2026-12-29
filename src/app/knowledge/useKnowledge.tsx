@@ -23,16 +23,17 @@ import { impactMessage } from '../../core/impactEngine';
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope) {
-  const { activeTab, attempt, together, contextViewMode, data, hereNode, openContext, openSection, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
+  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, openContext, openSection, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
   const handlePick = (hit: SearchHit) => {
     const n = nowMs();
     // looking at the truth canvas: Ctrl/⌘K to an item SHOWS it there (the inspector has «باز کردن»); anywhere else it opens
+    if (hit.kind === 'object' || hit.kind === 'file') remember({ kind: hit.kind, id: hit.id });
     if (hit.kind === 'object' && activeTab === 'context' && contextViewMode === 'canvas') { setCanvasReveal({ id: hit.id, n }); return; }
     if (hit.kind === 'object') { const o = workspaceContexts.find((x) => x.id === hit.id); if (o) openContext(o); return; }
-    if (hit.kind === 'node') { openSection(hit.id); return; }
+    if (hit.kind === 'node') { openSection(hit.id, hit.section); return; }
     if (hit.kind === 'note') {
       const nodeId = (data?.notes ?? []).find((x) => x.id === hit.id)?.nodeId;
       if (!nodeId) return;

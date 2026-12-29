@@ -38,6 +38,8 @@ interface Props {
   notice?: React.ReactNode;
   /** the main sections, where no sidebar shows them (a phone): under what waits, over the margin (§۱۷۷) */
   places?: React.ReactNode;
+  /** «ادامهٔ کار»: under what waits for her (§۱۷۹) */
+  resume?: React.ReactNode;
 }
 
 /** the margin sits beside the text from this width of host (the same 54rem as `.mb-margin__row` in components.css) */
@@ -59,7 +61,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, onCompare, notes, recent, notice, places }) => {
+export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, onCompare, notes, recent, notice, places, resume }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -120,7 +122,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, t
   ) : null;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
-    {(beside || sections.empty || !!first || !!notice || sections.waiting.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
+    {(beside || sections.empty || !!first || !!notice || !!resume || sections.waiting.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
           {sections.empty && !first ? (
@@ -149,6 +151,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, t
               {first}
             </>
           )}
+          {resume}
           {notice}
         </div>
       </MarginItem>

@@ -19,6 +19,7 @@ import { textInHand } from '../../services/freshBuild';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast, type ToastApi } from '../../ui';
 import { docAnchor, usePlace } from './usePlace';
+import { useTrail } from './useTrail';
 import { errText } from '../shared';
 import { refusedForGood } from '../../core/notStored';
 import type { TellHere } from '../../core/notStored';
@@ -282,6 +283,7 @@ export function useAppCore() {
   // UI state
   const [selectedSpecId, setSelectedSpecId] = useState<string>('main_positioning');
   const { activeTab, sectionPlace, setActiveTab, openSection, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading } = usePlace(currentWorkspaceId);
+  const { trail, remember } = useTrail(currentWorkspaceId);
   const [contextViewMode, setContextViewMode] = useState<'doc' | 'read' | 'table' | 'canvas'>(() => (docAnchor() ? 'read' : 'doc'));
   /** «فکر»: a list to review and decide, and a board to think on */
   const [thinkingView, setThinkingView] = useState<'list' | 'canvas'>('list');
@@ -342,6 +344,8 @@ export function useAppCore() {
     const up = data.nodes.find((n) => n.id === above.current);
     goPlace(up ? { tab: 'section', section: { nodeId: up.id, view: 'summary', own: false } } : { tab: 'home' }, { instead: true });
   }, [sectionPlace, data, currentWorkspaceId, goPlace]);
+  const placeKnown = !!sectionPlace && data?.workspace.id === currentWorkspaceId && data.nodes.some((n) => n.id === sectionPlace.nodeId);
+  useEffect(() => { if (sectionPlace && placeKnown) remember({ kind: 'section', section: sectionPlace }); }, [sectionPlace, placeKnown, remember]);
   // the old «گفتگو» destination: it left the navigation; anything that still points to it lands in «درخواست برای AI»
   useEffect(() => { if (activeTab === 'chat') { setActiveTab('home'); setAiRequest({ scopeNodeId: chatScope ?? '' }); } }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -365,6 +369,7 @@ export function useAppCore() {
   /** notes: one of them, among all; a section's, on its own page */
   const openNotes = (nodeId?: string, noteId?: string) => {
     setLanding({ noteId });
+    if (noteId) remember({ kind: 'note', id: noteId });
     if (nodeId && !noteId && known(nodeId)) openSection(nodeId, { view: 'notes', own: true }); else setActiveTab('notes');
   };
 
@@ -392,6 +397,7 @@ export function useAppCore() {
   const closeContext = () => { const back = backTo.current; leaveContext(); back?.(); };
   const openContext = (obj: ContextObject | null, nodeId = defaultNodeId(nodes), from?: () => void) => {
     if (!here()) return; // an answer that came after she left this space does not open its item over another one
+    if (obj?.id) remember({ kind: 'object', id: obj.id });
     // the same stored item, or a blank form over a blank form, is the form already open; anything else (drafts have no id) is another one
     const same = obj?.id ? obj.id === selectedContextObject?.id : obj === selectedContextObject;
     const go = () => { if (!isContextModalOpen) backTo.current = from ?? null; if (!same || !isContextModalOpen) setOpening((n) => n + 1); setSelectedContextObject(obj); setModalDefaultNodeId(nodeId); setIsContextModalOpen(true); };
@@ -405,5 +411,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, sectionPlace, setActiveTab, openSection, pageFilter, setPageFilter, hereNode, landing, setLanding, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, openThinkingSpace, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { trail, remember, appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, sectionPlace, setActiveTab, openSection, pageFilter, setPageFilter, hereNode, landing, setLanding, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, openThinkingSpace, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

@@ -190,7 +190,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, open, onClose, nodes,
       // the counterpart of «حقیقت»'s line under the same switch: what belongs here, in her words (content.md rule 13)
       description={note ? 'همان‌طور که هست می‌ماند و جایی فرستاده نمی‌شود.' : switcher ? 'هر چه هنوز قطعی نیست.' : undefined}
       // × / Esc with words in the box asks first; «دور ریختن» empties it (the draft lives in the caller, so «ادامه» loses nothing)
-      dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); }}
+      dirty={!!text.trim()} keeps onDiscard={() => { onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); }}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
       footer={<><Button variant="ghost" data-cancel onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && rows.length === 0)} onClick={() => void save()} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{note ? 'افزودن یادداشت' : count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />

@@ -25,18 +25,12 @@ import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 import { letterKeysOn } from '../../core/shortcuts';
 import { useUnsentReminder } from '../../components/shared/UnsentAdds';
+import { readDraft, writeDraft } from '../../services/unsentDrafts';
+import type { DraftOf } from '../../services/unsentDrafts';
 import { useContinuous } from '../../components/shared/continuousAdd';
 
 const QuickCaptureDialog = lazyNamed(() => import('../../components/thinking/QuickCaptureDialog'), 'QuickCaptureDialog', { warm: true });
 const NewOutputDialog = lazyNamed(() => import('../../components/outputs/NewOutputDialog'), 'NewOutputDialog', { warm: true });
-
-// one unsent draft PER SPACE: a thought begun in one space must never show up (or be saved) in another
-// («quickNote»: the tick under those words, so a refresh does not turn minutes into an open thought. «noteDraft»: the separate note box
-// of a page open since before §۱۴۴; its words are taken into this box, ticked, never left behind)
-type DraftOf = 'quickDraft' | 'quickNote' | 'noteDraft' | 'outputDraft' | 'outputName';
-const draftKey = (of: DraftOf, wid: string) => `mabda.${of}.${wid}`;
-const readDraft = (of: DraftOf, wid: string): string => { try { return sessionStorage.getItem(draftKey(of, wid)) ?? ''; } catch { return ''; } };
-const writeDraft = (of: DraftOf, wid: string, text: string) => { try { if (text) sessionStorage.setItem(draftKey(of, wid), text); else sessionStorage.removeItem(draftKey(of, wid)); } catch { /* optional */ } };
 
 /** the unsent text survives a refresh (sessionStorage: it goes with the tab, so it never lingers on a shared device), and belongs
  *  to the space it was typed in: switching spaces shows that space's own draft (or none) */

@@ -23,13 +23,15 @@ import { letterKeysOn } from '../../core/shortcuts';
 export type SearchScope = ReturnType<typeof useSearch>;
 
 export function useSearch(p: AppCoreScope) {
-  const { data, myNotes, nodes, openNotes, openThinkingSpace, workspaceContexts, toast } = p;
+  const { data, remember, myNotes, nodes, openNotes, openThinkingSpace, workspaceContexts, toast } = p;
   // ── global search (Ctrl/⌘+K): the index is built once per data change; notes are for DISPLAY here, never for an AI ──
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
   const [canvasReveal, setCanvasReveal] = useState<{ id: string; n: number } | null>(null);
   const [savedPackCount, setSavedPackCount] = useState(0);
-  const [focusAsset, setFocusAsset] = useState<{ id: string; n: number } | null>(null);
+  const [focusAsset, showAsset] = useState<{ id: string; n: number } | null>(null);
+  /** one output, among all, open */
+  const setFocusAsset = (to: { id: string; n: number }) => { remember({ kind: 'asset', id: to.id }); showAsset(to); };
   // UX-04: one list of unresolved contradictions for the whole app (home counter, panel, tree, table, detail, search)
   // a working assumption of «فکر» is checked against the red lines and facts too (decisions §۵۸): the engines see it flagged
   const contradictions = useMemo(() => unresolvedContradictions(withAssumptions(workspaceContexts, data?.thoughts), data?.pairJudgments ?? [], { nodes, relationships: data?.relationships ?? [] }), [workspaceContexts, data?.thoughts, data?.pairJudgments, nodes, data?.relationships]);
@@ -83,6 +85,7 @@ export function useSearch(p: AppCoreScope) {
   const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
   /** one thought, where it lives: «فکر» with no filter, at its own row */
   const openThought = (id: string) => {
+    remember({ kind: 'thought', id });
     // a closed thought is under «فکرهای بسته» (§۱۰۶, §۱۲۵): that part opens with it
     openThinkingSpace(undefined, undefined, false, (data?.thoughts ?? []).find((x) => x.id === id)?.status === 'resolved'); revealWhenThere(`thought-${id}`);
     // one row among many, often near the end of the page where it can't reach the top: it is marked for a moment, so it is found at once

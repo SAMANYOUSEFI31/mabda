@@ -34,7 +34,7 @@ const notRead = (e: unknown): never => {
 };
 
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
-  const { appToast, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, toast, updateWorkspace, wid, workspacesRef } = p;
+  const { appToast, remember, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
   const persistDeliverable = async (del: GeneratedDeliverable) => {
     // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)
@@ -57,6 +57,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
    * text it replaces. 'changed' = the output was saved elsewhere meanwhile: the screen takes the stored one and her words stay in the form.
    */
   const handleEditOutput = async (base: GeneratedDeliverable, edit: { title: string; content: string }, reasons: StaleReason[]): Promise<'saved' | 'changed' | 'failed'> => {
+    remember({ kind: 'asset', id: base.id });
     const put = async (d: GeneratedDeliverable, seen: GeneratedDeliverable) => {
       const r = await dataApi.saveDeliverable(wid, d, seen.updatedAt ?? seen.createdAt);
       return r.deliverable;
