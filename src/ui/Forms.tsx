@@ -65,7 +65,7 @@ export function TextField({ personal, label, hint, error, required, disabled, id
       <span className={cx('mb-inputwrap', iconStart && 'has-start', (iconEnd || endAction) && 'has-end')}>
         {iconStart && <Icon name={iconStart} size="md" className="mb-inputwrap__icon is-start" />}
         <input
-          id={fid} type={type} disabled={disabled} readOnly={readOnly || still} aria-required={required || undefined} data-force={forceState}
+          id={fid} type={type} disabled={disabled} readOnly={readOnly || still} data-still={still || undefined} aria-required={required || undefined} data-force={forceState}
           aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
           className={cx('mb-field__input', 'body', SIZE_CLS[size])} {...rest}
         />
@@ -125,7 +125,7 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
   return (
     <FieldShell id={fid} personal={personal} label={label} aria-required={required || undefined} hint={hint} error={error} disabled={disabled} className={className} counter={counter} labelEnd={labelEnd}>
       <textarea
-        ref={setRef} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} readOnly={readOnly || still} aria-required={required || undefined}
+        ref={setRef} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} readOnly={readOnly || still} data-still={still || undefined} aria-required={required || undefined}
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
         onChange={(e) => { setLen(e.target.value.length); onChange?.(e); }}
         onPaste={(e) => { if (still) return; if (pasteShape && pasteShaped(e, pasteShape)) return; onPaste?.(e); }}

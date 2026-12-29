@@ -497,6 +497,17 @@ try {
       await page.locator('main .mb-items-host [class*=mb-card]').filter({ hasNotText: 'لحن پاسخ به مشتری' }).first().click(); await box.waitFor(); await box.fill('متن فرم دوم'); await sent; await wait(600); await page.unrouteAll();
       assert.equal(await box.count() ? await box.inputValue() : '(closed)', 'متن فرم دوم');
     });
+    await guard('while it waits the box keeps the focus and its look; an answer that never comes sets the form free, with the words in it', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متنی که جوابش نمی‌آید'); await box.focus();
+      const look = () => box.evaluate((e) => { const c = getComputedStyle(e); return [document.activeElement === e, e.selectionStart, c.backgroundColor, c.borderColor, c.color, e.offsetHeight].join(); });
+      await wait(400); const was = await look(); await page.route(ACT, (r) => (r.request().method() === 'GET' ? r.fallback() : undefined)); // held for good
+      await page.clock.install(); await page.keyboard.press('Control+Enter'); await page.waitForFunction(() => document.querySelector('#context-content').readOnly, null, { timeout: 3000 });
+      await page.clock.runFor(1000); await page.getByRole('status').filter({ hasText: 'در انتظار جواب سرور' }).waitFor({ state: 'attached', timeout: 3000 }); assert.equal(await look(), was, 'the box moved, lost the focus or changed its look');
+      for (let i = 0; i < 30 && await box.evaluate((e) => e.readOnly); i++) { await page.clock.runFor(10_000); await wait(60); }
+      assert.equal(await box.evaluate((e) => e.readOnly), false, 'the form is still locked after five minutes'); assert.equal(await box.inputValue(), 'متنی که جوابش نمی‌آید');
+      await page.getByText('معلوم نیست ذخیره شد').first().waitFor({ timeout: 5000 }); await page.clock.resume(); await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
     await guard('a note edited in its own place: the same, and the answer does not close another note she opened meanwhile', async () => {
       if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
       await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');

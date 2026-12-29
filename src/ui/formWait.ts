@@ -1,5 +1,6 @@
 import { createContext, createElement, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useShownBusy } from './useShownBusy.ts';
 
 /**
  * Between a press and its answer the words in a form stand still (docs/decisions §۱۵۹). On a slow line that is seconds: what was typed
@@ -16,7 +17,13 @@ export function useFormWait(also = false) {
 }
 
 /** a small form that stands in the page itself: the same rule as in a dialog */
-export const FormScope = ({ children }: { children: ReactNode }) => createElement(FormWait.Provider, { value: useFormWait() }, children);
+export function FormScope({ children }: { children: ReactNode }) {
+  const wait = useFormWait();
+  return createElement(FormWait.Provider, { value: wait }, createElement(FormWaitSaid, { waiting: wait.waiting }), children);
+}
+
+/** the eye sees the button at work; a screen reader is told, once it is long enough to be shown at all */
+export const FormWaitSaid = ({ waiting }: { waiting: boolean }) => createElement('span', { role: 'status', className: 'mb-sr' }, useShownBusy(waiting) ? 'در انتظار جواب سرور' : '');
 
 /** the button's side: it holds the form it stands in for as long as it is loading */
 export function useHoldsForm(loading: boolean): void {

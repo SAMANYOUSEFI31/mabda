@@ -15,7 +15,7 @@ import type { StatusIntent } from './Display.tsx';
 import { findsAll } from '../core/persianFold';
 import { isDialogActivityKey } from '../core/activity';
 import type { DialogActivityKey } from '../core/activity';
-import { FormWait, useFormWait } from './formWait.ts';
+import { FormWait, FormWaitSaid, useFormWait } from './formWait.ts';
 
 /* ---------------- Dialog ---------------- */
 export interface DialogProps {
@@ -334,6 +334,7 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
           </div>
           {description && <p id={`${id}-d`} className="mb-dialog__desc body-sm">{description}</p>}
         </div>
+        <FormWaitSaid waiting={wait.waiting} />
         {children && <div className="mb-dialog__body" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}><DialogFootContext.Provider value={false}>{children}</DialogFootContext.Provider></div>}
         {/* no form is saved over a date it could not read: one rule here, by role (the main action), as Ctrl/⌘+Enter above */}
         {footer && <div className="mb-dialog__foot" onClickCapture={(e) => { if ((e.target as Element).closest('.mb-btn--primary') && stopAtUnreadDate(panel.current?.querySelector(':scope > .mb-dialog__body'))) { e.preventDefault(); e.stopPropagation(); } }}><DialogFootContext.Provider value={true}>{footer}</DialogFootContext.Provider></div>}
