@@ -5,6 +5,7 @@
  */
 
 import type { ContextType } from '../types';
+import { closedFences, unwrapFence } from './lineShape';
 
 /** the block kind of each kind of «مبنا» (kinds.ts) */
 export type ContextBlockKind = 'decision' | 'fact' | 'observation' | 'constraint' | 'principle';
@@ -42,12 +43,6 @@ const kindOf = (name: string): ParsedKind => KINDS[name.toLowerCase().replace(/[
 const plain = (s: string) => s.replace(/^[#>*\-\s`]+/, '').replace(/[*_`]/g, '').trim();
 const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-/** an answer that is one big code fence is unwrapped (some chat UIs do that) */
-export function unwrapFence(text: string): string {
-  const m = text.trim().match(/^```[a-zA-Z]*\n([\s\S]*?)\n```$/);
-  return m ? m[1] : text;
-}
-
 /** null when the text has no recognised heading at all (caller falls back to the AI parser) */
 export function parseByHeadings(input: string): ParsedBlock[] | null {
   const lines = unwrapFence(input).replace(/\r\n?/g, '\n').split('\n');
@@ -55,10 +50,9 @@ export function parseByHeadings(input: string): ParsedBlock[] | null {
   const drafts: Draft[] = [];
   let cur: Draft | null = null;
   const pre: string[] = [];
-  let inFence = false;
-  for (const line of lines) {
-    if (/^\s*```/.test(line)) inFence = !inFence;
-    const m = inFence ? null : line.match(HEADING);
+  const code = closedFences(lines);
+  for (const [i, line] of lines.entries()) {
+    const m = code[i] ? null : line.match(HEADING);
     if (m) {
       cur = { kind: kindOf(m[1]), title: (m[2] ?? '').trim(), body: [] };
       drafts.push(cur);
@@ -69,7 +63,8 @@ export function parseByHeadings(input: string): ParsedBlock[] | null {
   const out: ParsedBlock[] = [];
   // the pack marker is bookkeeping, not part of the answer
   const preText = pre.join('\n').replace(/<!--\s*mabda-(?:pack|thoughts):[A-Za-z0-9_,\s-]+-->/g, '').trim();
-  if (preText) out.push({ id: 'p0', kind: 'paragraph', title: clip(plain(preText.split('\n')[0])), markdown: preText, method: 'headings' });
+  // a lone mark of code before the first item (its end was lost in copying) says nothing
+  if (preText && !/^(`{3,}|~{3,})\w*$/.test(preText)) out.push({ id: 'p0', kind: 'paragraph', title: clip(plain(preText.split('\n')[0])), markdown: preText, method: 'headings' });
   drafts.forEach((d, i) => {
     const body = d.body.join('\n').trim();
     if (!body && !d.title) return;

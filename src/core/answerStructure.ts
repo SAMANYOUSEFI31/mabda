@@ -14,7 +14,7 @@
 import type { ParsedBlock } from './answerParser';
 import { rowCells } from './tableRow';
 import { isQuestionLine } from './thinkingMarkers';
-import { FENCE_LINE, HEADING_LINE, TABLE_LINE } from './lineShape';
+import { closedFences, fenceReader, HEADING_LINE, TABLE_LINE, unwrapFence } from './lineShape';
 
 /** a line that is only bold text («**گزینهٔ اول**», «**قیمت:**»): chat answers use it as a small heading */
 const BOLD_HEAD = /^\s{0,3}\*\*([^*\n]{1,120}?)\*\*\s*[:：]?\s*$/;
@@ -43,10 +43,11 @@ export function looksStructured(text: string): boolean {
   if (t.split('\n').filter((l) => l.trim()).length < 3) return false;
   if (/(^|\n)\s*\|.*\|\s*\n\s*\|?\s*:?-{3,}/.test(t)) return true;
   // a heading line (outside a code block) and two or more items: a bold line counts only where it stands alone, as in the parser
-  let fence = false, prevBlank = true, heads = 0;
-  for (const l of t.split('\n')) {
-    if (FENCE_LINE.test(l)) { fence = !fence; continue; }
-    if (!fence && (HEADING_LINE.test(l) || (prevBlank && BOLD_HEAD.test(l)))) heads++;
+  let prevBlank = true, heads = 0;
+  const lines = t.split('\n'), code = closedFences(lines);
+  for (const [i, l] of lines.entries()) {
+    if (code[i] === 'open' || code[i] === 'close') continue;
+    if (!code[i] && (HEADING_LINE.test(l) || (prevBlank && BOLD_HEAD.test(l)))) heads++;
     prevBlank = !l.trim();
   }
   return heads > 0 && (parseByStructure(t)?.length ?? 0) > 1;
@@ -58,7 +59,7 @@ interface Unit { kind: 'text' | 'list' | 'table' | 'code'; lines: string[]; /** 
 function unitsOf(lines: string[]): Unit[] {
   const out: Unit[] = [];
   let cur: Unit | null = null;
-  let fence: string | null = null;
+  const codeAt = fenceReader();
   const close = () => {
     if (cur) {
       // trailing blank lines of a list are not part of it
@@ -70,9 +71,8 @@ function unitsOf(lines: string[]): Unit[] {
   };
   const open = (kind: Unit['kind'], i: number) => { close(); cur = { kind, lines: [], from: i, to: i }; };
   lines.forEach((line, i) => {
-    if (fence) { cur!.lines.push(line); if (line.trim().startsWith(fence)) { fence = null; close(); } return; }
-    const f = FENCE_LINE.exec(line);
-    if (f) { open('code', i); cur!.lines.push(line); fence = f[1]; return; }
+    const code = codeAt(line);
+    if (code) { if (code === 'open') open('code', i); cur!.lines.push(line); if (code === 'close') close(); return; }
     if (!line.trim()) {
       // a blank line inside a list (between its items, or before an indented continuation) does not end it
       if (cur?.kind === 'list') { cur.lines.push(line); return; }
@@ -123,16 +123,13 @@ const kindOf = (md: string, heading?: string): ParsedBlock['kind'] => {
  */
 export function parseByStructure(input: string): ParsedBlock[] | null {
   const text = input.replace(/\r\n?/g, '\n').replace(MARKERS, '').trim();
-  const m = text.match(/^```[a-zA-Z]*\n([\s\S]*?)\n```$/);
-  const lines = (m ? m[1] : text).split('\n');
+  const lines = unwrapFence(text).split('\n');
   type Section = { title?: string; level: number; path: string[]; lines: string[] };
   const sections: Section[] = [{ level: 0, path: [], lines: [] }];
   const stack: Array<{ level: number; name: string }> = [];
-  let fence: string | null = null;
-  for (const line of lines) {
-    const f = FENCE_LINE.exec(line);
-    if (fence) { if (line.trim().startsWith(fence)) fence = null; sections[sections.length - 1].lines.push(line); continue; }
-    if (f) { fence = f[1]; sections[sections.length - 1].lines.push(line); continue; }
+  const code = closedFences(lines);
+  for (const [i, line] of lines.entries()) {
+    if (code[i]) { sections[sections.length - 1].lines.push(line); continue; }
     const h = HEADING_LINE.exec(line);
     const b = h ? null : BOLD_HEAD.exec(line);
     // a bold line is a heading only when it stands alone (a blank line or a heading before it): «**مهم:** متن» stays text

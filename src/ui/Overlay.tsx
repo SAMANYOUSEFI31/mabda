@@ -12,6 +12,7 @@ import { Button, DialogFootContext, IconButton } from './Button.tsx';
 import { stopAtUnreadDate } from './DateField.tsx';
 import { shiftInto } from './keyboard.ts';
 import type { StatusIntent } from './Display.tsx';
+import { findsAll } from '../core/persianFold';
 import { isDialogActivityKey } from '../core/activity';
 import type { DialogActivityKey } from '../core/activity';
 
@@ -911,16 +912,17 @@ function MenuRows({ items, id, quiet, close }: { items: MenuItem[]; id: string; 
   );
 }
 
+/** the rows of a long menu that the typed words find, by the one rule of every search box (persianFold.findsAll); `keep` rows always stay */
+export const filterMenuItems = (items: MenuItem[], query: string): MenuItem[] => (query.trim()
+  ? items.filter((it) => it.keep || (!it.divider && !it.choice && findsAll(it.text ?? (typeof it.label === 'string' ? it.label : ''), query)))
+  : items);
+
 export function Menu({ trigger, items: rawItems, label = 'منو', align = 'start', side = 'bottom', className, filter }: MenuProps) {
   const allItems = tidyMenuItems(rawItems);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const searchable = !!filter && allItems.filter((it) => it.onSelect && !it.keep).length > (filter.over ?? 7);
-  const norm = (t: string) => t.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').toLocaleLowerCase('fa').trim();
-  const q = norm(query);
-  const items = searchable && q
-    ? allItems.filter((it) => it.keep || (!it.divider && !it.choice && norm(it.text ?? (typeof it.label === 'string' ? it.label : '')).includes(q)))
-    : allItems;
+  const items = searchable ? filterMenuItems(allItems, query) : allItems;
   const search = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLSpanElement>(null);
   const btn = useRef<HTMLElement | null>(null);
@@ -982,8 +984,8 @@ export function Menu({ trigger, items: rawItems, label = 'منو', align = 'star
                 onChange={(e) => setQuery(e.target.value)} className="mb-field__input body" />
             </div>
           )}
-          {searchable && q && items.every((it) => it.keep || it.divider) && <p role="none" className="mb-menu__empty body-sm">چیزی پیدا نشد.</p>}
-          <MenuRows items={items} id={id} quiet={!!q} close={close} />
+          {searchable && query.trim() && items.every((it) => it.keep || it.divider) && <p role="none" className="mb-menu__empty body-sm">چیزی پیدا نشد.</p>}
+          <MenuRows items={items} id={id} quiet={searchable && !!query.trim()} close={close} />
         </div>,
         document.body,
       )}
