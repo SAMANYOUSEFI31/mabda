@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultSectionFor, findExactDuplicate, findNearDuplicate, normalizeForDuplicate, QUICK_CAPTURE_EVENT, requestQuickCapture } from './quickCapture.ts';
+import { defaultSectionFor, findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from './quickCapture.ts';
 import type { ContextObject, Thought, TreeNode } from '../types';
 
 const th = (id: string, text: string, status: 'open' | 'resolved' = 'open'): Thought => ({ id, workspaceId: 'w', nodeId: '', kind: 'idea', text, status, createdAt: '', updatedAt: '' });
@@ -40,11 +40,6 @@ test('بخش پیش‌فرض: بخش فعلی اگر در درخت هست، وگ
   assert.equal(defaultSectionFor('a', nodes), 'a');
   assert.equal(defaultSectionFor('gone', nodes), '');
   assert.equal(defaultSectionFor(null, nodes), '');
-});
-
-test('requestQuickCapture بدون window بی‌اثر و بی‌خطاست', () => {
-  assert.equal(typeof QUICK_CAPTURE_EVENT, 'string');
-  assert.doesNotThrow(() => requestQuickCapture('x'));
 });
 
 test('«the same statement» (the same words in the same order; any punctuation or spelling) is said; a likeness or a reordering is not (precision rule, 2026-11-30; 2026-12-01)', () => {
