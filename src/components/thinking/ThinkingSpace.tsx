@@ -25,6 +25,7 @@ import { ACTS } from '../../core/itemActions';
 import { ClosedThoughts } from './ClosedThoughts';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { AttentionFilter } from '../shared/AttentionFilter';
+import type { Reviews } from '../../core/contextStatus';
 import type { AssumptionHandlers } from './AssumptionActions';
 import { kindWord } from '../../core/kinds';
 import { hasLabel, labelsOf } from '../../core/labels';
@@ -71,6 +72,8 @@ interface Props {
   onReopen: (item: NoteThinkingItem) => Promise<void>;
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   onOpenObject: (o: ContextObject) => void;
+  /** which items of «مبنا» are «قدیمی» today: a closed question says it about its answer (§۱۷۲) */
+  reviews: Reviews;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions §۵۸) */
   assumption?: AssumptionHandlers;
 }
@@ -238,7 +241,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             <h2 className="title-3 text-text-default">فکرهای بسته ({formatNumber(closed.length)})</h2>
             <Button size="sm" variant="ghost" iconEnd="ChevronLeft" data-testid="thinking-to-open" onClick={() => p.onClosedOpenChange(false)}>{empty ? 'فکرهای باز' : `فکرهای باز (${formatNumber(shownThoughts.length)})`}</Button>
           </div>
-          <ClosedThoughts items={closed} objects={p.objects} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId ?? ''} optionTitles={p.optionTitles} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
+          <ClosedThoughts items={closed} objects={p.objects} reviews={p.reviews} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId ?? ''} optionTitles={p.optionTitles} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
         </section>
       )}
 

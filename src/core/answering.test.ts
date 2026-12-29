@@ -17,10 +17,11 @@ const item = (id: string, over: Partial<ContextObject> = {}): ContextObject => (
 
 test('a closed question says the answer that holds today, and nothing where there is none', () => {
   const t = { resolvedObjectId: 'a' };
-  const says = (...objects: ContextObject[]) => { const a = answerOf(t, objects, '2026-12-29T08:00:00Z'); return a && [a.item.id, a.how]; };
+  const says = (...objects: ContextObject[]) => { const a = answerOf(t, objects, new Set(['late']), '2026-12-29T08:00:00Z'); return a && [a.item.id, a.how]; };
   assert.deepEqual(says(item('a', { content: 'متن امروز' })), ['a', 'holds']);
   assert.deepEqual(says(item('a', { status: 'Superseded', supersededById: 'b' }), item('b', { source: undefined })), ['b', 'holds']);
   assert.deepEqual([says(item('a', { status: 'Proposed' })), says(item('a', { status: 'Archived' })), says(item('a', { validUntil: '2026-12-01' }))], [['a', 'waits'], ['a', 'archived'], ['a', 'expired']]);
+  assert.deepEqual([says(item('a', { status: 'Superseded', supersededById: 'late' }), item('late')), says(item('a'), item('late'))], [['late', 'stale'], ['a', 'holds']], 'an answer that needs a look says so');
   assert.equal(says(item('a', { status: 'Superseded', supersededById: 'b' })), undefined, 'what replaced it was erased');
   assert.equal(says(item('a', { status: 'Superseded', supersededById: 'a' })), undefined, 'a circle ends');
   assert.equal(answerOf({}, [item('a')]), undefined, 'erased: the thought points at nothing');

@@ -40,6 +40,6 @@ export type { TallyRow } from './Tally.tsx';
 export { leave, useLeaving } from './leaving.ts';
 export { prefersReducedMotion } from './motion.ts';
 export { useMedia, PHONE } from './useMedia.ts';
-export { useRoom } from './useRoom.ts';
+export { hasRoom, useRoom } from './useRoom.ts';
 export { askConfirm, ConfirmHost } from './confirm.tsx';
 export type { ConfirmAsk } from './confirm.tsx';

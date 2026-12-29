@@ -7,7 +7,7 @@ import React, { startTransition, useEffect, useLayoutEffect, useRef, useState } 
 import { flushSync } from 'react-dom';
 import { besideEachOther, partsInView } from '../../core/thinkingParts';
 import type { ThinkingView } from '../../core/thinkingParts';
-import { cx, useRoom } from '../../ui';
+import { cx, hasRoom, useRoom } from '../../ui';
 import { viewEnterClass } from '../../ui/pageTransition';
 
 /** what the two columns need to be read: a thought with its steps beside it (about 35rem), a note (about 20.5rem) and the space
@@ -41,6 +41,9 @@ const AtOnce: React.FC<{ on: boolean; children: React.ReactNode }> = ({ on, chil
   return <>{body}</>;
 };
 
+/** does this browser keep the page still when what is above grows? Where it does, a scroll it made by itself is not hers */
+const holdsStill = () => typeof CSS !== 'undefined' && CSS.supports('overflow-anchor', 'auto');
+
 /** the row she is reading in a part: the first one that is not above the window */
 const rowInSight = (part: HTMLElement | null) => {
   if (!part || window.scrollY < 1) return undefined;
@@ -62,7 +65,8 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
   const both = besideEachOther({ room, ...has });
   const el = useRoom<HTMLDivElement>(BESIDE_ROOM, (now) => {
     if (now === room) return;
-    const was = kept.current, seen = was && was.y === window.scrollY && was.li.isConnected ? was : rowInSight(parts[last.current].current);
+    const was = kept.current, moved = window.scrollY - (was?.y ?? 0);
+    const seen = was?.li.isConnected && (!moved || !holdsStill()) ? { li: was.li, top: was.top - moved } : rowInSight(parts[last.current].current);
     const go = () => { setRoom(now); if (besideEachOther({ room: now, ...has }) !== beside) onBeside(!beside); if (!now && last.current !== view) onView(last.current); };
     // the first look is inside React's own commit; the later ones come from the observer, and the row must be put back before the paint
     if (!settled.current) { go(); return; }
@@ -71,20 +75,20 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
     if (seen?.li.isConnected) window.scrollBy(0, seen.li.getBoundingClientRect().top - seen.top);
   });
   // where the row was before the width changed. By the time the change is heard the rows have already been laid out anew, and Safari does not
-  // hold the page still over that as other browsers do; so it is noted after every scroll and every change, never in the frame of a new width
-  const kept = useRef<{ li: HTMLElement; top: number; y: number } | undefined>(undefined), noted = useRef({ frame: 0, width: 0 });
-  const note = useRef(() => {
-    cancelAnimationFrame(noted.current.frame);
-    noted.current.frame = requestAnimationFrame(() => {
-      const width = el.current?.clientWidth ?? 0;
-      if (width !== noted.current.width) { noted.current.width = width; note.current(); return; }
-      const row = rowInSight(parts[last.current].current);
-      kept.current = row && { ...row, y: window.scrollY };
-    });
+  // hold the page still over that as other browsers do; so it is noted after every scroll and every change, never in the frame of a new width,
+  // nor while a width that turns the page is still unanswered (Safari may draw more than one frame before it tells)
+  const kept = useRef<{ li: HTMLElement; top: number; y: number } | undefined>(undefined), noted = useRef({ frame: 0, width: 0, room });
+  const look = useRef(() => {
+    if (!el.current || hasRoom(el.current, BESIDE_ROOM) !== noted.current.room) return;
+    const width = el.current.clientWidth;
+    if (width !== noted.current.width) { noted.current.width = width; note.current(); return; }
+    const row = rowInSight(parts[last.current].current);
+    kept.current = row && { ...row, y: window.scrollY };
   });
-  useEffect(() => { note.current(); });
+  const note = useRef(() => { cancelAnimationFrame(noted.current.frame); noted.current.frame = requestAnimationFrame(() => look.current()); });
+  useEffect(() => { noted.current.room = room; note.current(); });
   useEffect(() => {
-    const now = () => note.current(), frames = noted.current;
+    const now = () => look.current(), frames = noted.current;
     window.addEventListener('scroll', now, { passive: true });
     return () => { window.removeEventListener('scroll', now); cancelAnimationFrame(frames.frame); };
   }, []);
