@@ -31,6 +31,12 @@ test('two steps in a row are two steps; a step that is not quiet is heard by the
   await later(160); assert.deepEqual(heard, ['{"tab":"thinking"}']); assert.deepEqual(entries, [{ tab: 'home' }, { tab: 'assets' }]);
 });
 
+test('a step over the page (a dialog) leaves the page where it is: the browser brings no scroll back with it, and does again after', async () => {
+  const w = history as unknown as { scrollRestoration: string }; w.scrollRestoration = 'auto';
+  pageHistory.write(() => pageHistory.pushOver({ tab: 'assets', mbOverlay: true })); assert.equal(w.scrollRestoration, 'manual');
+  pageHistory.write(pageHistory.backQuietly); await later(); assert.equal(w.scrollRestoration, 'auto'); assert.deepEqual(history.state, { tab: 'assets' });
+});
+
 test('a step that never lands does not hold the rest for good', async () => {
   at = 0; pageHistory.write(pageHistory.backQuietly); let done = false; pageHistory.write(() => { done = true; });
   await later(1700); assert.ok(done);

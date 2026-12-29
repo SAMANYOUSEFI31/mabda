@@ -10,8 +10,10 @@
  */
 import type { ItemState } from './itemActions';
 import type { Note, Thought } from '../types';
+import { needsAnswer } from './answering';
 import { isPendingNote } from './pendingNote';
-import { parseThinking } from './thinkingMarkers';
+import { parseThinking, withoutMarkers } from './thinkingMarkers';
+import { foldLines, markdownExcerpt } from './markdownPlain';
 import { OPTION_LINE } from './lineShape';
 
 
@@ -82,6 +84,10 @@ export const onlyWords = (t: Pick<Thought, 'workingSince' | 'reviewBy' | 'facets
  */
 export const wholeNote = (content: string, holdsThoughts: boolean): boolean => !!content.trim() && !holdsThoughts;
 
+/** several thoughts kept together, an open question among them: sent whole, the question would stand in «مبنا» as settled (§۱۷۲) */
+export const holdsQuestion = (note: Pick<Note, 'id' | 'content' | 'asThought'>, thoughts: Array<Line & { status?: string }>): boolean =>
+  thoughts.some((t) => t.sourceNoteId === note.id && !t.sourceState && t.status !== 'resolved' && needsAnswer(t.kind)) && keepsThoughtsOnly(note, thoughts);
+
 /**
  * The one line of a note that has only one, and is not a thought yet; null otherwise (decisions §۱۴۶). There the line IS the note, so what
  * is done with either is one list: a mark on the line would leave the same sentence twice, as a note and as a thought.
@@ -94,3 +100,9 @@ export function onlyLine(content: string, holdsThoughts: boolean): string | null
 /** what the «⋯» of a note depends on (core/itemActions.ts), read the same way in the list and on the canvas */
 export const noteState = (n: Pick<Note, 'id' | 'content' | 'earlierTexts'>, thoughts: Array<{ noteId: string; sourceState?: string }>): ItemState['note'] =>
   ({ whole: wholeNote(n.content, thoughts.some((t) => t.noteId === n.id && !t.sourceState)), earlier: !!n.earlierTexts });
+
+/** the words a note is known by in a list (decisions §۱۷۴): its first line, and what comes right after it. Without its marks, whatever its length */
+export function firstWords(content: string): { first: string; rest: string } {
+  const [first = '', ...rest] = markdownExcerpt(withoutMarkers(content)).split('\n').map((l) => l.trim()).filter(Boolean);
+  return { first, rest: foldLines(rest.slice(0, 12)) };
+}

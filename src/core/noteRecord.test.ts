@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
+import { firstWords, holdsQuestion, keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
 import { parseThinking } from './thinkingMarkers.ts';
 import { composeThought } from './thoughts.ts';
 import { composeThoughtBatch } from './thoughtBatch.ts';
@@ -45,10 +45,25 @@ test('nothing is hidden that is not shown elsewhere: no stored thought, or one t
   assert.equal(keepsThoughtsOnly(row(c, undefined, `${PENDING_NOTE}1`), []), true, 'on its way to the server: no flash as a note');
 });
 
+test('thoughts kept together do not go to «مبنا» as one while a question among them is open; a note with words of its own may (§۱۷۲)', () => {
+  const two = '[ایده] بستهٔ نمونه بگذاریم\n[سؤال] چند گرم باشد؟';
+  const open = stored('n', two);
+  assert.equal(holdsQuestion(row(two), open), true);
+  assert.equal(holdsQuestion(row(two), open.map((t) => ({ ...t, status: 'resolved' }))), false);
+  assert.equal(holdsQuestion(row(two, false), open), false, 'she wrote it as a note');
+  assert.equal(holdsQuestion(row('[ایده] الف\n[ایده] ب'), stored('n', '[ایده] الف\n[ایده] ب')), false);
+});
+
 test('§۱۴۶ a note of one line is that line: one «⋯»; a second line, or a line that is a thought already, gives the lines their own', () => {
   assert.equal(onlyLine('شمارهٔ دفتر ۱۲ است', false), 'شمارهٔ دفتر ۱۲ است');
   assert.equal(onlyLine('\nفقط همین\n\n', false), 'فقط همین', 'empty lines are not lines');
   assert.equal(onlyLine('یک\nدو', false), null);
   assert.equal(onlyLine('[ایده] یک فکر', true), null, 'its mark is taken off from the line');
   assert.equal(onlyLine('  ', false), null);
+});
+
+test('§۱۷۴ a note is known by its first line and what follows, without its marks and on one line', () => {
+  assert.deepEqual(firstWords('\n## جلسهٔ هفتگی\n- سفارش‌ها **دیر** رسید.\n[ایده] بستهٔ کوچک\nپیک'), { first: 'جلسهٔ هفتگی', rest: 'سفارش‌ها دیر رسید. بستهٔ کوچک؛ پیک' });
+  assert.deepEqual(firstWords('یک خط'), { first: 'یک خط', rest: '' });
+  assert.deepEqual(firstWords(''), { first: '', rest: '' });
 });

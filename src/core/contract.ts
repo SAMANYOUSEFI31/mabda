@@ -154,6 +154,7 @@ export const CONTRACT = {
   'POST /workspaces/:wid/canvas/connect': act<Stored>()(fields({ ...why, fromId: text, toId: text, type: word<'depends_on' | 'supersedes'>(), confirmed: opt(flag) })),
   'POST /workspaces/:wid/canvas/free/notes': act<{ note: Note }>()(fields({ content: text, x: opt(num), y: opt(num), nodeId: opt(text) })),
   'PUT /workspaces/:wid/canvas/free/items/:id': act<Stored>()(place),
+  'DELETE /workspaces/:wid/canvas/free/items/:id': plain<Stored>(),
   'PUT /workspaces/:wid/canvas/free/objects/:id': act<Stored>()(place),
   'DELETE /workspaces/:wid/canvas/free/objects/:id': plain<Stored>(),
   'POST /workspaces/:wid/canvas/free/reset': plain<Stored>(),

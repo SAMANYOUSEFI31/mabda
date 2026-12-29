@@ -24,8 +24,6 @@ interface Props {
   onToBasis?: (raw: string) => void;
   /** the item this line already became, and the way to it */
   made?: (raw: string) => { open: () => void } | undefined;
-  /** a long note, closed: only its first lines of text (NoteList); the lines keep their own numbers, so a mark lands on the right one */
-  first?: number;
   /** the line is the whole note (noteRecord.onlyLine): the note's own «⋯» has its acts, so the line has none beside it */
   bare?: boolean;
 }
@@ -35,13 +33,13 @@ const DEPTH = ['', 'ps-inset-lg', 'ps-inset-2xl'];
 const plain = (shape: NoteLineShape) => strongRuns(shape.text).map((r) => r.text).join('');
 
 /** a line as it reads: a heading as a heading, a list item with its mark hanging beside its words (§۱۳۲). `lead` and `tail` are the line's own badge and way to «مبنا» */
-const Line: React.FC<{ shape: NoteLineShape; className?: string | false; lead?: React.ReactNode; tail?: React.ReactNode; line?: number }> = ({ shape, className, lead, tail, line }) => {
+const Line: React.FC<{ shape: NoteLineShape; lead?: React.ReactNode; tail?: React.ReactNode; line?: number }> = ({ shape, lead, tail, line }) => {
   if (shape.kind === 'item') {
     return (
       <p data-line={line} dir={shape.dir} className={cx('body flex min-w-space-0 flex-1 gap-inline-xs text-text-default', DEPTH[shape.depth])}>
         <span className="shrink-0 text-text-subtle">{shape.marker}</span>
         {lead && <span className="shrink-0">{lead}</span>}
-        <span className={cx('min-w-space-0 flex-1 whitespace-pre-wrap', className)}>{words(shape.text)}{tail}</span>
+        <span className="min-w-space-0 flex-1 whitespace-pre-wrap">{words(shape.text)}{tail}</span>
       </p>
     );
   }
@@ -49,7 +47,7 @@ const Line: React.FC<{ shape: NoteLineShape; className?: string | false; lead?: 
   const heading = shape.kind === 'heading' ? { role: 'heading', 'aria-level': Math.min(6, shape.level + 2) } : {};
   // the weight goes on a span, as in MarkdownImpl: `body` sets its own on the element
   const look = shape.kind === 'heading' && shape.level > 2 ? 'body text-text-subtle' : 'body text-text-default';
-  return <p {...heading} data-line={line} className={cx(look, 'min-w-space-0 flex-1 whitespace-pre-wrap', className)}>{lead}{shape.kind === 'heading' ? <span className="font-bold">{words(shape.text)}</span> : words(shape.text)}{tail}</p>;
+  return <p {...heading} data-line={line} className={cx(look, 'min-w-space-0 flex-1 whitespace-pre-wrap')}>{lead}{shape.kind === 'heading' ? <span className="font-bold">{words(shape.text)}</span> : words(shape.text)}{tail}</p>;
 };
 
 /**
@@ -57,20 +55,17 @@ const Line: React.FC<{ shape: NoteLineShape; className?: string | false; lead?: 
  * It is there at rest: seen only under a pointer, nobody knew a line could be more than text (decisions §۱۰۷).
  * Nobody has to learn a bracket, and the note text is never changed except by choosing from this menu.
  */
-export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasis, made, first, bare }) => {
+export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasis, made, bare }) => {
   const press = useRef<number | undefined>(undefined);
   const lines = content.split('\n');
   const items = new Map(parseThinking(content).filter((i) => !i.inferred || linked?.(i.hash)).map((i) => [i.line, i]));
   const continued = continuationLines(content);
-  const written = lines.flatMap((l, i) => (l.trim() ? [i] : []));
-  const end = first !== undefined && written.length > first ? written[first] : lines.length;
-  const clip = first !== undefined && 'line-clamp-3';
   return (
     <div className="flex flex-col" data-testid="note-lines">
-      {lines.slice(0, end).map((raw, i) => {
+      {lines.map((raw, i) => {
         if (!raw.trim()) return <div key={i} className="h-stack-sm" aria-hidden="true" />;
         // the 2nd, 3rd… line of ONE thought: it is part of the thought above, so no badge and no marker menu of its own
-        if (continued.has(i)) return <div key={i} className="flex ps-inset-lg"><Line line={i} shape={noteLineShape(raw.replace(/\\\s*$/, ''))} className={clip} /></div>;
+        if (continued.has(i)) return <div key={i} className="flex ps-inset-lg"><Line line={i} shape={noteLineShape(raw.replace(/\\\s*$/, ''))} /></div>;
         const kind = items.has(i) ? kindOfLine(raw) : null;
         // a line that is a thought carries its badge, a thought with no kind too («فکر», §۸۴): a bare line is not a thought yet
         const isThought = items.has(i);
@@ -91,7 +86,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasi
           >
             <Line
               shape={shape}
-              className={clip}
+             
               lead={isThought && <ThinkingBadge kind={kind} className="me-inline-xs align-middle" />}
               tail={there && <Button size="sm" variant="ghost" className="ms-inline-xs align-middle" onClick={there.open}>در مبنا</Button>}
             />

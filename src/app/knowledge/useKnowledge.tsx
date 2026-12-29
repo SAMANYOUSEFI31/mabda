@@ -36,7 +36,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     if (hit.kind === 'note') {
       const nodeId = (data?.notes ?? []).find((x) => x.id === hit.id)?.nodeId;
       if (!nodeId) return;
-      openNotes(nodeId, hit.id); revealWhenThere(`note-${hit.id}`);
+      openNotes(nodeId, hit.id);
       return;
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }
@@ -70,7 +70,13 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
 
   // her own act on one thought or note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
   const sayWentToTruth = (made: ContextObject, linked?: string[]) => {
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id, linked)).then((u) => { if (u) { toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id, linked)).then((u) => {
+      if (!u) return;
+      // what she wrote in the form is not in the thought: the form comes back with it, so taking back an answer never loses it (§۱۷۲)
+      const wrote = !!made.source?.thoughtId && made.content.trim() !== made.source.quote?.trim();
+      toast.show({ intent: 'success', message: wrote ? 'برگشت؛ دوباره فکر است و متنی که نوشتی در فرم مانده.' : made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' });
+      if (wrote) openContext({ ...made, id: '' }, made.nodeId);
+    }); } } });
   };
 
   const toldNewer = useRef(new Set<string>());

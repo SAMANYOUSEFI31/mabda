@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { clipWords } from '../../core/said';
 import { nowDate } from '../../core/clock';
 import { upkeepOf } from '../../core/upkeep';
 import type { AboutTarget } from '../../core/thoughtAbout';
@@ -13,7 +14,8 @@ import { dataApi } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { labelOf } from '../../core/nodeTree';
 import { livingRelations } from '../../core/openDecisions';
-import { observationOfThought } from '../../core/noteDraft';
+import { needsAnswer } from '../../core/answering';
+import { answerToThought, observationOfThought } from '../../core/noteDraft';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
@@ -28,8 +30,10 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
     if (!item.id) return;
     // an observation claims a day, and the thought may be about another one («دیروز دیدم…»): its form opens, filled in (§۹۸)
-    const thought = type === 'Observation' ? (data?.thoughts ?? []).find((t) => t.id === item.id) : undefined;
-    if (thought) { openContext(observationOfThought(thought), thought.nodeId); return; }
+    const thought = (data?.thoughts ?? []).find((t) => t.id === item.id);
+    if (thought && type === 'Observation' && !needsAnswer(thought.kind)) { openContext(observationOfThought(thought), thought.nodeId); return; }
+    // a question goes there by its answer, so the form opens on it, from every screen (§۱۷۲)
+    if (thought && needsAnswer(thought.kind)) { openContext(answerToThought(thought), thought.nodeId); return; }
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
     if (!r) return;
     sayWentToTruth(r.object);
@@ -117,13 +121,16 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
       thoughtIds: selected.flatMap((t) => t.id ? [t.id] : []),
     });
   };
-  /** «کنار گذاشتن»: an open thought leaves «فکر» without becoming anything; kept in history, back with «واگرد» */
-  const handleSetAsideThought = async (item: NoteThinkingItem) => {
-    if (!item.id) return;
-    const id = item.id;
-    const r = await attempt(() => dataApi.setAsideThought(wid, id));
-    if (!r) return;
-    toast.show({ intent: 'success', message: 'کنار گذاشته شد؛ در «فکرهای بسته» می‌ماند.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.reopenThought(wid, id)); } } });
+  /** «کنار گذاشتن»: open thoughts leave «فکر» without becoming anything; kept in history, back with «واگرد». Several at once are one act, there and back (§۱۵۴) */
+  const handleSetAsideThoughts = async (items: NoteThinkingItem[]): Promise<boolean> => {
+    const gone = items.flatMap((t) => (t.id ? [{ id: t.id, name: clipWords(t.text, 60) }] : []));
+    if (!gone.length || !(await together((add) => { for (const t of gone) add(t.name, () => dataApi.setAsideThought(wid, t.id)); }))) return false;
+    toast.show({
+      intent: 'success', duration: 10000,
+      message: gone.length === 1 ? 'کنار گذاشته شد؛ در «فکرهای بسته» می‌ماند.' : `${formatNumber(gone.length)} فکر کنار گذاشته شد؛ در «فکرهای بسته» می‌مانند.`,
+      action: { label: 'واگرد', onClick: () => { void together((add) => { for (const t of gone) add(t.name, () => dataApi.reopenThought(wid, t.id)); }); } },
+    });
+    return true;
   };
   /** «نگه داشتن به‌عنوان یادداشت»: its words stay as a note of the same section and the thought closes; «واگرد» takes both back (§۱۱۰) */
   const handleKeepAsNote = async (item: NoteThinkingItem) => {
@@ -175,5 +182,5 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], nowDate()), [data?.objects, data?.changes]);
   /** what a date or a loose number asks: one list for Home and for every «منتظر تو (N)» (§۱۱۴) */
   const upkeep = useMemo(() => upkeepOf({ objects: workspaceContexts, dueDecisions, metrics: data?.metrics ?? [], measurements: data?.measurements ?? [], now: nowDate() }), [workspaceContexts, dueDecisions, data?.metrics, data?.measurements]);
-  return { thinking, handleSetAsideThought, handleKeepAsNote, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSetThoughtRest, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueThoughts, dueDecisions, upkeep };
+  return { thinking, handleSetAsideThoughts, handleKeepAsNote, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSetThoughtRest, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueThoughts, dueDecisions, upkeep };
 }

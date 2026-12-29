@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { reliedOn } from '../../core/assumptions';
 import { nowDate } from '../../core/clock';
 import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { THOUGHT_SPACE_KINDS, closedThoughts, dueTest, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
+import { newestWritten } from '../../core/thinkingParts';
 import { SectionScope, scopeWords } from './SectionScope';
 import { decisionRuns } from '../../core/decisionOrder';
 import type { waitingDecisions } from '../../core/decisionGraph';
@@ -24,6 +26,7 @@ import { ACTS } from '../../core/itemActions';
 import { ClosedThoughts } from './ClosedThoughts';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { AttentionFilter } from '../shared/AttentionFilter';
+import type { Reviews } from '../../core/contextStatus';
 import type { AssumptionHandlers } from './AssumptionActions';
 import { kindWord } from '../../core/kinds';
 import { hasLabel, labelsOf } from '../../core/labels';
@@ -31,6 +34,8 @@ import { hasLabel, labelsOf } from '../../core/labels';
 interface Props {
   /** what heads the reading column (the scope chip) */
   lead?: React.ReactNode;
+  /** «فیلترها» in the page's head is this part's to put there: not while the part is out of sight. `beside`: the notes shown next to it, counted with it */
+  filters?: { beside?: number } | null;
   onOptions?: (item: NoteThinkingItem) => void;
   optionTitles?: (item: NoteThinkingItem) => string[];
   thoughts?: NoteThinkingItem[];
@@ -68,6 +73,8 @@ interface Props {
   onReopen: (item: NoteThinkingItem) => Promise<void>;
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   onOpenObject: (o: ContextObject) => void;
+  /** which items of «مبنا» are «قدیمی» today: a closed question says it about its answer (§۱۷۲) */
+  reviews: Reviews;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions §۵۸) */
   assumption?: AssumptionHandlers;
 }
@@ -109,7 +116,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   useEffect(() => { if (p.closedOpen && !closed.length) p.onClosedOpenChange(false); }, [p.closedOpen, closed.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const narrowed = dueOnly && due.length > 0 && !onClosed;
   // the open decisions that rest on each other stand together, in their order (§۱۱۴), and what waits for something elsewhere comes last
-  const listed = narrowed ? due : view.thoughts;
+  // the newest written first (§۱۷۴), as the notes are
+  const listed = useMemo(() => newestWritten(narrowed ? due : view.thoughts), [narrowed, due, view.thoughts]);
   const runs = useMemo(() => decisionRuns(listed.flatMap((t) => (t.id ? [t.id] : [])), p.order ?? { stages: [] }), [listed, p.order]);
   const shownThoughts = useMemo(() => { const at = new Map(runs.order.map((id, i) => [id, i])); return [...listed].sort((a, b) => (at.get(a.id ?? '') ?? at.size) - (at.get(b.id ?? '') ?? at.size)); }, [listed, runs]);
   const toClosed = !narrowed && closed.length > 0 && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" data-testid="thinking-to-closed" onClick={() => p.onClosedOpenChange(true)}>{`فکرهای بسته (${formatNumber(closed.length)})`}</Button>;
@@ -152,6 +160,16 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const offered = KINDS.filter((c) => kinds.includes(c.id) || view.counts[c.id] > 0);
 
   const phone = useMedia(PHONE);
+  // the bar over the picked thoughts: beside the notes the column has room for the short names only
+  const beside = p.filters?.beside !== undefined, short = phone || beside;
+  const relied = selectedThoughts.some(reliedOn);
+  const why = relied ? 'فرضی که رویش کار می‌کنی کنار گذاشته نمی‌شود؛ با بازبینی‌اش بسته می‌شود' : tooMany ? `برای ابزار دیگر تا ${formatNumber(12)} فکر` : selectedThoughts.length < 2 ? 'برای ترکیب، یکی دیگر هم انتخاب کن' : '';
+  const clearPicked = <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={() => setSelectedIds([])} />;
+  const [leaving, setLeaving] = useState(false);
+  const setAside = async () => {
+    setLeaving(true);
+    try { if (await p.acts.onSetAside(selectedThoughts)) setSelectedIds([]); } finally { setLeaving(false); }
+  };
   const chips = [
     ...kinds.map((k) => ({ id: k, label: KINDS.find((c) => c.id === k)?.label ?? k, onRemove: () => toggleKind(k) })),
     ...(p.nodeId ? [{ id: 'node', label: scopeWords(p.nodes, p.nodeId, p.own), onRemove: () => p.onNodeChange(undefined) }] : []),
@@ -160,13 +178,15 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const facets = (
     <div className="flex flex-col gap-stack-lg">
       {offered.length > 0 && <fieldset className="flex flex-col gap-stack-sm">
-        <legend className="label mb-stack-sm text-text-default">کدام نوع؟</legend>
+        <legend className="label mb-stack-sm text-text-default">کدام نوع فکر؟</legend>
         {offered.map((c) => <Checkbox key={c.id} label={`${c.label} (${formatNumber(view.counts[c.id])})`} checked={kinds.includes(c.id)} onChange={() => toggleKind(c.id)} />)}
       </fieldset>}
       <SectionScope nodes={p.nodes} nodeId={p.nodeId} own={p.own} onNodeChange={p.onNodeChange} onOwnChange={p.onOwnChange} />
       {(labelNames.length > 0 || label) && <Select label="کدام برچسب؟" value={label} onChange={(e) => setLabel(e.target.value)} options={[{ value: '', label: 'همهٔ برچسب‌ها' }, ...[...new Set([...labelNames, ...(label ? [label] : [])])].map((l) => ({ value: l, label: l }))]} />}
     </div>
   );
+  // under the heading it narrows, so beside the notes the two headings stand level (§۱۷۴); with nothing left under it, on its own: the way back
+  const attention = !onClosed && <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />;
   return (
     // the list fills the page frame, like every page's content (decisions §۵۳ ۹): a 680 column at the start of a wide frame left
     // the other half of the page empty and the page lopsided (the user, round 4). The reading measure belongs to blocks of running
@@ -178,14 +198,14 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           wide margin column was a second way to the same thing, and a facet column is for catalogues with many facets, not six).
           It opens the facets in a sheet with the live count (iOS Mail and Files; Android Gmail; Divar, Digikala on a phone). What
           waits for her is the first group of the list under its own heading, so no «منتظر تو» shortcut beside it */}
-      {!nothingYet && <>
-        <ListFilters slotId="thinking-filter-slot" title="فیلتر فکرها" active={chips.length + (narrowed ? 1 : 0)} shown={onClosed ? closed.length : shownThoughts.length} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
+      {!nothingYet && p.filters !== null && <>
+        <ListFilters slotId="thinking-filter-slot" title={p.filters?.beside === undefined ? 'فیلتر فکرها' : 'فیلترها'} active={chips.length + (narrowed ? 1 : 0)} shown={(onClosed ? closed.length : shownThoughts.length) + (p.filters?.beside ?? 0)} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
       </>}
 
       <div className="flex flex-col gap-stack-lg">
       {/* arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the other thoughts were hidden */}
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" onRead={label ? () => p.onRead(label) : undefined} />}
-      {!onClosed && <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />}
+      {!shownThoughts.length && attention}
       {p.lead}
       {empty && !onClosed && (nothingYet || (kind === 'all' && !p.nodeId && !label)
         ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
@@ -195,15 +215,21 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
 
       {shownThoughts.length > 0 && !onClosed && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">
-          <div className="flex items-center justify-between gap-inline-sm"><h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>{toClosed}</div>
+          <div className="flex min-h-control-sm items-center justify-between gap-inline-sm"><h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>{toClosed}</div>
+          {attention}
           {selectMode && selectedThoughts.length > 0 && (
-            <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
-              {/* one row at every width (a phone too): the count, the two things to do, and a way out. «درخواست برای ابزار دیگر» is on the bar
-                  itself (it was under ⋯, and with one thought it was the only thing that worked); on a phone the labels are short */}
-              <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{formatNumber(selectedThoughts.length)} {phone ? 'انتخاب' : 'فکر انتخاب شده'}{tooMany ? `؛ برای ابزار دیگر تا ${formatNumber(12)} فکر` : !phone && selectedThoughts.length < 2 ? '؛ برای ترکیب، یکی دیگر هم انتخاب کن' : ''}</span>
-              <Button size="sm" variant="secondary" iconStart="Combine" disabled={selectedThoughts.length < 2} aria-label={phone ? 'ساخت فکر ترکیبی' : undefined} onClick={startSynthesis}>{phone ? 'ترکیب' : 'ساخت فکر ترکیبی'}</Button>
-              <Button size="sm" variant="secondary" iconStart="PackageOpen" disabled={tooMany} aria-label={phone ? 'درخواست برای ابزار دیگر' : undefined} onClick={() => p.acts.onThinkWithAi(selectedThoughtIds)}>{phone ? 'ابزار دیگر' : ACTS.request.label}</Button>
-              <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={() => setSelectedIds([])} />
+            <Card padding="none" className="think-bar flex flex-wrap items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
+              {/* the count, the three things to do, and a way out. All are on the bar itself (one was under ⋯, and with one thought it was the only
+                  thing that worked). One row; on a phone two, the acts in a row of their own with their short names, so none is cut (§۱۷۵) */}
+              <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{`${formatNumber(selectedThoughts.length)} فکر انتخاب شده`}{why && !beside ? `؛ ${why}` : ''}</span>
+              {phone && clearPicked}
+              <div className={phone ? 'flex basis-full gap-inline-sm' : 'contents'}>
+                <Button size="sm" variant="secondary" iconStart={phone ? undefined : 'Combine'} disabled={selectedThoughts.length < 2} aria-label={short ? 'ساخت فکر ترکیبی' : undefined} onClick={startSynthesis}>{short ? 'ترکیب' : 'ساخت فکر ترکیبی'}</Button>
+                <Button size="sm" variant="secondary" iconStart={phone ? undefined : 'PackageOpen'} disabled={tooMany} aria-label={short ? 'درخواست برای ابزار دیگر' : undefined} onClick={() => p.acts.onThinkWithAi(selectedThoughtIds)}>{short ? 'ابزار دیگر' : ACTS.request.label}</Button>
+                <Button size="sm" variant="secondary" iconStart={phone ? undefined : ACTS.setAside.icon} disabled={relied} loading={leaving} onClick={() => void setAside()}>{ACTS.setAside.label}</Button>
+              </div>
+              {!phone && clearPicked}
+              {why && beside && <p className="body-sm basis-full text-text-subtle">{why}</p>}
             </Card>
           )}
           <ThinkingList
@@ -218,6 +244,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             onToggleSelection={selectableCount > 0 ? toggleSelection : undefined}
             assumption={p.assumption}
             runs={runs}
+            day
           />
         </section>
       )}
@@ -230,7 +257,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             <h2 className="title-3 text-text-default">فکرهای بسته ({formatNumber(closed.length)})</h2>
             <Button size="sm" variant="ghost" iconEnd="ChevronLeft" data-testid="thinking-to-open" onClick={() => p.onClosedOpenChange(false)}>{empty ? 'فکرهای باز' : `فکرهای باز (${formatNumber(shownThoughts.length)})`}</Button>
           </div>
-          <ClosedThoughts items={closed} objects={p.objects} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId ?? ''} optionTitles={p.optionTitles} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
+          <ClosedThoughts items={closed} objects={p.objects} reviews={p.reviews} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId ?? ''} optionTitles={p.optionTitles} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
         </section>
       )}
 

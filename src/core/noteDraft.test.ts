@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineDraft, madeFromLine, observationOfNote, observationOfThought, toBasis } from './noteDraft';
+import { answerToThought, lineDraft, madeFromLine, observationOfNote, observationOfThought, toBasis } from './noteDraft';
 
 const note = { id: 'n1', nodeId: 'home', workspaceId: 'w', createdAt: '2026-12-01T21:00:00.000Z' };
 
@@ -41,4 +41,13 @@ test('«به مبنا»: a thought and a whole note become an item by one rule; 
   assert.deepEqual([toBasis({ thought }, 'Observation').observedOn, toBasis({ note: whole }, 'Observation').observedOn], ['2026-12-02', '2026-12-02']);
   const viaForm = toBasis({ thought }, 'Fact', { title: 'عنوان من', content: 'متن من', nodeId: 'work', status: 'Archived', source: { thoughtId: 'x' } }, at);
   assert.deepEqual([viaForm.title, viaForm.content, viaForm.nodeId, viaForm.facets, viaForm.status, viaForm.source.thoughtId], ['عنوان من', 'متن من', 'work', undefined, 'Confirmed', 't1']);
+});
+
+test('a question never stands in for its answer: the form opens empty under it, and with no answer the item says nothing (§۱۷۲)', () => {
+  const q = { ...note, id: 't2', text: 'کی بفرستیم؟', kind: 'question', facets: ['f1'] } as never;
+  const form = answerToThought(q);
+  assert.deepEqual([form.type, form.title, form.content, form.source?.quote, form.facets, form.nodeId], ['Fact', '', '', 'کی بفرستیم؟', ['f1'], (note as { nodeId: string }).nodeId]);
+  assert.equal(answerToThought({ ...(q as object), kind: 'open_decision' } as never).type, 'Decision');
+  assert.deepEqual([toBasis({ thought: q }, 'Fact').content, toBasis({ thought: q }, 'Fact', { content: 'شنبه' }).content], ['', 'شنبه']);
+  assert.equal(toBasis({ thought: { ...(q as object), kind: null } as never }, 'Fact').content, 'کی بفرستیم؟', 'a thought with no kind is never read for its «؟»');
 });

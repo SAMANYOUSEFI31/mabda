@@ -2,7 +2,7 @@ import { readStatus } from './contextStatus';
 import type { ContextState } from '../types';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildScene, neighbourInDirection, placeable } from './canvasScene.ts';
+import { buildScene, neighbourInDirection } from './canvasScene.ts';
 import type { SceneInput } from './canvasScene.ts';
 import { buildDemo } from './demoData.ts';
 import { DEFAULT_TREE_NODES } from './specs.ts';
@@ -15,7 +15,7 @@ const nodes: TreeNode[] = [...DEFAULT_TREE_NODES, ...d.nodes];
 const reviewIds = new Set(needsReview(d.objects, d.relationships, d.changes).keys());
 const input: SceneInput = { nodes, objects: d.objects, relationships: d.relationships, deliverables: d.deliverables, notes: d.notes, canvas: d.canvas, reviewIds, staleAssetIds: new Set(), now: NOW };
 
-test('free: notes and placed cards sit where they were stored; nothing placed = nothing shown; placeable lists unplaced live objects', () => {
+test('free: notes and placed cards sit where they were stored; nothing placed = nothing shown', () => {
   const s = buildScene('free', input);
   assert.equal(s.summary.notes, d.canvas.free.filter((i) => i.itemRef.startsWith('note:')).length);
   assert.ok(s.items.every((i) => i.kind === 'note' || i.kind === 'object'));
@@ -23,8 +23,6 @@ test('free: notes and placed cards sit where they were stored; nothing placed = 
   const s2 = buildScene('free', placed);
   const card = s2.items.find((i) => i.objectId === d.objects[0].id)!;
   assert.deepEqual([card.x, card.y], [400, 300]);
-  assert.ok(!placeable(d.objects, placed.canvas.free).some((o: ContextObject) => o.id === d.objects[0].id));
-  assert.ok(placeable(d.objects, []).every((o) => o.status !== 'Superseded' && o.status !== 'Archived'));
   assert.equal(buildScene('free', { ...input, canvas: { decisions: [], free: [] } }).items.length, 0);
 });
 

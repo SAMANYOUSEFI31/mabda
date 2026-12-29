@@ -53,6 +53,8 @@ export interface NoteThinkingItem extends ThinkingItem {
   /** «برچسب»ها (decisions §۱۰۵) */
   facets?: string[];
   aboutNodeIds?: string[];
+  /** the day it was written: the list goes by it, newest first (§۱۷۴) */
+  createdAt?: string;
   /** an assumption she works on («رویش کار می‌کنم»), and when it is looked at again (Thought.workingSince / reviewBy) */
   workingSince?: string;
   reviewBy?: string;
@@ -78,6 +80,7 @@ export function thoughtItem(thought: import('../types').Thought): NoteThinkingIt
     ...(thought.workingSince ? { workingSince: thought.workingSince } : {}),
     ...(thought.reviewBy ? { reviewBy: thought.reviewBy } : {}),
     ...(thought.facets?.length ? { facets: thought.facets } : {}),
+    ...(thought.createdAt ? { createdAt: thought.createdAt } : {}),
   };
 }
 

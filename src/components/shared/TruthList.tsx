@@ -41,6 +41,8 @@ export interface TruthListProps {
   /** the dialog's first field: focused on open (not on a touch screen: the keyboard would cover the list she came to see) */
   autoFocus?: boolean;
   empty: string;
+  /** the names are a person's own lines (notes), of any length: two lines of each, like the notes list */
+  ownLines?: boolean;
 }
 
 /** a list this short is open whole: folding it would only add taps */
@@ -50,7 +52,7 @@ export const byName = (a: string, b: string) => persianFold(a).localeCompare(per
 const fold = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
 const firstLine = (s: string) => s.replace(/[#>*_`|-]+/g, ' ').split('\n').map((l) => l.trim()).find(Boolean) ?? '';
 
-export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode, selected = [], onToggle, action, lead, bounded, autoFocus, empty }) => {
+export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode, selected = [], onToggle, action, lead, bounded, autoFocus, empty, ownLines }) => {
   const id = useId();
   const [q, setQ] = useState('');
   const needle = fold(q);
@@ -101,7 +103,7 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
   const row = (o: TruthListProps['items'][number]) => {
     const line = firstLine(o.content);
     const said = line && fold(line) !== fold(o.title) ? line : '';
-    if (mode === 'multi') return <Checkbox label={o.title} hint={said ? <span className="line-clamp-1">{said}</span> : undefined} checked={selected.includes(o.id)} onChange={() => onToggle?.(o.id)} />;
+    if (mode === 'multi') return <Checkbox label={ownLines ? <span className="line-clamp-2">{o.title}</span> : o.title} hint={said ? <span className="line-clamp-1">{said}</span> : undefined} checked={selected.includes(o.id)} onChange={() => onToggle?.(o.id)} />;
     if (mode === 'single') {
       return (
         <label className="mb-radio mb-picklist__radio">

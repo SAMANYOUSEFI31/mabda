@@ -6,6 +6,7 @@
  */
 import { nowDate } from './clock';
 import type { ContextObject, ContextType, Note, ObjectSource, Thought } from '../types';
+import { needsAnswer } from './answering';
 import { guessTitle, guessType } from './knowledgeGuess';
 import { truthLabel } from './typedKind';
 import { tehranDay } from './tehranDate';
@@ -36,6 +37,11 @@ export function observationOfThought(thought: Pick<Thought, 'id' | 'nodeId' | 'c
   return { ...draftOf(thought, thought.text, { kind: 'user', thoughtId: thought.id, quote: thought.text, at: now }, now), ...(thought.facets ? { facets: thought.facets } : {}) };
 }
 
+/** a question or an open decision: the form opens on an empty answer (core/answering.ts), never on the question's own words */
+export function answerToThought(thought: Pick<Thought, 'id' | 'kind' | 'nodeId' | 'createdAt' | 'workspaceId' | 'text' | 'facets'>, now = nowDate().toISOString()): ContextObject {
+  return { ...observationOfThought(thought, now), type: thought.kind === 'open_decision' ? 'Decision' : 'Fact', title: '', content: '', observedOn: undefined };
+}
+
 function draftOf(from: { nodeId: string; createdAt: string; workspaceId: string }, text: string, source: ObjectSource, now: string): ContextObject {
   return {
     id: '', workspaceId: from.workspaceId, type: 'Observation', status: 'Confirmed', provenance: 'User Input',
@@ -60,7 +66,8 @@ export function toBasis(from: { thought: Thought } | { note: Note }, type: Conte
   const words = 'thought' in from ? from.thought.text : withoutMarkers(from.note.content);
   const facets = 'thought' in from ? from.thought.facets : undefined;
   const said = (k: string, or: string): string => { const v = form?.[k]; return typeof v === 'string' && v.trim() ? v : or; };
-  const content = said('content', words);
+  // a question never stands in for its answer: with none written, the item says nothing and the store refuses it (§۱۷۲)
+  const content = said('content', 'thought' in from && needsAnswer(from.thought.kind) ? '' : words);
   const source: ObjectSource = 'thought' in from
     ? { kind: 'note', thoughtId: from.thought.id, ...(from.thought.sourceNoteId ? { noteId: from.thought.sourceNoteId } : {}), ...(from.thought.sourceLineKey ? { lineKey: from.thought.sourceLineKey } : {}), quote: words, at: now }
     : { kind: 'note', label: 'بوم فکر آزاد', noteId: from.note.id, at: now };
