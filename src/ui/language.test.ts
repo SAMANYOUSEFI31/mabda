@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Banned { re: RegExp; word: string; say: string }
-/** the banned words and what to say instead (src/ui/bannedWords.json: shared with scripts/scenario-first3.mjs) */
+/** the banned words and what to say instead (src/ui/bannedWords.json) */
 export const BANNED: Banned[] = (JSON.parse(readFileSync('src/ui/bannedWords.json', 'utf8')) as Array<{ pattern: string; flags: string; word: string; say: string }>).map((b) => ({ re: new RegExp(b.pattern, b.flags), word: b.word, say: b.say }));
 
 /** where a banned word may stay, and why. Keep it short. */
