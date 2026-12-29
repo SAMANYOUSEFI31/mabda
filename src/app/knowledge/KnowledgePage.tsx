@@ -109,7 +109,6 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
   const left = useMemo(() => (filtering ? inView.filter((o) => inTruthFilter(o, filter, reviewIdSet)) : inView), [filtering, inView, filter, reviewIdSet]);
   const keep = useMemo(() => new Set(left.map((o) => o.id)), [left]);
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
-  // every row, not only her notes: the row a thought is kept in says what an older item came from
   const basisEmpty = <BasisEmpty nodes={nodes} focusNodeId={focusNodeId} onAdd={(nodeId) => openContext(null, nodeId)} />;
   return (
         <div className="space-y-stack-lg">
