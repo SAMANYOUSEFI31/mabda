@@ -23,7 +23,10 @@ import { laneOf, moveEffect } from '../../core/canvasModel';
 import { itemsMoveEffect } from '../../core/scopeMove';
 import { saidText } from '../../core/said';
 import type { Lane } from '../../core/canvasModel';
-import { buildScene, cardEditText, LAYOUT_ABOUT, LAYOUT_FA, neighbourInDirection, NOTE_H, NOTE_W, placeable } from '../../core/canvasScene';
+import { buildScene, cardEditText, LAYOUT_ABOUT, LAYOUT_FA, neighbourInDirection, NOTE_H, NOTE_W } from '../../core/canvasScene';
+import { CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from '../../core/canvasModel';
+import { bringTo, lineAndRest, movedTo, notesToBring, standing, takenOff } from '../../core/boardPlaces';
+import { TruthList } from '../shared/TruthList';
 import type { CanvasLayout, Scene, SceneItem } from '../../core/canvasScene';
 import { canRedo, canUndo, createHistory, record, redo, undo } from '../../core/canvasHistory';
 import type { CanvasAction, HistoryEntry } from '../../core/canvasHistory';
@@ -46,7 +49,7 @@ import { ConnectDialog } from './ConnectDialog';
 import { connectOptions, connectionUndo } from '../../core/connectRules';
 import type { ConnectOption } from '../../core/connectRules';
 import { lineageText } from '../../core/lineage';
-import { beside, clearOf, frameAt, freeFrames, partsOf, shiftFrame, tidyFree } from '../../core/canvasFrames';
+import { beside, clearOf, frameAt, freeFrames, outlineOf, partsOf, shiftFrame, tidyFree } from '../../core/canvasFrames';
 import { usePanZoom } from './usePanZoom';
 import { promotionTypesForThought, sectionNameFromThought } from '../../core/thoughts';
 import { needsAnswer } from '../../core/answering';
@@ -221,7 +224,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const frames = useMemo(() => (layoutEff === 'free' ? freeFrames(scene.items, p.nodes) : []), [layoutEff, scene.items, p.nodes]);
   const objectById = useMemo(() => new Map((p.lineageObjects ?? p.objects).map((o) => [o.id, o])), [p.lineageObjects, p.objects]);
   const facetNames = useMemo(() => [...new Set(p.objects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [p.objects]);
-  const placedIds = useMemo(() => new Set(p.canvas.free.filter((i) => i.itemRef.startsWith('obj:')).map((i) => i.itemRef.slice(4))), [p.canvas.free]);
+  // the board's rows of thoughts, closed ones too: what one became holds its place (core/boardPlaces.ts)
+  const kept = useMemo(() => p.thoughts.map((t) => ({ sourceNoteId: t.noteId, sourceLineKey: t.sourceLineKey, sourceState: t.sourceState, kind: t.kind, status: t.status, resolvedObjectId: t.resolvedObjectId })), [p.thoughts]);
+  const stands = useMemo(() => standing(p.notes, kept, p.objects, p.canvas.free), [p.notes, kept, p.objects, p.canvas.free]);
+  const placedIds = useMemo(() => new Set([...p.canvas.free.filter((i) => i.itemRef.startsWith('obj:')).map((i) => i.itemRef.slice(4)), ...stands.keys()]), [p.canvas.free, stands]);
+  const toBring = useMemo(() => (mode === 'thinking' ? notesToBring(p.notes, kept, p.canvas.free) : []), [mode, p.notes, kept, p.canvas.free]);
 
   // the row labels pinned at the stage's end edge: the board's own end margin (the gutter beyond the base column) covers part of
   // their room, or more than it (then this is negative and the margin runs off the stage, so the base column always starts beside the label)
@@ -498,13 +505,22 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const toggleConnect = useCallback(() => { setConnectMode((v) => !v); setConnectFrom(null); }, []);
   // ── the free canvas: section frames ──
   const labelOfNode = (id: string) => labelOf(p.nodes, id, '');
-  const toAction = (m: { id: string; x: number; y: number }): CanvasAction | undefined => { const it = byId.get(m.id); return it?.noteId ? { type: 'moveNote', noteId: it.noteId, x: m.x, y: m.y } : it?.objectId ? { type: 'placeObject', objectId: it.objectId, x: m.x, y: m.y } : undefined; };
+  const toAction = (m: { id: string; x: number; y: number }): CanvasAction | undefined => { const it = byId.get(m.id); return it && movedTo(it, m); };
   /** a gesture is done and can be taken back, or it did not happen: there is no step for «واگرد» of what was not stored */
   const gesture = async (label: string, undoWith: CanvasAction[], redoWith: CanvasAction[]): Promise<boolean> => {
     if (!(await p.onActions(redoWith))) return false;
     push({ label, undo: undoWith, redo: redoWith });
     return true;
   };
+  /** cards brought to the board stand where she is looking, none on another, and one «واگرد» takes them off again */
+  const bring = async (of: { notes?: string[]; objects?: string[] }): Promise<void> => {
+    const looking = layoutEff === 'free' && size.w > 0 && view.k > 0;
+    const cards = [...(of.notes ?? []).map((id) => ({ id: `note:${id}`, noteId: id, nodeId: p.notes.find((n) => n.id === id)?.nodeId, x: 0, y: 0, w: NOTE_W, h: NOTE_H })), ...(of.objects ?? []).map((id) => ({ id: `o:${id}`, objectId: id, nodeId: objectById.get(id)?.nodeId, x: 0, y: 0, w: BOARD_CARD_W, h: BOARD_CARD_H }))];
+    const spots = bringTo(cards, looking ? scene.items : [], p.nodes, looking ? { x: -view.x / view.k, y: -view.y / view.k, w: size.w / view.k } : { x: 0, y: 0, w: 1000 });
+    const back: CanvasAction[] = cards.map((c) => ('noteId' in c ? { type: 'unplaceNote', noteId: c.noteId } : { type: 'unplaceObject', objectId: c.objectId }));
+    if (await gesture('آوردن به بوم', back, cards.map((c) => movedTo(c, spots.find((m) => m.id === c.id)!)!))) { setBringing(null); setLayout('free'); const [a] = spots; setTimeout(() => reveal(a.x, a.y, NOTE_W, NOTE_H), 0); }
+  };
+  const offBoard = (it: Pick<SceneItem, 'noteId' | 'objectId'>) => { const a = takenOff(it, p.canvas.free, stands); return gesture('برداشتن از بوم', a.undo, a.redo); };
   const tidy = async () => {
     const next = tidyFree(scene.items, p.nodes);
     if (!next.length) { toast.show({ intent: 'info', message: 'بوم مرتب است.' }); return; }
@@ -560,7 +576,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         const o = objectById.get(item.objectId);
         if (!o) return false;
         // its place on the board and its section are one gesture, and «واگرد» takes both back
-        const to = (node: string, xy?: { x: number; y: number }): CanvasAction[] => [{ type: 'move', objectId: o.id, lane: laneOf(o), nodeId: node }, ...(xy ? [{ type: 'placeObject' as const, objectId: o.id, x: xy.x, y: xy.y }] : [])];
+        const to = (node: string, xy?: { x: number; y: number }): CanvasAction[] => [{ type: 'move', objectId: o.id, lane: laneOf(o), nodeId: node }, ...(xy ? [movedTo(item, xy)!] : [])];
         if (!(await gesture(`بخشِ «${o.title}»`, to(o.nodeId, at && item), to(nodeId, at)))) return false;
         // a card dropped in another section is done at once («واگرد» takes it back), so what the place changed is said right after
         const lines = itemsMoveEffect([o], nodeId, p.objects, p.nodes, p.relationships, nowDate()).redLines;
@@ -599,8 +615,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [pending, setPending] = useState<Pending>(null);
   const [reason, setReason] = useState('');
   const [connect, setConnect] = useState<{ fromId: string; toId: string } | null>(null);
-  const [anchorOpen, setAnchorOpen] = useState(false);
-  const [anchorId, setAnchorId] = useState('');
+  /** the list open for bringing cards to the board, and what is ticked in it */
+  const [bringing, setBringing] = useState<'notes' | 'basis' | null>(null);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const openBring = (of: 'notes' | 'basis') => { setTicked([]); setBringing(of); };
   const [newNote, setNewNote] = useState<{ content: string; nodeId: string; x: number; y: number } | null>(null);
   const [toKnowledge, setToKnowledge] = useState<SceneItem | null>(null);
   /** a question goes by its answer: straight to the form, with no kind asked first (§۱۷۲) */
@@ -661,7 +679,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       nx = Math.max(0, Math.round(nx + fix.dx)); ny = Math.max(0, Math.round(ny + fix.dy));
     }
     if (item.kind === 'note' && item.noteId) { const was = { x: item.x, y: item.y }; void gesture('جابه‌جایی یادداشت', [{ type: 'moveNote', noteId: item.noteId, ...was }], [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }]); }
-    else if (item.objectId) { const was = { x: item.x, y: item.y }; void gesture('جابه‌جایی کارت', [{ type: 'placeObject', objectId: item.objectId, ...was }], [{ type: 'placeObject', objectId: item.objectId, x: nx, y: ny }]); }
+    else if (item.objectId) void gesture('جابه‌جایی کارت', [movedTo(item, item)!], [movedTo(item, { x: nx, y: ny })!]);
   };
   const startDrag = (e: React.PointerEvent, item: SceneItem) => {
     if (e.pointerType === 'touch') { onCardDown(e, item); return; } // a finger: hold, then drag (below)
@@ -791,7 +809,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         const step = 24; const dir = dirs[e.key]; const d = dir === 'up' ? [0, -step] : dir === 'down' ? [0, step] : dir === 'left' ? [-step, 0] : [step, 0];
         const nx = Math.max(0, item.x + d[0]), ny = Math.max(0, item.y + d[1]);
         if (item.noteId) void gesture('جابه‌جایی یادداشت', [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y }], [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }]);
-        else void gesture('جابه‌جایی کارت', [{ type: 'placeObject', objectId: item.objectId!, x: item.x, y: item.y }], [{ type: 'placeObject', objectId: item.objectId!, x: nx, y: ny }]);
+        else void gesture('جابه‌جایی کارت', [movedTo(item, item)!], [movedTo(item, { x: nx, y: ny })!]);
         return;
       }
       const to = neighbourInDirection(scene.items, item.id, dirs[e.key]);
@@ -942,12 +960,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       : o ? itemMenu('basis', { confirmed: o.status === 'Confirmed', monitored: false }, { open: () => p.onOpenObject(o), changeSection: () => openMoveTo(it), thinkAbout: () => p.onThinkAbout(o), stopMonitor: notHere('the number is in its window'), archive: () => p.onArchiveObject(o.id) })
       : [];
     const lane = it.lane ?? (o?.status === 'Confirmed' ? 'confirmed' : 'thinking');
-    const card = itemMenu('card', { many: mode === 'thinking', picked: selSet.has(it.id), of, confirmed: lane === 'confirmed', free: mode === 'thinking' && !!p.onSectionFromItems, placed: !!o && placedIds.has(o.id) }, {
+    const card = itemMenu('card', { many: mode === 'thinking', picked: selSet.has(it.id), of, confirmed: lane === 'confirmed', free: mode === 'thinking' && !!p.onSectionFromItems, placed: !it.unplaced && (o ? placedIds.has(o.id) : !!it.noteId) }, {
       pickMore: () => select(it.id, true), pickLess: () => select(it.id, true),
       confirm: () => void request({ objectId: o!.id, lane: 'confirmed' }), unconfirm: () => void request({ objectId: o!.id, lane: 'thinking' }),
       makeSection: () => { select(it.id); openFromItems(sectionNameFromThought(note!.content), [it]); },
       connect: () => connectFromHere(o!.id), around: () => enterLineage(o!.id),
-      onBoard: () => { void p.onActions([{ type: 'placeObject', objectId: o!.id, x: 40, y: 40 }]); setLayout('free'); }, offBoard: () => void p.onActions([{ type: 'unplaceObject', objectId: o!.id }]),
+      onBoard: () => void bring({ objects: [o!.id] }), offBoard: () => void offBoard(it),
     });
     return [...own, ...card];
   };
@@ -1020,7 +1038,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const moreItems: MenuItem[] = [
           // grouped like a well-made menu (decisions §۳۲): an unnamed first group of what is made here, then named groups
           // for arranging and for files, and help last; zoom joins on a phone, where its buttons are not in the bar
-          ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن کارت مبنا…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }] : []),
+          ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن یادداشت…', icon: 'StickyNote' as const, onSelect: () => openBring('notes') }, { label: 'آوردن کارت مبنا…', icon: 'BookOpen' as const, onSelect: () => openBring('basis') }] : []),
           { divider: true, heading: 'چیدمان' },
           ...(isMobile || compact ? [{ label: 'بزرگ‌نمایی', icon: 'ZoomIn' as const, disabled: zoomInOff, onSelect: () => (farList ? leaveFar() : zoomAt(1.25)) }, { label: 'کوچک‌نمایی', icon: 'ZoomOut' as const, disabled: zoomOutOff, onSelect: () => zoomAt(1 / 1.25) }] : []),
           ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جایی قاب…', icon: 'Move' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
@@ -1148,9 +1166,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       <CanvasInspector
         scene={scene} selection={selection} selectedEdge={edge(selectedEdge)} objects={p.lineageObjects ?? p.objects} nodes={p.nodes} relationships={p.relationships} deliverables={p.deliverables} lod={lod} now={now}
         canMoveStatus={false} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} onChangeSection={(id) => openMoveTo(scene.items.find((i) => i.objectId === id))} onConnect={connectFromHere} onAcceptReview={p.onAcceptReview} reviewNeeds={p.reviewNeeds} changes={p.changes}
-        onPlace={mode === 'thinking' ? (id) => { void p.onActions([{ type: 'placeObject', objectId: id, x: 40 + (placedIds.size % 4) * 260, y: 40 + Math.floor(placedIds.size / 4) * 150 }]); setLayout('free'); } : undefined}
+        onPlace={mode === 'thinking' ? (id) => void bring({ objects: [id] }) : undefined}
         notes={p.notes} thoughts={p.thoughts} onLineage={mode === 'truth' && !lineage ? enterLineage : undefined} onOpenNote={p.onOpenNote}
-        onUnplace={mode === 'thinking' ? (id) => void p.onActions([{ type: 'unplaceObject', objectId: id }]) : undefined} placed={!!sel1?.objectId && placedIds.has(sel1.objectId)} onClear={clearSelection} onSelect={(id) => select(id)}
+        onUnplace={mode === 'thinking' ? (id) => void offBoard({ objectId: id }) : undefined} placed={!!sel1?.objectId && placedIds.has(sel1.objectId)} onClear={clearSelection} onSelect={(id) => select(id)}
         onMakeSection={canMakeSection && selection.length > 1 ? () => openFromItems() : undefined}
       />
     </aside>
@@ -1216,14 +1234,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   </div>
                 </div>
               ))}
-              {/* section frames: the outline of the room around each member (two passes: every piece stroked, then every piece filled
-                  with the board's colour, so only the outer edge of the union stays), then the name on the top member */}
+              {/* section frames: one outline round the room of all its members (core/canvasFrames.ts), then the name on the top member */}
               {frames.map((f) => {
                 const live = groupDrag?.key === f.key ? { dx: groupDrag.dx, dy: groupDrag.dy } : { dx: 0, dy: 0 };
                 return (
                   <svg key={`frame-${f.key}`} data-testid="section-frame" data-frame={f.nodeId} aria-hidden="true" className="pointer-events-none absolute top-space-0 start-space-0 overflow-visible" width={f.w} height={f.h} style={{ transform: `translate(${f.x + live.dx}px, ${f.y + live.dy}px)` }}>
-                    <g className="fill-none stroke-border-bold" strokeWidth={2 / Math.max(view.k, 0.5)}>{f.parts.map((b, n) => <rect key={n} x={b.x - f.x} y={b.y - f.y} width={b.w} height={b.h} rx={16} />)}</g>
-                    <g className="fill-surface-sunken">{f.parts.map((b, n) => <rect key={n} x={b.x - f.x} y={b.y - f.y} width={b.w} height={b.h} rx={16} />)}</g>
+                    <path className="fill-none stroke-border-bold" strokeWidth={1 / Math.max(view.k, 0.5)} d={outlineOf(f.parts, f)} />
                   </svg>
                 );
               })}
@@ -1267,11 +1283,19 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             </div>
             {overviewFar && <OverviewFarList scene={scene} listRef={farListEl} topRoom={!inspectorOpen && !sheet && !isMobile} onZoomRow={(id) => { setFarList(false); zoomRow(id); }} onZoomRows={(a, b) => { setFarList(false); zoomRows(a, b); }} />}
             {layoutEff === 'overview' && !overviewFar && <RowRail scene={scene} view={view} size={size} opened={openedRows} onToggleRow={toggleRow} onMoveRow={moveRow} />}
+            {/* the minimap: whenever the canvas is larger than the window (and the window is wide enough not to hide cards), at the START-bottom corner where nothing else lives */}
+            <div className="pointer-events-none absolute bottom-space-2 start-space-2 flex flex-col items-start gap-stack-xs">
+              {!isMobile && !overviewFar && fullscreen && size.w >= 640 && scene.items.length > 0 && ( scene.width * view.k > size.w * 1.15 || scene.height * view.k > size.h * 1.15) && <CanvasMinimap items={scene.items} width={scene.width} height={scene.height} view={view} size={size} selected={selSet} onJump={(x, y) => setView((cur) => ({ ...cur, x: size.w / 2 - x * cur.k, y: size.h / 2 - y * cur.k }))} />}
+            </div>
+            {/* what is said over the board reads right to left like every sentence of hers: only the drawing (coordinates, zoom) is laid
+                out left to right. Inside it a sentence took the drawing's direction, and its full stop and «…» went to the wrong end */}
+            <div dir="rtl" className="contents" data-testid="canvas-over">
             {stageEmpty && (
               <div className="pointer-events-none absolute top-space-0 bottom-space-0 start-space-0 end-space-0 flex items-center justify-center p-inset-lg">
                 <div className="pointer-events-auto flex max-w-overlay-xs flex-col items-center gap-stack-sm text-center" data-no-pan="">
-                  <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است. فکرها و یادداشت‌هایت را این‌جا بچین.' : p.filter ? 'با این فیلترها چیزی در نما نیست.' : onlyReview ? 'چیز قدیمی‌ای نیست.' : 'چیزی برای نمایش در این چیدمان نیست.'}</p>
-                  <Button size="sm" variant="secondary" iconStart={p.filter ? undefined : 'Plus'} onClick={layout === 'free' ? () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) : p.filter ? p.filter.onClear : onlyReview ? () => setOnlyReview(false) : p.onAddKnowledge}>{layout === 'free' ? 'یادداشت آزاد تازه' : p.filter ? 'پاک کردن فیلترها' : onlyReview ? 'نمایش همه' : 'افزودن'}</Button>
+                  <p className="body text-text-default">{layout === 'free' ? toBring.length ? 'چیزی روی بوم نیست. یادداشت‌هایت را بیاور و کنار هم بچین.' : 'چیزی روی بوم نیست. فکرها و یادداشت‌هایت را این‌جا بچین.' : p.filter ? 'با این فیلترها چیزی در نما نیست.' : onlyReview ? 'چیز قدیمی‌ای نیست.' : 'چیزی برای نمایش در این چیدمان نیست.'}</p>
+                  {layout === 'free' && toBring.length > 0 && <Button size="sm" variant="secondary" iconStart="StickyNote" onClick={() => openBring('notes')}>آوردن یادداشت…</Button>}
+                  <Button size="sm" variant={layout === 'free' && toBring.length > 0 ? 'ghost' : 'secondary'} iconStart={p.filter ? undefined : 'Plus'} onClick={layout === 'free' ? () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) : p.filter ? p.filter.onClear : onlyReview ? () => setOnlyReview(false) : p.onAddKnowledge}>{layout === 'free' ? 'یادداشت آزاد تازه' : p.filter ? 'پاک کردن فیلترها' : onlyReview ? 'نمایش همه' : 'افزودن'}</Button>
                 </div>
               </div>
             )}
@@ -1280,20 +1304,16 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                 <span className="pointer-events-auto" data-no-pan=""><Button size="sm" variant="secondary" data-testid="canvas-nearest" onClick={toNearest}>نزدیک‌ترین کارت</Button></span>
               </div>
             )}
-            {/* the minimap: whenever the canvas is larger than the window (and the window is wide enough not to hide cards), at the START-bottom corner where nothing else lives */}
-            <div className="pointer-events-none absolute bottom-space-2 start-space-2 flex flex-col items-start gap-stack-xs">
-              {!isMobile && !overviewFar && fullscreen && size.w >= 640 && scene.items.length > 0 && ( scene.width * view.k > size.w * 1.15 || scene.height * view.k > size.h * 1.15) && <CanvasMinimap items={scene.items} width={scene.width} height={scene.height} view={view} size={size} selected={selSet} onJump={(x, y) => setView((cur) => ({ ...cur, x: size.w / 2 - x * cur.k, y: size.h / 2 - y * cur.k }))} />}
-            </div>
-            {!inspectorOpen && !sheet && !isMobile && <div className="absolute start-space-2 top-space-2" data-no-pan=""><Button size="sm" variant="secondary" iconStart="PanelLeft" onClick={() => setInspectorMode('docked')}>جزئیات</Button></div>}
+            {!inspectorOpen && !sheet && !isMobile && <div className="absolute end-space-2 top-space-2" data-no-pan=""><Button size="sm" variant="secondary" iconStart="PanelLeft" onClick={() => setInspectorMode('docked')}>جزئیات</Button></div>}
             {/* the one-time tip floats at the bottom of the board, over it rather than above it: it no longer pushes the board down
                 (on a phone it took 120px of a 340px board), and it sits where the hands are */}
             {tip !== undefined && !stageEmpty && !(phoneSheet && inspectorOpen) && (
-              <div role="note" data-testid="canvas-tip" data-no-pan="" className="absolute bottom-space-2 end-space-2 start-space-2 mx-auto flex max-w-overlay-sm items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-overlay px-inset-md py-inset-xs shadow-raised" dir="rtl">
+              <div role="note" data-testid="canvas-tip" data-no-pan="" className="absolute bottom-space-2 end-space-2 start-space-2 mx-auto flex max-w-overlay-sm items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-overlay px-inset-md py-inset-xs shadow-raised">
                 <p className="body-sm text-text-default"><b>نکته:</b> {tips[tip]}</p>
                 <Button size="sm" variant="ghost" onClick={() => dismissTip(tip)}>فهمیدم</Button>
               </div>
             )}
-            
+            </div>
           </div>
           {layoutEff === 'overview' && scene.overview && (
             <div className="sr-only" data-testid="overview-text">
@@ -1330,10 +1350,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       <input ref={fileInput} type="file" accept=".canvas,application/json" className="sr-only" aria-label="انتخاب فایل بوم" tabIndex={-1} onChange={(e) => void importCanvas(e.target.files?.[0])} />
 
       {mode === 'thinking' && (
-        <Dialog open={anchorOpen} onClose={() => setAnchorOpen(false)} size="sm" title="کارت مبنا را کنار فکرها بیاور"
-          description="خودِ کارت مبنا است، نه کپی."
-          footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onActions([{ type: 'placeObject', objectId: anchorId, x: 40 + (placedIds.size % 4) * 260, y: 40 + Math.floor(placedIds.size / 4) * 150 }]); setLayout('free'); setAnchorOpen(false); }}>گذاشتن روی بوم</Button></>}>
-          <Select label="کدام کارت؟" value={anchorId} onChange={(e) => setAnchorId(e.target.value)} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...placeable(p.objects.filter((o) => o.status === 'Confirmed' && !o.sample), p.canvas.free).map((o) => ({ value: o.id, label: o.title }))]} />
+        <Dialog open={!!bringing} onClose={() => setBringing(null)} size="md" title={bringing === 'basis' ? 'آوردن کارت مبنا به بوم' : 'آوردن یادداشت به بوم'}
+          description={bringing === 'basis' ? 'خودِ کارت مبنا است، نه کپی.' : 'خودِ یادداشت است، نه کپی.'}
+          footer={<><Button variant="ghost" data-cancel onClick={() => setBringing(null)}>انصراف</Button><Button variant="primary" loading={busy} disabled={!ticked.length} onClick={() => { setBusy(true); void bring(bringing === 'basis' ? { objects: ticked } : { notes: ticked }).finally(() => setBusy(false)); }}>گذاشتن روی بوم</Button></>}>
+          <TruthList mode="multi" nodes={p.nodes} selected={ticked} onToggle={(id) => setTicked((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]))} autoFocus
+            ownLines={bringing === 'notes'} label={bringing === 'basis' ? 'کارت‌های مبنا' : 'یادداشت‌ها'} empty={bringing === 'basis' ? 'کارتی از مبنا نیست که روی بوم نباشد.' : 'یادداشتی نیست که روی بوم نباشد.'}
+            items={bringing === 'basis' ? p.objects.filter((o) => isActiveContext(o) && o.status === 'Confirmed' && !o.sample && !placedIds.has(o.id)) : toBring.map((n) => ({ id: n.id, nodeId: n.nodeId, ...lineAndRest(n.content) }))} />
         </Dialog>
       )}
 

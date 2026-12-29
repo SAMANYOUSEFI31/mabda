@@ -38,6 +38,7 @@
  "POST /workspaces/:wid/canvas/connect",
  "POST /workspaces/:wid/canvas/free/notes",
  "PUT /workspaces/:wid/canvas/free/items/:id",
+ "DELETE /workspaces/:wid/canvas/free/items/:id",
  "PUT /workspaces/:wid/canvas/free/objects/:id",
  "DELETE /workspaces/:wid/canvas/free/objects/:id",
  "POST /workspaces/:wid/canvas/free/reset",

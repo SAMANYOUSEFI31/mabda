@@ -109,7 +109,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         </div>
         {/* choosing several cards was only in the «؟» shortcuts (decisions §۴۹): said once here, where the result appears */}
         {scene.layout === 'free' && <p className="body-sm text-text-subtle" data-testid="inspector-multi-hint">چند کارت با هم: Shift + کلیک (لمس: نگه دار، «افزودن به انتخاب»).</p>}
-        <p className="body-sm text-text-default">{formatNumber(scene.summary.objects)} مورد{scene.summary.assets ? `، ${formatNumber(scene.summary.assets)} خروجی` : ''}{scene.summary.thoughts ? `، ${formatNumber(scene.summary.thoughts)} فکر` : ''}{scene.summary.notes ? `، ${formatNumber(scene.summary.notes)} یادداشت` : ''}، نمای {LOD_FA[p.lod]}</p>
+        <p className="body-sm text-text-default">{[[scene.summary.objects, 'مورد'], [scene.summary.assets, 'خروجی'], [scene.summary.thoughts, 'فکر'], [scene.summary.notes, 'یادداشت']].flatMap(([n, of]) => (n ? [`${formatNumber(Number(n))} ${of}`] : [])).concat(`نمای ${LOD_FA[p.lod]}`).join('، ')}</p>
         {scene.edges.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="راهنمای خط‌ها">
             {LEGEND.filter((l) => scene.edges.some((e) => e.kind === l.kind)).map((l) => (

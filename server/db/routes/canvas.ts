@@ -79,6 +79,12 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     repo.saveCanvasItem(s, 'free', `note:${req.params.id}`, { x: Number(body(req).x) || 0, y: Number(body(req).y) || 0 });
     return { own: {}, state: () => ({ canvas: { decisions: repo.listCanvasItems(s, 'decisions'), free: repo.listCanvasItems(s, 'free') } }) };
   }));
+  // off the board, not deleted: only where it was drawn is forgotten
+  on('DELETE /workspaces/:wid/canvas/free/items/:id', wrapJoin((req, res) => {
+    const s = scopeOf(req);
+    repo.removeCanvasItem(s, 'free', `note:${req.params.id}`);
+    return { own: {}, state: () => ({ canvas: { decisions: repo.listCanvasItems(s, 'decisions'), free: repo.listCanvasItems(s, 'free') } }) };
+  }));
   // a card (a real object) placed in the free space: only where it is DRAWN is stored; the object itself is untouched
   on('PUT /workspaces/:wid/canvas/free/objects/:id', wrapJoin((req, res) => {
     const s = scopeOf(req);
