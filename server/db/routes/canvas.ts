@@ -6,12 +6,11 @@ import type { Lane } from '../../../src/core/canvasModel.ts';
 import type { RouteContext } from './context.ts';
 import type { Scope } from '../repo.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
-import { buildCanvasModel, moveEffect, rankBetween } from '../../../src/core/canvasModel.ts';
+import { LANES, buildCanvasModel, moveEffect, rankBetween } from '../../../src/core/canvasModel.ts';
 import { needsReview } from '../../../src/core/decisionGraph.ts';
 
 export function registerCanvasRoutes(ctx: RouteContext): void {
   const { repo, on, scopeOf, body, metaOf, wrap, wrapJoin, stale } = ctx;
-  const LANES: Lane[] = ['thinking', 'confirmed'];
   const canvasBundle = (s: Scope) => ({
     objects: repo.listObjects(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), notes: repo.listNotes(s), stale: stale(s),
     thoughts: repo.listThoughts(s, { includeResolved: true }),

@@ -1,5 +1,6 @@
 /** Shared types and helpers of the Repo domains (server/db/repo/*). */
 import { readStatus } from '../../../src/core/contextStatus.ts';
+import { KIND_ORDER } from '../../../src/core/kinds.ts';
 import { isIsoDate } from '../../../src/core/metrics.ts';
 import type { ContextChangeActor, ContextChangeKind, ContextObject, ContextProvenance, ContextState, ContextType, DecisionRecord, FileStatus, MetricExpectation, Note, ObjectDraft, ObjectSource, RedlineExample, StoredFile, Thought, ThoughtKind, TreeNode } from '../../../src/types/index.ts';
 import crypto from 'node:crypto';
@@ -34,7 +35,7 @@ export interface ChangeMeta { actor?: ContextChangeActor; label?: string; reason
 
 export interface ImpactResult { count: number; /** items that rest on what changed and are asked about because of it (decisionGraph.newlyAsked) */ items: Array<{ id: string; title: string }>; assets: Array<{ id: string; title: string; reasons: string[] }> }
 
-export const CONTEXT_TYPES: ContextType[] = ['Fact', 'Observation', 'Decision', 'Principle', 'Constraint'];
+export const CONTEXT_TYPES: ContextType[] = KIND_ORDER;
 
 export interface ObjectInput {
   type: ContextType; /** older copies and imports may still say «Needs Review»: read with readStatus */ status?: ContextState; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; observedOn?: string; assumption?: boolean; reviewBy?: string; record?: DecisionRecord; facets?: string[]; examples?: unknown;

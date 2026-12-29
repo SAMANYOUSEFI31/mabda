@@ -38,3 +38,6 @@ export function clipWords(text: string, max: number): string {
 }
 
 export const saidText = (s: Said): string => s.map((p) => (typeof p === 'string' ? p : joinNames(p.names))).join('');
+
+/** cut to `n` letters, the mark included, wherever the cut falls: for a title kept as data; what a person reads is cut by `clipWords` */
+export const clip = (s: string, n = 80): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);

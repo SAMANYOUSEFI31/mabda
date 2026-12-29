@@ -11,6 +11,7 @@
  * Splitting a list or a table into one item per entry is HER choice, per item (`splitBlock`). Pure.
  */
 
+import { clip } from './said';
 import type { ParsedBlock } from './answerParser';
 import { rowCells } from './tableRow';
 import { isQuestionLine } from './thinkingMarkers';
@@ -22,7 +23,6 @@ const LIST_ITEM = /^(\s*)(?:[-*+•]|[\d۰-۹٠-٩]+[.)])\s+/;
 const MARKERS = /<!--\s*mabda-(?:pack|thoughts):[A-Za-z0-9_,\s-]+-->/g;
 
 const plain = (s: string) => s.replace(/^[#>*\-+•\s`|]+/, '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
-const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 /** «۲. بازاریابی 🚀» → «بازاریابی»: numbering, emoji and trailing punctuation are not part of a heading's name */
 export const headingName = (s: string) => plain(s).replace(/^[\d۰-۹٠-٩]+[.)\-–—:]\s*/, '').replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').replace(/[:：.،؛]+$/, '').trim();
 

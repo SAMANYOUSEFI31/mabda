@@ -5,6 +5,7 @@
  */
 
 import type { ContextType } from '../types';
+import { clip } from './said';
 import { closedFences, unwrapFence } from './lineShape';
 
 /** the block kind of each kind of «مبنا» (kinds.ts) */
@@ -41,7 +42,6 @@ const HEADING = /^##(?!#)\s*(Open[\s_-]*decision|Decision|Fact|Observation|Const
 const kindOf = (name: string): ParsedKind => KINDS[name.toLowerCase().replace(/[\s\u200c_-]+/g, ' ').trim()];
 
 const plain = (s: string) => s.replace(/^[#>*\-\s`]+/, '').replace(/[*_`]/g, '').trim();
-const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** null when the text has no recognised heading at all (caller falls back to the AI parser) */
 export function parseByHeadings(input: string): ParsedBlock[] | null {
