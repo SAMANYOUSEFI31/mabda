@@ -96,7 +96,7 @@ export function SectionPage(p: SectionPageProps) {
           more={itemMenu('section', { managed: managedEnabled, folded: true }, {
             thoughts: () => openThinkingSpace(nodeId), request: () => setAiRequest({ scopeNodeId: nodeId }), read: () => openReading({ nodeId }), thread: () => setThreadNodeId(nodeId),
             addBasis: () => openContext(null, nodeId), addThought: () => setThoughtDialog({ nodeId }),
-            addNote: () => requestAdd({ kind: 'note', nodeId, scoped: true }), addFile: () => requestAdd({ kind: 'file', nodeId, scoped: true }),
+            addNote: () => requestAdd({ kind: 'note', nodeId, scoped: true }), addOutput: () => requestAdd({ kind: 'output', nodeId, scoped: true }), addFile: () => requestAdd({ kind: 'file', nodeId, scoped: true }),
             addSection: () => setNodeDialog({ kind: 'create', parentId: nodeId }),
             coach: () => setNodeDialog({ kind: 'coach', nodeId }), saveTemplate: () => setTemplateDraft({ kind: 'node', sourceId: nodeId, name: node.label }),
             rename: () => setNodeDialog({ kind: 'rename', nodeId }), reorder: () => setNodeDialog({ kind: 'move', nodeId }), delete: () => setNodeDialog({ kind: 'delete', nodeId }),

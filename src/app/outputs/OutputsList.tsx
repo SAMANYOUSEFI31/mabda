@@ -7,6 +7,7 @@
  *  a section's page. */
 
 import { useMemo, useState } from 'react';
+import { requestAdd } from '../../core/addRequest';
 import { defaultNodeId, placeOf } from '../../core/nodeTree';
 import type { SectionPlace } from '../../core/place';
 import { basisRefs } from '../../core/outputBasis';
@@ -70,7 +71,7 @@ export function OutputsList({ within, openReading, openVersions, currentWorkspac
   const requestButton = (
     <span className="flex w-full max-w-reading flex-col items-stretch gap-stack-md">
       <ReadyRequestList groups={ready} onPick={(x) => setAiRequest({ scopeNodeId: '', kind: x.kind, request: readyLine(x), scopeNodeIds: x.scopeNodeIds, withChildren: true })} />
-      <span className="flex"><Button variant="ghost" iconStart="PackageOpen" onClick={() => setAiRequest({ scopeNodeId: '' })}>از صفر</Button></span>
+      <span className="flex flex-wrap"><Button variant="ghost" iconStart="PackageOpen" onClick={() => setAiRequest({ scopeNodeId: '' })}>از صفر</Button><Button variant="ghost" iconStart="Plus" onClick={() => requestAdd({ kind: 'output', scoped: true })}>افزودن خروجی</Button></span>
     </span>
   );
   return (

@@ -462,6 +462,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-tab{min-inline-size:min-content;flex-shrink:1}.mb-tab__label{min-inline-size:0;white-space:normal;text-wrap:balance;text-align:center;overflow-wrap:normal}
 .mb-tabs:not(.mb-tabs--full){inline-size:max-content}
 .mb-tabs--full{display:flex;inline-size:100%}.mb-tabs--full .mb-tab{flex:1}
+/* five or more on a phone: each as wide as its words, so a two-word name stays on one line */
+@media (max-width:767px){.mb-tabs--full:has(>.mb-tab:nth-of-type(5)) .mb-tab{flex:1 1 auto}}
 /* full width on a phone only: each segment takes its label's width plus an equal share, so a two-word label does not wrap first */
 @media (max-width:767px){.mb-tabs.mb-tabs--full-phone{display:flex;inline-size:100%}.mb-tabs--full-phone .mb-tab{flex:1 1 auto}}
 /* a compact phone (page frame under 21rem, or a screen under 400px) ADAPTS before it shrinks (typography.md «گوشی کوچک»): text keeps its role's
@@ -507,7 +509,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-add{position:fixed;inset-inline-end:var(--space-4);inset-block-end:calc(var(--safe-bottom) + var(--space-16) + var(--space-4) + var(--space-1) / 2);z-index:calc(var(--layer-chrome) - 1);display:grid;place-items:center;inline-size:calc(var(--space-12) + var(--space-2));block-size:calc(var(--space-12) + var(--space-2));border-radius:var(--radius-pill);background:var(--surface-inverse);color:var(--text-on-neutral);box-shadow:var(--shadow-overlay);transition:translate var(--duration-base) var(--ease-standard),background-color var(--duration-fast) var(--ease-standard)}
 @media (hover:hover){.mb-add:hover{background:var(--bg-neutral-bold-hover)}}
 .mb-add:active{background:var(--bg-neutral-bold-pressed)}
-.mb-add[data-away]{translate:0 calc(100% + var(--space-16) + var(--space-8));pointer-events:none}
+/* a message at the foot of the page takes the button's place: the button stands over it, so writing on never waits for it */
+:root:has(.mb-toast) .mb-add{translate:0 calc(-1 * var(--space-16))}
+:root .mb-add[data-away]{translate:0 calc(100% + var(--space-16) + var(--space-8));pointer-events:none}
 @media (min-width:768px){.mb-add{display:none}}
 /* «خلاصه» of a section (§۱۷۷): one column to read down on a phone, two where the page has room; the sub-sections take the whole width */
 .mb-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--stack-xl) var(--space-10);align-items:start}

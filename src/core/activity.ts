@@ -47,6 +47,7 @@ export const DIALOG_ACTIVITY = {
   discard: 'دور ریختن تغییرها',
   space_new: 'فضای تازه',
   file_add: 'افزودن فایل',
+  output_add: 'افزودن خروجی',
   note_add: 'افزودن یادداشت',
   packs: 'درخواست‌های ذخیره‌شده',
   doc_import: 'سند به یادداشت‌ها',

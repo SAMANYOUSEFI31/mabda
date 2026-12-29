@@ -1,5 +1,5 @@
 /**
- * The control at the top of every «افزودن» dialog (patterns.md §۳): فکر · حقیقت · فایل. Switching carries the text over.
+ * The control at the top of every «افزودن» dialog (patterns.md §۳): یادداشت · فکر · مبنا · خروجی · وارد کردن (§۱۷۸). Switching carries the text over.
  */
 import { logUi } from '../../services/activity';
 import React from 'react';
@@ -8,7 +8,7 @@ import { useAiStatus } from '../../services/aiStatus';
 import { ADD_KINDS, carryAddText, requestAdd } from '../../core/addRequest';
 import type { AddKind } from '../../core/addRequest';
 
-export const AddKindSwitch: React.FC<{ value: Exclude<AddKind, 'note'>; text?: string; nodeId?: string; onLeave: (to: AddKind) => void }> = ({ value, text, nodeId, onLeave }) => {
+export const AddKindSwitch: React.FC<{ value: AddKind; text?: string; nodeId?: string; onLeave: (to: AddKind) => void; /** a kind the same box writes too: nothing closes (true = done) */ onHere?: (to: AddKind) => boolean }> = ({ value, text, nodeId, onLeave, onHere }) => {
   // «فایل» keeps a file only so the managed AI can read it, and that is frozen: until then a kept file shows nothing but its name, so the
   // door is not offered (the text of a file comes in through «وارد کردن», which reads .txt .md .pdf .docx itself)
   const { managedEnabled } = useAiStatus();
@@ -16,7 +16,7 @@ export const AddKindSwitch: React.FC<{ value: Exclude<AddKind, 'note'>; text?: s
   return (
     <SegmentedControl
       label="چه چیزی اضافه می‌کنی؟" fullWidth value={value} items={items}
-      onChange={(id) => { if (id !== value) switchAdd(value, id as AddKind, text, nodeId, onLeave); }}
+      onChange={(id) => { if (id !== value && !onHere?.(id as AddKind)) switchAdd(value, id as AddKind, text, nodeId, onLeave); }}
     />
   );
 };

@@ -48,6 +48,7 @@ export const ACTS = {
   addBasis: { label: 'مبنا', icon: 'BookOpen' },
   addThought: { label: 'فکر', icon: 'Thought' },
   addNote: { label: 'یادداشت', icon: 'StickyNote' },
+  addOutput: { label: 'خروجی', icon: 'Package' },
   addFile: { label: 'فایل', icon: 'Upload' },
   addSection: { label: 'زیربخش', icon: 'SubSection' },
   coach: { label: 'مربی دانش', icon: 'GraduationCap' },
@@ -85,7 +86,7 @@ export const ITEM_ACTS = {
   output: [{ acts: ['edit', 'critique', 'rebuild', 'rerequest', 'thinkAbout', 'toBasis', 'linkBasis', 'place', 'versions'] }, { acts: ['archive', 'delete'] }],
   section: [
     { heading: 'این بخش', acts: ['thoughts', 'request', 'read', 'thread'] },
-    { heading: 'افزودن', acts: ['addBasis', 'addThought', 'addNote', 'addFile', 'addSection'] },
+    { heading: 'افزودن', acts: ['addBasis', 'addThought', 'addNote', 'addOutput', 'addFile', 'addSection'] },
     { heading: 'مدیریت بخش', acts: ['coach', 'saveTemplate', 'rename', 'reorder'] },
     { acts: ['delete'] },
   ],

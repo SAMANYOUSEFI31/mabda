@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { requestAdd } from '../../core/addRequest';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
 import { ContextReplayCard } from './ContextReplayCard';
@@ -188,7 +189,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
       {all.length > 0 && live.length === 0 ? (
         <EmptyState kind="filtered" title="با این فیلترها خروجی‌ای نیست" action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />
       ) : live.length === 0 && within ? (
-        <EmptyState title="در این بخش خروجی‌ای نیست" action={mine.length > 0 ? <Button variant="ghost" onClick={within.onWhole}>خروجی‌های کل فضا</Button> : undefined} />
+        <EmptyState title="در این بخش خروجی‌ای نیست" action={<span className="flex flex-wrap gap-inline-sm"><Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'output', nodeId: within.nodeId, scoped: true })}>افزودن خروجی</Button>{mine.length > 0 && <Button variant="ghost" onClick={within.onWhole}>خروجی‌های کل فضا</Button>}</span>} />
       ) : live.length === 0 ? (
         <EmptyState
           figure="outputs"

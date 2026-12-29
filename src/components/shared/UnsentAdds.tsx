@@ -63,11 +63,12 @@ export function useAddCount(of: Of, saved: number): string {
 export function useUnsentReminder(wid: string): void {
   const toast = useToast();
   const hidden = useUnsent().filter((u) => u.wid === wid && u.state !== 'sending' && !u.busy && !u.seen);
+  const allNotes = hidden.every((u) => u.kind === 'note');
   const message = hidden.length ? `${known(hidden, 'یک')}؛ در «افزودن» مانده است.` : '';
   useEffect(() => {
     if (!message) return;
     // the box itself may be about to show it
-    const t = setTimeout(() => toast.show({ intent: 'warning', duration: 60_000, message, action: { label: 'دیدن', onClick: () => requestAdd({ kind: 'thought' }) /* the one box; no kind is asked for, so words waiting in it keep their own tick (§۱۴۴) */ } }), 300);
+    const t = setTimeout(() => toast.show({ intent: 'warning', duration: 60_000, message, action: { label: 'دیدن', onClick: () => requestAdd({ kind: allNotes ? 'note' : 'thought' }) } }), 300);
     return () => clearTimeout(t);
-  }, [message, toast]);
+  }, [message, allNotes, toast]);
 }

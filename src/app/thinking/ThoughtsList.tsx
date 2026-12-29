@@ -57,7 +57,7 @@ export function ThoughtsList({ within, filter, currentWorkspace, data, workspace
       onRead={(l) => openReading({ label: l })}
       closedOpen={filter.closedOpen}
       onClosedOpenChange={filter.setClosedOpen}
-      onNewThought={() => requestAdd({ kind: 'thought', nodeId: at.nodeId, scoped: true, named: true })}
+      onNewThought={() => requestAdd({ kind: 'thought', nodeId: at.nodeId, scoped: true })}
       onOptions={(item) => void openDecisionOptions(item)}
       optionTitles={(item) => optionsOfThought(item).map((o) => o.title)}
       onToKnowledge={handleConvertItem}

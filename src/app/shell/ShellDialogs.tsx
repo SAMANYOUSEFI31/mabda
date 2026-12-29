@@ -29,7 +29,7 @@ export function ShellDialogs({ versionsOf, setVersionsOf, handleRestoreVersion, 
     {/* «نسخه‌های قبلی» of a note («فکر») or an output («خروجی‌ها»): one dialog for both (§۱۱۷) */}
     {versionsOf && versioned && <PageSuspense><TextVersionsDialog workspaceId={data.workspace.id} of={versionsOf} name={'title' in versioned ? versioned.title : undefined} today={versioned.content} onClose={() => setVersionsOf(null)}
       onRestore={(v) => handleRestoreVersion(versionsOf.kind, versionsOf.id, v)} onClear={() => handleClearVersions(versionsOf.kind, versionsOf.id)} /></PageSuspense>}
-    <CommandPalette open={paletteOpen} index={searchIdx} onClose={() => setPaletteOpen(false)} commands={commands} onPick={handlePick} onAddThought={(text) => setTimeout(() => requestAdd({ kind: 'thought', named: true, text }), 120)} />
+    <CommandPalette open={paletteOpen} index={searchIdx} onClose={() => setPaletteOpen(false)} commands={commands} onPick={handlePick} onAddThought={(text) => setTimeout(() => requestAdd({ kind: 'thought', text }), 120)} />
     {/* the files (§۵۴ ۱۴): each section already shows its own files where they belong; the whole list (process, move, delete) is an
         occasional task, so it opens beside the page: from «مبنا» («⋯ › فایل‌ها»), from «فکر» beside the notes (§۱۱۰), from search */}
     <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان در مبنا نیستند؛ از هرکدام مورد بیرون بکش و پیشنهادها را در «خانه» تأیید کن.' : 'فایل‌ها خودشان در مبنا نیستند؛ فقط کنار بخششان می‌مانند.'}>

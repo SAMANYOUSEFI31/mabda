@@ -245,7 +245,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               items={itemMenu('section', { managed: managedEnabled, folded: narrow && !focused }, {
                 thoughts: () => props.onOpenThinking(node.id), request: () => props.onOpenAiRequest(node.id), read: () => props.onReadNode(node.id), thread: () => props.onOpenThread(node.id),
                 addBasis: () => props.onAddNewToNode(node.id), addThought: () => props.onNewThought(node.id),
-                addNote: () => requestAdd({ kind: 'note', nodeId: node.id, scoped: true }), addFile: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }),
+                addNote: () => requestAdd({ kind: 'note', nodeId: node.id, scoped: true }), addOutput: () => requestAdd({ kind: 'output', nodeId: node.id, scoped: true }), addFile: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }),
                 addSection: () => props.onNodeAction({ kind: 'create', parentId: node.id }),
                 coach: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }), saveTemplate: () => props.onSaveAsTemplate(node.id),
                 rename: () => props.onNodeAction({ kind: 'rename', nodeId: node.id }), reorder: () => props.onNodeAction({ kind: 'move', nodeId: node.id }),

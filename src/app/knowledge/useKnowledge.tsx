@@ -45,8 +45,9 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     switch (hit.id) {
       case 'record': openContext(null, hereNode); break;
       // the same «افزودن» as the top bar (فکر · حقیقت · فایل), after the palette has closed
-      case 'thought': setTimeout(() => requestAdd({ kind: 'thought', named: true }), 120); break;
+      case 'thought': setTimeout(() => requestAdd({ kind: 'thought' }), 120); break;
       case 'note': setTimeout(() => requestAdd({ kind: 'note' }), 120); break;
+      case 'output': setTimeout(() => requestAdd({ kind: 'output' }), 120); break;
       case 'changes': setAllChangesOpen(true); break;
       case 'compare': setCompare({ mode: 'week', scopeNodeId: hereNode }); break;
       case 'batch-knowledge': setIsBatchOpen(true); break;
