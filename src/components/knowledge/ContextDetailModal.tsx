@@ -331,7 +331,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [titleTouched, setTitleTouched] = useState(keepsOwn && !!object?.title && !isAutoTitle(object.title, object.content ?? ''));
   const [type, setTypeOf] = useState<ContextType>(object?.type || 'Fact');
   /** taken out of an output, with nothing that says its kind: no chip is on, and saving asks for one (§۱۱۶) */
-  const [kindOpen, setKindOpen] = useState(!!object && !object.id && (kindUnsaid(object.source) || asked?.kind === 'question'));
+  const [kindOpen, setKindOpen] = useState(!!object && !object.id && (kindUnsaid(object.source) || (asked?.kind === 'question' && !object.content)));
   const [kindError, setKindError] = useState(false);
   const setType = (t: ContextType) => { setTypeOf(t); setKindOpen(false); setKindError(false); };
   const [status, setStatus] = useState<ContextStatus>(object?.status || 'Confirmed');
@@ -555,7 +555,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       waiting={acting}
       size="md"
       steady={switchable || goesOn}
-      dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen)}
+      // the words of a form she took back («واگرد») are nowhere else until she saves them again (§۱۷۲)
+      dirty={(!object?.id && !!object?.source?.thoughtId && !!content.trim() && content.trim() !== object.source.quote?.trim()) || content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen)}
       title={title_}
       // one line, only where the switch «فکر · حقیقت» is shown: the two names alone do not say the one difference that matters,
       // which of them outputs are built from (content.md rule 13, a concept at first encounter; bench B8)

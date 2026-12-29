@@ -355,4 +355,7 @@ test('an answer goes with the question it answers; one from before §۱۷۲ adds
   const md = (asked?: true) => buildAiRequest(base({ objects: [o('a', { title: 'بله', content: 'بله، از مهر', source: { ...source, ...(asked ? { asked } : {}) } })] })).markdown;
   assert.ok(md(true).includes('بله، از مهر\nجوابِ این سؤال: دانه را آسیاب‌شده هم بفرستیم؟'));
   assert.ok(!md().includes('آسیاب‌شده'));
+  // the question is a part of its item: it goes with it, and stays out with it
+  const outside = buildAiRequest(base({ scopeNodeId: 'audience', objects: [o('a', { nodeId: 'pricing', source: { ...source, asked: true } }), o('b', { nodeId: 'audience' })] }));
+  assert.deepEqual([outside.included.map((x) => x.id), outside.markdown.includes('آسیاب‌شده')], [['b'], false]);
 });

@@ -26,6 +26,9 @@ interface Props {
   onReopen: (item: NoteThinkingItem) => Promise<void>;
 }
 
+/** an answer that is not in force: said instead of «به مبنا رفت», and never with its words beside it unless it only waits */
+const ANSWER_FA = { waits: 'جوابش منتظر تأیید است', archived: 'جوابش بایگانی شد', expired: 'اعتبار جوابش گذشته' } as const;
+
 /**
  * The thoughts that are closed: her words stay readable where she wrote them (decisions §۱۰۶). Each row says only what is stored
  * about how it was closed, and gives the one next step: the item it became, or opening it again.
@@ -39,7 +42,7 @@ export const ClosedThoughts: React.FC<Props> = ({ items, objects, sectionName, w
       {items.map((it) => {
         const became = it.resolvedObjectId ? objects.find((o) => o.id === it.resolvedObjectId) : undefined;
         const answer = answerOf(it, objects);
-        const how = it.refutedAt ? 'غلط بود' : answer?.status === 'Proposed' ? 'منتظر تأیید' : it.resolvedObjectId ? 'به مبنا رفت' : it.resolvedRemoved ? 'به مبنا رفت و آن‌جا پاک شد' : it.closedAs?.how === 'section' ? 'بخش شد' : it.closedAs?.how === 'note' ? 'یادداشت شد' : it.closedAs ? 'کنار گذاشته شد' : '';
+        const how = it.refutedAt ? 'غلط بود' : answer && answer.how !== 'holds' ? ANSWER_FA[answer.how] : it.resolvedObjectId ? 'به مبنا رفت' : it.resolvedRemoved ? 'به مبنا رفت و آن‌جا پاک شد' : it.closedAs?.how === 'section' ? 'بخش شد' : it.closedAs?.how === 'note' ? 'یادداشت شد' : it.closedAs ? 'کنار گذاشته شد' : '';
         const settled = !!(it.refutedAt || it.resolvedObjectId || it.resolvedRemoved || it.closedAs?.how === 'section');
         const options = it.kind === 'open_decision' ? optionTitles?.(it) ?? [] : [];
         return (
@@ -48,12 +51,12 @@ export const ClosedThoughts: React.FC<Props> = ({ items, objects, sectionName, w
             <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               <span className="body whitespace-pre-wrap text-text-default">{stripAbout(it.text) || it.text}</span>
               {options.length > 0 && <span className="body-sm text-text-default">گزینه‌ها: {joinNames(options)}</span>}
-              {answer && <p className="body line-clamp-3 whitespace-pre-wrap text-text-default" data-testid="answer"><span className="text-text-subtle">{it.kind === 'open_decision' ? 'تصمیم' : 'جواب'}: </span>{answer.content || answer.title}</p>}
+              {answer && (answer.how === 'holds' || answer.how === 'waits') && <p className="body line-clamp-3 whitespace-pre-wrap text-text-default" data-testid="answer"><span className="text-text-subtle">{it.kind === 'open_decision' ? 'تصمیم' : 'جواب'}: </span>{answer.item.content || answer.item.title}</p>}
               <Facts first={how} thought={it.kind ?? undefined} sections={[sectionName(it.nodeId)].filter(Boolean)} labels={it.facets} />
             </div>
             <span className="mb-row-actions body flex flex-wrap items-center gap-inline-xs">
               {became
-                ? <Button size="sm" variant="secondary" onClick={() => onOpenObject(answer ?? became)}>در مبنا</Button>
+                ? <Button size="sm" variant="secondary" onClick={() => onOpenObject(answer?.item ?? became)}>در مبنا</Button>
                 : !settled && it.id && <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === it.key} onClick={() => void reopen(it)}>باز کردن دوباره</Button>}
               {it.id && <Button size="sm" variant="ghost" onClick={() => setHistory(it)}>{ACTS.history.label}</Button>}
             </span>

@@ -20,7 +20,7 @@ import type { ContextChange, ContextObject, ContextType, ExpectationVerdict, Gen
 import { isSampleNote } from '../sampleIds.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { toBasis } from '../../../src/core/noteDraft.ts';
-import { NEEDS_ANSWER_FA, isAnswer, needsAnswer } from '../../../src/core/answering.ts';
+import { askAnswer, isAnswer, needsAnswer } from '../../../src/core/answering.ts';
 import { holdsQuestion } from '../../../src/core/noteRecord.ts';
 
 export const objectsMethods = {
@@ -172,7 +172,7 @@ export const objectsMethods = {
       if (promotedThought.kind === 'assumption' && input.type !== 'Fact') throw new RepoError('invalid', 'فرض فقط به‌صورت واقعیت به مبنا می‌رود.');
       if (promotedThought.kind === 'open_decision' && input.type !== 'Decision') throw new RepoError('invalid', 'تصمیم باز فقط به‌صورت تصمیم به دانش می‌رود.');
       const asks = needsAnswer(promotedThought.kind);
-      if (asks && !isAnswer(promotedThought.text, String(input.content ?? ''))) throw new RepoError('invalid', NEEDS_ANSWER_FA[promotedThought.kind as 'question' | 'open_decision']);
+      if (asks && !isAnswer(promotedThought.text, String(input.content ?? ''))) throw new RepoError('invalid', askAnswer(promotedThought.kind as 'question' | 'open_decision', String(input.content ?? '')));
       const { asked: _said, ...given } = input.source!;
       const source = {
         ...given,

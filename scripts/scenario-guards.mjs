@@ -3671,6 +3671,11 @@ try {
       await inSpace(390, async (page) => {
         await nav(page, 'فکر'); const row = page.locator('main [data-knowledge]').filter({ hasText: first.text }).first();
         await row.getByRole('button', { name: 'به مبنا', exact: true }).click(); await answerIt(page, first, 'فقط دانهٔ کامل می‌فرستیم');
+        // taken back: the question is open, the item is gone, and her words are in the form, not lost; closing it asks first
+        await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click(); await page.getByTestId('asked').waitFor();
+        assert.deepEqual([(await items(first)).length, await page.locator('#context-content').inputValue()], [0, 'فقط دانهٔ کامل می‌فرستیم']);
+        await page.keyboard.press('Escape'); await page.getByRole('alertdialog').waitFor(); await page.keyboard.press('Escape'); await page.getByRole('alertdialog').waitFor({ state: 'detached' });
+        await page.locator('.mb-dialog__foot .mb-btn--primary').last().click(); await page.getByRole('dialog').waitFor({ state: 'detached' });
         await row.waitFor({ state: 'detached' }); await page.getByRole('button', { name: /^فکرهای بسته/ }).first().click();
         assert.match(await page.locator('main li').filter({ hasText: first.text }).getByTestId('answer').innerText(), /فقط دانهٔ کامل می‌فرستیم/);
       });

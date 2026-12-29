@@ -10,7 +10,7 @@ import type { Repo } from './index.ts';
 import { among, RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
 import { thoughtNextLookDays } from '../../../src/core/assumptions.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
-import { NEEDS_ANSWER_FA, isAnswer, needsAnswer } from '../../../src/core/answering.ts';
+import { askAnswer, isAnswer, needsAnswer } from '../../../src/core/answering.ts';
 import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -444,7 +444,7 @@ export const thoughtsMethods = {
       const mine = !!resolution.byHand && object?.status === 'Confirmed' && object.source?.thoughtId === id;
       if (!object || (object.status !== 'Proposed' && !mine)) throw new RepoError('invalid', 'فکر فقط با دانش پیشنهادی می‌تواند تبدیل شود.');
       // `again`: a proposal that had closed it is back from the archive; what it said then is not judged now
-      if (!resolution.again && needsAnswer(cur.kind) && !isAnswer(cur.text, object.content)) throw new RepoError('invalid', NEEDS_ANSWER_FA[cur.kind]);
+      if (!resolution.again && needsAnswer(cur.kind) && !isAnswer(cur.text, object.content)) throw new RepoError('invalid', askAnswer(cur.kind, object.content));
     } else if (resolution.nodeId) this.requireNode(s, resolution.nodeId);
     else throw new RepoError('invalid', 'نتیجهٔ تبدیل فکر مشخص نیست.');
     const at = now();

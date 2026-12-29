@@ -4,6 +4,7 @@ import type { SqlDatabase } from './sql/types.ts';
 import { Repo, RepoError } from './repo.ts';
 import { openDatabase } from './database.ts';
 import { purgeImpact, purgeObject, undoCreate } from './removal.ts';
+import { renderAiRequest } from './aiRequests.ts';
 import type { GeneratedDeliverable, Workspace } from '../../src/types/index.ts';
 
 /**
@@ -153,4 +154,24 @@ test('something changed after she looked: the last press erases nothing at all, 
   const c = fresh(); const o = archived(c);
   purgeObject(c.repo, c.s, o.id, {}, { seen: purgeImpact(c.repo, c.s, o.id).seen });
   assert.equal(c.repo.getObjectAny(c.s, o.id), undefined, 'nothing changed: it goes');
+});
+
+test('an answered question: erasing the answer leaves no word of it; erasing the question takes it from the answer and from every request (§۱۷۲)', () => {
+  const c = fresh(); const { db, repo, s, node } = c;
+  const ask = () => repo.insertThought(s, { nodeId: node, kind: 'question', text: 'رمز گاوصندوق دفتر کجاست؟' });
+  const first = ask();
+  const answer = repo.toBasis(s, { thoughtId: first.id }, 'Fact', { form: { content: WORDS } });
+  repo.updateObject(s, answer.id, { content: 'رمز گاوصندوق دست علی است' }, { reason: 'جا عوض شد' });
+  assert.match(renderAiRequest(repo, s, { kind: 'question', request: 'کجاست؟' }, new Date()).markdown, /دست علی است\nجوابِ این سؤال: رمز گاوصندوق دفتر کجاست؟/, 'edited, it still answers the same question');
+  const shown = make(c, 'سؤال قدیم', 'رمز گاوصندوق دفتر کجاست؟'); repo.updateObject(s, shown.id, { status: 'Archived' });
+  const { copies } = purgeImpact(repo, s, shown.id);
+  assert.deepEqual(copies.thoughts.map((t) => t.id), [first.id]);
+  purgeObject(repo, s, shown.id, { thoughts: [first.id] });
+  assert.ok(!dump(db).includes('دفتر کجاست'), 'the question is nowhere');
+  assert.ok(!renderAiRequest(repo, s, { kind: 'question', request: 'چیست؟' }, new Date()).markdown.includes('جوابِ این سؤال'));
+
+  const second = ask(); const other = repo.toBasis(s, { thoughtId: second.id }, 'Fact', { form: { content: 'رمز را سارا دارد' } });
+  repo.updateObject(s, other.id, { status: 'Archived' }); purgeObject(repo, s, other.id);
+  assert.ok(!dump(db).includes('سارا'));
+  assert.deepEqual([repo.getThought(s, second.id)?.resolvedObjectId, repo.getThought(s, second.id)?.resolvedRemoved], [undefined, true]);
 });
