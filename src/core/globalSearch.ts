@@ -134,7 +134,8 @@ export function buildSearchIndex(input: {
   const beside = new Map((input.notes ?? []).filter((n) => !own.has(n.id)).map((n) => [n.id, noteProse(n.content)]));
   for (const t of input.thoughts ?? []) {
     const more = (t.sourceNoteId && beside.get(t.sourceNoteId)) || '';
-    const title = clipWords(firstLine(t.text), 90);
+    // a mention is read as its name, as everywhere on the page: the sign is only how it was typed
+    const title = clipWords(firstLine(t.text).replace(/@(?=«)/g, ''), 90);
     raw.push({ kind: 'thought', id: t.id, title, content: more ? `${t.text}\n${more}` : t.text, text: `${title} ${t.text} ${more} ${(t.facets ?? []).join(' ')}`, subtitle: t.status === 'resolved' ? 'بسته' : undefined, path: path(t.nodeId), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
   }
   for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content} ${(d.facets ?? []).join(' ')}`, labels: d.facets });

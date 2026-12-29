@@ -49,12 +49,14 @@ export const SourceRow: React.FC<{
           <span className={`body ${state === 'gone' ? 'text-text-subtle' : 'text-text-default'}`}><bdi className="line-clamp-2">{title}</bdi></span>
           <span className="body-sm text-text-subtle">{path.length ? <SectionPath prefix={`${said}، `} path={path} /> : said}</span>
         </div>
+        <span className="mb-lead body flex">
         {state === 'gone'
           ? <IconButton icon="X" size="sm" variant="ghost" label={`برداشتن از نشست: ${title}`} onClick={onRemove} />
           : <>
             <IconButton icon={open ? 'ChevronUp' : 'ChevronDown'} size="sm" variant="ghost" label={`متن ${title}`} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)} />
             <Menu label={`کارهای ${title}`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای ${title}`} />} items={more} />
           </>}
+        </span>
       </div>
       {open && state !== 'gone' && (
         <div id={id} className="flex max-h-overlay-sm flex-col gap-stack-sm overflow-y-auto rounded-control-sm bg-surface-sunken p-inset-md" tabIndex={0} role="group" aria-label={`متن ${title}`}>

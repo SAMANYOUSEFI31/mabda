@@ -349,7 +349,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                 </li>
               ))}</ul>
             )}
-            {thoughtIds.length > 0 && <p className="caption text-text-subtle">با فکرهای انتخاب‌شده نمی‌شود درخواست را ذخیره کرد، چون آن فکرها ممکن است عوض شوند.</p>}
+            {thoughtIds.length > 0 && <p className="body-sm text-text-subtle">با فکرهای انتخاب‌شده نمی‌شود درخواست را ذخیره کرد، چون آن فکرها ممکن است عوض شوند.</p>}
           </section>
         )}
         {openThoughts.length > 0 && (

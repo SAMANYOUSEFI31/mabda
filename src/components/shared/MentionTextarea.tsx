@@ -120,7 +120,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
   /* a quiet row of the kinds of structure a text needs — no fonts, colours or alignment (§۶۱–۶۲). A press keeps the
      keyboard up: the box never loses focus (mouse-down is not let through; put() focuses it again anyway) */
   const bar = structure && (
-    <div role="group" aria-label="ساختار متن" className="flex items-center gap-inline-md" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button:not([aria-haspopup])')) e.preventDefault(); }}>
+    <div role="group" aria-label="ساختار متن" className="flex flex-wrap items-center gap-inline-md" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button:not([aria-haspopup])')) e.preventDefault(); }}>
       {OPS.filter((o) => !o.only || structure === o.only).map((o) => (
         <IconButton key={o.op} icon={o.icon} label={o.label} size="sm" disabled={preview}
           selected={o.toggle ? pressed.has(o.op) : undefined} onClick={() => format(o.op)} />
