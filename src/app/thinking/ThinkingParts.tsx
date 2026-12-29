@@ -58,7 +58,8 @@ let release: (() => void) | undefined;
 /**
  * The row back where it was, and kept there from what the browser scrolls by itself: after a new width Safari brings what has the focus to
  * the middle of the window (a box ticked a few rows up; she is reading, not there). It does so in a task of its own, before the next frame
- * or after it, so it is answered when it comes (a scroll is told before the paint) and not at a guessed frame. Her own first move ends the
+ * or after it, so it is answered when it comes (a scroll is told before the paint) and not at a guessed frame. The rows above can also find
+ * their last height a moment later (their own column is what they are laid out by): no scroll tells that, the list's size does. Her own first move ends the
  * hold, and so does a second, counted from the first frame drawn after the turn: laying the list out anew can itself take that long. While
  * she is writing there is no hold: the browser keeps her field in sight, over a phone's keyboard too
  */
@@ -68,10 +69,12 @@ const holdRow = ({ li, top }: { li: HTMLElement; top: number }) => {
   putBack();
   if (isWriting()) return;
   let late = 0, frame = 0;
-  const end = () => { cancelAnimationFrame(frame); clearTimeout(late); window.removeEventListener('scroll', putBack); for (const act of HERS) window.removeEventListener(act, end, true); release = undefined; };
+  const list = li.closest('[data-part]'), grown = new ResizeObserver(putBack);
+  const end = () => { grown.disconnect(); cancelAnimationFrame(frame); clearTimeout(late); window.removeEventListener('scroll', putBack); for (const act of HERS) window.removeEventListener(act, end, true); release = undefined; };
   release = end;
   frame = requestAnimationFrame(() => { late = window.setTimeout(end, 1000); });
   window.addEventListener('scroll', putBack, { passive: true });
+  if (list) grown.observe(list);
   for (const act of HERS) window.addEventListener(act, end, { capture: true, passive: true });
 };
 

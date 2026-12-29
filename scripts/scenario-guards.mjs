@@ -1443,10 +1443,21 @@ try {
       // she is down the thoughts with two ticked: the page narrows
       const row = part('list').locator('li').filter({ hasText: `فکر پهن 5 ${id}` }); const boxes = part('list').locator('.think-pick input');
       await boxes.nth(9).click(); await boxes.nth(8).click(); await row.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 2)); await settled(page);
-      // Safari then scrolls to what has the focus by itself, sometimes only after a frame or two: here in every engine, and always that late
-      await page.evaluate(() => { window.itsOwnScroll = new Promise((done) => { const o = new MutationObserver(() => { if (document.querySelector('[data-beside]')) return; o.disconnect(); let n = 3; const frame = () => (n-- ? requestAnimationFrame(frame) : (window.scrollBy(0, -400), done())); frame(); }); o.observe(document.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['data-beside'] }); }); });
-      await wide(false); await page.evaluate(() => window.itsOwnScroll); await settled(page); assert.deepEqual(await shown(), [true, false]);
-      const at = (await row.boundingBox()).y; assert.ok(Math.abs(at) < 60, `the row she was reading went away: it is at ${Math.round(at)}`);
+      // Safari then scrolls to what has the focus by itself, sometimes only after a frame or two: here in every engine, and always that late.
+      // The rows above may also grow after the turn, which no scroll tells. `way` is what the row went through, for the day this is red
+      await row.evaluate((li) => {
+        const list = li.closest('[data-part]'), way = window.way = [], see = (what) => way.push(`${what} ${Math.round(li.getBoundingClientRect().top)}/${Math.round(scrollY)}/${list.clientWidth}x${list.offsetHeight}`); see('before');
+        addEventListener('scroll', () => see('scroll')); new ResizeObserver(() => see('size')).observe(list);
+        window.itsOwn = new Promise((done) => {
+          const o = new MutationObserver(() => {
+            if (document.querySelector('[data-beside]')) return; o.disconnect(); let n = 0;
+            const frame = () => { see('frame'); if (++n === 3) window.scrollBy(0, -400); if (n === 5) list.prepend(Object.assign(document.createElement('div'), { id: 'grown', style: 'height:120px' })); if (n < 8) requestAnimationFrame(frame); else done(); }; frame();
+          }); o.observe(document.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['data-beside'] });
+        });
+      });
+      await wide(false); await page.evaluate(() => window.itsOwn); assert.deepEqual(await shown(), [true, false]);
+      const at = (await row.boundingBox()).y, way = (await page.evaluate(() => window.way)).join(' | '); if (SAFARI) console.log('    the row after the turn (top/scroll/list):', way);
+      assert.ok(Math.abs(at) < 60, `the row she was reading went away: it is at ${Math.round(at)}. ${way}`); await page.evaluate(() => document.getElementById('grown').remove());
       // and once she moves, the page is hers
       await page.keyboard.press('Shift'); await page.evaluate(() => window.scrollBy({ top: -300, behavior: 'instant' })); await settled(page); assert.ok((await row.boundingBox()).y > 200, 'the page is held against her own scroll');
       assert.equal(await part('list').locator('.think-pick input:checked').count(), 2);
