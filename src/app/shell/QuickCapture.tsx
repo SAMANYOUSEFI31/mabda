@@ -9,7 +9,7 @@
  * The dialog is a separate chunk, loaded the first time it opens. Saving goes through the existing thought path (useNotes).
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture';
 import { ADD_EVENT, defaultAddKind, dialogOpen, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
 import { defaultNodeId } from '../../core/nodeTree';
@@ -78,7 +78,9 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
   const [fileOpen, setFileOpen] = useState<{ nodeId: string; scoped: boolean } | null>(null);
   const [noteOpen, setNoteOpen] = useState<{ nodeId: string; scoped: boolean } | null>(null);
   const tab = useRef(activeTab); tab.current = activeTab;
-  useEffect(() => {
+  // in the same moment as the page on the screen (layout effects): an effect that waits for an idle moment leaves the last page's answers
+  // here, and «افزودن» pressed right after a move opened for the place she had left
+  useLayoutEffect(() => {
     const onAdd = (e: Event) => {
       if (dialogOpen()) return;
       const r = (e as CustomEvent<AddRequest>).detail;
@@ -102,7 +104,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
     window.addEventListener('keydown', onN);
     return () => { window.removeEventListener(ADD_EVENT, onAdd); window.removeEventListener('keydown', onN); };
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== 'KeyJ') return;
       e.preventDefault();
