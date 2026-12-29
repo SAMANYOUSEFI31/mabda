@@ -5,6 +5,8 @@
  */
 import type { ContextObject, Thought } from '../types';
 import { nowMs } from './clock';
+import { isStale } from './contextStatus';
+import type { Reviews } from './contextStatus';
 import { persianFold } from './persianFold';
 import { isExpired } from './validity';
 
@@ -27,17 +29,17 @@ export const askAnswer = (kind: 'question' | 'open_decision', text: string): str
 export const questionOf = (o: Pick<ContextObject, 'source'>): string | undefined => (o.source?.asked ? o.source.quote?.trim() || undefined : undefined);
 
 /** `holds`: its text stands today (`item` is what it is now, or what she put in its place) · otherwise why no text is shown */
-export type Answer = { item: ContextObject; how: 'holds' | 'waits' | 'archived' | 'expired' };
+export type Answer = { item: ContextObject; how: 'holds' | 'stale' | 'waits' | 'archived' | 'expired' };
 
 /**
  * The answer a closed question got, as it stands today: the item it became, or the one that has replaced it since. Nothing for a
  * question that went to «مبنا» without one, or whose answer was erased; one that is archived or past its date says that, not its words.
  */
-export function answerOf(thought: { resolvedObjectId?: string }, objects: readonly ContextObject[], now: Date | string | number = nowMs()): Answer | undefined {
+export function answerOf(thought: { resolvedObjectId?: string }, objects: readonly ContextObject[], reviews?: Reviews, now: Date | string | number = nowMs()): Answer | undefined {
   const byId = new Map(objects.map((o) => [o.id, o]));
   let o = thought.resolvedObjectId ? byId.get(thought.resolvedObjectId) : undefined;
   if (!o || !questionOf(o)) return undefined;
   for (const seen = new Set<string>(); o?.status === 'Superseded' && o.supersededById && !seen.has(o.id);) { seen.add(o.id); o = byId.get(o.supersededById); }
   if (!o || o.status === 'Superseded') return undefined;
-  return { item: o, how: o.status === 'Archived' ? 'archived' : isExpired(o, now) ? 'expired' : o.status === 'Proposed' ? 'waits' : 'holds' };
+  return { item: o, how: o.status === 'Archived' ? 'archived' : isExpired(o, now) ? 'expired' : o.status === 'Proposed' ? 'waits' : isStale(o, reviews) ? 'stale' : 'holds' };
 }
