@@ -1396,21 +1396,21 @@ try {
       try {
         await sample(page); const title = async () => (await page.locator('main h1').first().textContent()).replace(/\s+/g, ' ').trim();
         const says = (t) => page.waitForFunction((t) => (document.querySelector('main h1')?.textContent ?? '').replace(/\s+/g, ' ').trim().startsWith(t), t, { timeout: 5000 }).catch(async () => assert.fail(`the title is «${await title()}», not «${t}»`));
-        const count = async () => (await nav(page, 'خروجی‌ها'), page.locator('main article').count()); const whole = await count();
+        const outputs = async () => { await nav(page, 'خروجی‌ها'); await says('خروجی‌ها:'); await page.locator('main article').first().waitFor(); return page.locator('main article').count(); }; const whole = await outputs();
         // into «محصول و خدمت»: from the tree at the side, or from «خانه» where there is none
         await nav(page, 'خانه');
         await page.getByTestId(width < 768 ? 'home-sections' : 'section-tree').getByRole('button', { name: 'محصول و خدمت', exact: true }).click(); await page.getByTestId('section-page').waitFor(); await says('محصول و خدمت');
         assert.equal(await page.locator('nav button[aria-current=page]').filter({ hasText: /^(خانه|یادداشت|فکر|مبنا|خروجی‌ها)/ }).locator('visible=true').count(), 0, 'a destination is lit while she is inside a section');
         // the same record from here and from the whole list: its lists, with the reach named
         for (const [view, name] of [['یادداشت', 'یادداشت‌های'], ['فکر', 'فکرهای'], ['مبنا', 'مبنای'], ['خروجی', 'خروجی‌های']]) { await radio(page, view); await says(`${name} محصول و خدمت و زیربخش‌ها`); }
-        const inside = await page.locator('main article').count(); assert.ok(inside < whole, 'the outputs of a section are those of the space');
+        await page.locator('main article').first().waitFor(); const inside = await page.locator('main article').count(); assert.ok(inside < whole, 'the outputs of a section are those of the space');
         await page.getByRole('checkbox', { name: 'با زیربخش‌ها' }).evaluate((c) => c.click()); await page.waitForFunction(() => !document.querySelector('main h1').textContent.includes('زیربخش')); assert.ok(await page.locator('main article').count() <= inside);
         // the same view and reach after a refresh
         const was = await title(); await page.reload({ waitUntil: 'networkidle' }); await says(was);
         // the tab of the bar is the whole space again; back from it is the section as it was
-        await nav(page, 'خروجی‌ها'); assert.equal(await page.locator('main article').count(), whole, 'the section came along to «خروجی‌ها»');
+        assert.equal(await outputs(), whole, 'the section came along to «خروجی‌ها»');
         await page.goBack(); await says(was);
-        for (const name of ['خانه', 'یادداشت', 'فکر', 'مبنا']) { await nav(page, name); assert.ok((await title()).startsWith(`${name}:`)); assert.equal(await page.getByTestId('thinking-active-filters').count(), 0, `«${name}» is narrowed`); }
+        for (const name of ['خانه', 'یادداشت', 'فکر', 'مبنا']) { await nav(page, name); await says(`${name}:`); assert.equal(await page.getByTestId('thinking-active-filters').count(), 0, `«${name}» is narrowed`); }
       } finally { await ctx.close(); }
     }
   });
