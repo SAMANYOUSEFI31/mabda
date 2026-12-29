@@ -4,12 +4,13 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
-import { Scope, claimId } from './shared.ts';
+import { among, Scope, claimId } from './shared.ts';
 import type { LedgerEntry, Workspace } from '../../../src/types/index.ts';
 
 export const ledgerMethods = {
-  listLedger(this: Repo, s: Scope): LedgerEntry[] {
-    return (this.db.prepare('SELECT data FROM ledger WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC, id').all(s.workspaceId, s.userId) as Array<{ data: string }>).map((r) => JSON.parse(r.data));
+  listLedger(this: Repo, s: Scope, ids?: string[]): LedgerEntry[] {
+    const some = among('id', ids);
+    return (this.db.prepare(`SELECT data FROM ledger WHERE workspace_id = ? AND user_id = ?${some.sql} ORDER BY created_at DESC, id`).all(s.workspaceId, s.userId, ...some.args) as Array<{ data: string }>).map((r) => JSON.parse(r.data));
   },
 
   addLedger(this: Repo, s: Scope, e: LedgerEntry): LedgerEntry {

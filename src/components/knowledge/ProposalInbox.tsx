@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import type { DecisionRuns, RunPlace } from '../../core/decisionOrder';
 import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
@@ -171,7 +172,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                     <p key={other.id} className="body-sm text-text-subtle"><span className="label-sm text-text-default">تناقض با «{other.title}»:</span> {reason}</p>
                   ))}
                   {/* the red lines she approves this under, for her to judge (§۹۵); a red line itself is not measured by the others */}
-                  {o.type !== 'Constraint' && <GoverningRedLines lines={governingRedLines(placesOf(o), context ?? objects, nodes, relationships ?? [], new Date()).filter((l) => placesOf(o).length > 1 || !aside.some((x) => x.id === l.object.id))} nodes={nodes} />}
+                  {o.type !== 'Constraint' && <GoverningRedLines lines={governingRedLines(placesOf(o), context ?? objects, nodes, relationships ?? [], nowDate()).filter((l) => placesOf(o).length > 1 || !aside.some((x) => x.id === l.object.id))} nodes={nodes} />}
                   <WaitingAside item={o} replaces={ctx.replaces} objects={context ?? objects} nodes={nodes} relationships={relationships ?? []} />
                   {/* the slot's other answers: with «جای X را می‌گیرد» too, since a slot holding two answers loses only the first */}
                   {ctx.related.length > 0 && (

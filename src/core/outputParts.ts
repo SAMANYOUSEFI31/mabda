@@ -3,6 +3,7 @@
  * settled; a piece that settles something itself (a plan she approved, a promise made only there) belongs in «مبنا». Pure: it cuts by
  * the shape of the text alone, claims nothing about what a piece means, and nothing is saved before the form is.
  */
+import { nowDate } from './clock';
 import type { ContextObject, GeneratedDeliverable, ObjectSource } from '../types';
 import { guessTitle, guessType } from './knowledgeGuess';
 import { lineWords } from './noteDraft';
@@ -74,7 +75,7 @@ export function joinParts(content: string, parts: readonly OutputPart[], picked:
 }
 
 /** the form of «مبنا» with these pieces in it. Its kind is what the form itself would say of the words; her «افزودن» there is the yes (§۶۴) */
-export function draftOfParts(d: Pick<GeneratedDeliverable, 'id' | 'workspaceId' | 'title' | 'content' | 'createdAt' | 'rebuildCount' | 'source'>, parts: readonly OutputPart[], picked: ReadonlySet<number>, nodeId: string, now = new Date().toISOString()): ContextObject {
+export function draftOfParts(d: Pick<GeneratedDeliverable, 'id' | 'workspaceId' | 'title' | 'content' | 'createdAt' | 'rebuildCount' | 'source'>, parts: readonly OutputPart[], picked: ReadonlySet<number>, nodeId: string, now = nowDate().toISOString()): ContextObject {
   const mine = parts.filter((_, i) => picked.has(i));
   const text = joinParts(d.content, parts, picked);
   const said = truthLabel(text);

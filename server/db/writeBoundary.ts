@@ -16,7 +16,8 @@
  */
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { Repo } from './repo.ts';
-import { CHANGED_HEADER } from '../../src/core/changeLogView.ts';
+import { CHANGED_HEADER, READS_ROWS, type Changed } from '../../src/core/changeLogView.ts';
+import { CHECKING, nothingYet, spaceChanged } from './changeSet.ts';
 import { newJournal, type LogJournal } from './repo/changes.ts';
 import { refuseDone, rememberDone, type Act } from './doneActs.ts';
 
@@ -38,10 +39,16 @@ export type JoinHandler = (req: Request, res: Response) => Answer;
 /** on a route whose act may be one of a group (server/db/routes/together.ts): the act itself, without its answer being sent */
 export const JOINS = Symbol('may be one of a group');
 
-export function writeBoundary(repo: Repo) {
+export function writeBoundary(repo: Repo, userOf: (req: Request) => string = () => 'local') {
   /** run the writes of an act with its journal open; an act inside another keeps the outer one's */
   const noting = <T>(j: LogJournal, fn: () => T): T => { const was = repo.journal; repo.journal = j; try { return fn(); } finally { repo.journal = was; } };
-  const changedIn = (req: Request, j: LogJournal) => (req.params.wid ? { workspaceId: req.params.wid, log: repo.changesOf(req.params.wid, j) } : undefined);
+  /** a page that reads the rows says so; an older one is answered as before, and nothing is measured for it (but in test runs, where every act is checked) */
+  const opened = (req: Request): LogJournal => ({ ...newJournal(), ...(req.params.wid && (CHECKING || req.get(CHANGED_HEADER) === READS_ROWS) ? { touched: nothingYet({ userId: userOf(req), workspaceId: req.params.wid }) } : {}) });
+  const changedIn = (req: Request, j: LogJournal): Changed | undefined => {
+    if (!req.params.wid) return undefined;
+    const said = j.touched && spaceChanged(repo, j.touched), space = req.get(CHANGED_HEADER) === READS_ROWS ? said : undefined;
+    return { workspaceId: req.params.wid, log: repo.changesOf(req.params.wid, j), ...(space ? { space } : {}) };
+  };
   const withChanged = (req: Request, body: unknown, changed: ReturnType<typeof changedIn>) => {
     if (!changed || !body || typeof body !== 'object' || Array.isArray(body)) return body;
     const { changes, ...rest } = body as { changes?: unknown };
@@ -58,7 +65,7 @@ export function writeBoundary(repo: Repo) {
         repo.transaction(() => {
           const act = actOf(res);
           if (act) refuseDone(repo.db, act);
-          const j = newJournal();
+          const j = opened(req);
           noting(j, () => fn(req, res));
           if (answer && res.statusCode < 400) answer.body = withChanged(req, answer.body, changedIn(req, j));
           if (act && res.statusCode < 400) rememberDone(repo.db, act);
@@ -71,7 +78,7 @@ export function writeBoundary(repo: Repo) {
   const wrapAsync = (fn: (req: Request, res: Response, store: Store) => Promise<unknown>): RequestHandler => mark(async (req, res, next) => {
     const act = actOf(res);
     let kept = false;
-    const j = newJournal();
+    const j = opened(req);
     let changed: ReturnType<typeof changedIn>;
     const store: Store = (write) => repo.transaction(() => {
       if (act && !kept) refuseDone(repo.db, act); // another server may have stored it during the wait

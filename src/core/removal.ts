@@ -8,6 +8,7 @@
  */
 
 import { latinDigits, persianKeys } from './persianFold';
+import { nowDate } from './clock';
 import { saidText } from './said';
 import type { Said } from './said';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../types';
@@ -52,7 +53,7 @@ export function nodeRemovalPlan(input: {
   const files = input.files ?? [];
   const thoughts = input.thoughts ?? [];
   const rels = input.relationships ?? [];
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   const label = (nid: string) => labelOf(nodes, nid, nid);
   const branch = subtreeIds(nodes, id);
   const removed = mode === 'archive' ? branch : [id];

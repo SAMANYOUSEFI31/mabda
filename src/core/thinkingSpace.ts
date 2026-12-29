@@ -12,6 +12,7 @@
  * Pure.
  */
 
+import { nowDate } from './clock';
 import { isStale } from './contextStatus';
 import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode } from '../types';
 import { planDecisions } from './decisionGraph';
@@ -65,7 +66,7 @@ const waitingOf = (objects: ContextObject[], reviews?: { has: (id: string) => bo
   ...objects.filter((o) => live(o) && o.status === 'Confirmed' && !!o.draft).map((o) => ({ type: 'draft' as const, object: o })),
 ];
 /** an open thought whose review day has come, of any kind (§۱۲۴): asked on Home, and marked in «فکر» where it lives */
-export const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? new Date()); return (t: NoteThinkingItem) => !!t.reviewBy && t.reviewBy <= today; };
+export const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? nowDate()); return (t: NoteThinkingItem) => !!t.reviewBy && t.reviewBy <= today; };
 
 /**
  * THE counts of the thinking space in a section (its whole sub-tree; no section = the whole space), whatever kind is picked: what

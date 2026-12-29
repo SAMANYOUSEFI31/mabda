@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
 import { labelOf } from '../../core/nodeTree';
@@ -35,8 +36,8 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, asideId, nodes, ob
   const node = nodes.find((n) => n.id === nodeId);
   const label = (id: string) => labelOf(nodes, id, id);
   const title = (id: string) => objects.find((o) => o.id === id)?.title ?? id;
-  const items = useMemo(() => effectiveFor(nodeId, objects, nodes, relationships, new Date()), [nodeId, objects, nodes, relationships]);
-  const mine = objects.filter((o) => o.nodeId === nodeId && canSetAside(o, new Date())); // a proposal sets nothing aside until it is approved
+  const items = useMemo(() => effectiveFor(nodeId, objects, nodes, relationships, nowDate()), [nodeId, objects, nodes, relationships]);
+  const mine = objects.filter((o) => o.nodeId === nodeId && canSetAside(o, nowDate())); // a proposal sets nothing aside until it is approved
   const asked = asideId ? items.find((i) => i.object.id === asideId) : undefined;
   const waitingBy = (targetId: string) => objects.find((o) => o.nodeId === nodeId && waitingExceptions(o, objects, nodes, relationships).some((t) => t.id === targetId));
   const [setAside, setSetAside] = useState<EffectiveItem | null>(null);

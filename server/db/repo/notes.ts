@@ -6,7 +6,7 @@
 import { recordErased } from '../erasures.ts';
 import { changeThought } from '../thoughtRow.ts';
 import type { Repo } from './index.ts';
-import { RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
+import { among, RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
 import type { Note, TextVersion, Thought } from '../../../src/types/index.ts';
 import { composeThought } from '../../../src/core/thoughts.ts';
 import { keepsThoughtsOnly, wholeNote, writtenAsThought } from '../../../src/core/noteRecord.ts';
@@ -26,16 +26,17 @@ export const notesMethods = {
     })();
   },
 
-  listNotes(this: Repo, s: Scope): Note[] {
-    const earlier = this.countTextVersions(s, 'note');
-    return (this.db.prepare('SELECT * FROM notes WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map(rowToNote)
+  listNotes(this: Repo, s: Scope, ids?: string[]): Note[] {
+    const some = among('id', ids);
+    const earlier = this.countTextVersions(s, 'note', ids);
+    return (this.db.prepare(`SELECT * FROM notes WHERE workspace_id = ? AND user_id = ?${some.sql} ORDER BY created_at DESC, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>).map(rowToNote)
       .map((n) => (earlier.has(n.id) ? { ...n, earlierTexts: earlier.get(n.id) } : n));
   },
 
   getNote(this: Repo, s: Scope, id: string): Note | undefined {
     const r = this.db.prepare('SELECT * FROM notes WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as Record<string, unknown> | undefined;
     if (!r) return undefined;
-    const earlierTexts = this.countTextVersions(s, 'note').get(id);
+    const earlierTexts = this.countTextVersions(s, 'note', [id]).get(id);
     return { ...rowToNote(r), ...(earlierTexts ? { earlierTexts } : {}) };
   },
 

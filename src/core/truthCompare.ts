@@ -13,6 +13,7 @@
  * own section at that time is honoured.
  */
 
+import { nowMs as clockMs } from './clock';
 import { readStatus } from './contextStatus';
 import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../types';
 import { normalizeFa } from './contextEngine';
@@ -97,7 +98,7 @@ export function outReasons(input: { objects: ContextObject[]; changes: ContextCh
 /** today's truth plus what is waiting: proposals and the pending rewrite of confirmed knowledge (a «قدیمی» truth is already truth:
  *  «هنوز درست است» changes no word of it) */
 export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now?: Date | string | number; only?: Set<string> } = {}): TruthSet {
-  const nowMs = ms(opts.now ?? Date.now());
+  const nowMs = ms(opts.now ?? clockMs());
   const chosen = (id: string) => !opts.only || opts.only.has(id);
   const out: TruthSet = new Map();
   for (const o of input.objects) {

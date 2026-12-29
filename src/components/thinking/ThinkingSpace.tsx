@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
@@ -121,7 +122,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
     if (!p.nodeId) return [];
     const anchors = new Map<string, ContextObject>();
     for (const id of p.own ? [p.nodeId] : subtreeIds(p.nodes, p.nodeId)) {
-      for (const o of effectiveObjects(id, p.objects, p.nodes, p.relationships ?? [], new Date())) {
+      for (const o of effectiveObjects(id, p.objects, p.nodes, p.relationships ?? [], nowDate())) {
         if (o.status === 'Confirmed') anchors.set(o.id, o);
       }
     }

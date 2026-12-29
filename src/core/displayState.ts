@@ -1,3 +1,4 @@
+import { nowMs } from './clock';
 import { isStale } from './contextStatus';
 import type { ContextObject, Contradiction } from '../types';
 import { detectContradictions } from './contextEngine';
@@ -38,7 +39,7 @@ export function rivalsPhrase(rivals: Pick<ContextObject, 'title'>[], selfTitle?:
  *  as Home and «فکر» say (it used to be «قدیمی» on Home and a plain truth in the tree) */
 /*  A truth whose «معتبر تا» has passed is «گذشته» wherever it is shown (validity.ts: no engine uses it any more): it wore the black
  *  «حقیقت» diamond in the tree while Home said «اعتبار گذشته», and with a changed dependency it was «قدیمی» too — one item, three words. */
-export function displayState(o: Pick<ContextObject, 'id' | 'status' | 'reviewMark'> & { validUntil?: string }, partners?: Map<string, unknown>, reviews?: { has: (id: string) => boolean }, now: Date | string | number = Date.now()): DisplayState {
+export function displayState(o: Pick<ContextObject, 'id' | 'status' | 'reviewMark'> & { validUntil?: string }, partners?: Map<string, unknown>, reviews?: { has: (id: string) => boolean }, now: Date | string | number = nowMs()): DisplayState {
   if (o.status === 'Superseded' || o.status === 'Archived') return 'past';
   if (o.status === 'Confirmed' && isExpired(o, now)) return 'past';
   if (partners?.has(o.id)) return 'conflict';

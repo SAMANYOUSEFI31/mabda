@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { isActiveContext } from '../../core/contextStatus';
 import { persianFold } from '../../core/persianFold';
 import { createPortal } from 'react-dom';
@@ -203,7 +204,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const root = useRef<HTMLDivElement>(null);
   const stageRow = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const now = useMemo(() => new Date(), []);
+  const now = useMemo(() => nowDate(), []);
 
   // asked for the suggestions by the page's filter: they are drawn, without a second switch to find
   const pendingShown = showPending || !!p.filter?.pending;
@@ -561,7 +562,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         const to = (node: string, xy?: { x: number; y: number }): CanvasAction[] => [{ type: 'move', objectId: o.id, lane: laneOf(o), nodeId: node }, ...(xy ? [{ type: 'placeObject' as const, objectId: o.id, x: xy.x, y: xy.y }] : [])];
         if (!(await gesture(`بخشِ «${o.title}»`, to(o.nodeId, at && item), to(nodeId, at)))) return false;
         // a card dropped in another section is done at once («واگرد» takes it back), so what the place changed is said right after
-        const lines = itemsMoveEffect([o], nodeId, p.objects, p.nodes, p.relationships, new Date()).redLines;
+        const lines = itemsMoveEffect([o], nodeId, p.objects, p.nodes, p.relationships, nowDate()).redLines;
         if (lines.length) toast.show({ intent: 'info', message: lines.map(saidText).join(' ') });
       }
       return true;

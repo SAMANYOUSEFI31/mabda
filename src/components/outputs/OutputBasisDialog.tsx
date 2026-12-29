@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useEffect, useMemo, useState } from 'react';
 import { isExpired } from '../../core/validity';
 import type { ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
@@ -35,7 +36,7 @@ export const OutputBasisDialog: React.FC<{
   // the truths she can rest it on; one she already rests on stays listed (so it can be taken off) even if it has since been archived
   // or has expired. Every one is listed, grouped by its section (TruthList): none waits behind a search
   const list = useMemo(() => {
-    const now = new Date();
+    const now = nowDate();
     return objects.filter((o) => linked.includes(o.id) || (o.status === 'Confirmed' && !o.sample && !isExpired(o, now)));
   }, [objects, linked]);
   const close = () => { setPicked([]); setError(''); onClose(); };
