@@ -11,7 +11,7 @@ import { requestAdd } from '../../core/addRequest';
 import { labelOf } from '../../core/nodeTree';
 import { Badge, Button, EmptyState, formatNumber } from '../../ui';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
-import { NodeNotes } from './NodeNotes';
+import { NoteList } from './NoteList';
 import { SectionScope, scopeWords } from './SectionScope';
 
 interface Props {
@@ -29,17 +29,18 @@ interface Props {
   /** a file is kept as a note is, as it stands (§۱۱۰): the way to the files is here */
   files: { count: number; onOpen: () => void };
   onOpenObject: (o: ContextObject) => void;
-  handlers: Pick<React.ComponentProps<typeof NodeNotes>, 'wid' | 'extractingId' | 'onAdd' | 'onUpdate' | 'onDelete' | 'onExtract' | 'onSplit' | 'onToBasis' | 'onToThought' | 'onVersions' | 'onMove' | 'onCreateSection'>;
+  handlers: Pick<React.ComponentProps<typeof NoteList>, 'wid' | 'extractingId' | 'onAdd' | 'onUpdate' | 'onDelete' | 'onExtract' | 'onSplit' | 'onToBasis' | 'onToThought' | 'onVersions' | 'onMove' | 'onCreateSection'>;
 }
 
 /**
  * «یادداشت‌ها», a view of «فکر» (decisions §۱۲۵): «what did I keep, and where is it?». It was a choice in the filter of the thoughts, which
  * showed something the unfiltered list never had. Here the only filter is the section, and it only takes notes away. A note has no kind and
- * no label (§۱۰۵), so there is nothing else to narrow by. One group per section, in the tree's order.
+ * no label (§۱۰۵), so there is nothing else to narrow by. One list, the newest first, each with its
+ * section's name: one section's notes together are the filter's to show (§۱۴۶).
  */
 export const NotesView: React.FC<Props> = ({ notes, nodes, objects, thoughts, nodeId, own, onNodeChange, onOwnChange, shown, files, onOpenObject, handlers }) => {
-  const groups = useMemo(() => notesInScope(notes, nodes, nodeId, own), [notes, nodes, nodeId, own]);
-  const count = groups.reduce((n, g) => n + g.notes.length, 0);
+  const shownNotes = useMemo(() => notesInScope(notes, nodes, nodeId, own), [notes, nodes, nodeId, own]);
+  const count = shownNotes.length;
   const clear = () => onNodeChange(undefined);
   return (
     <div className="flex flex-col gap-stack-lg" data-testid="thinking-notes">
@@ -51,25 +52,14 @@ export const NotesView: React.FC<Props> = ({ notes, nodes, objects, thoughts, no
       </>}
       {/* the list of files is the space's, so its count is not offered while one section is chosen */}
       {files.count > 0 && !nodeId && <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconStart="Paperclip" data-testid="thinking-files-link" onClick={files.onOpen}>{`${formatNumber(files.count)} فایل`}</Button></div>}
-      {groups.length === 0
+      {count === 0 && !nodeId
         ? <EmptyState title="یادداشتی این‌جا نیست" description="صورت‌جلسه، یک پیام یا هر متنی که می‌خواهی همان‌طور که هست بماند." action={<Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'note' })}>افزودن یادداشت</Button>} />
         : <section className="flex flex-col gap-stack-lg" aria-label="یادداشت‌ها">
             <div className="flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs">
               <h2 className="title-3 text-text-default">یادداشت‌ها ({formatNumber(count)})</h2>
               <Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ جایی فرستاده نمی‌شود</Badge>
             </div>
-            {groups.map((g) => (
-              <div key={g.nodeId} className="flex flex-col gap-stack-xs">
-                {/* the section is named when there is more than one, or when it is not the one already in the filter chip */}
-                {(groups.length > 1 || g.nodeId !== nodeId) && (
-                  <div className="flex items-center justify-between gap-inline-sm">
-                    <h3 className="label min-w-space-0 text-text-default">{labelOf(nodes, g.nodeId, '')}</h3>
-                    {g.nodeId !== nodeId && <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن یادداشت به ${labelOf(nodes, g.nodeId, '')}`} onClick={() => requestAdd({ kind: 'note', nodeId: g.nodeId, scoped: true })}>افزودن یادداشت</Button>}
-                  </div>
-                )}
-                <NodeNotes nodes={nodes} nodeId={g.nodeId} notes={g.notes} thoughts={thoughts} objects={objects} onOpenObject={onOpenObject} compose={g.nodeId === nodeId} shown={shown} {...handlers} />
-              </div>
-            ))}
+            <NoteList nodes={nodes} notes={shownNotes} thoughts={thoughts} objects={objects} onOpenObject={onOpenObject} composeIn={nodeId} shown={shown} {...handlers} />
           </section>}
     </div>
   );

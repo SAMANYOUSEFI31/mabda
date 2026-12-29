@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { holdsQuestion, keepsThoughtsOnly, ownNotes, writtenAsThought } from './noteRecord.ts';
+import { holdsQuestion, keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
 import { parseThinking } from './thinkingMarkers.ts';
 import { composeThought } from './thoughts.ts';
 import { composeThoughtBatch } from './thoughtBatch.ts';
@@ -52,4 +52,12 @@ test('thoughts kept together do not go to «مبنا» as one while a question a
   assert.equal(holdsQuestion(row(two), open.map((t) => ({ ...t, status: 'resolved' }))), false);
   assert.equal(holdsQuestion(row(two, false), open), false, 'she wrote it as a note');
   assert.equal(holdsQuestion(row('[ایده] الف\n[ایده] ب'), stored('n', '[ایده] الف\n[ایده] ب')), false);
+});
+
+test('§۱۴۶ a note of one line is that line: one «⋯»; a second line, or a line that is a thought already, gives the lines their own', () => {
+  assert.equal(onlyLine('شمارهٔ دفتر ۱۲ است', false), 'شمارهٔ دفتر ۱۲ است');
+  assert.equal(onlyLine('\nفقط همین\n\n', false), 'فقط همین', 'empty lines are not lines');
+  assert.equal(onlyLine('یک\nدو', false), null);
+  assert.equal(onlyLine('[ایده] یک فکر', true), null, 'its mark is taken off from the line');
+  assert.equal(onlyLine('  ', false), null);
 });

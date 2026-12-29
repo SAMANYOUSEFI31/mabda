@@ -18,6 +18,7 @@ import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode 
 import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
 import { flatten, subtreeIds } from './nodeTree';
+import { isPendingNote } from './pendingNote';
 import { thoughtInScope } from './thoughtAbout';
 import { contradictionGroups } from './contradictionGroups';
 import { tehranDay } from './tehranDate';
@@ -156,20 +157,12 @@ export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 
 }
 
 /**
- * The notes of «یادداشت‌ها», a view of «فکر» (§۸۴, §۱۲۵): with a section, that section (and its
- * sub-sections unless `own`); without one, every section. One group per section that has notes, in the tree's order; the
- * chosen section always has a group (empty too), so a note can be written to it from there.
+ * The notes of «یادداشت‌ها», a view of «فکر» (§۸۴, §۱۲۵, §۱۴۶): with a section, that section (and its sub-sections unless `own`); without
+ * one, every section. One list, the newest written first. By the day it was written, not the day of its last edit: marking a line would
+ * otherwise throw the note she is reading to the top. A note still on its way was written last, whatever a clock says: it stands where the
+ * stored one will, so the stored one takes its place in the same row.
  */
-export function notesInScope(notes: Note[], nodes: TreeNode[], nodeId?: string, own = false): Array<{ nodeId: string; notes: Note[] }> {
+export function notesInScope(notes: Note[], nodes: TreeNode[], nodeId?: string, own = false): Note[] {
   const scope = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
-  const byNode = new Map<string, Note[]>();
-  for (const n of notes) {
-    if (scope && !scope.has(n.nodeId)) continue;
-    byNode.set(n.nodeId, [...(byNode.get(n.nodeId) ?? []), n]);
-  }
-  if (nodeId && !byNode.has(nodeId)) byNode.set(nodeId, []);
-  const order = new Map(flatten(nodes).map((f, i) => [f.node.id, i]));
-  return [...byNode.entries()]
-    .sort(([a], [b]) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity))
-    .map(([id, list]) => ({ nodeId: id, notes: list.slice().sort((x, y) => x.createdAt.localeCompare(y.createdAt)) }));
+  return notes.filter((n) => !scope || scope.has(n.nodeId)).sort((x, y) => Number(isPendingNote(y.id)) - Number(isPendingNote(x.id)) || y.createdAt.localeCompare(x.createdAt));
 }
