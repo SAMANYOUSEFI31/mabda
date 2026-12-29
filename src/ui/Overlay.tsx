@@ -15,6 +15,7 @@ import type { StatusIntent } from './Display.tsx';
 import { findsAll } from '../core/persianFold';
 import { isDialogActivityKey } from '../core/activity';
 import type { DialogActivityKey } from '../core/activity';
+import { pageHistory } from './pageHistory.ts';
 import { FormWait, FormWaitSaid, useFormWait } from './formWait.ts';
 
 /* ---------------- Dialog ---------------- */
@@ -88,24 +89,22 @@ function ghostExit(el: HTMLElement | null) {
  */
 const overlayStack: Array<() => void> = [];
 let overlaySync = false;
-let ignorePops = 0;
-const hasSentinel = () => { try { return !!(window.history.state as { mbOverlay?: boolean } | null)?.mbOverlay; } catch { return false; } };
+const hasSentinel = () => !!pageHistory.state<{ mbOverlay: boolean }>().mbOverlay;
 function syncOverlayHistory() {
   if (overlaySync) return;
   overlaySync = true;
   // after the commit: a dialog that swaps for another in one step (the kinds of «افزودن») never touches history
   queueMicrotask(() => {
     overlaySync = false;
-    try {
-      if (overlayStack.length && !hasSentinel()) window.history.pushState({ ...(window.history.state ?? {}), mbOverlay: true }, '', window.location.href);
-      else if (!overlayStack.length && hasSentinel()) { ignorePops++; window.history.back(); }
-    } catch { /* optional */ }
+    pageHistory.write(() => {
+      if (overlayStack.length && !hasSentinel()) pageHistory.push({ ...pageHistory.state(), mbOverlay: true }, window.location.href);
+      else if (!overlayStack.length && hasSentinel()) pageHistory.backQuietly();
+    });
   });
 }
 if (typeof window !== 'undefined') {
   // capture, so it runs before the page's own listeners and can keep a dialog's entry from reaching them
   window.addEventListener('popstate', (e) => {
-    if (ignorePops > 0) { ignorePops--; e.stopImmediatePropagation(); return; }
     if (!overlayStack.length) return; // a stale entry (a dialog that navigated away): the page handles it as usual
     e.stopImmediatePropagation();
     overlayStack[overlayStack.length - 1]();

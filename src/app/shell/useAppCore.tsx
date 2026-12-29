@@ -19,7 +19,7 @@ import { useAiStatus } from '../../services/aiStatus';
 import { ownNotes } from '../../core/noteRecord';
 import { textInHand } from '../../services/freshBuild';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useToast, type ToastApi } from '../../ui';
+import { pageHistory, useToast, type ToastApi } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
 import { errText } from '../shared';
 import type { WaitingGroup } from '../../core/homeActions';
@@ -277,17 +277,16 @@ export function useAppCore() {
   };
 
   // UI state
-  const tabHistory = (from: string, to: string) => {
-    try {
-      const st = (window.history.state ?? {}) as { tab?: string; mbOverlay?: boolean; node?: unknown };
-      const plain = st.mbOverlay === undefined && st.node === undefined;
-      // back to the start: the entry «خانه» left is the start (inside a section or under a dialog, this entry just says «خانه»)
-      if (to === 'home') { if (st.tab && st.tab !== 'home') { if (plain) window.history.back(); else window.history.replaceState({ tab: 'home' }, '', window.location.pathname + window.location.search); } return; }
-      // a dialog that sends to a page is closing: its entry becomes the page's (it would otherwise be a stale step of back)
-      if (from === 'home' && !st.mbOverlay) window.history.pushState({ tab: to }, '', window.location.pathname + window.location.search);
-      else window.history.replaceState({ tab: to }, '', window.location.pathname + window.location.search);
-    } catch { /* optional */ }
-  };
+  const tabHistory = (from: string, to: string) => pageHistory.write(() => {
+    const st = pageHistory.state<{ tab: string; mbOverlay: boolean; node: unknown }>();
+    const plain = st.mbOverlay === undefined && st.node === undefined;
+    // back to the start: the entry «خانه» left is the start (inside a section or under a dialog, this entry just says «خانه»). The page
+    // itself has already turned, so the step is a quiet one
+    if (to === 'home') { if (st.tab && st.tab !== 'home') { if (plain) pageHistory.backQuietly(); else pageHistory.replace({ tab: 'home' }); } return; }
+    // a dialog that sends to a page is closing: its entry becomes the page's (it would otherwise be a stale step of back)
+    if (from === 'home' && !st.mbOverlay) pageHistory.push({ tab: to });
+    else pageHistory.replace({ tab: to });
+  });
   const [selectedSpecId, setSelectedSpecId] = useState<string>('main_positioning');
   // the page is in the history (Android «Principles of navigation»: one fixed start, and back = up): «خانه» is the start; going
   // from it to another page adds ONE entry, moving between the other pages replaces that entry (no trap of tabs to back out of),
@@ -315,18 +314,18 @@ export function useAppCore() {
   const readingFrom = useRef(0);
   const showReading = (r: ReadScope | null, y: number) => { switchPage(() => setReading(r)); let tries = 0; const go = () => { window.scrollTo({ top: y }); if (tries++ < 12 && (Math.abs(window.scrollY - y) > 2 || tries < 4)) requestAnimationFrame(go); }; requestAnimationFrame(go); };
   const openReading = (r: ReadScope) => {
-    const state = { ...(window.history.state ?? {}), reading: r }, url = window.location.pathname + window.location.search;
-    try { if (readingNow.current) window.history.replaceState(state, '', url); else { readingFrom.current = window.scrollY; window.history.pushState(state, '', url); } } catch { /* optional */ }
+    const already = !!readingNow.current; if (!already) readingFrom.current = window.scrollY;
+    pageHistory.write(() => { const state = { ...pageHistory.state(), reading: r }; if (already) pageHistory.replace(state); else pageHistory.push(state); });
     showReading(r, 0);
   };
   // another space has its own labels and sections
   const readingIn = useRef(currentWorkspaceId);
   useEffect(() => { if (readingIn.current && readingIn.current !== currentWorkspaceId && readingNow.current) setReading(null); readingIn.current = currentWorkspaceId; }, [currentWorkspaceId]);
-  const closeReading = () => { try { window.history.back(); } catch { showReading(null, readingFrom.current); } };
+  const closeReading = () => pageHistory.write(pageHistory.back);
   const setActiveTab = useCallback((tab: string, opts?: { restore?: boolean; fromHistory?: boolean }) => {
     if (readingNow.current && !opts?.fromHistory) {
       readingNow.current = null; switchPage(() => setReading(null));
-      if (tab === goingTo.current) { try { window.history.replaceState({ ...(window.history.state ?? {}), reading: undefined }, ''); } catch { /* optional */ } }
+      if (tab === goingTo.current) pageHistory.write(() => pageHistory.replace({ ...pageHistory.state(), reading: undefined }, window.location.href));
     }
     if (tab === goingTo.current) return;
     if (!opts?.fromHistory) tabHistory(goingTo.current, tab);

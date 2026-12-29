@@ -20,6 +20,7 @@ import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { pathTo } from '../../core/nodeFocus';
 import { subtreeIds } from '../../core/nodeTree';
 import type { AppCoreScope } from './useAppCore';
+import { pageHistory } from '../../ui';
 import { letterKeysOn } from '../../core/shortcuts';
 
 export type SearchAndFocusScope = ReturnType<typeof useSearchAndFocus>;
@@ -70,22 +71,24 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const [focusNodeId, setFocusNodeId] = useState<string | null>(nodeFromUrl);
   const urlOf = (id: string | null) => (id ? `#node=${encodeURIComponent(id)}` : window.location.pathname + window.location.search);
   /** every state remembers where it came FROM, so «برگشت» (the arrow, the phone's back, the browser's back) climbs one level instead of leaving */
-  const pushFocus = (id: string | null, prev: string | null) => { try { window.history.pushState({ node: id, prev, tab: (window.history.state as { tab?: string } | null)?.tab }, '', urlOf(id)); } catch { /* optional */ } };
+  const pushFocus = (id: string | null, prev: string | null) => pageHistory.push({ node: id, prev, tab: pageHistory.state<{ tab: string }>().tab }, urlOf(id));
   const goFocus = (id: string | null) => {
     const cur = focusNodeId;
     if (id === cur) return;
-    const st = window.history.state as { node?: string | null; prev?: string | null } | null;
-    // «برگشت» to the place we just came from IS the browser's back (so the history stays a clean path, no loop)
-    if (st && st.node === cur && (st.prev ?? null) === id) { try { window.history.back(); return; } catch { /* fall through */ } }
-    setFocusNodeId(id);
-    if (!id) pushFocus(null, cur);
-    else if ((nodes.find((n) => n.id === id)?.parentId ?? null) === (cur ?? null)) pushFocus(id, cur); // one level in
-    else {
-      // a jump (search, a link, a far breadcrumb): the levels in between go into the history, so back climbs one level at a time
-      const path = pathTo(nodes, id).map((c) => c.id);
-      let prev: string | null = cur && path.includes(cur) ? cur : null;
-      for (const step of path.slice(prev ? path.indexOf(prev) + 1 : 0)) { pushFocus(step, prev); prev = step; }
-    }
+    // the levels between: one step in is itself; a jump (search, a link, a far breadcrumb) puts each level into the history, so back
+    // climbs one level at a time
+    const oneIn = !id || (nodes.find((n) => n.id === id)?.parentId ?? null) === (cur ?? null);
+    const path = oneIn ? [] : pathTo(nodes, id).map((c) => c.id);
+    const start: string | null = cur && path.includes(cur) ? cur : null;
+    const steps: (string | null)[] = oneIn ? [id] : path.slice(start ? path.indexOf(start) + 1 : 0);
+    pageHistory.write(() => {
+      const st = pageHistory.state<{ node: string | null; prev: string | null }>();
+      // «برگشت» to the place we just came from IS the browser's back (so the history stays a clean path, no loop)
+      if (st.node === cur && (st.prev ?? null) === id) { pageHistory.back(); return; }
+      setFocusNodeId(id);
+      let prev = oneIn ? cur : start;
+      for (const step of steps) { pushFocus(step, prev); prev = step; }
+    });
     window.scrollTo({ top: 0 });
   };
   // a direct link to a deep section: rebuild the path under it once the tree is known, so «back» climbs instead of leaving the app
@@ -96,9 +99,11 @@ export function useSearchAndFocus(p: AppCoreScope) {
     if (!path.length) return; // the section is not in this workspace's tree (yet): wait
     climbedRef.current = true;
     if (path.length < 2) return;
-    try { window.history.replaceState({ node: null, prev: null, tab: (window.history.state as { tab?: string } | null)?.tab }, '', window.location.pathname + window.location.search); } catch { return; }
-    let prev: string | null = null;
-    for (const step of path) { pushFocus(step, prev); prev = step; }
+    pageHistory.write(() => {
+      pageHistory.replace({ node: null, prev: null, tab: pageHistory.state<{ tab: string }>().tab });
+      let prev: string | null = null;
+      for (const step of path) { pushFocus(step, prev); prev = step; }
+    });
   }, [nodes, focusNodeId]);
   useEffect(() => { const on = () => setFocusNodeId(nodeFromUrl()); window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   // while we are INSIDE a section, the thinking space and the canvases show only that section and what is under it (one tap on the chip shows all again)
