@@ -97,7 +97,7 @@ function syncOverlayHistory() {
   queueMicrotask(() => {
     overlaySync = false;
     pageHistory.write(() => {
-      if (overlayStack.length && !hasSentinel()) pageHistory.push({ ...pageHistory.state(), mbOverlay: true }, window.location.href);
+      if (overlayStack.length && !hasSentinel()) pageHistory.pushOver({ ...pageHistory.state(), mbOverlay: true }, window.location.href);
       else if (!overlayStack.length && hasSentinel()) pageHistory.backQuietly();
     });
   });

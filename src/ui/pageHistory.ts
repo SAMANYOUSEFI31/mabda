@@ -25,6 +25,11 @@ export const pageHistory = {
   write: (fn: Write): void => { if (onItsWay) waiting.push(fn); else try { fn(); } catch { /* optional */ } },
   state: <T extends object>(): Partial<T> => { try { return (window.history.state ?? {}) as Partial<T>; } catch { return {}; } },
   push: (state: object, url = here()): void => window.history.pushState(state, '', url),
+  /**
+   * A step laid over the page for a while (a dialog): the page under it does not go anywhere, so coming back must not move it. Safari
+   * brings the scroll of the entry it returns to, after a link in the dialog had already taken her to another place of the same page.
+   */
+  pushOver: (state: object, url = here()): void => { window.history.scrollRestoration = 'manual'; window.history.pushState(state, '', url); },
   replace: (state: object | null, url = here()): void => window.history.replaceState(state, '', url),
   /** only inside `write` */
   back: (): void => back(false),
@@ -37,6 +42,8 @@ const here = () => window.location.pathname + window.location.search;
 if (typeof window !== 'undefined') {
   // capture, and this module is loaded before whoever listens: a quiet step is unheard by all of them
   window.addEventListener('popstate', (e) => {
+    // back on the page's own entry: a reload brings its place again
+    setTimeout(() => { window.history.scrollRestoration = 'auto'; });
     if (!onItsWay) return;
     if (onItsWay.quiet) { e.stopImmediatePropagation(); landed(); } else setTimeout(landed); // after the page's own listeners
   }, true);
