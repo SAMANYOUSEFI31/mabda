@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { isPastStatus } from '../../core/contextStatus';
 import React from 'react';
 import type { ContextChange } from '../../types';
 import { STATUS_META, formatJalaliDate, formatNumber } from '../../ui';
@@ -54,7 +55,7 @@ export function stateAfter(c: ContextChange): NuqtaState | undefined {
   if (st === 'Confirmed') return 'truth';
   if (st === 'Proposed') return 'proposed';
   if (st === 'Needs Review') return 'stale';
-  if (st === 'Superseded' || st === 'Archived') return 'past';
+  if (isPastStatus(st)) return 'past';
   if (c.kind === 'superseded' || c.kind === 'archived' || c.kind === 'proposal_rejected') return 'past';
   if (c.kind === 'proposal_accepted' || c.kind === 'review_accepted' || c.kind === 'contradiction_resolved') return 'truth';
   return undefined;

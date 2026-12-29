@@ -14,7 +14,7 @@ import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, Tr
 import type { CanvasItem } from '../types/state';
 import { CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from './canvasModel';
 import type { BoardColumns, BoardRows } from './canvasModel';
-import { isProposal } from './contextStatus';
+import { isProposal, isActiveContext } from './contextStatus';
 import { isSingleThought } from './thinkingMarkers';
 import { keepsThoughtsOnly } from './noteRecord';
 import type { NoteThinkingItem } from './thinkingMarkers';
@@ -199,7 +199,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
 /** objects that can be placed in the free space: live, not placed yet */
 export const placeable = (objects: ContextObject[], free: CanvasItem[]): ContextObject[] => {
   const placed = new Set(free.filter((i) => i.itemRef.startsWith('obj:')).map((i) => i.itemRef.slice(4)));
-  return objects.filter((o) => o.status !== 'Superseded' && o.status !== 'Archived' && !placed.has(o.id));
+  return objects.filter((o) => isActiveContext(o) && !placed.has(o.id));
 };
 
 /**

@@ -5,6 +5,7 @@
  * (a section's counter, the canvas) counts it. Pure.
  */
 
+import { isActiveContext } from './contextStatus';
 import type { ContextObject, Measurement, Metric } from '../types';
 import { metricLabel, monitorsDue, proposedMeasurements, unlinkedMetrics } from './metrics';
 import { isExpired } from './validity';
@@ -20,7 +21,7 @@ export function upkeepOf(input: { objects: ContextObject[]; dueDecisions: Contex
   const expired = objects.filter((o) => o.status === 'Confirmed' && !o.sample && isExpired(o, now));
   const live = metrics.filter((m) => !m.archived);
   const suggestedIds = new Set(proposedMeasurements(measurements).map((m) => m.metricId));
-  const suggested = live.filter((m) => m.objectId && suggestedIds.has(m.id)).flatMap((m) => objects.filter((o) => o.id === m.objectId && o.status !== 'Archived' && o.status !== 'Superseded'));
+  const suggested = live.filter((m) => m.objectId && suggestedIds.has(m.id)).flatMap((m) => objects.filter((o) => o.id === m.objectId && isActiveContext(o)));
   return [
     ...expired.map(at('expired')),
     ...input.dueDecisions.map(at('outcomes')),

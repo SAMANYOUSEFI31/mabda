@@ -1,5 +1,5 @@
 import { nowMs } from './clock';
-import { isStale } from './contextStatus';
+import { isStale, isActiveContext } from './contextStatus';
 import type { ContextObject, Contradiction } from '../types';
 import { detectContradictions } from './contextEngine';
 import { rivalsById } from './contradictionGroups';
@@ -40,7 +40,7 @@ export function rivalsPhrase(rivals: Pick<ContextObject, 'title'>[], selfTitle?:
 /*  A truth whose «معتبر تا» has passed is «گذشته» wherever it is shown (validity.ts: no engine uses it any more): it wore the black
  *  «حقیقت» diamond in the tree while Home said «اعتبار گذشته», and with a changed dependency it was «قدیمی» too — one item, three words. */
 export function displayState(o: Pick<ContextObject, 'id' | 'status' | 'reviewMark'> & { validUntil?: string }, partners?: Map<string, unknown>, reviews?: { has: (id: string) => boolean }, now: Date | string | number = nowMs()): DisplayState {
-  if (o.status === 'Superseded' || o.status === 'Archived') return 'past';
+  if (!isActiveContext(o)) return 'past';
   if (o.status === 'Confirmed' && isExpired(o, now)) return 'past';
   if (partners?.has(o.id)) return 'conflict';
   if (isStale(o, reviews)) return 'stale';
@@ -51,7 +51,7 @@ export function displayState(o: Pick<ContextObject, 'id' | 'status' | 'reviewMar
 /** an item its own tab points at («N مورد یک نگاه می‌خواهد», decisions §۱۰۹): anything but a settled truth in its place. What was replaced or
  *  archived is history, not work; one whose date passed is «گذشته» by itself, so she decides what becomes of it */
 export function needsLook(o: Pick<ContextObject, 'status'> & { draft?: unknown }, state: DisplayState): boolean {
-  if (o.status === 'Superseded' || o.status === 'Archived') return false;
+  if (!isActiveContext(o)) return false;
   return state !== 'truth' || !!o.draft;
 }
 /** what «N مورد یک نگاه می‌خواهد» is made of, in the words the items themselves wear: the look a «قدیمی» wants is not the look a

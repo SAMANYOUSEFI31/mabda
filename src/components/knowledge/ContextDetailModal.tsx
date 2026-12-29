@@ -359,7 +359,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [deps, setDeps] = useState<string[]>(currentDeps);
   const currentEffects = object && isEditing ? affectedBy(object.id, relationships) : [];
   const [effects, setEffects] = useState<string[]>(currentEffects);
-  const candidates = allObjects.filter((o) => o.id !== object?.id && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
+  const candidates = allObjects.filter((o) => o.id !== object?.id && isActiveContext(o) && o.status !== 'Proposed');
   /** taken out of an output: what THAT was made from, offered as what this rests on (core/outputParts.ts, §۱۱۶) */
   const offered = !isEditing ? basisToOffer(object?.source, deliverables, allObjects) : [];
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');

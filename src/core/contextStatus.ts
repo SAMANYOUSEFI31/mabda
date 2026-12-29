@@ -9,8 +9,9 @@ import type { ContextObject, ContextState, ContextStatus } from '../types';
 /** not truth yet: a suggestion nobody confirmed. A truth that needs a look IS truth and is «قدیمی», never this (§۹۳) */
 export const isProposal = (item: { status: ContextStatus }): boolean => item.status === 'Proposed';
 
-export const isActiveContext = (item: { status: ContextStatus }): boolean =>
-  item.status !== 'Archived' && item.status !== 'Superseded';
+/** history: replaced or archived. The one place that names the two together (`contextStatus.test.ts`); SQL has its own words */
+export const isPastStatus = (status: unknown): boolean => status === 'Archived' || status === 'Superseded';
+export const isActiveContext = (item: { status: string }): boolean => !isPastStatus(item.status);
 
 /** the ids the one «قدیمی» rule gives (decisionGraph.needsReview) */
 export type Reviews = { has: (id: string) => boolean };

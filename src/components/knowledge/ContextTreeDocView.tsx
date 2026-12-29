@@ -5,7 +5,7 @@
 
 import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { nowDate, nowMs } from '../../core/clock';
-import { isStale } from '../../core/contextStatus';
+import { isStale, isActiveContext } from '../../core/contextStatus';
 import { itemMenu } from '../shared/itemMenu';
 import { restatesTitle } from '../../core/persianFold';
 import { markdownGlance } from '../../core/markdownPlain';
@@ -97,7 +97,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const { objects, nodes, conflicts } = props;
   // the Coach is Mabda's own AI: frozen (hidden) while MABDA_MANAGED_AI is off
   const { managedEnabled } = useAiStatus();
-  const activeObjects = objects.filter((o) => o.status !== 'Archived' && o.status !== 'Superseded');
+  const activeObjects = objects.filter((o) => isActiveContext(o));
   /** «نمایش گذشته‌ها» (NEW-06): what was replaced stays out of the way by default and comes back, in its section, on request */
   const narrow = useMedia(PHONE); // a phone: the section's steps fold into its «⋯» (mb-section-head__wide hides them)
   const showPast = !!props.showPast;
@@ -136,7 +136,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     if (need && obj.status === 'Confirmed') notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>{reviewReason(need, (id) => objects.find((o) => o.id === id)?.title ?? id)} پیش از استفاده نگاهش کن.</MarginNote>);
     else if (!props.reviews && isStale(obj)) notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>پیش از استفاده نگاهش کن.</MarginNote>);
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
-    else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
+    else if (!isActiveContext(obj)) notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
     if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="revised" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن پیش‌نویس</button>}>پیش‌نویسی داری که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
     // every claim it disagrees with, not only the first found (three rents: «و ۱ مورد دیگر»); the way to settle it is the note's own

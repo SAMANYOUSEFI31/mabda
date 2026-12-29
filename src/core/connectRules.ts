@@ -14,6 +14,7 @@
  * A link to something replaced or archived is refused; a link with an unapproved end stays a suggestion. Pure.
  */
 
+import { isActiveContext } from './contextStatus';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { labelOf } from './nodeTree';
 import { redundantLinks } from './dependencyReduction';
@@ -34,7 +35,6 @@ export interface ConnectOption {
   note?: string;
 }
 
-const dead = (o: ContextObject) => o.status === 'Superseded' || o.status === 'Archived';
 const pending = (o: ContextObject) => o.status === 'Proposed';
 const short = (s: string) => (s.length > 40 ? `${s.slice(0, 40)}…` : s);
 
@@ -43,7 +43,7 @@ export function connectOptions(a: ContextObject, b: ContextObject, nodes: TreeNo
   const dep = (from: string, to: string) => relationships.some((r) => r.type === 'depends_on' && r.sourceId === from && r.targetId === to);
   const A = `«${short(a.title)}»`, B = `«${short(b.title)}»`;
   const same = a.id === b.id;
-  const base = (): string | undefined => (same ? 'یک مورد را نمی‌شود به خودش وصل کرد.' : dead(a) || dead(b) ? 'یکی از این دو جایگزین یا بایگانی شده است.' : undefined);
+  const base = (): string | undefined => (same ? 'یک مورد را نمی‌شود به خودش وصل کرد.' : !isActiveContext(a) || !isActiveContext(b) ? 'یکی از این دو جایگزین یا بایگانی شده است.' : undefined);
   const viaNote = (from: string, to: string) => {
     const via = redundantLinks(objects.map((o) => o), [...relationships, { id: 'x', sourceId: from, targetId: to, type: 'depends_on', createdAt: '' }]).find((l) => l.from === from && l.to === to)?.via;
     return via?.length ? `لازم نیست؛ از راه «${short(objects.find((o) => o.id === via[0])?.title ?? '')}» به آن می‌رسد.` : undefined;

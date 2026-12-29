@@ -4,7 +4,7 @@
  */
 
 import { nowDate } from './clock';
-import { stateOf } from './contextStatus';
+import { stateOf, isActiveContext } from './contextStatus';
 import { answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { calculateReadinessAndGaps } from './contextEngine';
@@ -163,7 +163,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   const inPickedSub = (o: ContextObject) => scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
   const skipped: ExplainSkipped[] = [];
   for (const o of input.objects) {
-    if (included.has(o.id) || o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
+    if (included.has(o.id) || o.sample || !isActiveContext(o)) continue;
     const st = standing.get(o.id);
     const reason: ExplainSkipped['reason'] = !st ? (!scope.withChildren && inPickedSub(o) ? 'child' : 'scope')
       : st.origin === 'expired' ? 'expired' : st.origin === 'overridden' ? 'overridden'

@@ -7,6 +7,7 @@
  *   (آن را فقط نقطهٔ اتصال `duplicate` در suggestionSlots می‌دهد و تا لایهٔ هوش خاموش است هیچ اثری ندارد).
  * - `defaultSectionFor`: بخش پیش‌فرض ثبت سریع = بخشی که کاربر همین الان در آن است؛ وگرنه «تازه‌ها» (بدون جا).
  */
+import { isActiveContext } from './contextStatus';
 import type { ContextObject, Thought, TreeNode } from '../types';
 import { normalizeFa, titleTokens } from './contextEngine';
 
@@ -32,7 +33,7 @@ export function findExactDuplicate(text: string, thoughts: Thought[], objects: C
     if (normalizeForDuplicate(t.text) === key) return { kind: 'thought', id: t.id, text: t.text };
   }
   for (const o of objects) {
-    if (o.status === 'Archived' || o.status === 'Superseded') continue;
+    if (!isActiveContext(o)) continue;
     if (normalizeForDuplicate(o.content) === key || normalizeForDuplicate(o.title) === key) return { kind: 'object', id: o.id, text: o.title };
   }
   return null;
@@ -75,7 +76,7 @@ export function findNearDuplicate(text: string, thoughts: Thought[], objects: Co
   if (meaningful(text) < 3 || findExactDuplicate(text, thoughts, objects)) return null;
   for (const t of thoughts) if (t.status === 'open' && sameStatement(text, t.text)) return { kind: 'thought', id: t.id, text: t.text };
   for (const o of objects) {
-    if (o.status === 'Archived' || o.status === 'Superseded') continue;
+    if (!isActiveContext(o)) continue;
     if (sameStatement(text, o.content) || sameStatement(text, o.title)) return { kind: 'object', id: o.id, text: o.title };
   }
   return null;

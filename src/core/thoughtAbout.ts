@@ -8,6 +8,7 @@
  * این ارتباط‌ها فقط می‌توانند مبنای پیشنهاد رابطه باشند و شیء خروجی همواره با وضعیت پیشنهادی (Proposed) ساخته می‌شود.
  */
 
+import { isActiveContext } from './contextStatus';
 import type { ContextObject, TreeNode } from '../types';
 import { normalizeFa } from './contextEngine';
 import { mentionTitle } from './mentions';
@@ -25,7 +26,7 @@ export const aboutToken = (label: string): string => `@«${label.replace(/[»\n]
 /** knowledge wins over a section of the same name; a name that matches several of one kind is not guessed */
 export function aboutOf(text: string, objects: Pick<ContextObject, 'id' | 'title' | 'status'>[], nodes: Pick<TreeNode, 'id' | 'label'>[]): About {
   const out: About = { objectIds: [], nodeIds: [] };
-  const live = objects.filter((o) => o.status !== 'Archived' && o.status !== 'Superseded');
+  const live = objects.filter((o) => isActiveContext(o));
   for (const m of text.matchAll(TOKEN)) {
     const k = key(m[1]);
     const o = live.filter((x) => key(mentionTitle(x)) === k);

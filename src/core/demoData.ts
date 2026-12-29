@@ -8,6 +8,7 @@
  * found by the same deterministic engines as everywhere else.
  */
 
+import { isActiveContext } from './contextStatus';
 import { tehranDay } from './tehranDate';
 import { nodeTemplateOf } from './templates';
 import type { NodeTemplate } from './templates';
@@ -128,7 +129,7 @@ export function buildDemo(now: Date): DemoData {
     let content = s.first;
     let updated = created;
     versions.push({ objectId: s.id, version, type: s.type, title: s.title, content, at: created });
-    chg({ objectId: s.id, fromVersion: base, toVersion: version, kind: s.provenance === 'Imported' ? 'imported' : 'created', actor: by.actor, ...(by.label ? { actorLabel: by.label } : {}), after: { type: s.type, title: s.title, nodeId: s.node, status: s.status === 'Archived' || s.status === 'Superseded' || (s.status === 'Confirmed' && s.log) ? 'Proposed' : s.status, ...(prevId ? { supersedes: prevId } : {}) }, at: created, ...(s.source?.reason && !prevId ? { reason: s.source.reason } : {}) });
+    chg({ objectId: s.id, fromVersion: base, toVersion: version, kind: s.provenance === 'Imported' ? 'imported' : 'created', actor: by.actor, ...(by.label ? { actorLabel: by.label } : {}), after: { type: s.type, title: s.title, nodeId: s.node, status: !isActiveContext(s) || (s.status === 'Confirmed' && s.log) ? 'Proposed' : s.status, ...(prevId ? { supersedes: prevId } : {}) }, at: created, ...(s.source?.reason && !prevId ? { reason: s.source.reason } : {}) });
     for (const e of s.edits ?? []) {
       const when = at(e.d, e.h ?? 11);
       chg({ objectId: s.id, fromVersion: version, toVersion: version + 1, kind: 'edited', actor: (e.by ?? USER).actor, ...(e.by?.label ? { actorLabel: e.by.label } : {}), ...(e.reason ? { reason: e.reason } : {}), before: { content }, after: { content: e.content }, at: when });

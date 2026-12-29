@@ -1,4 +1,4 @@
-import { storedStatus } from '../../src/core/contextStatus.ts';
+import { storedStatus, isActiveContext, isPastStatus } from '../../src/core/contextStatus.ts';
 import { nowIso } from './clock.ts';
 import type { ContextObject, EarlierOutputText, GeneratedDeliverable, TreeNode, Workspace, ContextState } from '../../src/types/index.ts';
 import { containsAny, nodeRemovalPlan, saysRemoved, scrubLines } from '../../src/core/removal.ts';
@@ -117,7 +117,7 @@ export function undoCreate(repo: Repo, s: Scope, id: string, linked: readonly st
 export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[]; items?: string[] } = {}, opts: { undo?: boolean; seen?: string } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number; items: number } } {
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
-  if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('forbidden', 'حذف دائمی فقط از بایگانی ممکن است؛ اول بایگانی کن.');
+  if (isActiveContext(o)) throw new RepoError('forbidden', 'حذف دائمی فقط از بایگانی ممکن است؛ اول بایگانی کن.');
   // «واگرد» of something just made erases that thing and the pointers to it. The same words elsewhere were there before it and are not its
   // own: with no words to look for, no other text is touched
   const words = opts.undo ? { said: [], names: [] } : removedWords(repo, s, o);
@@ -304,12 +304,12 @@ export function revertsTo(repo: Repo, s: Scope, o: ContextObject, rep: ContextOb
 export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string) {
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
-  if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('invalid', 'فقط مورد بایگانی‌شده برمی‌گردد.');
+  if (isActiveContext(o)) throw new RepoError('invalid', 'فقط مورد بایگانی‌شده برمی‌گردد.');
   const nodes = repo.listNodes(s);
   const before = repo.listChanges(s, { objectId: id })
     .filter((c) => c.kind === 'archived' || c.kind === 'superseded' || c.kind === 'status_changed' || c.kind === 'proposal_rejected' || c.kind === 'contradiction_resolved')
     .map((c) => (c.before?.status as string | undefined))
-    .filter((st): st is string => !!st && st !== 'Archived' && st !== 'Superseded')
+    .filter((st): st is string => !!st && !isPastStatus(st))
     .pop();
   const rep = o.status === 'Superseded' ? liveReplacement(repo, s, o) : undefined;
   // an older version of a truth still in force: «برگردان» is a revert, so it becomes a DRAFT on that truth (one thing, one truth,
@@ -347,7 +347,7 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
 }
 
 /** everything that is out of the way, for the «بایگانی» dialog (archived and superseded knowledge) */
-export const archivedObjects = (repo: Repo, s: Scope): ContextObject[] => repo.listObjects(s).filter((o) => o.status === 'Archived' || o.status === 'Superseded');
+export const archivedObjects = (repo: Repo, s: Scope): ContextObject[] => repo.listObjects(s).filter((o) => !isActiveContext(o));
 
 // ───────────────────────────── nodes: delete with a plan, undo ─────────────────────────────
 
@@ -410,7 +410,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
       // the existing safe delete does the moving and the Changes (knowledge moved, node deleted)
       repo.deleteNode(s, id, plan.target && (Object.keys(batch.objects).length + Object.keys(batch.notes).length + Object.keys(batch.thoughts).length + Object.keys(batch.files).length + batch.children.length > 0) ? plan.target : undefined);
     } else {
-      for (const x of objects.filter((x) => ownNodes.has(x.nodeId) && x.status !== 'Archived' && x.status !== 'Superseded')) {
+      for (const x of objects.filter((x) => ownNodes.has(x.nodeId) && isActiveContext(x))) {
         batch.archived[x.id] = storedStatus(x);
         repo.updateObject(s, x.id, { status: 'Archived' }, { actor: 'user', reason: `بخش «${here.label}» با زیربخش‌هایش بایگانی شد` });
       }

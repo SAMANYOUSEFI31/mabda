@@ -13,7 +13,7 @@
  */
 
 import { nowDate } from './clock';
-import { isStale } from './contextStatus';
+import { isStale, isActiveContext } from './contextStatus';
 import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode } from '../types';
 import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
@@ -43,7 +43,7 @@ export interface SpaceView {
   counts: SpaceCounts;
 }
 
-const live = (o: ContextObject) => o.status !== 'Archived' && o.status !== 'Superseded' && !o.sample;
+const live = (o: ContextObject) => isActiveContext(o) && !o.sample;
 
 /**
  * THE open thoughts: the stored Thoughts (the `thoughts` table, with their stable ids) that are not resolved and did not become
