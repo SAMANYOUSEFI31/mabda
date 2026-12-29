@@ -41,9 +41,6 @@ const AtOnce: React.FC<{ on: boolean; children: React.ReactNode }> = ({ on, chil
   return <>{body}</>;
 };
 
-/** does this browser keep the page still when what is above grows? Where it does, a scroll it made by itself is not hers */
-const holdsStill = () => typeof CSS !== 'undefined' && CSS.supports('overflow-anchor', 'auto');
-
 /** the row she is reading in a part: the first one that is not above the window */
 const rowInSight = (part: HTMLElement | null) => {
   if (!part || window.scrollY < 1) return undefined;
@@ -58,8 +55,7 @@ let release: (() => void) | undefined;
 /**
  * The row back where it was, and kept there from what the browser scrolls by itself: after a new width Safari brings what has the focus to
  * the middle of the window (a box ticked a few rows up; she is reading, not there). It does so in a task of its own, before the next frame
- * or after it, so it is answered when it comes (a scroll is told before the paint) and not at a guessed frame. The rows above can also find
- * their last height a moment later (their own column is what they are laid out by): no scroll tells that, the list's size does. Her own first move ends the
+ * or after it, so it is answered when it comes (a scroll is told before the paint) and not at a guessed frame. Her own first move ends the
  * hold, and so does a second, counted from the first frame drawn after the turn: laying the list out anew can itself take that long. While
  * she is writing there is no hold: the browser keeps her field in sight, over a phone's keyboard too
  */
@@ -69,12 +65,10 @@ const holdRow = ({ li, top }: { li: HTMLElement; top: number }) => {
   putBack();
   if (isWriting()) return;
   let late = 0, frame = 0;
-  const list = li.closest('[data-part]'), grown = new ResizeObserver(putBack);
-  const end = () => { grown.disconnect(); cancelAnimationFrame(frame); clearTimeout(late); window.removeEventListener('scroll', putBack); for (const act of HERS) window.removeEventListener(act, end, true); release = undefined; };
+  const end = () => { cancelAnimationFrame(frame); clearTimeout(late); window.removeEventListener('scroll', putBack); for (const act of HERS) window.removeEventListener(act, end, true); release = undefined; };
   release = end;
   frame = requestAnimationFrame(() => { late = window.setTimeout(end, 1000); });
   window.addEventListener('scroll', putBack, { passive: true });
-  if (list) grown.observe(list);
   for (const act of HERS) window.addEventListener(act, end, { capture: true, passive: true });
 };
 
@@ -92,8 +86,10 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
   const both = besideEachOther({ room, ...has });
   const el = useRoom<HTMLDivElement>(BESIDE_ROOM, (now) => {
     if (now === room) return;
-    const was = kept.current, moved = window.scrollY - (was?.y ?? 0);
-    const seen = was?.li.isConnected && (!moved || !holdsStill()) ? { li: was.li, top: was.top - moved } : rowInSight(parts[last.current].current);
+    // where it was when she last looked, whatever the page's own place is now: between a new width and this moment some browsers have moved
+    // the page themselves (Safari's newer engine holds a row of its own choosing), and what is in sight by then is not what she read
+    const was = kept.current, part = parts[last.current].current;
+    const seen = was && part?.contains(was.li) ? was : rowInSight(part);
     const go = () => { setRoom(now); if (besideEachOther({ room: now, ...has }) !== beside) onBeside(!beside); if (!now && last.current !== view) onView(last.current); };
     // the first look is inside React's own commit; the later ones come from the observer, and the row must be put back before the paint
     if (!settled.current) { go(); return; }
@@ -104,13 +100,12 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
   // where the row was before the width changed. By the time the change is heard the rows have already been laid out anew, and Safari does not
   // hold the page still over that as other browsers do; so it is noted after every scroll and every change, never in the frame of a new width,
   // nor while a width that turns the page is still unanswered (Safari may draw more than one frame before it tells)
-  const kept = useRef<{ li: HTMLElement; top: number; y: number } | undefined>(undefined), noted = useRef({ frame: 0, width: 0, room });
+  const kept = useRef<{ li: HTMLElement; top: number } | undefined>(undefined), noted = useRef({ frame: 0, width: 0, room });
   const look = useRef(() => {
     if (!el.current || hasRoom(el.current, BESIDE_ROOM) !== noted.current.room) return;
     const width = el.current.clientWidth;
     if (width !== noted.current.width) { noted.current.width = width; note.current(); return; }
-    const row = rowInSight(parts[last.current].current);
-    kept.current = row && { ...row, y: window.scrollY };
+    kept.current = rowInSight(parts[last.current].current);
   });
   const note = useRef(() => { cancelAnimationFrame(noted.current.frame); noted.current.frame = requestAnimationFrame(() => look.current()); });
   useEffect(() => { noted.current.room = room; note.current(); });
