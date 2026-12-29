@@ -508,6 +508,19 @@ try {
       assert.equal(await box.evaluate((e) => e.readOnly), false, 'the form is still locked after five minutes'); assert.equal(await box.inputValue(), 'متنی که جوابش نمی‌آید');
       await page.getByText('معلوم نیست ذخیره شد').first().waitFor({ timeout: 5000 }); await page.clock.resume(); await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
+    await guard('a key that lands in the very moment after «ذخیره»: the box is still by then, in a note and in a form, and the answer closes it', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      // the press and the key in one go: between them only what the page does before it lets the next event in
+      const pressAndType = (button, field) => button.evaluate(async (b, f) => { f.focus(); b.click(); for (let i = 0; i < 20; i++) await Promise.resolve(); const was = f.value; document.execCommand('insertText', false, ' و'); return f.value === was; }, field);
+      await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');
+      await notes.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click(); await page.getByLabel('متن یادداشت').fill('کلید دیررس'); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await notes.locator('li').filter({ hasText: 'کلید دیررس' }).first().getByRole('button', { name: 'ویرایش یادداشت' }).click();
+      const field = notes.getByRole('textbox', { name: 'ویرایش یادداشت' }); await field.fill('کلید دیررس، دوباره');
+      const still = await pressAndType(notes.getByRole('button', { name: 'ذخیره', exact: true }), await field.elementHandle());
+      await field.waitFor({ state: 'detached', timeout: 5000 }); assert.ok(still, 'the note took a key after the press');
+      await nav(page, 'مبنا'); await radio(page, 'ساختار'); await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('کلید دیررس در فرم'); await settled(page);
+      assert.ok(await pressAndType(page.locator('button[form=context-detail-form]'), await box.elementHandle()), 'the form took a key after the press'); await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
+    });
     await guard('a note edited in its own place: the same, and the answer does not close another note she opened meanwhile', async () => {
       if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
       await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');

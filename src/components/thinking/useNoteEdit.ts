@@ -16,5 +16,10 @@ export function useNoteEdit(onSave: (e: NoteEdit) => Promise<boolean>) {
     let ok = false;
     try { ok = await onSave(mine); } finally { setEditing((cur) => (cur !== mine ? cur : ok ? null : editing)); }
   };
-  return { editing, save, start: (e: Omit<NoteEdit, 'saving'>) => setEditing(e), write: (text: string) => setEditing((cur) => cur && { ...cur, text }), cancel: () => setEditing(null) };
+  return {
+    editing, save, start: (e: Omit<NoteEdit, 'saving'>) => setEditing(e),
+    /** what is on its way does not change: written on, it would be another edit, and the answer would no longer find it to close */
+    write: (text: string) => setEditing((cur) => (!cur || cur.saving ? cur : { ...cur, text })),
+    cancel: () => setEditing(null),
+  };
 }

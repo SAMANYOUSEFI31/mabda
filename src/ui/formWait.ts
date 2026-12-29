@@ -28,7 +28,8 @@ export const FormWaitSaid = ({ waiting }: { waiting: boolean }) => createElement
 /** the button's side: it holds the form it stands in for as long as it is loading */
 export function useHoldsForm(loading: boolean): void {
   const hold = useContext(FormWait)?.hold;
-  useEffect(() => (loading && hold ? hold() : undefined), [loading, hold]);
+  // in the same moment as the press (a layout effect): an ordinary effect lets one more key in before the fields stand still
+  useLayoutEffect(() => (loading && hold ? hold() : undefined), [loading, hold]);
 }
 
 /** the field's side */
