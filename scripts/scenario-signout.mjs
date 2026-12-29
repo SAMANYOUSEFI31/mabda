@@ -6,7 +6,7 @@
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-signout.mjs
  * REAL server with sign-in on, temp SQLite.
  */
-import { chromium } from 'playwright';
+import * as engines from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -58,7 +58,8 @@ const twoTabs = async () => {
 
 try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  const engine = process.env.ENGINE ?? 'chromium';
+  browser = await engines[engine].launch(engine === 'webkit' ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 
   guard('«خروج» in one tab clears every tab; the next person finds nothing of the first', async () => {
     const { a, b, ctx, one, two } = await twoTabs();

@@ -3,6 +3,7 @@
  * Regression guards (docs/decisions §۵۳): each UX point that was decided by principle gets an executable check, so a later
  * change cannot quietly undo it (Home's «جزئیات بیشتر» did, between #92 and #95). REAL server + temp SQLite, the sample space.
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-guards.mjs
+ * ENGINE=webkit runs the same guards in Safari's engine (docs/decisions §۱۵۷): CI does both. It is that engine on Linux, not an iPhone.
  * A guard that fails names the decision it protects.
  *
  * What a guard is NOT (user, 2026-11-20; docs/decisions/README.md «قاعدهٔ این دفتر»): a lock. Each guard checks the GOAL or invariant of a
@@ -11,7 +12,7 @@
  * the reason, then update the guard. It never means «revert». Audits judge a decision on principle; that it has a guard is no
  * argument for keeping it.
  */
-import { chromium } from 'playwright';
+import * as engines from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,6 +28,19 @@ const dir = mkdtempSync(join(tmpdir(), 'mabda-guards-'));
 const PORT = 3121;
 const BASE = `http://127.0.0.1:${PORT}`;
 const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
+const ENGINE = process.env.ENGINE ?? 'chromium', SAFARI = ENGINE === 'webkit';
+/** a finger on the screen. Only Chromium lets a test move a real one; elsewhere the page is told the same events, which scrolls nothing by itself */
+const finger = async (ctx, page) => {
+  if (!SAFARI) {
+    const cdp = await ctx.newCDPSession(page);
+    return (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  }
+  let last = [0, 0];
+  return (type, x = last[0], y = last[1]) => { last = [x, y]; return page.evaluate(([name, clientX, clientY]) => {
+    const on = name === 'pointerdown' ? (window.__held = document.elementFromPoint(clientX, clientY)) : window.__held;
+    on.dispatchEvent(new PointerEvent(name, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: name === 'pointermove' ? -1 : 0, buttons: name === 'pointerup' ? 0 : 1, clientX, clientY }));
+  }, [{ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[type], x, y]); };
+};
 const step = (m) => console.log('•', m);
 const failures = [];
 /** what it was waiting for and on which line of this file: «Timeout» alone cannot be looked into when it only happens in CI */
@@ -106,7 +120,7 @@ const box = (page, sel) => page.locator(sel).first().evaluate((e) => { const r =
 
 try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  browser = await engines[ENGINE].launch(SAFARI ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 
   step('§۱۰۹ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
   for (const width of [390, 1280]) {
@@ -728,7 +742,7 @@ try {
   {
     const { ctx, page } = await open(390); await sample(page);
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500); // pages and views load ahead while idle (warmChunks)
-    const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // a mid-range phone
+    const cdp = SAFARI ? undefined : await ctx.newCDPSession(page); await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // a mid-range phone (only Chromium can be slowed down)
     await guard('[390, CPU ×4] the bottom bar marks «حقیقت» on the press (≤150ms in the dev build), before the page is built', async () => {
       const r = await page.evaluate(() => new Promise((done) => {
         const b = [...document.querySelectorAll('nav[aria-label="منوی پایینی موبایل"] button')].find((x) => x.textContent.includes('مبنا'));
@@ -747,7 +761,7 @@ try {
       assert.ok(r.marked !== null && r.marked <= 150, `marked after ${Math.round(r.marked)}ms`);
       assert.ok(r.page !== null && r.marked <= r.page, `the page (${Math.round(r.page)}ms) came before the mark (${Math.round(r.marked)}ms)`);
     });
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('مبنا:'));
     await guard('[390] the views of «حقیقت» and «فکر», each opened for the first time: no frame with «در حال بار شدن» and never an empty page', async () => {
       const watch = (label) => page.evaluate((label) => new Promise((done) => {
@@ -1772,13 +1786,12 @@ try {
           await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 24, at.y + 40, { steps: 6 }); await page.mouse.up();
           assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
         } else {
-          const cdp = await ctx.newCDPSession(page);
+          const send = await finger(ctx, page);
           const swipe = async (dx, dy) => {
-            const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
             await send('touchStart', at.x, at.y); for (let i = 1; dx || dy ? i <= 8 : false; i++) { await send('touchMove', at.x + dx * i / 8, at.y + dy * i / 8); await settled(page); } await send('touchEnd');
           };
           const top = await page.evaluate(() => scrollY); await swipe(0, 120);
-          await page.waitForFunction((t) => scrollY < t - 40, top, { timeout: 3000 });
+          if (!SAFARI) await page.waitForFunction((t) => scrollY < t - 40, top, { timeout: 3000 });
           assert.equal(await poses(), was, `${name}: a finger that scrolls moved it`);
           await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' })); await settled(page); at = await middle();
           await swipe(0, 0); await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play !== 'rest', null, { timeout: 3000 });
@@ -2788,8 +2801,8 @@ try {
         const onBoard = page.locator('.canvas-card', { hasText: 'تخفیف عمده' }).first(); await onBoard.scrollIntoViewIfNeeded();
         if (width > 640) await onBoard.click({ button: 'right' });
         else { // a finger held on the card
-          const b = await onBoard.boundingBox(), cdp = await ctx.newCDPSession(page), at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at }); await wait(900); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          const b = await onBoard.boundingBox(), send = await finger(ctx, page);
+          await send('touchStart', b.x + b.width / 2, b.y + b.height / 2); await wait(900); await send('touchEnd');
         }
         await page.getByRole('menuitem', { name: /^تأیید/ }).click();
         await says(dialog()); await shot('3-canvas'); await close();
