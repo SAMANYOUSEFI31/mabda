@@ -13,7 +13,7 @@ import {
   // one icon, one meaning (docs/current/design/system/iconography.md «یک آیکن، یک معنا»)
   CircleDashed, FlaskConical, Replace, GitCompareArrows, Combine, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, Paperclip, Hash, Printer, SearchCheck,
-  Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarX, Bookmark, ListPlus,
+  Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarX, Bookmark, 
   Heading, Bold, Table, SquareCheck, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
   Lightbulb, Anchor, Hourglass, ClipboardCheck,

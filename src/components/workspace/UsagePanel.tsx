@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import type { UsageInfo } from '../../types/state';
 import { meters } from '../../core/limits';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Card, Progress, formatNumber, Caution } from '../../ui';
+import { Alert, Button, Card, Progress, formatNumber, Caution } from '../../ui';
 
 interface Props {
   workspaceId: string;

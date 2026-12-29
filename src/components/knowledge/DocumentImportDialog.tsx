@@ -6,12 +6,12 @@
 import { Names } from '../shared/Names';
 import React, { useEffect, useRef, useState } from 'react';
 import { clearPendingDocText, pendingDocFileName, pendingDocText, pendingImportFile, setPendingImportFile } from '../../core/addRequest';
-import { dataApi, DataApiError } from '../../services/dataApi';
+import { dataApi } from '../../services/dataApi';
 import type { DocumentImportResult, DocumentPreviewInfo } from '../../services/dataApi';
 import { mergeWithNext, splitAt } from '../../core/docImportEdit';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { ImportChunk } from '../../core/docImportEdit';
-import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Switch, Textarea, formatJalaliDate, formatNumber, useToast, Caution } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Switch, Textarea, formatJalaliDate, formatNumber, Caution } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { logUi } from '../../services/activity';
 import { reveal } from '../../ui/keyboard';
@@ -37,7 +37,6 @@ const PREVIEW_CHARS = 420;
  */
 export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, onShowNotes, onSwitch }) => {
   const { managedEnabled } = useAiStatus(); // reading another tool's memory needs the managed AI; the document import itself does not
-  const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(pendingDocText);
   const [docName, setDocName] = useState(pendingDocFileName);

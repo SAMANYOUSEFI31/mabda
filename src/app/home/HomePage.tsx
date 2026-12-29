@@ -13,13 +13,10 @@ import { requestAdd } from '../../core/addRequest';
 import { CHANGE_KIND_FA, basisChanges, latestItemChanges } from '../../core/changeLog';
 import { useMemo, useState } from 'react';
 import { compareOpening } from '../../core/truthCompare';
-import { optionsOf } from '../../core/decisionOptions';
 import { withAssumptions } from '../../core/assumptions';
-import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { endTextUndo } from '../shell/textUndo';
 import { OutputEditDialog } from '../../components/outputs/OutputEditDialog';
 import { WaitingDecisions } from '../../components/home/WaitingDecisions';
-import type { WaitingGroup } from '../../core/homeActions';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
 import { planDecisions, waitingDecisions } from '../../core/decisionGraph';
 import { LIMITS } from '../../core/limits';
@@ -84,7 +81,6 @@ export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPe
   // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
   const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, nowDate()), [data.changes, workspaceContexts]);
   const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;
-  const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: nowMs() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open'); // a thought with no kind is a thought too (§۸۴) // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());

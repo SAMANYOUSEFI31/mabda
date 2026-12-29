@@ -39,7 +39,6 @@ export interface ObjectSource {
 }
 
 export type ThoughtStatus = 'open' | 'resolved';
-export type ThoughtHistoryActor = 'user' | 'system';
 
 /** A durable, actionable thought; its source Note is raw Material and may change independently. */
 export interface Thought {
@@ -88,12 +87,6 @@ export interface ThoughtRevision {
   beforeText: string;
   afterText: string;
   at: string;
-}
-
-export interface ThoughtDerivation {
-  parentId: string;
-  childId: string;
-  createdAt: string;
 }
 
 export interface ThoughtHistoryEntry {

@@ -14,7 +14,7 @@ import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } fro
 import { NodePickerField } from '../structure/NodePicker';
 import { OUT_KINDS, affectedOutputs, approvalMoments, compareDays, compareTruth, customRange, groupBySection, mostImportant, outReasons, presetMoments, reasonFor, successionOf, summarySentence, toMarkdown, truthAt, truthIfApproved } from '../../core/truthCompare';
 import type { ChangeKind, TruthDelta } from '../../core/truthCompare';
-import { DateField, Badge, Button, Checkbox, Dialog, SegmentedControl, TextField, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
+import { DateField, Badge, Button, Checkbox, Dialog, SegmentedControl, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
 
 export type CompareMode = 'week' | 'month' | 'pending' | 'custom';
@@ -41,7 +41,6 @@ interface Props {
 // what the record proves, never more: an item that left the truth was archived, or its «معتبر تا» passed (it is «گذشته»), or its status
 // changed; a permanently deleted one cannot be rebuilt, so «حذف شد» was never true here (decisions §۷۴)
 const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'از مبنا بیرون رفت', archived: 'بایگانی شد', expired: 'اعتبارش گذشت', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
-const KIND_INTENT: Record<ChangeKind, 'success' | 'danger' | 'info' | 'neutral' | 'warning'> = { added: 'success', removed: 'neutral', archived: 'neutral', expired: 'neutral', changed: 'info', moved: 'neutral', reach: 'warning' };
 const PER_GROUP = 8;
 
 /**

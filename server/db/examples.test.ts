@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
-import { migrate, LATEST_VERSION } from './migrations.ts';
+import { LATEST_VERSION } from './migrations.ts';
 import { Repo } from './repo.ts';
 import type { Workspace } from '../../src/types/index.ts';
 import { openDatabase } from './database.ts';

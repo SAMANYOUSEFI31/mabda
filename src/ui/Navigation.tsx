@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { Icon, useBecame } from './Icon.tsx';
@@ -340,27 +340,6 @@ export function NavItem({ label, icon, trailing, selected, expanded, nested = fa
         {trailing != null && <span className="caption shrink-0 tabular-nums text-text-subtle">{trailing}</span>}
       </>)}
     </button>
-  );
-}
-
-/* ---------------- Breadcrumb ---------------- */
-export function Breadcrumb({ items, label = 'مسیر صفحه', className }: { items: Array<{ label: ReactNode; href?: string }>; label?: string; className?: string }) {
-  return (
-    <nav aria-label={label} className={cx('mb-crumbs', className)}>
-      <ol>
-        {items.map((it, i) => {
-          const last = i === items.length - 1;
-          return (
-            <li key={i}>
-              {last ? <span className="mb-crumbs__cur body-sm" aria-current="page">{it.label}</span>
-                : it.href ? <a className="mb-crumbs__link body-sm" href={it.href}>{it.label}</a>
-                : <span className="mb-crumbs__link body-sm">{it.label}</span>}
-              {!last && <Icon name="ChevronLeft" size="sm" className="mb-crumbs__sep mb-flip" />}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
   );
 }
 

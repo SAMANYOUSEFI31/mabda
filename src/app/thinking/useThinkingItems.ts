@@ -14,7 +14,6 @@ import { formatJalaliDate, formatNumber } from '../../ui';
 import { labelOf } from '../../core/nodeTree';
 import { livingRelations } from '../../core/openDecisions';
 import { observationOfThought } from '../../core/noteDraft';
-import { thinkingSpace } from '../../core/thinkingSpace';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';

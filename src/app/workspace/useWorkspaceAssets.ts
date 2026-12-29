@@ -34,7 +34,7 @@ const notRead = (e: unknown): never => {
 };
 
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
-  const { ai, appToast, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
+  const { appToast, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
   const persistDeliverable = async (del: GeneratedDeliverable) => {
     // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)

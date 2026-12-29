@@ -6,8 +6,7 @@
 import { nowDate } from '../../core/clock';
 import { tehranDayPlus } from '../../core/tehranDate';
 import { formatJalaliDate } from '../../ui';
-import { labelOf } from '../../core/nodeTree';
-import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
+import { lastLookAt, tooEarlyWaitDays } from '../../core/assumptions';
 import type { ExpectationVerdict } from '../../types';
 import type { UpkeepItem } from '../../core/upkeep';
 import { contradictionGroups } from '../../core/contradictionGroups';
@@ -28,7 +27,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attempt, contradictions, currentWorkspace, data, dueThoughts, dueDecisions, handlePatchObject, isPacksOpen, nodes, openContext, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attempt, contradictions, currentWorkspace, data, dueThoughts, dueDecisions, handlePatchObject, isPacksOpen, openContext, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {

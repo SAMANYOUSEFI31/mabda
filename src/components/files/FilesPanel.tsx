@@ -10,7 +10,7 @@ import type { FileChargeInfo, FileQuotaInfo } from '../../types/state';
 import { NodePickerField } from '../structure/NodePicker';
 import { useAiStatus } from '../../services/aiStatus';
 import { DangerDialog } from '../shared/Removal';
-import { Alert, Badge, Button, Card, EmptyState, IconButton, Progress, formatNumber } from '../../ui';
+import { Alert, Badge, Button, Card, IconButton, Progress, formatNumber } from '../../ui';
 import { Facts } from '../shared/Facts';
 
 interface Props {

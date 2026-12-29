@@ -9,7 +9,7 @@ import React, { useState } from 'react';
 import { GapItem, ReadinessResult, WorkstreamSpec } from '../../types';
 import type { ContextObject, TreeNode } from '../../types';
 import { GapHaveDialog } from './GapHaveDialog';
-import { Badge, Button, Card, GapBadge, Icon, Progress, ReadinessBadge, TextField, formatNumber, Caution } from '../../ui';
+import { Button, Card, GapBadge, Icon, Progress, ReadinessBadge, TextField, formatNumber, Caution } from '../../ui';
 
 interface GapEnginePanelProps {
   spec: WorkstreamSpec;

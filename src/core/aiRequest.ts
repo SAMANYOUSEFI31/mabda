@@ -235,7 +235,6 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
 
   // 1) where does each live object stand at the scope? (whole tree = the best standing over every node) — src/core/packScope.ts
   const scope = scopeSeeds(nodes, [...(input.scopeNodeIds ?? []), ...(input.scopeNodeId ? [input.scopeNodeId] : [])], !!input.withChildren);
-  const scopeNode = scope.picked.length === 1 ? nodes.find((n) => n.id === scope.picked[0]) : undefined;
   const scopeName = scope.whole ? 'کل درخت' : scope.picked.map(path).join(' + ');
   const standing = standingOver(scope, input.objects, nodes, rels, now);
 

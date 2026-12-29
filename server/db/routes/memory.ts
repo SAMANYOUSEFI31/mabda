@@ -15,7 +15,7 @@ import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerMemoryRoutes(ctx: RouteContext): void {
-  const { repo, ai, on, scopeOf, body, wrap, wrapAsync, userOf, today } = ctx;
+  const { repo, ai, on, scopeOf, body, wrap, wrapAsync, today } = ctx;
   const docs = new DocImportService(repo);
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
 
@@ -44,7 +44,6 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
 
   on('POST /workspaces/:wid/memory/import', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
-    const ws = repo.getWorkspace(s.userId, s.workspaceId)!;
     const text = String(body(req).text ?? '').trim();
     if (!text) throw new RepoError('invalid', 'متنی برای وارد کردن چسبانده نشده است.');
     if (text.length > 120_000) throw new RepoError('invalid', 'متن خیلی بلند است؛ در چند تکه واردش کن.');

@@ -297,7 +297,7 @@ test('P2-4, P2-5, P2-6, P2-7, P2-8, P2-9: Derivation, branching, synthesis, spli
   // Branching: root -> branch1, branch2, branch3
   const b1 = repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'idea', text: 'شاخه ۱' });
   const b2 = repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'question', text: 'شاخه ۲؟' });
-  const b3 = repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'assumption', text: 'شاخه ۳' });
+  repo.deriveThought(s, { parentIds: [root.id], nodeId: 'business', kind: 'assumption', text: 'شاخه ۳' });
 
   const rootChildren = repo.listDerivedThoughts(s, root.id);
   assert.equal(rootChildren.length, 3, 'branching produces 3 children');

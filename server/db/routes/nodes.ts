@@ -7,7 +7,7 @@ import { dismissRemoval, removeNode, undoRemoval } from '../removal.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 
 export function registerNodesRoutes(ctx: RouteContext): void {
-  const { repo, files, on, scopeOf, body, wrap, stale } = ctx;
+  const { repo, on, scopeOf, body, wrap, stale } = ctx;
   on('POST /workspaces/:wid/nodes', wrap((req, res) => { res.json({ node: repo.createNode(scopeOf(req), body(req) as never), state: () => ({ nodes: repo.listNodes(scopeOf(req)) }) }); }));
   on('POST /workspaces/:wid/nodes/from-items', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);

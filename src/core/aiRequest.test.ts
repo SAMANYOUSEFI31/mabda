@@ -4,7 +4,7 @@ import { thoughtsOfMarker } from './answerFormat';
 import { AI_RESPONSE_FORMAT, THOUGHT_REF_RULE, buildAiRequest, COMMON_RULES, KIND_RULES, LONG_TEXT_TOKENS, OVERRIDES_RULE, QUOTES_RULE, REQUEST_KINDS } from './aiRequest';
 import type { AiRequestInput, RequestKind } from './aiRequest';
 import { parseByHeadings } from './answerParser';
-import { DEFAULT_TREE_NODES, WORKSTREAM_SPECS } from './specs';
+import { DEFAULT_TREE_NODES } from './specs';
 import type { ContextObject, TreeNode } from '../types';
 
 const nodes: TreeNode[] = [

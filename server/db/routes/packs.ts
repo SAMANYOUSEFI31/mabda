@@ -24,7 +24,7 @@ import { labelOf } from '../../../src/core/nodeTree.ts';
 import { listNames } from '../../../src/core/said.ts';
 
 export function registerPacksRoutes(ctx: RouteContext): void {
-  const { repo, ai, clock, on, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
+  const { repo, ai, clock, on, scopeOf, body, wrap, wrapAsync } = ctx;
   const specList = (s: Scope) => [...repo.listSpecs(s), ...enabledBuiltInSpecs(repo.getWorkspace(s.userId, s.workspaceId))];
   on('POST /workspaces/:wid/packs', wrap((req, res) => {
     const s = scopeOf(req);

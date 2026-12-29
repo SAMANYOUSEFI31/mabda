@@ -5,7 +5,7 @@
  */
 import { changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
-import { among, ChangeMeta, RepoError, Scope, newId, now, rowToNode } from './shared.ts';
+import { among, ChangeMeta, RepoError, Scope, newId, rowToNode } from './shared.ts';
 import { canCreateUnder, canDelete, canMove, canRename, defaultNodeId, movedNodeTree, nextOrder } from '../../../src/core/nodeTree.ts';
 import { sectionGone } from '../../../src/core/changeLog.ts';
 import { DEFAULT_START } from '../../../src/core/specs.ts';

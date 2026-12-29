@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Workspace, WorkstreamSpec } from '../../types';
+import { Workspace } from '../../types';
 import { BottomNav, SpaceMark, Button, Dialog, Icon, IconButton, Menu, MenuChoiceRow, NavItem, useNavGlide, useTheme, useHints, useMedia, THEME_LABEL, THEME_ORDER } from '../../ui';
 import { SPACE_COLORS, SPACE_COLOR_FA } from '../../core/spaceColor';
 import { PURPOSE_LABEL } from '../../core/specs';

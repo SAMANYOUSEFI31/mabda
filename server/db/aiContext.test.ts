@@ -1,7 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
-import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import { createContextSource } from './aiContext.ts';
 import { renderAiRequest } from './aiRequests.ts';

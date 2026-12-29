@@ -9,7 +9,6 @@
  */
 
 import { tehranDay } from './tehranDate';
-import { lineHash } from './thinkingMarkers';
 import { nodeTemplateOf } from './templates';
 import type { NodeTemplate } from './templates';
 import { DEFAULT_TREE_NODES } from './specs';

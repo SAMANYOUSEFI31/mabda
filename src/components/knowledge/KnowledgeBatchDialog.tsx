@@ -11,7 +11,6 @@ import { hasSeveralLines } from '../../core/typedKind';
 import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
 import { insertSoftBreak, joinToPrevious, splitFromPrevious, canSplit } from '../../core/batchLines';
-import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
 import { NodePickerField, NodePlaceChip } from '../structure/NodePicker';
 import { Button, DateField, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
 import { KIND_ORDER, kindWord } from '../../core/kinds';

@@ -1,6 +1,6 @@
 import { storedStatus } from '../../src/core/contextStatus.ts';
 import { nowIso } from './clock.ts';
-import type { ContextObject, EarlierOutputText, GeneratedDeliverable, Thought, TreeNode, Workspace, ContextState } from '../../src/types/index.ts';
+import type { ContextObject, EarlierOutputText, GeneratedDeliverable, TreeNode, Workspace, ContextState } from '../../src/types/index.ts';
 import { containsAny, nodeRemovalPlan, saysRemoved, scrubLines } from '../../src/core/removal.ts';
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
 import { recordErased } from './erasures.ts';

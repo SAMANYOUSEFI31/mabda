@@ -9,7 +9,7 @@ import { RepoError } from '../repo.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerFilesRoutes(ctx: RouteContext): void {
-  const { repo, files, on, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
+  const { repo, files, on, scopeOf, body, wrap, wrapAsync } = ctx;
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
   on('GET /workspaces/:wid/files/quota', wrap((req, res) => { res.json(files.quota(scopeOf(req))); }));
   on('POST /workspaces/:wid/files', upload.single('file'), wrapAsync(async (req, res, store) => {

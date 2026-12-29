@@ -14,8 +14,6 @@
  */
 export type Dialect = 'sqlite' | 'postgres';
 
-export type Row = Record<string, unknown>;
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Fn = (...params: any[]) => unknown;
 type Args<F extends Fn> = F extends (...args: infer A) => unknown ? A : never;
@@ -62,6 +60,3 @@ export interface SqlDatabase extends SqlLike {
   readonly backupExt: string;
   backupTo(file: string): Promise<void>;
 }
-
-/** a SQL statement's text with every `?` placeholder — used where a column list is built at run time */
-export const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(', ');

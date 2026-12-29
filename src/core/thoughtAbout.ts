@@ -11,7 +11,7 @@
 import type { ContextObject, TreeNode } from '../types';
 import { normalizeFa } from './contextEngine';
 import { mentionTitle } from './mentions';
-import { subtreeIds , labelOf } from './nodeTree';
+import { labelOf } from './nodeTree';
 
 export interface About { objectIds: string[]; nodeIds: string[] }
 export type AboutTarget = { kind: 'object' | 'node'; id: string; label: string };
@@ -75,6 +75,3 @@ export function aboutTargets(text: string, objects: ContextObject[], nodes: Tree
     ...objectIds.map((id) => ({ kind: 'object' as const, id, label: objects.find((o) => o.id === id)?.title ?? id })),
   ];
 }
-
-/** every section id under (and including) a section — re-exported so views need one import */
-export const scopeOf = (nodes: TreeNode[], id: string) => new Set(subtreeIds(nodes, id));

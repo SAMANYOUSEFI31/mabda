@@ -20,7 +20,7 @@ import { TRUTH_FILTER_SLOT, TruthFilters, filterWords } from '../../components/k
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import type { SectionCounts } from '../../components/knowledge/ContextTreeDocView';
 import { NodePicker } from '../../components/structure/NodePicker';
-import { Button, EmptyState, PageEnd, PageHead, SegmentedControl, formatNumber } from '../../ui';
+import { Button, PageEnd, PageHead, SegmentedControl, formatNumber } from '../../ui';
 import type { MenuItem } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
 import { PageSuspense, lazyNamed } from '../lazy';
@@ -34,7 +34,6 @@ const ContextTableView = lazyNamed(() => import('../../components/knowledge/Cont
 const DocWorkspace = lazyNamed(() => import('../../components/knowledge/DocWorkspace'), 'DocWorkspace', { warm: true });
 
 const NO_COUNTS: SectionCounts = { thoughts: 0, waiting: 0 };
-type ContextObject = import('../../types').ContextObject;
 const NO_RELATIONS: import('../../types').ContextRelationship[] = [];
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 

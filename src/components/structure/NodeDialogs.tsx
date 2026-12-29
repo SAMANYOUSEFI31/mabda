@@ -6,7 +6,7 @@
 import { nowDate } from '../../core/clock';
 import React, { useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../../types';
-import { canDelete, canMove, contentOf, defaultTransferTarget, quickMoves, ROOT_TARGET, subtreeIds , labelOf } from '../../core/nodeTree';
+import { canMove, contentOf, defaultTransferTarget, quickMoves, ROOT_TARGET, subtreeIds , labelOf } from '../../core/nodeTree';
 import { moveEffect } from '../../core/nodeMove';
 import { Alert, Button, Dialog, RadioGroup, TextField, Textarea, formatNumber } from '../../ui';
 import { NodePickerField } from './NodePicker';

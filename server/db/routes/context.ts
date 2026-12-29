@@ -7,7 +7,7 @@ import { FileService } from '../../files/service.ts';
 import { Repo, RepoError } from '../repo.ts';
 import type { ChangeMeta, Scope } from '../repo.ts';
 import express from 'express';
-import type { Request, RequestHandler, Router } from 'express';
+import type { Request, RequestHandler } from 'express';
 
 import { LOCAL_USER, userIdOf } from '../../auth/http.ts';
 import { onceOnly } from '../onceOnly.ts';

@@ -6,7 +6,7 @@
 import { nowDate } from '../../core/clock';
 import { SectionPath } from '../../ui/SectionPath';
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
-import type { PageAction } from '../../components/shell/TopStatusBar';
+import type { IconName } from '../../ui';
 import { Button, Icon, askConfirm, formatNumber } from '../../ui';
 import { replaceAsk } from '../canvas/useBoards';
 import { PageSuspense, lazyNamed } from '../lazy';
@@ -265,6 +265,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
 
   /** the top bar's one action: «افزودن», on every page, as the phone bar's centre tile is (one face, one place; color.md «سه نقش تأکید»).
    *  A page's own way to make its own things («جریان کار تازه» in «خروجی‌ها») stays in that page, scoped and secondary. */
-  const pageAction: PageAction = { label: 'افزودن', icon: 'Plus', onClick: () => requestAdd({ kind: defaultAddKind(activeTab) }) };
+  const pageAction: { label: string; icon: IconName; onClick: () => void } = { label: 'افزودن', icon: 'Plus', onClick: () => requestAdd({ kind: defaultAddKind(activeTab) }) };
   return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, scopeChip, renderCanvas, pageAction };
 }
