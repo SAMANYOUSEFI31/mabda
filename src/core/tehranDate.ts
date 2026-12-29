@@ -7,15 +7,16 @@
  */
 import { latinDigits, persianKeys } from './persianFold';
 
+import { nowDate } from './clock';
 const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const TEHRAN_OFFSET = '+03:30';
 
 /** YYYY-MM-DD of `now` in Tehran */
-export function tehranDay(now: Date | number | string = new Date()): string {
+export function tehranDay(now: Date | number | string = nowDate()): string {
   return DAY_FMT.format(new Date(now));
 }
 /** today in Tehran as ISO day (the date field's name for it) */
-export const todayIso = (now: Date = new Date()): string => tehranDay(now);
+export const todayIso = (now: Date = nowDate()): string => tehranDay(now);
 /** the first moment of a Tehran day (ISO timestamp, UTC) */
 export const tehranDayStart = (day: string): string => new Date(`${day}T00:00:00${TEHRAN_OFFSET}`).toISOString();
 /** the last moment of a Tehran day: a date «through X» includes all of X in Tehran */
@@ -23,7 +24,7 @@ export const tehranDayEnd = (day: string): string => new Date(Date.parse(`${day}
 /** whole calendar days from day `a` to day `b` (both ISO days; negative when b is earlier) */
 export const daysBetween = (a: string, b: string): number => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 /** the Tehran day `days` before/after `now` (calendar days, not 24-hour windows) */
-export const tehranDayPlus = (days: number, now: Date | number | string = new Date()): string => addDays(tehranDay(now), days);
+export const tehranDayPlus = (days: number, now: Date | number | string = nowDate()): string => addDays(tehranDay(now), days);
 
 export interface JDate { jy: number; jm: number; jd: number }
 
@@ -182,7 +183,7 @@ export function readTypedDay(raw: string, o: { today?: string; min?: string; max
 }
 
 /** the first day of the Jalali month that `now` falls in (Tehran calendar), as an ISO day */
-export function jalaliMonthStart(now: Date | number | string = new Date()): string {
+export function jalaliMonthStart(now: Date | number | string = nowDate()): string {
   const j = isoToJ(tehranDay(now))!;
   return jToIso({ jy: j.jy, jm: j.jm, jd: 1 });
 }

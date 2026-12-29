@@ -5,12 +5,13 @@
  */
 import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
-import { Scope, claimId } from './shared.ts';
+import { among, Scope, claimId } from './shared.ts';
 import type { ChatSession } from '../../../src/types/index.ts';
 
 export const sessionsMethods = {
-  listSessions(this: Repo, s: Scope): ChatSession[] {
-    return (this.db.prepare('SELECT data FROM chat_sessions WHERE workspace_id = ? AND user_id = ? ORDER BY updated_at DESC').all(s.workspaceId, s.userId) as Array<{ data: string }>).map((r) => JSON.parse(r.data));
+  listSessions(this: Repo, s: Scope, ids?: string[]): ChatSession[] {
+    const some = among('id', ids);
+    return (this.db.prepare(`SELECT data FROM chat_sessions WHERE workspace_id = ? AND user_id = ?${some.sql} ORDER BY updated_at DESC, id`).all(s.workspaceId, s.userId, ...some.args) as Array<{ data: string }>).map((r) => JSON.parse(r.data));
   },
 
   saveSession(this: Repo, s: Scope, c: ChatSession): ChatSession {

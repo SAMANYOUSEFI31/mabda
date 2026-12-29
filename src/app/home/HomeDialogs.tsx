@@ -5,6 +5,7 @@
 
 /** The dialogs of home: linking an old number to a truth, and the numbers whose cadence came. Each lazy dialog loads the first time it is opened. */
 
+import { nowDate } from '../../core/clock';
 import { useEffect, useMemo, useState } from 'react';
 import { monitorsDue } from '../../core/metrics';
 import { MX } from '../../core/metricsText';
@@ -21,7 +22,7 @@ export type HomeDialogsProps = Pick<ReadyScope, 'linkToTruth' | 'linkingMetricId
 export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, measurements, metricHandlers, metrics, monitorsOpen, setLinkingMetricId, setMonitorsOpen, workspaceContexts, nodes }: HomeDialogsProps) {
   const isOpen = monitorsOpen.length > 0;
   // the numbers Home's row counted, fixed when it opens (a field must not vanish under her while she types the one before it)
-  const due = useMemo(() => (isOpen ? monitorsDue(metrics, measurements, workspaceContexts, new Date()).filter((d) => monitorsOpen.includes(d.object.id)).map((d) => d.metric) : []), [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const due = useMemo(() => (isOpen ? monitorsDue(metrics, measurements, workspaceContexts, nowDate()).filter((d) => monitorsOpen.includes(d.object.id)).map((d) => d.metric) : []), [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => setMonitorsOpen([]);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);

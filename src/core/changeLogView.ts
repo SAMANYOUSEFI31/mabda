@@ -1,11 +1,14 @@
 import type { ContextChange } from '../types';
+import type { SpaceChanged } from './spaceView';
 
 /** what an act did to a space's change log, said by the server with every answer: the rows it added, or that older rows changed and the log is to be read again */
 export type ChangedLog = ContextChange[] | 'reread';
-export interface Changed { workspaceId: string; log: ChangedLog }
+export interface Changed { workspaceId: string; log: ChangedLog; /** every other list of the space, row by row (§۱۵۵) */ space?: SpaceChanged }
 
 /** a page that reads `changed` says so, and is not sent the whole log beside it; one that does not (opened before §۱۴۰) still is */
 export const CHANGED_HEADER = 'x-mabda-changed';
+/** its value from a page that also puts in the rows of the other lists (§۱۵۵) */
+export const READS_ROWS = '2';
 
 /** when a reading of the log was asked for: `LogView.asking` gives it, `LogView.read` takes it back */
 export interface Asked { workspaceId: string; at: number }

@@ -5,6 +5,7 @@
  * what WOULD need a review if it were approved — a what-if, never a state. Pure.
  */
 
+import { nowDate } from './clock';
 import type { ContextObject, ContextRelationship } from '../types';
 import type { Scene, SceneBox, SceneEdge, SceneItem } from './canvasScene';
 import { dependencyEdges } from './decisionGraph';
@@ -78,7 +79,7 @@ export function lineageText(l: Lineage, titleOf: (id: string) => string): { rest
 }
 
 export function buildLineageScene(input: { objects: ContextObject[]; relationships: ContextRelationship[]; reviewIds: Set<string>; now?: Date }, opts: { centerId: string; depth?: number; showPending?: boolean }): Scene {
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   const l = lineageOf({ centerId: opts.centerId, objects: input.objects, relationships: input.relationships, depth: opts.depth, showPending: opts.showPending });
   const empty: Scene = { layout: 'lineage', items: [], boxes: [], edges: [], width: 960, height: 520, summary: { objects: 0, assets: 0, notes: 0 } };
   if (!l) return empty;

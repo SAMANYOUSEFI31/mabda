@@ -2862,7 +2862,8 @@ try {
         const first = (await api('PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true })).object;
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor();
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+        // 830: the first text field is only partly in sight, so putting the focus in it would scroll the new text away
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 830 });
         await page.getByRole('button', { name: /^پیش‌نویس‌ها/ }).first().click();
         await page.getByRole('button', { name: 'ویرایش', exact: true }).last().click();
         const box = page.getByRole('dialog').first();
@@ -2885,7 +2886,7 @@ try {
           const toast = [...document.querySelectorAll('.mb-toast')].map((t) => t.getBoundingClientRect());
           const sheet = document.querySelector('.mb-dialog-layer:not([data-state=closed]) .mb-dialog');
           const seen = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(); return r.height > 0 && (!clip || (r.top >= clip.top && r.bottom <= clip.bottom + 1)); };
-          const hit = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(), bottom = Math.min(r.bottom, clip?.bottom ?? r.bottom); return toast.some((t) => r.top < t.bottom && bottom > t.top && r.left < t.right && r.right > t.left && bottom > r.top); };
+          const hit = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(), top = Math.max(r.top, clip?.top ?? r.top), bottom = Math.min(r.bottom, clip?.bottom ?? r.bottom); return toast.some((t) => top < t.bottom && bottom > t.top && r.left < t.right && r.right > t.left && bottom > top); };
           const all = [...sheet.querySelectorAll('button')];
           const choices = all.filter((e) => /^(جایگزینی|رد کردن|ادامهٔ ویرایش)/.test(e.textContent.trim()));
           const text = [...sheet.querySelectorAll('[data-decide] *')].find((e) => !e.children.length && e.textContent.includes('سیصد'));
@@ -2896,6 +2897,33 @@ try {
         // the draft is settled, so the next width starts from a clean list
         await page.keyboard.press('Escape');
         await api('PATCH', `/objects/${o.id}`, { content: 'صد تومان', asDraft: true });
+      });
+      await guard('one save asks for nothing more: the whole space is not read again because a message was shown (§۱۵۵)', async () => {
+        await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor(); await settled(page);
+        let read = 0; const count = (r) => { if (r.method() === 'GET' && r.url().endsWith(`/${WID}/state`)) read += 1; };
+        page.on('request', count);
+        const box = await writeNote('یک بار ذخیره، یک درخواست'); await save(box);
+        await page.getByText('یادداشت ثبت شد.').first().waitFor(); await wait(800);
+        page.off('request', count);
+        assert.equal(read, 0);
+      });
+      await guard('a phone whose clock is wrong says «قدیمی» as the server does, and a server of an older build is read again after each act (§۱۵۵)', async () => {
+        const o = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'نرخ ارز ماه پیش', content: 'صد', nodeId, validUntil: new Date(Date.now() - 3 * 86400e3).toISOString().slice(0, 10) })).object;
+        await api('PUT', '/deliverables/out_clock', { id: 'out_clock', workspaceId: WID, workstreamId: 'external', deliverableId: 'out_clock', title: 'متن با نرخ ماه پیش', content: 'سلام', executionMode: 'auto', usedContext: [{ id: o.id, version: o.version }], rebuildCount: 0, createdAt: new Date(Date.now() - 20 * 86400e3).toISOString() });
+        const other = await ctx.newPage();
+        await other.clock.setFixedTime(new Date(Date.now() - 10 * 86400e3));
+        // an older build: it names no rows and gives its readings no number
+        await other.route(`**/api/workspaces/${WID}/**`, async (route) => { const res = await route.fetch(); const body = await res.json(); delete body.seq; delete body.changed?.space; await route.fulfill({ response: res, json: body }); });
+        await other.goto(BASE); await other.getByText(`خانه: ${NAME}`).waitFor();
+        await nav(other, 'خروجی‌ها');
+        await other.getByText(/اعتبار.*(گذشت|تمام)/).first().waitFor();
+        await api('PUT', '/deliverables/out_other', { id: 'out_other', workspaceId: WID, workstreamId: 'external', deliverableId: 'out_other', title: 'متن از دستگاه دیگر', content: 'سلام', executionMode: 'auto', usedContext: [], rebuildCount: 0, createdAt: new Date().toISOString() });
+        await other.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+        const box = other.getByRole('dialog');
+        await box.getByLabel('چه چیزی به ذهنت رسید؟').fill('از همین گوشی'); await save(box);
+        await box.waitFor({ state: 'hidden' });
+        await other.getByText('متن از دستگاه دیگر').first().waitFor();
+        await other.close();
       });
     } finally {
       await ctx.close();

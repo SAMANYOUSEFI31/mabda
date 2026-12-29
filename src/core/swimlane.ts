@@ -14,6 +14,7 @@
  * `depends_on` alone — docs/current/product/domain-rules.md).
  */
 
+import { nowDate } from './clock';
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, TreeNode } from '../types';
 import type { Scene, SceneBox, SceneEdge, SceneInput, SceneItem } from './canvasScene';
 import { dependencyEdges } from './decisionGraph';
@@ -104,7 +105,7 @@ export function rowOfNode(nodes: TreeNode[], nodeId: string, opened: Set<string>
 }
 
 export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}): Scene {
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   const opened = opts.opened ?? new Set<string>();
   const byId = new Map(input.objects.map((o) => [o.id, o]));
   const nodeById = new Map(input.nodes.map((n) => [n.id, n]));

@@ -5,6 +5,7 @@
 
 /** Home: where to start — what needs you, this week, waiting decisions, the inbox, recent changes. */
 
+import { nowDate, nowMs } from '../../core/clock';
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
 import { HomeSections } from '../../components/home/HomeSections';
 import { InheritNoticeList } from '../../components/home/InheritNoticeList';
@@ -53,7 +54,7 @@ export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPe
     if (src?.thoughtId && data.thoughts.some((t) => t.id === src.thoughtId)) return { of: 'thought' as const, onOpen: () => openThought(src.thoughtId!) };
     const note = src?.noteId ? data.notes.find((n) => n.id === src.noteId) : undefined;
     if (note) return { of: 'note' as const, onOpen: () => openNoteRow(note.id, note.nodeId) };
-    return src?.outputId && deliverables.some((d) => d.id === src.outputId) ? { of: 'output' as const, onOpen: () => { setActiveTab('assets'); setFocusAsset({ id: src.outputId!, n: Date.now() }); } } : undefined;
+    return src?.outputId && deliverables.some((d) => d.id === src.outputId) ? { of: 'output' as const, onOpen: () => { setActiveTab('assets'); setFocusAsset({ id: src.outputId!, n: nowMs() }); } } : undefined;
   };
   // «منتظر تو» (decisions §۸۳): every waiting decision, decided here with its own buttons; nowhere else
   const waitingDecisionsNode = (
@@ -62,7 +63,7 @@ export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPe
       contradictions={vf.contradictions ? contradictions : undefined}
       renderContradictions={(shown) => <ContradictionPanel nested bare contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
       reviews={openReviews} allReviews={reviewNeeds} order={waiting}
-      outputs={deliverables} stale={openStale} allStale={stale} onOpenOutput={(id) => { setActiveTab('assets'); setFocusAsset({ id, n: Date.now() }); }} onOutputStillRight={(d, reasons) => void handleOutputStillRight(d, reasons)} onRerequest={(d) => void rerequestOutput(d)}
+      outputs={deliverables} stale={openStale} allStale={stale} onOpenOutput={(id) => { setActiveTab('assets'); setFocusAsset({ id, n: nowMs() }); }} onOutputStillRight={(d, reasons) => void handleOutputStillRight(d, reasons)} onRerequest={(d) => void rerequestOutput(d)}
       onEditOutput={(d) => { endTextUndo(toast); setEditing(d.id); }}
       changes={data.changes ?? []} allObjects={data.objects ?? []} workspaceId={currentWorkspace.id}
       upkeep={upkeep} onUpkeep={openUpkeep} outcomes={dueProps}
@@ -81,9 +82,9 @@ export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPe
     />
   );
   // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
-  const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, new Date()), [data.changes, workspaceContexts]);
+  const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, nowDate()), [data.changes, workspaceContexts]);
   const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;
-  const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: Date.now() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
+  const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: nowMs() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open'); // a thought with no kind is a thought too (§۸۴) // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { upkeepOf } from '../../core/upkeep';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -188,9 +189,9 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     return true;
   };
   // due: thoughts whose day has come, of any kind (core/assumptions.ts; decisions §۱۲۴), and decisions that ask «نتیجه چه شد؟»
-  const dueThoughts = useMemo(() => thoughtsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
-  const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
+  const dueThoughts = useMemo(() => thoughtsDue(data?.thoughts ?? [], nowDate()), [data?.thoughts]);
+  const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], nowDate()), [data?.objects, data?.changes]);
   /** what a date or a loose number asks: one list for Home and for every «منتظر تو (N)» (§۱۱۴) */
-  const upkeep = useMemo(() => upkeepOf({ objects: workspaceContexts, dueDecisions, metrics: data?.metrics ?? [], measurements: data?.measurements ?? [], now: new Date() }), [workspaceContexts, dueDecisions, data?.metrics, data?.measurements]);
+  const upkeep = useMemo(() => upkeepOf({ objects: workspaceContexts, dueDecisions, metrics: data?.metrics ?? [], measurements: data?.measurements ?? [], now: nowDate() }), [workspaceContexts, dueDecisions, data?.metrics, data?.measurements]);
   return { thinking, handleSetAsideThought, handleKeepAsNote, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSetThoughtRest, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueThoughts, dueDecisions, upkeep };
 }

@@ -907,13 +907,14 @@ test('showcase workspace: one click builds it; a second reset gives exactly the 
     assert.equal(first.status, 200);
     assert.equal(first.json.workspaceId, 'ws_demo');
     assert.equal(first.json.workspaces.find((w: any) => w.id === 'ws_demo').isDemo, true);
-    const s1 = (await t.call('GET', '/workspaces/ws_demo/state')).json;
+    const state = async () => { const { seq: _the_number_of_the_reading, ...st } = (await t.call('GET', '/workspaces/ws_demo/state')).json; return st; };
+    const s1 = await state();
     // dirty it, reset again → identical
     await t.call('POST', '/workspaces/ws_demo/objects', { type: 'Fact', provenance: 'User Input', title: 'اضافی', content: 'x', nodeId: 'business' });
     await t.call('POST', '/workspaces/ws_demo/canvas/free/notes', { content: 'یادداشت اضافی', x: 1, y: 2 });
     await t.call('POST', '/workspaces/ws_demo/weekly-review/done', {});
     assert.equal((await t.call('POST', '/demo/reset', {})).status, 200);
-    const s2 = (await t.call('GET', '/workspaces/ws_demo/state')).json;
+    const s2 = await state();
     assert.deepEqual(s2, s1, 'reset twice → the same state');
     assert.equal(t.p.calls.length, aiCalls, 'building, resetting and opening the showcase never calls the AI');
     assert.ok(s1.objects.length >= 30 && s1.changes.length > 40 && s1.notes.length === 8 && s1.deliverables.length === 3 && s1.files.length === 1 && s1.specs.length === 3);

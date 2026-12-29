@@ -4,6 +4,7 @@
  */
 
 import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
+import { nowDate, nowMs } from '../../core/clock';
 import { isStale } from '../../core/contextStatus';
 import { itemMenu } from '../shared/itemMenu';
 import { restatesTitle } from '../../core/persianFold';
@@ -126,7 +127,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     <span className="flex items-center"><Button size="sm" variant="ghost" iconStart="Layers" onClick={() => props.onShowEffect(nodeId)}>{formatNumber(props.effectIds(nodeId).length)} چیز این‌جا به کار می‌رود</Button><InfoTip term="چیزهایی که این‌جا به کار می‌رود">خط قرمزها و تصمیم‌های «همه‌جا» و بخش‌های بالاتر این‌جا هم سر جایشان‌اند و خروجی‌های این بخش هم رعایتشان می‌کنند.</InfoTip></span>
   );
   const exceptions = props.relationships?.filter((r) => r.type === 'overrides') ?? [];
-  const setAsideIn = (obj: ContextObject) => (exceptions.some((r) => r.targetId === obj.id) ? exceptionsOf(obj, objects, nodes, exceptions, new Date()).map((b) => b.nodeId) : []);
+  const setAsideIn = (obj: ContextObject) => (exceptions.some((r) => r.targetId === obj.id) ? exceptionsOf(obj, objects, nodes, exceptions, nowDate()).map((b) => b.nodeId) : []);
   const marginFor = (obj: ContextObject) => {
     const reach = reachOf(obj);
     const notes: React.ReactNode[] = [];
@@ -166,7 +167,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const state = displayState(obj, conflictWith, props.reviews);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
     // «گذشته» says WHY by what is stored, never by the field alone: a date still ahead on an archived or replaced item is not «اعتبارش گذشته»
-    const exception = state === 'conflict' || state === 'stale' ? NUQTA_LABEL[state] : state !== 'past' ? '' : obj.status === 'Archived' ? 'بایگانی‌شده' : obj.status === 'Superseded' ? 'جایگزین‌شده' : isExpired(obj, Date.now()) ? 'اعتبارش گذشته' : '';
+    const exception = state === 'conflict' || state === 'stale' ? NUQTA_LABEL[state] : state !== 'past' ? '' : obj.status === 'Archived' ? 'بایگانی‌شده' : obj.status === 'Superseded' ? 'جایگزین‌شده' : isExpired(obj, nowMs()) ? 'اعتبارش گذشته' : '';
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
         <Card padding="md" knowledge={state} lead={restatesTitle(obj.title, obj.content) ? (hasMarkdown(obj.content) ? 'body' : 'reading') : 'headline'} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
@@ -384,7 +385,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const focusNode = props.focusId ? nodes.find((n) => n.id === props.focusId) : undefined;
   if (focusNode && props.onFocus) {
     const path = pathTo(nodes, focusNode.id);
-    const above = fromAbove(nodes, objects, props.relationships ?? [], focusNode.id, new Date());
+    const above = fromAbove(nodes, objects, props.relationships ?? [], focusNode.id, nowDate());
     return (
       <section className="focus-scope flex flex-col gap-stack-lg" data-testid="focused-section" onKeyDown={(e: React.KeyboardEvent) => { if (e.altKey && e.key === 'ArrowUp' && !e.nativeEvent.isComposing) { e.preventDefault(); props.onFocus!(path.length > 1 ? path[path.length - 2].id : null); } }}>
         <FocusBar path={path} onGo={(id) => props.onFocus!(id)} />

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../../types';
 import { canDelete, canMove, contentOf, defaultTransferTarget, quickMoves, ROOT_TARGET, subtreeIds , labelOf } from '../../core/nodeTree';
@@ -141,7 +142,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     const parent = target === ROOT_TARGET ? '' : target;
     const check = target ? canMove(nodes, node.id, parent) : { ok: false as const, reason: '' };
     // what changes BEFORE she says yes: approved knowledge that stops (or starts) reaching the moved sections
-    const effect = target && check.ok ? moveEffect(nodes, objects, relationships, node.id, parent, new Date()) : undefined;
+    const effect = target && check.ok ? moveEffect(nodes, objects, relationships, node.id, parent, nowDate()) : undefined;
     // the four quick moves live here, not as four more rows of every section's «⋯» (it had 16): the order changes at once; a change
     // of level only picks the place, and shows its effect before «جابه‌جایی» like any other place
     const q = quickMoves(nodes, node.id);

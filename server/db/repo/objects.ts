@@ -7,10 +7,10 @@ import { readStatus, storedStatus } from '../../../src/core/contextStatus.ts';
 import { addObject, changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
 import { withAssumptions } from '../../../src/core/assumptions.ts';
-import { CONTEXT_TYPES, observedFields, ChangeMeta, ImpactResult, ObjectInput, RepoError, Scope, cleanAlsoIn, cleanFacets, newId, now, rowToObject, noAssumption, scopeFields, thinkingFields } from './shared.ts';
+import { among, CONTEXT_TYPES, observedFields, ChangeMeta, ImpactResult, ObjectInput, RepoError, Scope, cleanAlsoIn, cleanFacets, newId, now, rowToObject, noAssumption, scopeFields, thinkingFields } from './shared.ts';
 import { diffFields, recordSays, statusChangeKind } from '../../../src/core/changeLog.ts';
 import { objectLimitMessage } from '../../../src/core/limits.ts';
-import { computeStaleAssets, newlyStale } from '../../../src/core/impactEngine.ts';
+import { newlyStale, staleOf } from '../../../src/core/impactEngine.ts';
 import { needsReview, newlyAsked } from '../../../src/core/decisionGraph.ts';
 import type { StaleAsset } from '../../../src/core/impactEngine.ts';
 import { resolveNodeId } from '../../../src/core/nodeTree.ts';
@@ -48,13 +48,15 @@ export const objectsMethods = {
    * contradictions, the validator, impact …): SAMPLES ARE NOT HERE. A sample (starter / template example) is only visible
    * through `listSampleObjects`, which only the UI's state reads.
    */
-  listObjects(this: Repo, s: Scope): ContextObject[] {
-    return (this.db.prepare('SELECT * FROM context_objects WHERE workspace_id = ? AND user_id = ? AND (sample IS NULL OR sample = 0) ORDER BY created_at DESC, id').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map(rowToObject);
+  listObjects(this: Repo, s: Scope, ids?: string[]): ContextObject[] {
+    const some = among('id', ids);
+    return this.once(s, 'objects', ids, () => (this.db.prepare(`SELECT * FROM context_objects WHERE workspace_id = ? AND user_id = ?${some.sql} AND (sample IS NULL OR sample = 0) ORDER BY created_at DESC, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>).map(rowToObject));
   },
 
   /** the examples that came with a starter / template — for display only (grey, «نمونه») */
-  listSampleObjects(this: Repo, s: Scope): ContextObject[] {
-    return (this.db.prepare('SELECT * FROM context_objects WHERE workspace_id = ? AND user_id = ? AND sample = 1 ORDER BY created_at DESC, id').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map(rowToObject);
+  listSampleObjects(this: Repo, s: Scope, ids?: string[]): ContextObject[] {
+    const some = among('id', ids);
+    return this.once(s, 'samples', ids, () => (this.db.prepare(`SELECT * FROM context_objects WHERE workspace_id = ? AND user_id = ?${some.sql} AND sample = 1 ORDER BY created_at DESC, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>).map(rowToObject));
   },
 
   /** hides samples (same door as `listObjects`) */
@@ -118,7 +120,7 @@ export const objectsMethods = {
     // one unit with the readings around it: a fault in the second reading is not told as a failed write that in fact stayed
     return this.db.transaction(() => {
       const dels = this.listDeliverables(s);
-      const look = () => { const objects = this.listObjects(s); return { objects, stale: this.computeStale(s, dels), reviews: needsReview(objects, this.listRelationships(s), this.listChanges(s)) }; };
+      const look = () => { const objects = this.listObjects(s); return { objects, stale: this.computeStale(s), reviews: needsReview(objects, this.listRelationships(s), this.listChanges(s)) }; };
       const before = look();
       this.impactDepth += 1;
       let value: T;
@@ -138,8 +140,8 @@ export const objectsMethods = {
     return withAssumptions(this.listObjects(s), this.listThoughts(s, { includeResolved: !!opts.reviewed }), opts);
   },
 
-  computeStale(this: Repo, s: Scope, dels: GeneratedDeliverable[] = this.listDeliverables(s)): StaleAsset[] {
-    return computeStaleAssets(dels.filter((d) => !d.archivedAt), this.engineObjects(s, { reviewed: true }), { relationships: this.listRelationships(s), changes: this.listChanges(s), numbers: { metrics: this.listMetrics(s), measurements: this.listMeasurements(s) }, nodes: this.listNodes(s) });
+  computeStale(this: Repo, s: Scope): StaleAsset[] {
+    return this.once(s, 'stale', undefined, () => staleOf({ deliverables: this.listDeliverables(s), objects: this.listObjects(s), thoughts: this.listThoughts(s, { includeResolved: true }), relationships: this.listRelationships(s), changes: this.listChanges(s), metrics: this.listMetrics(s), measurements: this.listMeasurements(s), nodes: this.listNodes(s) }));
   },
 
   describeImpact(this: Repo, list: StaleAsset[], dels: GeneratedDeliverable[]): Omit<ImpactResult, 'items'> {
@@ -305,7 +307,7 @@ export const objectsMethods = {
         if (cur.status === 'Proposed' && next.status === 'Archived' && fromThought.status === 'resolved' && fromThought.resolvedObjectId === id) this.reopenThought(s, fromThought.id);
         else if (cur.status === 'Archived' && next.status === 'Proposed' && fromThought.status === 'open') this.resolveThought(s, fromThought.id, { objectId: id });
       }
-      return { ...next, nodeId: this.getObjectAny(s, id)!.nodeId }; // the writer gives an item that returns a section that stands
+      return this.getObjectAny(s, id)!; // as it is stored, never as it was put together here: the draft this ended is gone, the section is the one the writer gave
     })());
     return { object: value, impact };
   },

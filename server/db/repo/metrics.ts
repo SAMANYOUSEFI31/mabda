@@ -6,7 +6,7 @@
 import { recordErased } from '../erasures.ts';
 import { tehranDay } from '../../../src/core/tehranDate.ts';
 import type { Repo } from './index.ts';
-import { ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
+import { among, ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
 import { isIsoDate, parseMeasurementCsv } from '../../../src/core/metrics.ts';
 import type { Measurement, MeasurementSource, Metric, MetricCadence, MetricDirection } from '../../../src/types/index.ts';
 
@@ -118,11 +118,12 @@ export const metricsMethods = {
     return this.getMetric(s, id)!;
   },
 
-  listMeasurements(this: Repo, s: Scope, f: { metricId?: string; status?: Measurement['status'] } = {}): Measurement[] {
+  listMeasurements(this: Repo, s: Scope, f: { metricId?: string; status?: Measurement['status']; ids?: string[] } = {}): Measurement[] {
     const where = ['workspace_id = ?', 'user_id = ?']; const args: unknown[] = [s.workspaceId, s.userId];
     if (f.metricId) { where.push('metric_id = ?'); args.push(f.metricId); }
     if (f.status) { where.push('status = ?'); args.push(f.status); }
-    return (this.db.prepare(`SELECT * FROM measurements WHERE ${where.join(' AND ')} ORDER BY at, created_at, id`).all(...args) as Array<Record<string, unknown>>).map((r) => this.rowToMeasurement(r));
+    const some = among('id', f.ids);
+    return (this.db.prepare(`SELECT * FROM measurements WHERE ${where.join(' AND ')}${some.sql} ORDER BY at, created_at, id`).all(...args, ...some.args) as Array<Record<string, unknown>>).map((r) => this.rowToMeasurement(r));
   },
 
   getMeasurement(this: Repo, s: Scope, id: string): Measurement | undefined {

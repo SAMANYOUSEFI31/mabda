@@ -1,4 +1,4 @@
-import { Fragment, cloneElement, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, cloneElement, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { holdInert, lockScroll } from './pageLock';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { UiText } from './privacy.tsx';
@@ -10,6 +10,7 @@ import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
 import { Button, DialogFootContext, IconButton } from './Button.tsx';
 import { stopAtUnreadDate } from './DateField.tsx';
+import { shiftInto } from './keyboard.ts';
 import type { StatusIntent } from './Display.tsx';
 import { findsAll } from '../core/persianFold';
 import { isDialogActivityKey } from '../core/activity';
@@ -144,9 +145,10 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
     if (!el.contains(document.activeElement)) {
       const fine = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
       const field = !alert && fine ? el.querySelector<HTMLElement>('.mb-dialog__body :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not(:disabled):not([readonly]),textarea:not(:disabled):not([readonly]))') : null;
-      // …when it is in sight: a field at the end of a long body would scroll the explanation above it away
+      // …when it is in sight whole: the browser scrolls to a field it focuses, so one that is cut by the end of the body would push
+      // away what stands above it, the very thing she is to read first
       const body = el.querySelector<HTMLElement>('.mb-dialog__body');
-      const seen = field && body ? field.getBoundingClientRect().top < body.getBoundingClientRect().bottom : false;
+      const seen = field && body ? Math.abs(shiftInto(field.getBoundingClientRect(), body.getBoundingClientRect())) < 1 : false;
       (safe || (seen ? field : null) || items()[0] || el).focus();
     }
     // make the rest of the page inert while the dialog is open
@@ -449,6 +451,8 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
     const over = (t: ToastItem) => !t.leaving && isOver({ ...t, held: t.holds.length > 0 }, at, true);
     setItems((list) => (list.some(over) ? list.map((t) => (over(t) ? { ...t, leaving: true } : t)) : list));
   }, []);
+  // one and the same for as long as the app is open: a new one with each message would make everything that rests on it start again
+  const api = useMemo<ToastApi>(() => ({ show, dismiss, settle }), [show, dismiss, settle]);
   // a tab she is not looking at does not spend a toast's time: «واگرد» is still there when she comes back
   useEffect(() => {
     const vis = () => { const h = document.visibilityState === 'hidden'; Object.keys(clocks.current).forEach((id) => hold(id, 'hidden', h)); };
@@ -483,7 +487,7 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
   }, []);
   const live = items.filter((t) => !t.leaving);
   return (
-    <ToastCtx.Provider value={{ show, dismiss, settle }}>
+    <ToastCtx.Provider value={api}>
       {children}
       {/* no document on a server render (a test renders cards to text): the stack is only for the browser */}
       {typeof document !== 'undefined' && createPortal(

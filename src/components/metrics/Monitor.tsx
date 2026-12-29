@@ -11,6 +11,7 @@
  *    the next one. A legacy proposed number waits here until she confirms it; it is never drawn or packed before that.
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useMemo, useState } from 'react';
 import type { ContextChange, ContextObject, Measurement, Metric, MetricCadence, MetricDirection } from '../../types';
 import { decisionMoments, expectationRows, parseNumber, proposedMeasurements, seriesOf, textNumberMismatch } from '../../core/metrics';
@@ -110,7 +111,7 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
   const last = series.at(-1);
   const proposed = proposedMeasurements(measurements).filter((m) => m.metricId === metric.id);
   const moments = useMemo(() => decisionMoments(objects, changes), [objects, changes]);
-  const rows = useMemo(() => expectationRows(objects, [metric], measurements, changes, new Date()).filter((r) => r.expectation.metricId === metric.id), [objects, metric, measurements, changes]);
+  const rows = useMemo(() => expectationRows(objects, [metric], measurements, changes, nowDate()).filter((r) => r.expectation.metricId === metric.id), [objects, metric, measurements, changes]);
   const unit = metric.unit ? ` ${metric.unit}` : '';
   const mismatch = content !== undefined ? textNumberMismatch(content, metric, last, series.slice(0, -1)) : null;
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(''); } };

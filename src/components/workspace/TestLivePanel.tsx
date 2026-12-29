@@ -7,6 +7,7 @@
  * panel, because the owner already comes to that section, a page would add a route only she can see, and the short summary stays
  * where it was for a quick look. «زنده» asks only for what is newer every 10 seconds while the tab is visible; it stops when hidden.
  */
+import { nowDate } from '../../core/clock';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Dialog, ErrorState, List, ListItem, PageSkeleton, Select, Switch, Table, Tabs, formatJalaliDate, formatNumber } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
@@ -53,7 +54,7 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
       const [kp, rec] = await Promise.all([ownerApi.activityKpis(), ownerApi.activityRecent(full ? q : { ...q, after: newest.current })]);
       setK(kp); setPeople(rec.people); setTotal(rec.total); setError(null);
       setEvents((prev) => { const next = full ? rec.events : [...rec.events, ...prev].slice(0, KEEP); newest.current = next[0]?.at ?? newest.current; return next; });
-      setUpdated(new Date().toISOString());
+      setUpdated(nowDate().toISOString());
     } catch (e) { setError((e as Error).message); }
   }, [person, kind]);
 

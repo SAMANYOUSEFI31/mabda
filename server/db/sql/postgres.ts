@@ -161,11 +161,16 @@ export class PostgresDatabase implements SqlDatabase {
   prepare(sql: string): SqlStatement {
     const text = this.translated(sql);
     const touched = /^\s*(?:DELETE\s+FROM|UPDATE)\s+"?(\w+)/i.exec(sql)?.[1];
-    const exec = (params: unknown[]) => (this.enter(), this.check(this.bridge.call({ sql: text, params: params.map(toParam) }), sql));
+    const exec = (params: unknown[]) => {
+      this.enter();
+      const r = this.check(this.bridge.call({ sql: text, params: params.map(toParam) }), sql);
+      if (r.changes && touched) this.erased.add(touched);
+      return r;
+    };
     return {
       get: (...p) => { const r = exec(p).rows[0]; return r ? fixRow(r) : undefined; },
       all: (...p) => exec(p).rows.map(fixRow),
-      run: (...p): RunResult => { const changes = exec(p).changes; if (changes && touched) this.erased.add(touched); return { changes }; },
+      run: (...p): RunResult => ({ changes: exec(p).changes }),
     };
   }
 

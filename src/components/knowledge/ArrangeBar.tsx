@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTS } from '../../core/itemActions';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
@@ -42,7 +43,7 @@ export const ArrangeBar: React.FC<{
   // or who gets these items, says so first
   const [target, setTarget] = useState('');
   const known = nodes.some((n) => n.id === target);
-  const effect = useMemo(() => { if (!known) return null; const e = itemsMoveEffect(items, target, objects, nodes, relationships, new Date()); return [...e.redLines, ...e.reach]; }, [known, target, items, objects, nodes, relationships]);
+  const effect = useMemo(() => { if (!known) return null; const e = itemsMoveEffect(items, target, objects, nodes, relationships, nowDate()); return [...e.redLines, ...e.reach]; }, [known, target, items, objects, nodes, relationships]);
   const [busy, setBusy] = useState(false);
   const move = async (nodeId: string) => {
     const going = items.filter((o) => o.nodeId !== nodeId);

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { Names } from '../shared/Names';
 import { copyText } from '../../services/clipboard';
 import { useListReturn } from '../shared/useListReturn';
@@ -59,9 +60,9 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   /** a section the person opened (true) or folded (false); the first three are open until then */
   const [fold, setFold] = useState<Record<string, boolean>>({});
   const [shown, setShown] = useState<Record<string, number>>({});
-  useEffect(() => { if (p.open && !p.returned) { setMode(p.mode ?? 'week'); setScope(p.scopeNodeId ?? ''); setFold({}); setShown({}); setSkip(new Set()); setFrom(p.from ?? ''); setTo(p.from ? tehranDay(new Date()) : ''); } }, [p.open, p.returned, p.mode, p.scopeNodeId, p.from]);
+  useEffect(() => { if (p.open && !p.returned) { setMode(p.mode ?? 'week'); setScope(p.scopeNodeId ?? ''); setFold({}); setShown({}); setSkip(new Set()); setFrom(p.from ?? ''); setTo(p.from ? tehranDay(nowDate()) : ''); } }, [p.open, p.returned, p.mode, p.scopeNodeId, p.from]);
 
-  const now = useMemo(() => new Date(), [p.open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const now = useMemo(() => nowDate(), [p.open]); // eslint-disable-line react-hooks/exhaustive-deps
   const moments = useMemo(() => approvalMoments(p.changes, 8, p.objects), [p.changes, p.objects]);
   const preset = useMemo(() => presetMoments(now), [now]);
   const range = useMemo(() => {

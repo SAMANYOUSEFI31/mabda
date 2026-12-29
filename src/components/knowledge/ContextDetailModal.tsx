@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate, nowMs } from '../../core/clock';
 import { isActiveContext } from '../../core/contextStatus';
 import { HeldDraft } from '../shared/HeldDraft';
 import { Names, SaidText } from '../shared/Names';
@@ -192,8 +193,19 @@ export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => 
   const id = props.isOpen ? props.object?.id : undefined;
   const shown = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
-    if (id && shown.current === id) document.querySelector('.mb-dialog-layer:not([data-state=closed]) [data-decide]')?.scrollIntoView({ block: 'nearest' });
+    const again = id && shown.current === id;
     shown.current = id;
+    const box = again ? document.querySelector('.mb-dialog-layer:not([data-state=closed]) [data-decide]') : null;
+    const body = box?.closest('.mb-dialog__body');
+    if (!box || !body) return;
+    // the message that says so takes its room from the sheet, sooner or later than the sheet opens: the box stays in sight through
+    // that, until she moves something herself
+    const follow = new ResizeObserver(() => box.scrollIntoView({ block: 'nearest' }));
+    const stop = () => { follow.disconnect(); for (const e of ['wheel', 'pointerdown', 'keydown'] as const) window.removeEventListener(e, stop, true); };
+    for (const e of ['wheel', 'pointerdown', 'keydown'] as const) window.addEventListener(e, stop, { capture: true, passive: true });
+    box.scrollIntoView({ block: 'nearest' });
+    follow.observe(body);
+    return stop;
   }, [id, props.opening]);
   if (!props.isOpen) return null;
   const onAgain = (node: string, count: number, switchable: boolean) => {
@@ -365,7 +377,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const waitsOn = useMemo(() => (isEditing && object ? unitOf(planDecisions([...allObjects, ...openDecisionNodes(allObjects, thoughts ?? [], relationships)], relationships), object.id)?.blockedBy ?? [] : []), [isEditing, object, allObjects, thoughts, relationships]);
   const dependents = isEditing && object ? dependentsOf(object.id, relationships, allObjects) : [];
   const around = useMemo(() => (isEditing && object ? aroundOf({ objectId: object.id, objects: allObjects, relationships, nodes, thoughts, notes, deliverables }) : undefined), [isEditing, object, allObjects, relationships, nodes, thoughts, notes, deliverables]);
-  const influence = useMemo(() => (isEditing && object ? influenceOf(object.id, allObjects, nodes, relationships, deliverables, new Date()) : undefined), [isEditing, object, allObjects, nodes, relationships, deliverables]);
+  const influence = useMemo(() => (isEditing && object ? influenceOf(object.id, allObjects, nodes, relationships, deliverables, nowDate()) : undefined), [isEditing, object, allObjects, nodes, relationships, deliverables]);
   const parentNodeId = object ? nodes.find((n) => n.id === object.nodeId)?.parentId : undefined;
   const [changes, setChanges] = useState<ContextChange[]>([]);
   const [editReason, setEditReason] = useState('');
@@ -423,9 +435,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const namesakes = object && isActiveContext(object) ? sameTitled(object, allObjects).filter((o) => !conflictWith?.some((c) => c.id === o.id)) : [];
   // the red lines that apply where this will stand (§۹۵); one already said above as a contradiction is not explained twice
   // «در: …» with another section chosen and not saved yet: what the move changes is said there, before «ذخیره»
-  const moveSaid = useMemo(() => (object?.id && nodeId !== object.nodeId ? itemsMoveEffect([object], nodeId, allObjects, nodes, relationships ?? [], new Date()) : null), [object, nodeId, allObjects, nodes, relationships]);
-  const redLines = useMemo(() => (type === 'Constraint' ? [] : governingRedLines([nodeId, ...alsoIn.filter((x) => x !== nodeId)], allObjects, nodes, relationships, new Date(), object?.id || undefined)), [type, nodeId, alsoIn, allObjects, nodes, relationships, object?.id]);
-  const setAsideIn = useMemo(() => (object?.id ? exceptionsOf(object, allObjects, nodes, relationships ?? [], new Date()) : []), [object, allObjects, nodes, relationships]);
+  const moveSaid = useMemo(() => (object?.id && nodeId !== object.nodeId ? itemsMoveEffect([object], nodeId, allObjects, nodes, relationships ?? [], nowDate()) : null), [object, nodeId, allObjects, nodes, relationships]);
+  const redLines = useMemo(() => (type === 'Constraint' ? [] : governingRedLines([nodeId, ...alsoIn.filter((x) => x !== nodeId)], allObjects, nodes, relationships, nowDate(), object?.id || undefined)), [type, nodeId, alsoIn, allObjects, nodes, relationships, object?.id]);
+  const setAsideIn = useMemo(() => (object?.id ? exceptionsOf(object, allObjects, nodes, relationships ?? [], nowDate()) : []), [object, allObjects, nodes, relationships]);
   // a section may set it aside only below it, or anywhere else when it applies everywhere (overrideProblem); by what is saved, not by a
   // reach chosen a moment ago
   const asideBlocked = useMemo(() => new Set(!object ? [] : nodes.filter((n) => placesOf(object).includes(n.id) || setAsideIn.some((b) => b.nodeId === n.id) || (reachOf(object) !== 'global' && !ancestorIds(nodes, n.id).includes(object.nodeId))).map((n) => n.id)), [object, nodes, setAsideIn]);
@@ -686,7 +698,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           );
         })()}
         {/* its date passed: said with the one thing that brings it back, which stood unsaid under «جزئیات بیشتر» */}
-        {isEditing && object?.validUntil && object.status !== 'Proposed' && isExpired(object, Date.now()) && (
+        {isEditing && object?.validUntil && object.status !== 'Proposed' && isExpired(object, nowMs()) && (
           <Alert intent="warning" title="گذشته" action={<Button type="button" size="sm" variant="secondary" iconStart="CalendarDays" onClick={() => { setMoreOpen(true); requestAnimationFrame(() => { const f = document.querySelector<HTMLElement>('#context-more [data-valid-until] input, #context-more [data-valid-until] button'); f?.scrollIntoView({ block: 'center' }); f?.focus({ preventScroll: true }); }); }}>تغییر تاریخ</Button>}>
             {`تا ${formatJalaliDate(object.validUntil)} معتبر بود و دیگر در خروجی‌ها به کار نمی‌رود.`}
           </Alert>
@@ -879,7 +891,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: parentNodeId ?? 'global', reason: '' }))}>جابه‌جایی</Button></div>
             {!reachShown && asideControl}
             {promote && (() => {
-              const eff = scopeEffect(nodes, relationships ?? [], allObjects, object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, new Date());
+              const eff = scopeEffect(nodes, relationships ?? [], allObjects, object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, nowDate());
               const unchanged = promote.to === 'global' ? object.reach === 'global' : promote.to === object.nodeId && object.reach !== 'global';
               // a reason is asked only when the REACH changes (to or from «همه‌جا»); a plain move to another branch is tidying, like «در: …» above
               const reachChanges = promote.to === 'global' || object.reach === 'global';
@@ -888,7 +900,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                   <NodePickerField label="این مورد مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
                   <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : <SaidText said={eff.said} />}</p>
                   {/* the sections are said just above; here only the red lines the move brings or leaves */}
-                  {promote.to !== 'global' && !unchanged && <MoveEffectNote said={itemsMoveEffect([object], promote.to, allObjects, nodes, relationships ?? [], new Date()).redLines} />}
+                  {promote.to !== 'global' && !unchanged && <MoveEffectNote said={itemsMoveEffect([object], promote.to, allObjects, nodes, relationships ?? [], nowDate()).redLines} />}
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
                   <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async () => { if (await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() })) onClose(); })}>انتقال</Button></div>
                 </div>
