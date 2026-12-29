@@ -584,6 +584,12 @@ try {
       await ctx.setOffline(true); for (const t of ['زنگ به علی', 'خرید دانهٔ تازه', 'قرار با حسابدار برای آخر ماه']) { await box.fill(t); await press(); }
       await alert.getByText('۳ فکر ثبت نشد').waitFor({ timeout: 8000 }); assert.equal(await alert.count(), 1); assert.equal(await rows.count(), 3); assert.equal(await again.count(), 1);
       await ctx.setOffline(false); await again.click(); await alert.waitFor({ state: 'detached', timeout: 8000 }); await dialog.getByText('۵ مورد ثبت شد.').waitFor();
+      // a thought and a note wait in the one box; words taken back come with their own tick (§۱۴۴)
+      const tick = dialog.getByRole('checkbox', { name: 'یادداشت است؛ فقط نگهش دار' });
+      await line(() => refuse); await box.fill('فکرِ مانده'); await press(); await tick.click(); const noteBox = page.getByLabel('متن یادداشت');
+      await noteBox.fill('یادداشتِ مانده'); await dialog.getByRole('button', { name: 'افزودن یادداشت' }).click(); await alert.getByText('۲ نوشته ثبت نشد').waitFor({ timeout: 8000 });
+      await tick.click(); await back.nth(1).click(); assert.equal(await noteBox.inputValue(), 'یادداشتِ مانده'); assert.equal(await tick.isChecked(), true, 'a note came back as a thought');
+      await noteBox.fill(''); await back.click(); assert.equal(await box.inputValue(), 'فکرِ مانده'); assert.equal(await tick.isChecked(), false, 'a thought came back as a note'); await page.unrouteAll();
       // no answer is not a refusal
       await line(() => (r) => r.abort()); await box.fill('بی‌جواب'); await press(); await alert.getByText('معلوم نیست این فکر ثبت شد یا نه').waitFor({ timeout: 8000 });
       assert.equal(await alert.getByText('ثبت نشد').count(), 0, 'said as not stored, with no answer to say it from'); assert.equal(await back.count(), 0);
@@ -1168,7 +1174,10 @@ try {
         // counted once the new message is up and the one before has finished leaving (it fades out in the page for a moment)
         await page.getByText('یادداشت ذخیره شد.').last().waitFor();
         await page.waitForFunction(() => !document.querySelector('.mb-toast-stack [data-state="closed"]'));
-        assert.equal(await page.getByRole('button', { name: 'واگرد', exact: true }).count(), 1, 'one way back at a time: that of the last save');
+        // the message in sight can still be the first save's: what must hold is where it settles, one way back and no more
+        const ways = page.getByRole('button', { name: 'واگرد', exact: true }); let backs = await ways.count();
+        for (let i = 0; i < 20 && backs !== 1; i++) { await page.waitForTimeout(100); backs = await ways.count(); }
+        assert.equal(backs, 1, `one way back at a time, that of the last save: ${backs}`);
         await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
         const list = page.getByTestId('text-versions'); await list.waitFor();
         assert.equal(await list.locator(':scope > div').count(), 2, 'both earlier texts are there, and not the one of today');
@@ -1238,9 +1247,9 @@ try {
         const add = () => (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
         await add();
         await page.getByLabel('چه چیزی به ذهنت رسید؟').fill(minutes);
-        await page.getByRole('dialog').getByText('یادداشت', { exact: true }).click();
+        await page.getByRole('dialog').getByRole('checkbox', { name: /^یادداشت است/ }).click();
         const field = page.getByLabel('متن یادداشت'); await field.waitFor();
-        assert.equal(await field.inputValue(), minutes, 'the words travel with the switch');
+        assert.equal(await field.inputValue(), minutes, 'the words stay when it is ticked');
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click();
         await page.getByRole('button', { name: 'دیدن', exact: true }).click();
         await page.getByTestId('thinking-notes').getByText(`صورت‌جلسهٔ نگهبان ${id}`).waitFor();
@@ -1260,6 +1269,67 @@ try {
         await row.waitFor({ state: 'detached' });
         await page.getByRole('button', { name: 'واگرد', exact: true }).last().click();
         await row.waitFor();
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۴۴ · one box for a thought and a note: the tick is in sight above a phone keyboard with a long paste; ticking and unticking loses nothing; it is ticked from the notes and by a draft, and what is added there shows there', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await nav(page, 'فکر');
+        const box = page.getByRole('dialog'); const tick = box.getByRole('checkbox', { name: /^یادداشت است/ });
+        const add = () => (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
+        await add(); await box.waitFor();
+        assert.equal(await tick.isChecked(), false, 'a thought by default');
+        const id = Date.now(); const long = Array.from({ length: 30 }, (_, i) => `خط ${i + 1} از ${id}`).join('\n');
+        await box.locator('textarea').fill(long);
+        if (width < 768) { await page.setViewportSize({ width, height: 480 }); }
+        // where it stands once the sheet has taken its place (on a busy machine that is later than any fixed pause)
+        const seen = await page.waitForFunction((t) => { const r = t.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return at && t.closest('.mb-check').contains(at); }, await tick.elementHandle(), { timeout: 5000 }).then(() => true, () => false);
+        assert.ok(seen, 'the tick is not in sight');
+        if (width < 768) { await page.setViewportSize({ width, height: 844 }); await page.waitForTimeout(300); }
+        // one thought of many lines, called an idea; then a note; then back
+        const idea = box.getByTestId('thought-kind').getByRole('button', { name: 'ایده' }); await idea.click();
+        const row = async () => box.getByTestId('thought-kind').getByRole('button', { pressed: true }).allTextContents();
+        const kind = await row(); assert.equal(kind.length, 1);
+        await tick.click();
+        assert.equal(await box.getByTestId('thought-kind').count() + await box.getByTestId('split-choice').count(), 0, 'a note is asked the questions of a thought');
+        await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor(); await box.getByRole('button', { name: 'افزودن یادداشت' }).waitFor();
+        await tick.click(); assert.deepEqual(await row(), kind, 'the kind was lost');
+        // each line a thought, one of them taken out: the same split and the same rows are back, and the tick stands still under the finger
+        const rows = async () => (await box.getByRole('button', { name: /^افزودن .* فکر$/ }).textContent()).trim();
+        const top = () => tick.evaluate((t) => Math.round(t.getBoundingClientRect().top + t.closest('.mb-dialog__body').scrollTop));
+        await box.getByTestId('split-choice').getByText('هر خط یک فکر', { exact: true }).click(); const all = await rows();
+        await box.getByRole('button', { name: /^برداشتن/ }).first().click(); const some = await rows(); assert.notEqual(some, all);
+        const at = await top(); await tick.click(); await box.getByLabel('متن یادداشت').waitFor(); assert.equal(await top(), at, 'the tick moved');
+        await tick.click(); assert.equal(await box.getByTestId('split-choice').getByRole('radio', { name: 'هر خط یک فکر' }).getAttribute('aria-checked'), 'true', 'the split was lost'); assert.equal(await rows(), some, 'a row taken out came back'); assert.equal(await box.locator('textarea').inputValue(), long);
+        // to «مبنا» and back: the words and the tick
+        await tick.click(); await box.getByRole('radio', { name: 'مبنا', exact: true }).evaluate((r) => r.click()); await box.locator('#context-content').waitFor(); // (that key leaves with its box: nothing to wait for on it)
+        // on a slow device the mark that holds the motion still is gone before the box is asked for: the tick does not hang on it
+        await box.getByRole('radio', { name: 'فکر', exact: true }).evaluate((r) => { r.click(); document.documentElement.removeAttribute('data-add-switch'); }); await box.getByLabel('متن یادداشت').waitFor();
+        assert.equal(await tick.isChecked(), true, 'the tick did not come back with the words');
+        // a refresh: minutes do not become a thought
+        await page.waitForTimeout(200); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر'); await add(); await box.waitFor();
+        assert.equal(await tick.isChecked(), true, 'the draft forgot it is a note');
+        // the words of the separate note box of an older open page are taken in, ticked
+        await box.locator('textarea').fill(''); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
+        await page.evaluate(() => { const k = Object.keys(sessionStorage).find((x) => x.startsWith('mabda.quickNote.')); sessionStorage.setItem(k.replace('quickNote', 'noteDraft'), 'پیش‌نویس قدیمی'); });
+        await add(); await box.waitFor(); assert.equal(await box.locator('textarea').inputValue(), 'پیش‌نویس قدیمی'); assert.equal(await tick.isChecked(), true);
+        await box.locator('textarea').fill(''); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
+        // on the notes: ticked, said by the title, and the new one is in the list in front of her
+        await radio(page, 'یادداشت‌ها'); await add(); await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor(); assert.equal(await tick.isChecked(), true);
+        await box.locator('textarea').fill(`یادداشت تازهٔ ${id}`); await box.getByRole('button', { name: 'افزودن یادداشت' }).click();
+        await page.getByTestId('thinking-notes').getByText(`یادداشت تازهٔ ${id}`).waitFor(); await page.getByText('یادداشت ثبت شد.').first().waitFor();
+        // pressed the very moment the view changes, before the page has had an idle moment: the box still knows where she stands
+        await radio(page, 'فکرها'); await box.waitFor({ state: 'hidden' });
+        await page.evaluate((phone) => {
+          const add = phone ? document.querySelector('[data-testid=quick-capture-fab]') : [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'افزودن');
+          new MutationObserver((_, o) => { if (document.querySelector('[data-testid=thinking-notes]')) { o.disconnect(); add.click(); } }).observe(document.body, { childList: true, subtree: true });
+          [...document.querySelectorAll('[role=radio]')].find((r) => r.textContent.trim() === 'یادداشت‌ها').click();
+        }, width < 768);
+        await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor({ timeout: 5000 }); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
+        // on the thoughts again: a thought again
+        await radio(page, 'فکرها'); await add(); await box.waitFor(); assert.equal(await tick.isChecked(), false);
       } finally { await ctx.close(); }
     }
   });
@@ -3001,7 +3071,7 @@ try {
       const writeNote = async (text) => {
         await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
         const box = page.getByRole('dialog');
-        await box.getByRole('radio', { name: /یادداشت/ }).click();
+        await box.getByRole('checkbox', { name: /^یادداشت است/ }).click();
         await box.getByRole('textbox').first().fill(text);
         return box;
       };

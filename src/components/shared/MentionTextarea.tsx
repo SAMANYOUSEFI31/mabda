@@ -40,6 +40,9 @@ interface Props {
   /** keep the shape of a pasted page (pasteShape.ts); a `full` box always does. A thought box does too: a thought that holds a
    *  list or a table is shown as one (ThinkingList), and a pasted answer's shape is what «وارد کردن» cuts it along */
   pasteShape?: PasteShape;
+  /** a control about the whole text. What helps with writing (the bar, the hint) then stands in ONE row under the box, as high with the bar as
+   *  without it, and this control under that row: a bar that comes and goes never moves it */
+  under?: React.ReactNode;
   /** opens as it reads, not as it is written: a table brought here from elsewhere is a grid, not pipes and dashes. «نوشتن» is one tap away */
   readFirst?: boolean;
 }
@@ -77,8 +80,9 @@ function put(el: HTMLTextAreaElement, ed: TextEdit, onValueChange: (t: string) =
  * no relationship is made here (the save step only SUGGESTS one; src/core/mentions.ts).
  * Keys while the list is open: ↑ ↓ move, Enter or Tab choose. The list closes when the caret leaves the `@word`.
  */
-export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure, pasteShape, readFirst = false }) => {
+export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure, pasteShape, under, readFirst = false }) => {
   const uid = useId();
+  const help = hint ?? (objects.length ? 'با @ از موردی نام ببر' : undefined);
   const ta = useRef<HTMLTextAreaElement | null>(null);
   const [caret, setCaret] = useState(0);
   const [selEnd, setSelEnd] = useState(0);
@@ -113,10 +117,37 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
     requestAnimationFrame(() => { ta.current?.focus(); ta.current?.setSelectionRange(r.caret, r.caret); setCaret(r.caret); });
   };
 
+  /* a quiet row of the kinds of structure a text needs — no fonts, colours or alignment (§۶۱–۶۲). A press keeps the
+     keyboard up: the box never loses focus (mouse-down is not let through; put() focuses it again anyway) */
+  const bar = structure && (
+    <div role="group" aria-label="ساختار متن" className="flex items-center gap-inline-md" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button:not([aria-haspopup])')) e.preventDefault(); }}>
+      {OPS.filter((o) => !o.only || structure === o.only).map((o) => (
+        <IconButton key={o.op} icon={o.icon} label={o.label} size="sm" disabled={preview}
+          selected={o.toggle ? pressed.has(o.op) : undefined} onClick={() => format(o.op)} />
+      ))}
+      {structure === 'full' && (
+        <Menu
+          label="ساختار بیشتر" align="end"
+          trigger={<IconButton icon="Ellipsis" label="ساختار بیشتر" size="sm" disabled={preview} />}
+          items={[
+            { label: 'زیرتیتر', icon: 'Heading', ...fromMenu('subheading') },
+            { label: 'جدول', icon: 'Table', ...fromMenu('table') },
+            { label: 'کد', icon: 'SquareCode', ...fromMenu('code') },
+            { divider: true },
+            // on a phone there is no Tab key: the same two steps are here
+            { label: 'زیرمورد (Tab)', icon: 'ListIndentIncrease', disabled: !canIndent(value, caret, selEnd), ...fromMenu('indent') },
+            { label: 'یک پله بیرون (⇧Tab)', icon: 'ListIndentDecrease', disabled: !canIndent(value, caret, selEnd), ...fromMenu('outdent') },
+          ]}
+        />
+      )}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-stack-xs">
       <Textarea
-        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? (objects.length ? 'با @ از موردی نام ببر' : undefined)}
+        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={under ? undefined : help}
+        {...(under && help ? { 'aria-describedby': `${uid}-h` } : {})}
         onChange={(e) => {
           const el = e.target;
           // the text before THIS change, as the box last had it: the prop can be a render behind when keys come faster than frames
@@ -170,36 +201,20 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
             {preview ? 'نوشتن' : 'پیش‌نمایش'}
           </Button>
         )}
-        below={structure && (
+        below={(under || structure) && (
           <>
-            {preview && (
+            {structure && preview && (
               <div id={`${uid}-p`} role="region" aria-label="پیش‌نمایش متن" className="mb-md-preview rounded-control border border-border-default bg-surface-sunken px-inset-md py-inset-sm">
                 <Markdown>{value}</Markdown>
               </div>
             )}
-            {/* a quiet row of the kinds of structure a text needs — no fonts, colours or alignment (§۶۱–۶۲). A press keeps the
-                keyboard up: the box never loses focus (mouse-down is not let through; put() focuses it again anyway) */}
-            <div role="group" aria-label="ساختار متن" className="flex items-center gap-inline-md" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button:not([aria-haspopup])')) e.preventDefault(); }}>
-              {OPS.filter((o) => !o.only || structure === o.only).map((o) => (
-                <IconButton key={o.op} icon={o.icon} label={o.label} size="sm" disabled={preview}
-                  selected={o.toggle ? pressed.has(o.op) : undefined} onClick={() => format(o.op)} />
-              ))}
-              {structure === 'full' && (
-                <Menu
-                  label="ساختار بیشتر" align="end"
-                  trigger={<IconButton icon="Ellipsis" label="ساختار بیشتر" size="sm" disabled={preview} />}
-                  items={[
-                    { label: 'زیرتیتر', icon: 'Heading', ...fromMenu('subheading') },
-                    { label: 'جدول', icon: 'Table', ...fromMenu('table') },
-                    { label: 'کد', icon: 'SquareCode', ...fromMenu('code') },
-                    { divider: true },
-                    // on a phone there is no Tab key: the same two steps are here
-                    { label: 'زیرمورد (Tab)', icon: 'ListIndentIncrease', disabled: !canIndent(value, caret, selEnd), ...fromMenu('indent') },
-                    { label: 'یک پله بیرون (⇧Tab)', icon: 'ListIndentDecrease', disabled: !canIndent(value, caret, selEnd), ...fromMenu('outdent') },
-                  ]}
-                />
-              )}
-            </div>
+            {under ? (
+              <div className="flex min-h-control-sm flex-wrap items-center justify-between gap-inline-md">
+                <span id={`${uid}-h`} className="body-sm text-text-subtle">{help}</span>
+                {bar}
+              </div>
+            ) : bar}
+            {under}
           </>
         )}
       />
