@@ -55,30 +55,13 @@ const Row: React.FC<{ onOpen: () => void; facts?: React.ReactNode; children: Rea
   </li>
 );
 
-/** «خلاصه» of a section (decisions §۱۷۷): what is in it and what applies to it, each block a door to the list that holds the whole of it */
+/** «خلاصه» of a section (decisions §۱۷۷): what is in it and what applies to it, each block a door to the list that holds the whole of it.
+ *  What holds here and what is still open come first: that is what she needs to go on; the sub-sections are the way further in, so they end it */
 export const SectionSummaryView: React.FC<Props> = ({ nodes, nodeId, summary, subs, onOpenSection, onView, onEffect, onOpenObject, onOpenThought, onOpenNote, onOpenFile, onOpenOutput }) => {
   /** where in the branch it is, said only when it is not this very section */
   const at = (id?: string) => (id && id !== nodeId ? [labelOf(nodes, id, '')].filter(Boolean) : []);
   return (
     <div className="mb-summary">
-      {subs.length > 0 && (
-        <section className="mb-summary__wide flex flex-col gap-stack-sm" aria-labelledby="sum-subs" data-testid="summary-subs">
-          <h2 id="sum-subs" className="title-3 text-text-default">{`زیربخش‌ها (${formatNumber(subs.length)})`}</h2>
-          <ul className="grid grid-cols-1 gap-inline-sm sm:grid-cols-2">
-            {subs.map((s) => (
-              <li key={s.node.id}>
-                <button type="button" data-testid="sub-section" onClick={() => onOpenSection(s.node.id)} className="flex h-full min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised px-inset-lg py-inset-md text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
-                  <span className="flex min-w-space-0 flex-col">
-                    <span className="label text-text-default">{s.node.label}</span>
-                    {s.knowledge + s.openThoughts + s.stale + s.subSections > 0 && <span className="caption text-text-subtle">{[s.knowledge && `${formatNumber(s.knowledge)} مورد`, s.openThoughts && `${formatNumber(s.openThoughts)} فکر باز`, s.stale && `${formatNumber(s.stale)} قدیمی`, s.subSections && `${formatNumber(s.subSections)} زیربخش`].filter(Boolean).join('، ')}</span>}
-                  </span>
-                  <Icon name="ChevronLeft" size="md" className="mb-flip shrink-0 text-icon-subtle" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <Block id="here" title="ثبت‌شده همین‌جا" count={summary.here.length} onAll={() => onView('basis')}>
         {summary.here.slice(0, FEW).map((o) => <Row key={o.id} onOpen={() => onOpenObject(o)} facts={<Facts type={o.type} sections={at(o.nodeId)} />}>{o.title}</Row>)}
       </Block>
@@ -97,6 +80,24 @@ export const SectionSummaryView: React.FC<Props> = ({ nodes, nodeId, summary, su
       <Block id="outputs" title="خروجی‌ها" count={summary.outputs.length} onAll={() => onView('outputs')}>
         {summary.outputs.slice(0, FEW).map((d) => <Row key={d.id} onOpen={() => onOpenOutput(d)} facts={<Facts rest={[formatJalaliDate(d.createdAt)]} />}>{d.title}</Row>)}
       </Block>
+      {subs.length > 0 && (
+        <section className="mb-summary__wide flex flex-col gap-stack-sm" aria-labelledby="sum-subs" data-testid="summary-subs">
+          <h2 id="sum-subs" className="title-3 text-text-default">{`زیربخش‌ها (${formatNumber(subs.length)})`}</h2>
+          <ul className="grid grid-cols-1 gap-inline-sm sm:grid-cols-2">
+            {subs.map((s) => (
+              <li key={s.node.id}>
+                <button type="button" data-testid="sub-section" onClick={() => onOpenSection(s.node.id)} className="flex h-full min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised px-inset-lg py-inset-md text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
+                  <span className="flex min-w-space-0 flex-col">
+                    <span className="label text-text-default">{s.node.label}</span>
+                    {s.knowledge + s.openThoughts + s.stale + s.subSections > 0 && <span className="caption text-text-subtle">{[s.knowledge && `${formatNumber(s.knowledge)} مورد`, s.openThoughts && `${formatNumber(s.openThoughts)} فکر باز`, s.stale && `${formatNumber(s.stale)} قدیمی`, s.subSections && `${formatNumber(s.subSections)} زیربخش`].filter(Boolean).join('، ')}</span>}
+                  </span>
+                  <Icon name="ChevronLeft" size="md" className="mb-flip shrink-0 text-icon-subtle" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 };

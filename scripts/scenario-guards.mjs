@@ -1219,12 +1219,15 @@ try {
         await addNote(page, `تازه‌ترین ${id}`);
         await rows.filter({ hasText: `تازه‌ترین ${id}` }).waitFor();
         assert.ok((await rows.first().textContent()).includes(`تازه‌ترین ${id}`));
-        // one section: its box stands above, and a note written in it lands right under the box
-        await nav(page, 'مبنا'); await page.getByTestId('open-notes').first().click(); const field = box.getByLabel('یادداشت تازه'); await field.waitFor();
-        await field.fill(`از همین کادر ${id}`); await box.getByRole('button', { name: 'افزودن یادداشت', exact: true }).click();
-        await rows.filter({ hasText: `از همین کادر ${id}` }).waitFor();
-        assert.ok((await rows.first().textContent()).includes(`از همین کادر ${id}`));
-        assert.ok((await field.boundingBox()).y < (await rows.first().boundingBox()).y);
+        // one section: the same list, with no box of its own; «افزودن» there is a note for that section (not the first one, which is the place anywhere), and it lands on top
+        await nav(page, 'مبنا'); await page.getByTestId('open-notes').last().click(); await page.getByTestId('section-page').waitFor(); await rows.first().waitFor();
+        assert.equal(await box.locator('textarea').count(), 0, 'a second way to write a note stands over the list');
+        const section = (await page.evaluate(() => document.querySelector('main h1').textContent)).replace(/^یادداشت‌های /, '').replace(/^خود /, '').replace(/ و زیربخش‌ها$/, '').trim();
+        await page.evaluate(() => window.scrollTo(0, 0)); await (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click(); const d = page.getByRole('dialog'); await d.waitFor();
+        assert.ok((await d.innerText()).includes(section), `the place in front of her is not «${section}»`);
+        await d.getByLabel('متن یادداشت').fill(`از همین بخش ${id}`); await d.getByRole('button', { name: 'افزودن یادداشت' }).click(); await d.waitFor({ state: 'hidden' });
+        await rows.filter({ hasText: `از همین بخش ${id}` }).waitFor();
+        assert.ok((await rows.first().textContent()).includes(`از همین بخش ${id}`));
       } finally { await ctx.close(); }
     }
   });
@@ -1401,6 +1404,8 @@ try {
         await nav(page, 'خانه');
         await page.getByTestId(width < 768 ? 'home-sections' : 'section-tree').getByRole('button', { name: 'محصول و خدمت', exact: true }).click(); await page.getByTestId('section-page').waitFor(); await says('محصول و خدمت');
         assert.equal(await page.locator('nav button[aria-current=page]').filter({ hasText: /^(خانه|یادداشت|فکر|مبنا|خروجی‌ها)/ }).locator('visible=true').count(), 0, 'a destination is lit while she is inside a section');
+        // what holds and what is open are read before the ways further in
+        assert.equal(await page.evaluate(() => { const [here, open, subs] = ['here', 'thoughts', 'subs'].map((x) => document.querySelector(`[data-testid=summary-${x}]`)); const before = (a, b) => !!(a.compareDocumentPosition(b) & 4); return before(here, open) && before(open, subs); }), true, 'the sub-sections stand before what the section holds');
         // the same record from here and from the whole list: its lists, with the reach named
         for (const [view, name] of [['یادداشت', 'یادداشت‌های'], ['فکر', 'فکرهای'], ['مبنا', 'مبنای'], ['خروجی', 'خروجی‌های']]) { await radio(page, view); await says(`${name} محصول و خدمت و زیربخش‌ها`); }
         await page.locator('main article').first().waitFor(); const inside = await page.locator('main article').count(); assert.ok(inside < whole, 'the outputs of a section are those of the space');
@@ -1421,7 +1426,9 @@ try {
         await sample(page); await nav(page, 'خانه');
         await page.getByTestId(width < 768 ? 'home-sections' : 'section-tree').getByRole('button', { name: 'محصول و خدمت', exact: true }).click(); await radio(page, 'فکر');
         const was = (await page.locator('main h1').first().textContent()).trim();
-        await nav(page, 'خانه'); await page.getByTestId('home-resume').getByRole('button').first().click();
+        await nav(page, 'خانه'); await page.getByTestId('home-resume').waitFor();
+        if (width < 768) assert.ok(await page.evaluate(() => { const at = (s) => document.querySelector(`[data-testid=${s}]`); return at('home-resume').nextElementSibling === at('home-sections'); }), 'the sections do not stand right under the work');
+        await page.getByTestId('home-resume').getByRole('button').first().click();
         await page.waitForFunction((t) => document.querySelector('main h1')?.textContent.trim() === t, was, { timeout: 5000 });
         await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').getByRole('option', { name: /برند و پیام/ }).first().click();
         await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').includes('برند و پیام'), null, { timeout: 5000 });

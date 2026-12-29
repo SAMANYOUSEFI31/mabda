@@ -213,7 +213,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
       <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'mb-section--sub border-s border-border-subtle' : ''}`} {...(onPage ? { 'aria-label': node.label } : { 'aria-labelledby': `node-${node.id}` })}>
         {/* on the section's own page the page's title is this heading, and its acts are there */}
         {!onPage && <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
-          <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
+          <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm gap-y-stack-sm">
             <span className="label tabular-nums text-text-subtlest">{path}</span>
             {/* the title opens its section, at every width, and is the ONLY way there: a «رفتن به بخش» button beside it (and a «⋯» row
                 on a phone) said the same thing twice on one line, to the eye and to a screen reader (decisions §۷۲). The section's

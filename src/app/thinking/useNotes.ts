@@ -193,5 +193,5 @@ export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
     onGoToNode: (nodeId) => openSection(nodeId),
     onSession: openSession, onThinkWithAi: startThoughtAi, onOpenObject: (o) => openContext(o),
   };
-  return { putNoteIn, handleMoveNote, previewTruth, thinkAboutObject, thoughtActs, optionsOfThought, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
+  return { putNoteIn, handleMoveNote, previewTruth, thinkAboutObject, thoughtActs, optionsOfThought, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }

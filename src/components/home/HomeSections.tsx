@@ -36,7 +36,7 @@ interface Props {
   onCompare?: () => void;
   /** calm news (not a task, so not in the to-do): after the to-do */
   notice?: React.ReactNode;
-  /** the main sections, where no sidebar shows them (a phone): under what waits, over the margin (§۱۷۷) */
+  /** the main sections, where no sidebar shows them (a phone): under «ادامهٔ کار», over the news (§۱۷۷) */
   places?: React.ReactNode;
   /** «ادامهٔ کار»: under what waits for her (§۱۷۹) */
   resume?: React.ReactNode;
@@ -120,9 +120,11 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, t
       <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
     </section>
   ) : null;
+  /** there is something to say beside or over the margin */
+  const text = beside || sections.empty || !!first || !!notice || !!resume || sections.waiting.length > 0;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
-    {(beside || sections.empty || !!first || !!notice || !!resume || sections.waiting.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
+    {text && <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
           {sections.empty && !first ? (
@@ -152,11 +154,12 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, t
             </>
           )}
           {resume}
+          {places}
           {notice}
         </div>
       </MarginItem>
     </MarginList>}
-    {places}
+    {!text && places}
     {!beside && margin && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
     </div>
   );

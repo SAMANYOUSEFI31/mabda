@@ -6,26 +6,21 @@
 import React, { startTransition, useEffect, useMemo, useState } from 'react';
 import type { ContextObject, Note, StoredFile, TreeNode } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import type { TellHere } from '../../core/notStored';
 import { filesInScope, notesInScope } from '../../core/thinkingSpace';
 import { newestWritten } from '../../core/newestWritten';
 import { firstWords } from '../../core/noteRecord';
 import { isPendingNote } from '../../core/pendingNote';
 import { requestAdd } from '../../core/addRequest';
 import { labelOf } from '../../core/nodeTree';
-import { sendAdd } from '../../services/unsentAdds';
 import { Badge, Button, Card, EmptyState, Icon, cx, formatJalaliDate, formatNumber, useLeaving } from '../../ui';
 import { Facts } from '../shared/Facts';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
-import { MentionTextarea } from '../shared/MentionTextarea';
-import { UnsentAdds } from '../shared/UnsentAdds';
 import { NoteReader } from './NoteReader';
 import type { NoteActs } from './NoteReader';
 import { SectionScope } from './SectionScope';
 import { scopeWords } from '../../core/place';
 
 interface Props {
-  wid: string;
   /** the notes she wrote as notes (core/noteRecord.ts) */
   notes: Note[];
   /** a file is kept as a note is, as it stands (§۱۱۰): it stands among them, by its day */
@@ -44,33 +39,10 @@ interface Props {
   shown?: string;
   onShown: () => void;
   onOpenObject: (o: ContextObject) => void;
-  onAdd: (nodeId: string, content: string, tell?: TellHere) => Promise<unknown>;
   acts: NoteActs;
 }
 
 type Row = { id: string; createdAt?: string; note?: Note; file?: StoredFile };
-
-/** optimistic (useNotes.handleAddNote): the note is in the list on the press and the field is empty for the next one; if the server refuses it,
- *  the note leaves the list and stands by the field as not stored yet (§۱۷۱) */
-const NewNote: React.FC<{ wid: string; nodeId: string; place: string; objects: ContextObject[]; onAdd: Props['onAdd'] }> = ({ wid, nodeId, place, objects, onAdd }) => {
-  const [draft, setDraft] = useState('');
-  const add = async () => {
-    const text = draft.trim();
-    if (!text) return;
-    setDraft('');
-    await sendAdd({ wid, kind: 'note', nodeId, text }, async (tell) => (await onAdd(nodeId, text, tell)) !== false);
-  };
-  return (
-    <div className="flex flex-col gap-stack-xs">
-      <MentionTextarea label={`یادداشت تازه در «${place}»`} structure="lists" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder="صورت‌جلسه، یک پیام، یا هر متنی که می‌خواهی نگه داری." hint="متن همان‌طور می‌ماند؛ هر خطش بعداً می‌تواند فکر شود یا به مبنا برود. با @ از یک مورد نام ببر." />
-      <div className="flex justify-end">
-        <Button size="sm" variant="secondary" iconStart="Plus" disabled={!draft.trim()} onClick={add}>افزودن یادداشت</Button>
-      </div>
-      {/* no box here, no way back into it: then it is said with the way to «افزودن», which shows it (`useUnsentReminder`) */}
-      <UnsentAdds wid={wid} kind="note" nodeId={nodeId} onEdit={draft.trim() ? undefined : setDraft} />
-    </div>
-  );
-};
 
 /** the rows the page comes with; the rest of a long list is built right after, so a press on «یادداشت» is answered at once */
 const FIRST_ROWS = 12;
@@ -78,8 +50,9 @@ const FIRST_ROWS = 12;
 /**
  * «یادداشت»: «what did I keep, and where is it?» (decisions §۱۲۵, §۱۷۶). The only filter is the section, and it only takes rows away: a note has no kind and no label (§۱۰۵). One list with the
  * files, the newest first, each with its section and its day (§۱۴۶). A row is the text's first words; a press opens it whole.
+ * It has no box of its own: writing one is «افزودن», which starts here with this kind and, on a section, that section (§۱۷۸).
  */
-export const NotesView: React.FC<Props> = ({ wid, notes, files, onOpenFiles, nodes, objects, thoughts, nodeId, own, onNodeChange, onOwnChange, onWhole, shown, onShown, onOpenObject, onAdd, acts }) => {
+export const NotesView: React.FC<Props> = ({ notes, files, onOpenFiles, nodes, objects, thoughts, nodeId, own, onNodeChange, onOwnChange, onWhole, shown, onShown, onOpenObject, acts }) => {
   const mine = useMemo(() => notesInScope(notes, nodes, nodeId, own), [notes, nodes, nodeId, own]);
   const kept = useMemo(() => filesInScope(files, nodes, nodeId, own), [files, nodes, nodeId, own]);
   const all = useMemo(() => newestWritten<Row>([...mine.map((note) => ({ id: note.id, createdAt: isPendingNote(note.id) ? undefined : note.createdAt, note })), ...kept.map((file) => ({ id: file.id, createdAt: file.createdAt, file }))]), [mine, kept]);
@@ -111,7 +84,6 @@ export const NotesView: React.FC<Props> = ({ wid, notes, files, onOpenFiles, nod
         : <section className="flex flex-col gap-stack-sm" aria-label={kept.length ? 'یادداشت‌ها و فایل‌ها' : 'یادداشت‌ها'}>
             <div className="flex min-h-control-sm items-center"><h2 className="title-3 text-text-default">{counts}</h2></div>
             <div><Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ جایی فرستاده نمی‌شود</Badge></div>
-            {nodeId && <NewNote key={nodeId} wid={wid} nodeId={nodeId} place={labelOf(nodes, nodeId, '')} objects={objects} onAdd={onAdd} />}
             {rows.length > 0 && <ul className="flex flex-col gap-stack-sm" aria-label="یادداشت‌ها">
               {rows.map(({ item: r, key, entering }) => {
                 const row = { id: `note-${r.id}`, tabIndex: -1, ref: rowRef(key), className: cx(entering && 'mb-appear') };
@@ -133,7 +105,12 @@ export const NotesView: React.FC<Props> = ({ wid, notes, files, onOpenFiles, nod
                 );
               })}
             </ul>}
-            {rows.length === 0 && nodeId && <EmptyState title="در این بخش یادداشتی نیست" action={notes.length + files.length > 0 && <Button variant="ghost" onClick={onWhole ?? clear}>یادداشت‌های کل فضا</Button>} />}
+            {rows.length === 0 && nodeId && <EmptyState title="در این بخش یادداشتی نیست" action={(
+              <span className="flex flex-wrap items-center gap-inline-sm">
+                <Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'note', nodeId })}>افزودن یادداشت</Button>
+                {notes.length + files.length > 0 && <Button variant="ghost" onClick={onWhole ?? clear}>یادداشت‌های کل فضا</Button>}
+              </span>
+            )} />}
           </section>}
       {read && <NoteReader key={read.id} note={read} onClose={() => setReading(null)} acts={acts} nodes={nodes} thoughts={thoughts} objects={objects} onOpenObject={onOpenObject} />}
     </div>

@@ -966,7 +966,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-section-head__more{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--inline-xs)}
 .mb-section-head__wide{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--inline-xs)}
 /* the section's title opens it (ContextTreeDocView): the heading's own text and size, a 44px hit area that adds no height (the padding
-   is taken back by the margin), the focus ring of every control, and a quiet chevron that says it goes in */
+   is taken back by the margin; a description on a line of its own stands below it, `gap-y-stack-sm`), the focus ring of every control, and a quiet chevron that says it goes in */
 .mb-section-head__go{display:inline;font:inherit;color:inherit;text-align:start;background:none;border:0;cursor:pointer;
   padding-block:var(--space-2);margin-block:calc(var(--space-2) * -1);border-radius:var(--radius-indicator)}
 .mb-section-head__go:focus-visible{outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset)}
