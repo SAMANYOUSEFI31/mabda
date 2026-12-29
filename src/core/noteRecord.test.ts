@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepsThoughtsOnly, ownNotes, writtenAsThought } from './noteRecord.ts';
+import { keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
 import { parseThinking } from './thinkingMarkers.ts';
 import { composeThought } from './thoughts.ts';
 import { composeThoughtBatch } from './thoughtBatch.ts';
@@ -43,4 +43,12 @@ test('nothing is hidden that is not shown elsewhere: no stored thought, or one t
   assert.equal(keepsThoughtsOnly(row(c, true), stored('n', c).map((t) => ({ ...t, sourceState: 'line_deleted' as const }))), false);
   assert.equal(keepsThoughtsOnly(row(`${c}\nمتن خودم`, true), stored('n', c)), false, 'words of hers beside them');
   assert.equal(keepsThoughtsOnly(row(c, undefined, `${PENDING_NOTE}1`), []), true, 'on its way to the server: no flash as a note');
+});
+
+test('§۱۴۶ a note of one line is that line: one «⋯»; a second line, or a line that is a thought already, gives the lines their own', () => {
+  assert.equal(onlyLine('شمارهٔ دفتر ۱۲ است', false), 'شمارهٔ دفتر ۱۲ است');
+  assert.equal(onlyLine('\nفقط همین\n\n', false), 'فقط همین', 'empty lines are not lines');
+  assert.equal(onlyLine('یک\nدو', false), null);
+  assert.equal(onlyLine('[ایده] یک فکر', true), null, 'its mark is taken off from the line');
+  assert.equal(onlyLine('  ', false), null);
 });
