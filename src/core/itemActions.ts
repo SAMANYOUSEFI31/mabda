@@ -132,7 +132,7 @@ export const WHEN: { [K in ItemKind]: { [A in ActOf<K>]?: (s: ItemState[K]) => b
     pickMore: (s) => s.many && s.of !== 'other' && !s.picked, pickLess: (s) => s.many && s.picked,
     confirm: (s) => s.of === 'basis' && !s.confirmed, unconfirm: (s) => s.of === 'basis' && s.confirmed,
     makeSection: (s) => s.free && s.of === 'note', connect: (s) => s.of === 'basis',
-    around: (s) => s.of === 'basis' && !s.many, onBoard: (s) => s.of === 'basis' && s.many && !s.placed, offBoard: (s) => s.of === 'basis' && s.many && s.placed,
+    around: (s) => s.of === 'basis' && !s.many, onBoard: (s) => s.of === 'basis' && s.many && !s.placed, offBoard: (s) => s.many && s.placed,
   },
 };
 

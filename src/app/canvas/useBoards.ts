@@ -69,7 +69,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
    */
   const handleCanvasActions = async (actions: CanvasAction[]): Promise<boolean> => {
     type Free = NonNullable<typeof data>['canvas']['free'];
-    const refOf = (a: CanvasAction) => (a.type === 'moveNote' ? `note:${a.noteId}` : a.type === 'placeObject' || a.type === 'unplaceObject' ? `obj:${a.objectId}` : undefined);
+    const refOf = (a: CanvasAction) => (a.type === 'moveNote' || a.type === 'unplaceNote' ? `note:${a.noteId}` : a.type === 'placeObject' || a.type === 'unplaceObject' ? `obj:${a.objectId}` : undefined);
     const refs = new Set(actions.map(refOf).filter(Boolean));
     // only THESE cards' entries: the whole board in an answer is older than the other moves still on their way
     const only = (from: Free) => ahead((d) => ({ ...d, canvas: { ...d.canvas, free: [...d.canvas.free.filter((i) => !refs.has(i.itemRef)), ...from.filter((i) => refs.has(i.itemRef))] } }));
@@ -85,6 +85,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
         case 'removeOverride': return dataApi.removeOverride(wid, a.objectId, a.targetId);
         case 'addOverride': return dataApi.setOverride(wid, a.objectId, a.targetId, a.reason);
         case 'moveNote': return dataApi.freeNoteMove(wid, a.noteId, a.x, a.y);
+        case 'unplaceNote': return dataApi.freeNoteRemove(wid, a.noteId);
         case 'placeObject': return dataApi.freeObjectPlace(wid, a.objectId, a.x, a.y);
         case 'unplaceObject': return dataApi.freeObjectRemove(wid, a.objectId);
       }

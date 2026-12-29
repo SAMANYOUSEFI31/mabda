@@ -423,7 +423,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-check.is-disabled,.mb-radio.is-disabled,.mb-switch.is-disabled{color:var(--text-disabled);cursor:not-allowed}
 .is-disabled .mb-check__box,.is-disabled .mb-radio__dot,.is-disabled .mb-switch__track{background:var(--bg-disabled);border-color:var(--border-disabled)}
 .is-disabled .mb-switch__thumb{background:var(--text-disabled)}
-.mb-check-wrap .mb-field__error{padding-inline-start:calc(var(--indicator-size) + var(--inline-sm))}
+.mb-check-wrap .mb-field__error,.mb-check-wrap .mb-field__hint{padding-inline-start:calc(var(--indicator-size) + var(--inline-sm))}
 
 /* the current place in the sidebar and the rail: a short bar on its start edge as well as the fill, so it never looks like a place
    under the pointer (the hover fill is close to the selected one) */

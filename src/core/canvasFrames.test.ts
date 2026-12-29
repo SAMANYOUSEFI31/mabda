@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beside, frameAt, freeFrames, shiftFrame, FRAME_HEAD, FRAME_PAD } from './canvasFrames';
+import { beside, frameAt, freeFrames, outlineOf, shiftFrame, FRAME_HEAD, FRAME_PAD } from './canvasFrames';
 import { buildScene } from './canvasScene';
 import type { ContextObject, Note, TreeNode } from '../types';
 
@@ -98,4 +98,16 @@ test('«مرتب کن»: one frame per section, sections side by side and never 
   const many = Array.from({ length: 8 }, (_, i) => it(`m${i}`, 'ship', 0, i * 200));
   const m2 = tidyFree(many, nodes);
   assert.equal(new Set(m2.map((m) => m.x)).size, 2, 'more than six: two columns');
+});
+
+test('one section is one frame: a card a little wider than the notes makes no step, and the outline is one line (§۱۷۳)', () => {
+  const wide = { ...it('card', 'ship', 88, 260), w: 232 };
+  const [f, ...rest] = freeFrames([it('a', 'ship', 100, 100), wide], nodes);
+  assert.equal(rest.length, 0);
+  const corners = (d: string) => (d.match(/Q/g) ?? []).length;
+  assert.equal(corners(outlineOf(f.parts, f)), 4, 'a step where the wider card joins');
+  // far enough apart to be hers, an L keeps its shape, still as one line
+  const [l] = freeFrames([it('a', 'ship', 100, 100), it('b', 'ship', 360, 250)], nodes);
+  const d = outlineOf(l.parts, l);
+  assert.equal(corners(d), 8); assert.equal((d.match(/M/g) ?? []).length, 1);
 });

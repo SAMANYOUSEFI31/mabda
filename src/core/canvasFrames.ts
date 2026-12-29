@@ -11,7 +11,7 @@ export const FRAME_PAD = 28;
 export const FRAME_HEAD = 44;
 
 export interface Frame { /** unique per frame (a section can have several groups on the board) */ key: string; nodeId: string; label: string; x: number; y: number; w: number; h: number; /** the scene ids of its cards and notes */ ids: string[]; /** the outline's pieces, one per member */ parts: Box[]; /** where the name and its «⋯» sit */ head: Box }
-type Placed = Pick<SceneItem, 'id' | 'x' | 'y' | 'w' | 'h' | 'nodeId' | 'unplaced'>;
+export type Placed = Pick<SceneItem, 'id' | 'x' | 'y' | 'w' | 'h' | 'nodeId' | 'unplaced'>;
 export interface Box { x: number; y: number; w: number; h: number }
 
 /** two cards of a section closer than this (between their frames) share one frame */
@@ -50,17 +50,64 @@ export function freeFrames(items: Placed[], nodes: TreeNode[]): Frame[] {
     const groups = new Map<number, Placed[]>();
     list.forEach((it, i) => { const r = root(i); groups.set(r, [...(groups.get(r) ?? []), it]); });
     for (const g of groups.values()) {
-      const parts = g.map(part);
+      const parts = level(g.map(part));
       const x0 = Math.min(...parts.map((b) => b.x)), y0 = Math.min(...parts.map((b) => b.y));
       const x1 = Math.max(...parts.map((b) => b.x + b.w)), y1 = Math.max(...parts.map((b) => b.y + b.h));
       // the name: on the topmost member (the one at the start edge if two are level; the stage is LTR, the start of an RTL row is its right)
       const top = [...g].sort((m, n) => m.y - n.y || (n.x + n.w) - (m.x + m.w))[0];
-      const tp = part(top);
+      const tp = parts[g.indexOf(top)];
       const ids = g.map((i) => i.id).sort();
       out.push({ key: `${nodeId}|${ids[0]}`, nodeId, label: label.get(nodeId)!, x: x0, y: y0, w: x1 - x0, h: y1 - y0, ids, parts, head: { x: tp.x, y: tp.y, w: tp.w, h: FRAME_HEAD + FRAME_MERGE / 2 } });
     }
   }
   return out.sort((a, b) => a.nodeId.localeCompare(b.nodeId) || a.y - b.y || a.x - b.x || a.key.localeCompare(b.key));
+}
+
+/**
+ * One frame, one shape: edges of its parts that differ by no more than half the room between two frames stand on one line. A card of
+ * «مبنا» is a little wider than a note, and each stepped the outline where they met. Half the room: two frames that both grow never cross.
+ */
+function level(parts: Box[]): Box[] {
+  const line = (values: number[], outward: 1 | -1): Map<number, number> => {
+    const to = new Map<number, number>(); let at: number | undefined;
+    for (const v of [...new Set(values)].sort((a, b) => outward * (b - a))) { if (at === undefined || Math.abs(at - v) > FRAME_GAP / 2) at = v; to.set(v, at); }
+    return to;
+  };
+  const x0 = line(parts.map((b) => b.x), -1), y0 = line(parts.map((b) => b.y), -1), x1 = line(parts.map((b) => b.x + b.w), 1), y1 = line(parts.map((b) => b.y + b.h), 1);
+  return parts.map((b) => { const x = x0.get(b.x)!, y = y0.get(b.y)!; return { x, y, w: x1.get(b.x + b.w)! - x, h: y1.get(b.y + b.h)! - y }; });
+}
+
+/**
+ * The outer edge of the parts taken together, as one SVG path with rounded corners, relative to `from`. Drawn part by part (each
+ * stroked, then each filled over), the line was twice as dark wherever two parts lay on each other.
+ */
+export function outlineOf(parts: Box[], from: { x: number; y: number }, radius = 16): string {
+  const xs = [...new Set(parts.flatMap((b) => [b.x, b.x + b.w]))].sort((a, b) => a - b), ys = [...new Set(parts.flatMap((b) => [b.y, b.y + b.h]))].sort((a, b) => a - b);
+  const full = (i: number, j: number) => i >= 0 && j >= 0 && i < xs.length - 1 && j < ys.length - 1 && parts.some((b) => b.x <= xs[i] && xs[i + 1] <= b.x + b.w && b.y <= ys[j] && ys[j + 1] <= b.y + b.h);
+  // the edges between inside and outside, each going clockwise round the inside
+  const next = new Map<string, Array<[number, number]>>();
+  const edge = (a: [number, number], b: [number, number]) => next.set(a.join(), [...(next.get(a.join()) ?? []), b]);
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
+    if (!full(i, j)) continue;
+    if (!full(i, j - 1)) edge([i, j], [i + 1, j]);
+    if (!full(i + 1, j)) edge([i + 1, j], [i + 1, j + 1]);
+    if (!full(i, j + 1)) edge([i + 1, j + 1], [i, j + 1]);
+    if (!full(i - 1, j)) edge([i, j + 1], [i, j]);
+  }
+  let d = '';
+  for (const start of [...next.keys()]) while (next.get(start)?.length) {
+    const loop: Array<[number, number]> = []; let at = start.split(',').map(Number) as [number, number];
+    do { loop.push(at); at = next.get(at.join())!.pop()!; } while (at.join() !== start);
+    const all = loop.map(([i, j]) => ({ x: xs[i] - from.x, y: ys[j] - from.y }));
+    const corners = all.filter((p, n) => { const a = all[(n + all.length - 1) % all.length], b = all[(n + 1) % all.length]; return !((a.x === p.x && p.x === b.x) || (a.y === p.y && p.y === b.y)); });
+    corners.forEach((p, n) => {
+      const a = corners[(n + corners.length - 1) % corners.length], b = corners[(n + 1) % corners.length];
+      const toward = (q: { x: number; y: number }) => { const l = Math.abs(q.x - p.x) + Math.abs(q.y - p.y), r = Math.min(radius, l / 2); return `${p.x + ((q.x - p.x) / l) * r} ${p.y + ((q.y - p.y) / l) * r}`; };
+      d += `${n ? 'L' : 'M'}${toward(a)}Q${p.x} ${p.y} ${toward(b)}`;
+    });
+    d += 'Z';
+  }
+  return d;
 }
 
 /** the parts (outline pieces) a card would add to a frame at (x, y) */
