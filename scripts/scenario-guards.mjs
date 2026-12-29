@@ -539,6 +539,24 @@ try {
     await ctx.close();
   }
 
+  step('§۱۷۰ · a page chosen in the very moment a window closes: the next «خانه» goes to «خانه», and back closes what is open');
+  for (const width of [390, 1280]) await guard(`[${width}] close a window and press «خانه» at once, go to «مبنا», press «خانه»`, async () => {
+    const { ctx, page } = await open(width);
+    try {
+      await sample(page); await nav(page, 'مبنا'); const depth = await page.evaluate(() => history.length);
+      const item = page.locator('main .mb-items-host [class*=mb-card]').first(); await item.click(); await page.getByRole('dialog').waitFor();
+      await page.evaluate(() => new Promise((done) => {
+        document.querySelector('[role=dialog] button[aria-label="بستن"]').click();
+        const look = () => { if (document.querySelector('.mb-dialog-layer:not([data-state=closed])')) return setTimeout(look); [...document.querySelectorAll('nav button')].find((b) => b.textContent.includes('خانه') && b.offsetParent).click(); done(); }; look();
+      }));
+      await page.waitForFunction(() => document.querySelector('main h1')?.textContent.startsWith('خانه:')); await wait(300);
+      await nav(page, 'مبنا'); await nav(page, 'خانه'); await wait(500);
+      assert.ok((await page.locator('main h1').textContent()).startsWith('خانه:'), '«خانه» bounced to another page');
+      await nav(page, 'مبنا'); await item.click(); await page.getByRole('dialog').waitFor(); await page.goBack(); await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
+      assert.ok((await page.locator('main h1').textContent()).startsWith('مبنا:'), 'back left the page instead of closing the window'); assert.ok(await page.evaluate(() => history.length) <= depth + 1, 'stale steps were left behind');
+    } finally { await ctx.close(); }
+  });
+
   step('§۵۳ ۱۱ · a saved template has a way back');
   {
     const { ctx, page } = await open(1280); await sample(page);

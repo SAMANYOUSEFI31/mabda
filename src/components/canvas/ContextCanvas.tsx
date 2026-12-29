@@ -31,7 +31,7 @@ import { clusterItems, edgeBudget, firstX, isOnStage, lodOf, MID_MARKS_FROM, MIN
 import { fromJsonCanvas, toJsonCanvas } from '../../core/jsonCanvas';
 import type { AnchorBox, MenuItem } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
-import { Alert, Badge, Button, ContextMenu, Dialog, preventClickThrough, EmptyState, IconButton, Menu, Popover, RadioGroup, SegmentedControl, Select, Switch, TextField, Textarea, formatNumber, useToast, useMedia } from '../../ui';
+import { pageHistory, Alert, Badge, Button, ContextMenu, Dialog, preventClickThrough, EmptyState, IconButton, Menu, Popover, RadioGroup, SegmentedControl, Select, Switch, TextField, Textarea, formatNumber, useToast, useMedia } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
 import { CanvasEdges, chipSize, sceneRouter } from './CanvasEdges';
 import type { RoutedEdge } from './CanvasEdges';
@@ -838,11 +838,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // one step to the history (same address, the entry's own state kept); leaving by «بستن» / ESC / F takes that step back
   useEffect(() => {
     if (!fullscreen) return;
-    const ours = () => !!(window.history.state as { canvasFs?: boolean } | null)?.canvasFs;
-    try { if (!ours()) window.history.pushState({ ...(window.history.state ?? {}), canvasFs: true }, '', window.location.href); } catch { /* optional */ }
+    const ours = () => !!pageHistory.state<{ canvasFs: boolean }>().canvasFs;
+    pageHistory.write(() => { if (!ours()) pageHistory.push({ ...pageHistory.state(), canvasFs: true }, window.location.href); });
     const onPop = () => setFullscreen(false);
     window.addEventListener('popstate', onPop);
-    return () => { window.removeEventListener('popstate', onPop); try { if (ours()) window.history.back(); } catch { /* optional */ } };
+    return () => { window.removeEventListener('popstate', onPop); pageHistory.write(() => { if (ours()) pageHistory.backQuietly(); }); };
   }, [fullscreen]);
   const browserFullscreen = () => { try { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen(); } catch { /* optional */ } };
 

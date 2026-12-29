@@ -9,7 +9,7 @@ import { track } from '../../services/usage';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { OutlineItem } from '../../core/contextMarkdown';
 import type { HeadingAnchor } from '../../ui/Markdown';
-import { Button, IconButton, Menu, Markdown, Switch, formatJalaliDate, useToast } from '../../ui';
+import { pageHistory, Button, IconButton, Menu, Markdown, Switch, formatJalaliDate, useToast } from '../../ui';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 
 interface DocReaderProps {
@@ -86,7 +86,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, tail, titl
   /** the reading position, plus a permalink in the address (DATA-03) */
   const goTo = useCallback((id: string, setHash = true) => {
     if (!reach(id)) return false;
-    if (setHash) window.history.replaceState(window.history.state, '', `#${id}`);
+    if (setHash) pageHistory.write(() => pageHistory.replace(pageHistory.state(), `#${id}`));
     return true;
   }, [reach]);
   const copyLink = async () => {
@@ -174,7 +174,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, tail, titl
               onSelect: () => { setTimeout(() => goTo(i.id), 60); },
             }))}
           />
-          {activeItem && <SectionScrubber items={parts} active={partOf(active)} path={path} anchorOf={sameId} endId="doc-body" onGo={(id, o) => { reach(id, o); if (o.focus !== false) window.history.replaceState(window.history.state, '', `#${id}`); }} label="جای خواندن در سند" names={items.filter((i) => i.kind === 'node').map((i) => i.text)} />}
+          {activeItem && <SectionScrubber items={parts} active={partOf(active)} path={path} anchorOf={sameId} endId="doc-body" onGo={(id, o) => { reach(id, o); if (o.focus !== false) pageHistory.write(() => pageHistory.replace(pageHistory.state(), `#${id}`)); }} label="جای خواندن در سند" names={items.filter((i) => i.kind === 'node').map((i) => i.text)} />}
         </div>
       )}
       {withOutline && markdown.trim().length > 0 ? (

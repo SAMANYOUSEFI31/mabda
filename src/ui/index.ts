@@ -11,6 +11,7 @@ export { TextField, PasswordField, Textarea, Select, Checkbox, Switch, RadioGrou
 export type { TextFieldProps, TextareaProps, SelectProps, SelectOption } from './Forms.tsx';
 export { PageHead } from './PageHead.tsx';
 export type { PageAction } from './PageHead.tsx';
+export { pageHistory } from './pageHistory.ts';
 export { FormScope, useOwnClose } from './formWait.ts';
 export { Dialog, Toast, ToastProvider, ToastVoice, useToast, Popover, AnchoredPanel, Menu, MenuChoiceRow, ContextMenu, preventClickThrough } from './Overlay.tsx';
 export { InfoTip } from './InfoTip.tsx';
