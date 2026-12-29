@@ -373,6 +373,15 @@ try {
       await page.waitForFunction(() => !history.state?.mbOverlay, null, { timeout: 3000 });
       assert.ok((await page.evaluate(() => history.length)) <= before + 1, 'each dialog must not pile up a step');
     });
+    await guard('[390] back from a page goes to «خانه», however many pages she went through', async () => {
+      const here = (n) => page.waitForFunction((t) => (document.querySelector('.mb-bottomnav [aria-current=page]')?.textContent ?? '').includes(t), n, { timeout: 3000 });
+      const go = async (n) => { await page.locator('.mb-bottomnav button', { hasText: n }).click(); await here(n); };
+      await go('خانه');
+      const before = await page.evaluate(() => history.length);
+      await go('فکر'); await go('خروجی'); await go('مبنا');
+      assert.ok((await page.evaluate(() => history.length)) <= before + 1, 'each page must not pile up a step');
+      await page.goBack(); await here('خانه');
+    });
     await ctx.close();
   }
 
