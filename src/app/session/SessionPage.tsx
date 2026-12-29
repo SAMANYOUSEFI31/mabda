@@ -128,9 +128,10 @@ function Session(p: SessionPageProps & { thought: Thought }) {
       <div className="grid grid-cols-1 items-start gap-stack-2xl lg:grid-cols-2">
         <section className="flex min-w-space-0 flex-col gap-stack-sm" aria-label="پیش‌نویس">
           <MentionTextarea label="پیش‌نویس" structure="full" rows={10} value={draft} onValueChange={(v) => change({ draft: v })} objects={workspaceContexts} placeholder="هر چه به آن می‌رسی همین‌جا بنویس. نیمه‌کاره هم می‌ماند." />
-          <div className="flex flex-wrap items-center justify-between gap-inline-sm">
+          {/* the act first: on a phone «+» floats over the other corner */}
+          <div className="flex flex-wrap items-center gap-inline-md">
+            <Menu label="ثبت نتیجه به‌عنوان" trigger={<Button variant="primary" iconEnd="ChevronDown" disabled={!words}>ثبت نتیجه</Button>} items={results} />
             <p className="caption text-text-subtle" role="status">{state === 'saving' ? 'در حال ذخیره…' : state === 'saved' && (words || sources.length) ? 'ذخیره شد' : ''}</p>
-            <Menu label="ثبت نتیجه به‌عنوان" align="end" trigger={<Button variant="primary" iconEnd="ChevronDown" disabled={!words}>ثبت نتیجه</Button>} items={results} />
           </div>
           {state === 'failed' && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={retry}>دوباره</Button>}>{why || 'ذخیره نشد.'} نوشته‌ات همین‌جاست.</Alert>}
         </section>
