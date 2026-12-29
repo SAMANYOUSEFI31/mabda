@@ -45,7 +45,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
       const rank = rankBetween(prev, next);
       if (rank !== ranks.get(obj.id)) repo.setRank(s, obj.id, rank, lane, meta);
     }
-    return { own: {}, state: () => canvasBundle(s) };
+    return { own: { object: repo.getObject(s, obj.id) }, state: () => canvasBundle(s) };
   }));
   router.post('/workspaces/:wid/canvas/decisions/reset', wrapJoin((req, res) => { const s = scopeOf(req); repo.clearCanvas(s, 'decisions'); return { own: {}, state: () => canvasBundle(s) }; }));
 
@@ -100,7 +100,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/canvas/free/notes/:id/to-knowledge', wrap((req, res) => {
     const s = scopeOf(req);
     const object = repo.toBasis(s, { noteId: req.params.id }, body(req).type);
-    res.json({ object, ...canvasBundle(s) });
+    res.json({ object, state: () => canvasBundle(s) });
   }));
 
   /** accept a proposal AND replace an existing object with it (the old one becomes Superseded, never deleted) */
@@ -116,7 +116,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const proposalSeen = body(req).expectedProposalUpdatedAt;
     if (typeof proposalSeen === 'string' && winner.updatedAt !== proposalSeen) throw new RepoError('conflict', CHANGED_ELSEWHERE);
     const r = repo.supersedeBy(s, loserId, winner.id, metaOf(body(req), { kind: 'superseded' }));
-    res.json({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s), impact: r.impact });
+    res.json({ impact: r.impact, state: () => ({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) }) });
   }));
   router.put('/workspaces/:wid/objects/:id/dependencies', wrapJoin((req, res) => {
     const s = scopeOf(req);

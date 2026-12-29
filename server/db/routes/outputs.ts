@@ -26,7 +26,7 @@ export function registerOutputsRoutes(ctx: RouteContext): void {
       if (!cur && versions) { repo.putTextVersionsBack(s, 'output', d.id, versions); return repo.getDeliverable(s, d.id)!; }
       return r;
     });
-    res.json({ deliverable: saved, stale: stale(s) });
+    res.json({ deliverable: saved, state: () => ({ stale: stale(s) }) });
   }));
   // «نسخه‌های قبلی» of a note or an output (§۱۱۷): read when she opens them, never with the space
   router.get('/workspaces/:wid/versions/:kind/:id', wrap((req, res) => { res.json({ versions: repo.listTextVersions(scopeOf(req), req.params.kind, req.params.id) }); }));

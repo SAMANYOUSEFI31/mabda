@@ -34,22 +34,19 @@ const notRead = (e: unknown): never => {
 };
 
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
-  const { ai, appToast, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
+  const { ai, appToast, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
   const persistDeliverable = async (del: GeneratedDeliverable) => {
     // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)
     const seen = data?.deliverables.find((x) => x.id === del.id);
     const r = await attempt(() => dataApi.saveDeliverable(wid, del, seen ? seen.updatedAt ?? seen.createdAt : undefined));
     if (!r) return false;
-    const saved = r.deliverable;
-    patch((d) => ({ ...d, deliverables: d.deliverables.some((x) => x.id === saved.id) ? d.deliverables.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...d.deliverables], stale: r.stale }));
     return true;
   };
   /** «هنوز درست است» on an output: the reasons on screen are answered, with a way back. «واگرد» takes the version this answer made */
   const handleOutputStillRight = async (del: GeneratedDeliverable, reasons: StaleReason[]) => {
     const put = (d: GeneratedDeliverable, seen: GeneratedDeliverable) => attempt(async () => {
       const r = await dataApi.saveDeliverable(wid, d, seen.updatedAt ?? seen.createdAt);
-      patch((x) => ({ ...x, deliverables: x.deliverables.map((y) => (y.id === r.deliverable.id ? r.deliverable : y)), stale: r.stale }));
       return r.deliverable;
     });
     const saved = await put(answerStale(del, reasons), del);
@@ -62,7 +59,6 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   const handleEditOutput = async (base: GeneratedDeliverable, edit: { title: string; content: string }, reasons: StaleReason[]): Promise<'saved' | 'changed' | 'failed'> => {
     const put = async (d: GeneratedDeliverable, seen: GeneratedDeliverable) => {
       const r = await dataApi.saveDeliverable(wid, d, seen.updatedAt ?? seen.createdAt);
-      patch((x) => ({ ...x, deliverables: x.deliverables.map((y) => (y.id === r.deliverable.id ? r.deliverable : y)), stale: r.stale }));
       return r.deliverable;
     };
     try {
@@ -83,12 +79,10 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     const save = async (from: Note | GeneratedDeliverable, text: Pick<TextVersion, 'content' | 'output'>) => {
       if (kind === 'note') {
         const r = await dataApi.updateNote(wid, id, text.content, (from as Note).updatedAt);
-        patch((x) => ({ ...x, notes: x.notes.map((n) => (n.id === id ? r.note : n)), thoughts: r.thoughts }));
         return r.note;
       }
       const d = from as GeneratedDeliverable;
       const r = await dataApi.saveDeliverable(wid, withVersion(d, text), d.updatedAt ?? d.createdAt);
-      patch((x) => ({ ...x, deliverables: x.deliverables.map((y) => (y.id === id ? r.deliverable : y)), stale: r.stale }));
       return r.deliverable;
     };
     const was = kind === 'note' ? data?.notes.find((n) => n.id === id) : data?.deliverables.find((d) => d.id === id);
@@ -100,13 +94,9 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     return true;
   };
   const handleClearVersions = async (kind: TextOwner, id: string): Promise<boolean> => {
-    const count = (n: number) => patch((x) => (kind === 'note'
-      ? { ...x, notes: x.notes.map((y) => (y.id === id ? { ...y, earlierTexts: n || undefined } : y)) }
-      : { ...x, deliverables: x.deliverables.map((y) => { if (y.id !== id) return y; const { previous: _p, ...rest } = y; return { ...rest, earlierTexts: n || undefined }; }) }));
     const r = await attempt(() => dataApi.clearTextVersions(wid, kind, id));
     if (!r) return false;
-    count(0);
-    toast.show({ intent: 'success', message: `${formatNumber(r.versions.length)} نسخهٔ قبلی پاک شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.putTextVersionsBack(wid, kind, id, r.versions)).then((b) => { if (b) count(b.versions.length); }); } } });
+    toast.show({ intent: 'success', message: `${formatNumber(r.versions.length)} نسخهٔ قبلی پاک شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.putTextVersionsBack(wid, kind, id, r.versions)); } } });
     return true;
   };
   // «درخواست دوباره»: the same request (kind, line, sections, hand-added items) read from today's truth, all still editable;
@@ -126,8 +116,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     else { const q = requestOf(d); setAiRequest({ scopeNodeId: '', ...(q.kind ? { kind: q.kind } : {}), request: q.request, ...same, replaces: d.id }); }
   };
   const persistLedger = async (entry: LedgerEntry) => {
-    const r = await attempt(() => dataApi.addLedger(wid, entry));
-    if (r) patch((d) => ({ ...d, ledger: [entry, ...d.ledger.filter((x) => x.id !== entry.id)] }));
+    await attempt(() => dataApi.addLedger(wid, entry));
   };
 
   // usage is provider metadata returned by the server (real tokens and cost; no credits exist)
@@ -262,7 +251,6 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     try {
       const r = await attempt(() => dataApi.extractDeliverable(wid, del.id));
       if (!r) return;
-      patch((d) => ({ ...d, objects: [...r.created.slice().reverse(), ...d.objects], ledger: r.ledger }));
       toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد از این خروجی ساخته شد؛ در صندوق پیشنهادها منتظر تأیید توست.` : 'در این خروجی واقعیت، تصمیم یا خط قرمز روشنی پیدا نشد.' });
     } finally { setExtractingAssetId(null); }
   };

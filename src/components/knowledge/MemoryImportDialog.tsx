@@ -22,13 +22,11 @@ interface Props {
   workspaceId: string;
   onClose: () => void;
   /** a document was saved as notes (the page reloads what it shows) */
-  onDocumentImported?: () => void;
   /** «دیدن یادداشت‌ها» after a document import: the section its notes went to, with the notes shown */
   onShowNotes?: (nodeId: string) => void;
   /** «مرور پیشنهادها» after memory import when outside «فکر» */
   onOpenThinking?: () => void;
   /** objects created (already Proposed on the server) */
-  onImported: (created: ContextObject[], ledger: import('../../types').LedgerEntry[]) => void;
 }
 
 /** Import the memory of ChatGPT / Claude / any text: it becomes PROPOSED objects (Imported), each with the passage it came from. */
@@ -38,11 +36,11 @@ export const MemoryImportDialog: React.FC<Props> = (props) => (props.open ? <Ent
 const Entry: React.FC<Props> = (props) => {
   const [mode, setMode] = useState<'document' | 'memory'>(props.initialMode ?? 'document');
   return mode === 'document'
-    ? <DocumentImportDialog workspaceId={props.workspaceId} onClose={props.onClose} onImported={() => props.onDocumentImported?.()} onShowNotes={props.onShowNotes} onSwitch={() => setMode('memory')} />
+    ? <DocumentImportDialog workspaceId={props.workspaceId} onClose={props.onClose} onShowNotes={props.onShowNotes} onSwitch={() => setMode('memory')} />
     : <Importer {...props} onSwitch={() => setMode('document')} />;
 };
 
-const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onClose, onImported, onOpenThinking, onSwitch }) => {
+const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onClose, onOpenThinking, onSwitch }) => {
   const toast = useToast();
   const [text, setText] = useState('');
   const [source, setSource] = useState(SOURCES[0]);
@@ -55,7 +53,6 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
     try {
       const r = await dataApi.importMemory(workspaceId, { text, sourceLabel: source });
       setResult(r);
-      onImported(r.created, r.ledger);
     } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); }
   };
 

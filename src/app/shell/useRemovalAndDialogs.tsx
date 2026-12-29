@@ -10,7 +10,7 @@ import type { PageAction } from '../../components/shell/TopStatusBar';
 import { Button, Icon, askConfirm, formatNumber } from '../../ui';
 import { replaceAsk } from '../canvas/useBoards';
 import { PageSuspense, lazyNamed } from '../lazy';
-import { ContextObject, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../types';
+import { ContextObject, GeneratedDeliverable, WorkstreamSpec } from '../../types';
 import { BasisEmpty } from '../../components/knowledge/BasisEmpty';
 import { WIPE_WORDS } from '../../components/workspace/wipeWords';
 import { waitingExceptions } from '../../core/effectiveContext';
@@ -38,7 +38,7 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
-  const { activeTab, appToast, askDeleteNote, attempt, canvasReveal, together, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNotesCreate, handleCanvasActions, handleNoteToKnowledge, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
+  const { activeTab, appToast, askDeleteNote, attempt, canvasReveal, together, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNotesCreate, handleCanvasActions, handleNoteToKnowledge, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -75,14 +75,12 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   const handleArchiveDeliverable = async (d: GeneratedDeliverable) => {
     const r = await attempt(() => dataApi.archiveDeliverable(wid, d.id));
     if (!r) return;
-    patch((x) => ({ ...x, deliverables: r.deliverables, stale: r.stale }));
-    toast.show({ intent: 'success', message: `«${d.title}» بایگانی شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreDeliverable(wid, d.id)).then((u) => { if (u) patch((x) => ({ ...x, deliverables: u.deliverables, stale: u.stale })); }); } } });
+    toast.show({ intent: 'success', message: `«${d.title}» بایگانی شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreDeliverable(wid, d.id)); } } });
   };
   const handleDeleteDeliverable = async (d: GeneratedDeliverable) => {
     const r = await attempt(() => dataApi.deleteDeliverable(wid, d.id));
     if (!r) return;
-    patch((x) => ({ ...x, deliverables: r.deliverables, stale: r.stale }));
-    toast.show({ intent: 'success', message: `«${d.title}» حذف شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.saveDeliverable(wid, { ...d, versions: r.versions })).then((u) => { if (u) patch((x) => ({ ...x, deliverables: [u.deliverable, ...x.deliverables.filter((y) => y.id !== d.id)], stale: u.stale })); }); } } });
+    toast.show({ intent: 'success', message: `«${d.title}» حذف شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.saveDeliverable(wid, { ...d, versions: r.versions })); } } });
   };
   const handleDeleteDemo = async () => {
     const demo = workspaces.find((w) => w.isDemo);
@@ -96,15 +94,13 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** create or replace a custom spec (the server refuses dependency cycles) */
   const addSpec = async (spec: WorkstreamSpec) => {
     const r = await attempt(() => dataApi.saveSpec(wid, spec));
-    if (r) patch((d) => ({ ...d, specs: d.specs.some((x) => x.id === spec.id) ? d.specs.map((x) => (x.id === spec.id ? spec : x)) : [spec, ...d.specs] }));
     return !!r;
   };
   const openSpecEditor = (spec?: WorkstreamSpec) => { setEditingSpec(spec); setIsCustomSpecModalOpen(true); };
 
   const handleJudge = async (objectIds: string[]) => {
     try {
-      const r = await dataApi.judgeAmbiguity(wid, objectIds);
-      patch((d) => ({ ...d, judgments: r.judgments, ledger: r.ledger }));
+      await dataApi.judgeAmbiguity(wid, objectIds);
     } catch { /* the Gap panel keeps working without AI judgments; the user's own «Needs Review» still counts */ }
   };
 
@@ -122,7 +118,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
       if (!impact) return;
-      showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا در مبناست. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}${aside.length ? ` ${joinNames(aside.map((x) => x.title))} در «${labelOf(nodes, o.nodeId, '')}» کنار رفت.` : ''}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } });
+      showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا در مبناست. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}${aside.length ? ` ${joinNames(aside.map((x) => x.title))} در «${labelOf(nodes, o.nodeId, '')}» کنار رفت.` : ''}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } });
       return true;
     } finally {
       proposalBusy.current.delete(o.id);
@@ -137,7 +133,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       const th = o.source?.thoughtId ? data?.thoughts?.find((t) => t.id === o.source!.thoughtId) : undefined;
       const reopens = !!th && th.status === 'resolved' && th.resolvedObjectId === o.id && !th.refutedAt;
       if ((await setStatus(o.id, 'Archived', reason, o.updatedAt)) === undefined) return;
-      toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
+      toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)); } } });
       return true;
     } finally {
       proposalBusy.current.delete(o.id);
@@ -153,7 +149,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
       const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
       if (!r) return;
-      patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, stale: r.stale }));
       showImpact(r.impact);
       toast.show({ intent: 'success', message: `«${o.title}» جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.` });
       return true;
@@ -166,7 +161,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'Imported', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.dependsOn ? { dependsOn: p.dependsOn } : {}), ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }));
     if (!r) return false;
     // a suggestion that answers one of her thoughts resolves it on the server (the same promotion as «تبدیل»): the thoughts come back too
-    patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     return true;
   };
   /** false: none of them was stored; the box stays open with her text and the message says which line and why */
@@ -195,10 +189,8 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt;
     const r = await attempt(() => dataApi.updateObject(wid, objectId, { title: p.title, content: p.content, reason: p.reason, asDraft: true, ...(seen ? { expectedUpdatedAt: seen } : {}) }));
     if (!r) return false;
-    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === objectId ? r.object : o)), stale: r.stale }));
     return true;
   };
-  const setLedger = (ledger: LedgerEntry[]) => patch((d) => ({ ...d, ledger }));
 
   const scopedObjects = focusScope ? workspaceContexts.filter((o) => focusScope.has(o.nodeId)) : workspaceContexts;
   const scopedIds = new Set(scopedObjects.map((o) => o.id));
@@ -233,7 +225,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       onSectionFromItems={mode === 'thinking' ? async (input) => {
         const r = await attempt(() => dataApi.createNodeFromItems(wid, input));
         if (!r) return false;
-        patch((d) => ({ ...d, nodes: r.nodes, objects: r.objects, notes: r.notes, thoughts: r.thoughts, stale: r.stale }));
         toast.show({ intent: 'success', message: `بخش «${r.node.label}» ساخته شد و ${formatNumber(r.moved)} مورد به آن رفت.` });
         return true;
       } : undefined}
@@ -252,7 +243,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onConnect={handleCanvasConnect}
               onOverride={async (byId, targetId, reason) => {
                 const r = await attempt(() => dataApi.setOverride(wid, byId, targetId, reason ?? ''));
-                if (r) patch((d) => ({ ...d, relationships: r.relationships, stale: r.stale }));
                 return !!r;
               }}
               onOpenNote={openNoteRow}
@@ -276,5 +266,5 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** the top bar's one action: «افزودن», on every page, as the phone bar's centre tile is (one face, one place; color.md «سه نقش تأکید»).
    *  A page's own way to make its own things («جریان کار تازه» in «خروجی‌ها») stays in that page, scoped and secondary. */
   const pageAction: PageAction = { label: 'افزودن', icon: 'Plus', onClick: () => requestAdd({ kind: defaultAddKind(activeTab) }) };
-  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, setLedger, scopeChip, renderCanvas, pageAction };
+  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, scopeChip, renderCanvas, pageAction };
 }

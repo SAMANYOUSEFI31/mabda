@@ -32,7 +32,7 @@ export function registerThreadsRoutes(ctx: RouteContext): void {
         source: { kind: 'chat', label: `گفتگوی متمرکز · ${node.label}`, at, ...(b.proposal!.reason ? { reason: b.proposal!.reason } : {}) },
       }));
       repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: `گفتگوی متمرکز · ${node.label}`, mode: 'thread', usage: r.usage, id: newId('led') }));
-      return { blocks, markdown: r.markdown, created, ledger: repo.listLedger(s) };
+      return { blocks, markdown: r.markdown, created, state: () => ({ ledger: repo.listLedger(s) }) };
     }));
   }));
 
@@ -49,7 +49,7 @@ export function registerThreadsRoutes(ctx: RouteContext): void {
     res.json(store(() => {
       const note = repo.createNote(s, node.id, `خلاصهٔ گفتگوی متمرکز:\n${r.summary}`, { asNote: true });
       repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: `خلاصهٔ گفتگوی متمرکز · ${node.label}`, mode: 'thread', usage: r.usage, id: newId('led') }));
-      return { note, ledger: repo.listLedger(s) };
+      return { note, state: () => ({ ledger: repo.listLedger(s) }) };
     }));
   }));
 }

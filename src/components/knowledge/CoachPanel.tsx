@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { labelOf } from '../../core/nodeTree';
-import type { LedgerEntry, TreeNode } from '../../types';
+import type { TreeNode } from '../../types';
 import type { CoachQuota, CoachResultInfo } from '../../types/state';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { useAiStatus } from '../../services/aiStatus';
@@ -23,14 +23,13 @@ interface Props {
   /** saves the chosen proposals as PROPOSED objects (never Confirmed) */
   /** false: none of them was stored */
   onSaveProposals: (proposals: Proposal[]) => Promise<boolean>;
-  onLedger?: (ledger: LedgerEntry[]) => void;
 }
 
 /**
  * Context Coach (balanced tier): asks clarifying questions, points at ambiguous phrases and drafts Proposed objects.
  * It writes nothing by itself; the user ticks what to keep. Has its own daily cap per plan.
  */
-export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes, seedText = '', onSaveProposals, onLedger }) => {
+export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes, seedText = '', onSaveProposals }) => {
   const ai = useAiStatus();
   const [text, setText] = useState(seedText);
   const [history, setHistory] = useState<Array<{ role: 'user' | 'coach'; content: string }>>([]);
@@ -53,7 +52,6 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
       setResult(r.result);
       setPicked(new Set(r.result.proposals.map((_, i) => i)));
       setQuota(r.quota);
-      onLedger?.(r.ledger);
       setHistory((h) => [...h, { role: 'user' as const, content: text.trim() }, { role: 'coach' as const, content: r.result.questions.join(' ') }].slice(-6));
       setSaved(0);
     } catch (e) {
