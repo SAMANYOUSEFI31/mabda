@@ -154,11 +154,6 @@ export const notesMethods = {
     return r ? { ...(r.x !== null ? { x: r.x } : {}), ...(r.y !== null ? { y: r.y } : {}) } : undefined;
   },
 
-  /** how many OPEN thoughts a note holds (what the delete dialog tells the user: «N فکر باز دارد؛ می‌مانند») */
-  countOpenThoughtsOf(this: Repo, s: Scope, noteId: string): number {
-    return (this.db.prepare("SELECT COUNT(*) AS n FROM thoughts WHERE workspace_id = ? AND user_id = ? AND source_note_id = ? AND status = 'open'").get(s.workspaceId, s.userId, noteId) as { n: number }).n;
-  },
-
   /**
    * Deleting a note: its thoughts are the user's, so by default they STAY (open ones say «یادداشت حذف شد»). With `removeThoughts`
    * the OPEN ones go too (converted ones are knowledge now and always stay).
