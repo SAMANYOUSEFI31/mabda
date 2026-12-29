@@ -36,6 +36,7 @@
 | پشتیبان و برگرداندن · درگاه پایگاه | `operations/backup-restore.md` · `operations/database-move.md` |
 | ورود، جدایی افراد، نگه‌داری داده، یا سرویس بیرونی تازه | `operations/security.md` |
 | مقصد یا کار اصلی تازه، یا چیزی که دیگر نیست | `product/product.md` |
+| راهی که یک کار تکراری همه‌جا با آن انجام می‌شود | `engineering/patterns.md` |
 | تکه‌های سیستم، جهت لایه‌ها، یا انتخابی با بها و شرط بازبینی | `engineering/system-design.md` |
 | چیزی که ثابت شد، نقض شد، یا دیگر آزمون ندارد | `guarantees.md` |
 | دستور، دروازهٔ CI یا قاعدهٔ کد | `engineering/development.md` و همان بخش در `CLAUDE.md` |

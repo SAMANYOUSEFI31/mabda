@@ -46,6 +46,7 @@
 | --- | --- |
 | [engineering/development.md](engineering/development.md) | چطور اجرا کنم، چه باید سبز باشد، کدام آزمون نگهبان چیست، و کد چه قاعده‌هایی دارد؟ |
 | [engineering/system-design.md](engineering/system-design.md) | از چه تکه‌هایی ساخته شده، هر انتخاب چرا، با چه بهایی، و چه بازش می‌کند؟ چقدر سریع است؟ |
+| [engineering/patterns.md](engineering/patterns.md) | در هر بخش چه الگویی به کار رفته، برای چه، به جای چه، و شکستنش چطور دیده می‌شود؟ |
 | [engineering/architecture.md](engineering/architecture.md) | هر چیز چه جنسی است و کجای کد؟ دادهٔ ذخیره‌شده چطور عوض می‌شود؟ |
 | [engineering/data-model.md](engineering/data-model.md) | چه چیزی ذخیره می‌شود، به چه وصل است، و ناورداهایش چیست؟ |
 | [engineering/engines.md](engineering/engines.md) | هر موتور و حدس چه ادعایی حق دارد؟ |
