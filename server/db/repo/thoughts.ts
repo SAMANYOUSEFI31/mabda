@@ -17,6 +17,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 import { lineOrigins } from '../../../src/core/noteEdits.ts';
 import { optionsOf } from '../../../src/core/decisionOptions.ts';
 import { keepsThoughtsOnly, onlyWords } from '../../../src/core/noteRecord.ts';
+import { emptySession, readSession, sourceKey } from '../../../src/core/workSession.ts';
+import { LIMITS, sessionSourcesLimitMessage } from '../../../src/core/limits.ts';
 import { aboutOf } from '../../../src/core/thoughtAbout.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
@@ -587,6 +589,34 @@ export const thoughtsMethods = {
       // its day stays: she stops sending it in requests, and says nothing about when she wants to see it again
       changeThought(this.db, s, id, { workingSince: null, updatedAt: at }, { event: 'not_working' });
     } else if (input.reviewBy !== undefined) return this.setThoughtReview(s, id, input.reviewBy);
+    return this.getThought(s, id)!;
+  },
+
+  /**
+   * «نشست» (decisions §۱۸۰): what stands beside this thought and what she is writing about it, stored as she left it. It is no change of the
+   * thought (its text, its version and the day it was touched stay), and its history says nothing: a draft is written every few seconds.
+   * `seen` = the stored one she worked on; another tab's newer one is never overwritten in silence.
+   */
+  saveThoughtSession(this: Repo, s: Scope, id: string, raw: unknown, seen: string | null): Thought {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if ((cur.session?.at ?? null) !== seen) throw new RepoError('conflict', 'این نشست در جای دیگری عوض شده است؛ آخرین حالتش را ببین و دوباره بنویس.');
+    const next = raw === null ? null : readSession(raw);
+    if (raw !== null && !next) throw new RepoError('invalid', 'منبع‌های این نشست خوانده نشد.');
+    if (next && next.sources.length > LIMITS.sessionSources) throw new RepoError('invalid', sessionSourcesLimitMessage());
+    const had = new Set((cur.session?.sources ?? []).map(sourceKey));
+    // a source that is gone since stays until she takes it out; a new one is something of this space, in a version it has had
+    for (const x of next?.sources ?? []) {
+      if (had.has(sourceKey(x))) continue;
+      const o = x.kind === 'object' ? this.getObject(s, x.id) : undefined;
+      const there = x.kind === 'object' ? !!o && x.version! <= o.version : x.kind === 'note' ? !!this.getNote(s, x.id) : x.kind === 'thought' ? x.id !== id && !!this.getThought(s, x.id) : !!this.getDeliverable(s, x.id);
+      if (!there) throw new RepoError('invalid', 'یکی از منبع‌هایی که انتخاب کردی دیگر در این فضا نیست.');
+    }
+    const session = emptySession(next) ? null : { ...next!, at: now() };
+    this.assertRoom(s.userId, (session?.draft?.length ?? 0) - (cur.session?.draft?.length ?? 0));
+    // two saves in one millisecond must not carry the same mark
+    if (session && session.at === cur.session?.at) session.at = new Date(Date.parse(session.at) + 1).toISOString();
+    changeThought(this.db, s, id, { session }, { quiet: 'the work on it is not a change of it' });
     return this.getThought(s, id)!;
   },
 

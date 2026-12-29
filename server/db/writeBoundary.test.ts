@@ -159,6 +159,7 @@ const ACTS: Record<string, (t: Env) => Req> = {
   'تکیه‌گاه تصمیم باز': (t) => ['PUT', `${W}/thoughts/${thought(t, 'open_decision').id}/dependencies`, { dependsOn: [item(t).id] }],
   'یادداشت تصمیم باز': (t) => { const p = thought(t); const d = t.repo.deriveThought(S, { parentIds: [p.id], nodeId: 'business', kind: 'open_decision', text: `کدام؟ ${++n}` }).thought; return ['POST', `${W}/thoughts/${d.id}/decision-note`, {}]; },
   'روی فرض کار می‌کنم': (t) => ['POST', `${W}/thoughts/${thought(t, 'assumption').id}/working`, { working: true, reviewBy: '2027-01-10' }],
+  'نشست فکر': (t) => ['PUT', `${W}/thoughts/${thought(t).id}/session`, { session: { sources: [{ kind: 'object', id: item(t).id, version: 1 }], draft: 'تا این‌جا' }, seen: null }],
   'فکر دربارهٔ چه': (t) => ['POST', `${W}/thoughts/${thought(t).id}/about`, { targets: [{ kind: 'object', id: item(t).id }] }],
   'ویرایش سنجه': (t) => ['PUT', `${W}/metrics/${metric(t).id}`, { unit: 'نفر' }],
   'بایگانی سنجه': (t) => ['POST', `${W}/metrics/${metric(t).id}/archive`, {}],

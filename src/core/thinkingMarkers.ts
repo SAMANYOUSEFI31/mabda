@@ -58,6 +58,8 @@ export interface NoteThinkingItem extends ThinkingItem {
   /** an assumption she works on («رویش کار می‌کنم»), and when it is looked at again (Thought.workingSince / reviewBy) */
   workingSince?: string;
   reviewBy?: string;
+  /** the work on it («نشست», §۱۸۰) */
+  session?: import('../types').ThoughtSession;
   /** note id + hash (+ #n for a repeated line), only for legacy-derived results */
   key: string;
 }
@@ -80,6 +82,7 @@ export function thoughtItem(thought: import('../types').Thought): NoteThinkingIt
     ...(thought.workingSince ? { workingSince: thought.workingSince } : {}),
     ...(thought.reviewBy ? { reviewBy: thought.reviewBy } : {}),
     ...(thought.facets?.length ? { facets: thought.facets } : {}),
+    ...(thought.session ? { session: thought.session } : {}),
     ...(thought.createdAt ? { createdAt: thought.createdAt } : {}),
   };
 }

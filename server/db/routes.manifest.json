@@ -62,6 +62,7 @@
  "PUT /workspaces/:wid/thoughts/:id/dependencies",
  "POST /workspaces/:wid/thoughts/:id/decision-note",
  "POST /workspaces/:wid/thoughts/:id/working",
+ "PUT /workspaces/:wid/thoughts/:id/session",
  "POST /workspaces/:wid/thoughts/:id/review",
  "GET /workspaces/:wid/thoughts/:id/history",
  "POST /workspaces/:wid/thoughts/:id/about",

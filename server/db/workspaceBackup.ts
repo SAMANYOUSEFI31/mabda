@@ -119,7 +119,7 @@ export const POINTS: Readonly<Record<string, readonly string[]>> = {
   thought_derivations: ['parent_id', 'child_id', 'created_at'],
   thought_events: ['id', 'thought_id', 'event_kind', 'before_value', 'after_value', 'actor', 'at'],
   thought_revisions: ['thought_id', 'at'],
-  thoughts: ['id', 'node_id', 'kind', 'status', 'source_note_id', 'resolved_object_id', 'created_at', 'updated_at', 'source_state', 'working_since', 'review_by', 'refuted_at'],
+  thoughts: ['id', 'node_id', 'kind', 'status', 'source_note_id', 'resolved_object_id', 'created_at', 'updated_at', 'source_state', 'working_since', 'review_by', 'refuted_at', 'work_session'],
   tree_nodes: ['id', 'parent_id'],
 };
 /** an event of a thought says in one pair of columns either words or a pointer; its kind decides */
@@ -161,7 +161,7 @@ export function restoreWorkspace(repo: Repo, userId: string, raw: unknown, now: 
   if (repo.listWorkspaces(userId).filter((w) => !w.isDemo && !w.archivedAt).length >= RESTORE_WORKSPACE_CAP) throw new RepoError('forbidden', `${RESTORE_CAP_FA} فضا داری و این سقف برگرداندن است؛ برای برگرداندن، اول یکی را بایگانی یا حذف کن.`);
 
   // the text it brings counts against this person's shared-disk cap (src/core/limits.ts), like any other write
-  const TEXT_COLS: Record<string, string[]> = { context_objects: ['title', 'content'], context_object_versions: ['title', 'content'], notes: ['content'], thoughts: ['text'], file_chunks: ['text'], files: ['raw_text'], deliverables: ['data'] };
+  const TEXT_COLS: Record<string, string[]> = { context_objects: ['title', 'content'], context_object_versions: ['title', 'content'], notes: ['content'], thoughts: ['text', 'work_session'], file_chunks: ['text'], files: ['raw_text'], deliverables: ['data'] };
   let incoming = 0;
   for (const [t, cols] of Object.entries(TEXT_COLS)) for (const r of b.tables![t] ?? []) for (const c of cols) if (typeof r[c] === 'string') incoming += (r[c] as string).length;
   repo.assertRoom(userId, incoming);
