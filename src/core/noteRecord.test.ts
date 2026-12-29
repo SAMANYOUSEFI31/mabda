@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
+import { holdsQuestion, keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
 import { parseThinking } from './thinkingMarkers.ts';
 import { composeThought } from './thoughts.ts';
 import { composeThoughtBatch } from './thoughtBatch.ts';
@@ -43,6 +43,15 @@ test('nothing is hidden that is not shown elsewhere: no stored thought, or one t
   assert.equal(keepsThoughtsOnly(row(c, true), stored('n', c).map((t) => ({ ...t, sourceState: 'line_deleted' as const }))), false);
   assert.equal(keepsThoughtsOnly(row(`${c}\nمتن خودم`, true), stored('n', c)), false, 'words of hers beside them');
   assert.equal(keepsThoughtsOnly(row(c, undefined, `${PENDING_NOTE}1`), []), true, 'on its way to the server: no flash as a note');
+});
+
+test('thoughts kept together do not go to «مبنا» as one while a question among them is open; a note with words of its own may (§۱۷۲)', () => {
+  const two = '[ایده] بستهٔ نمونه بگذاریم\n[سؤال] چند گرم باشد؟';
+  const open = stored('n', two);
+  assert.equal(holdsQuestion(row(two), open), true);
+  assert.equal(holdsQuestion(row(two), open.map((t) => ({ ...t, status: 'resolved' }))), false);
+  assert.equal(holdsQuestion(row(two, false), open), false, 'she wrote it as a note');
+  assert.equal(holdsQuestion(row('[ایده] الف\n[ایده] ب'), stored('n', '[ایده] الف\n[ایده] ب')), false);
 });
 
 test('§۱۴۶ a note of one line is that line: one «⋯»; a second line, or a line that is a thought already, gives the lines their own', () => {

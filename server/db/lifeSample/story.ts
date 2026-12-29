@@ -61,8 +61,8 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
   };
   // a SUGGESTION made from a thought: since «به حقیقت» on one thought is her confirmation (decisions §۶۴), suggestions come from
   // bulk input and AI answers — the objects API keeps them Proposed and remembers the thought (source.thoughtId)
-  const suggest = async (t: AnyJson, type: 'Fact' | 'Decision' | 'Constraint') =>
-    (await api.post<AnyJson>(`${b}/objects`, { type, status: 'Proposed', provenance: 'User Input', title: t.text.length > 70 ? `${t.text.slice(0, 70)}…` : t.text, content: t.text, nodeId: t.nodeId, source: { kind: 'note', thoughtId: t.id, at: t.createdAt } })).object;
+  const suggest = async (t: AnyJson, type: 'Fact' | 'Decision' | 'Constraint', said?: { title: string; content: string }) =>
+    (await api.post<AnyJson>(`${b}/objects`, { type, status: 'Proposed', provenance: 'User Input', title: said?.title ?? (t.text.length > 70 ? `${t.text.slice(0, 70)}…` : t.text), content: said?.content ?? t.text, nodeId: t.nodeId, source: { kind: 'note', thoughtId: t.id, at: t.createdAt } })).object;
   const promote = async (key: string, snippet: string, type: 'Fact' | 'Decision' | 'Constraint') => {
     const t = await thought(snippet);
     O[key] = (await suggest(t, type)).id;
@@ -435,7 +435,8 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
   await dependsOn('landlord', 'rent');
   at(9, 8, 30);
   const proposalThought = await thought('اسفند اجاره را تمدید کنم');
-  O.renew = (await suggest(proposalThought, 'Decision')).id;
+  // an open decision goes by what was decided, never by its own question (§۱۷۲)
+  O.renew = (await suggest(proposalThought, 'Decision', { title: 'تمدید اجاره', content: 'همین خانه را یک سال دیگر تمدید می‌کنم.' })).id;
   await edit('renew', { title: 'تمدید اجاره با سقف افزایش', content: 'اگر افزایش اجاره از ۲۰ درصد بیشتر نشد، همین خانه را یک سال دیگر تمدید می‌کنم؛ بیشتر از آن، خانه‌گردی را از بهمن شروع می‌کنم.' });
   await dependsOn('renew', 'landlord', 'fixedCost');
   await api.post(`${b}/objects/${O.renew}/replace`, { replacesId: O.stayThisYear });

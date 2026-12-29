@@ -33,6 +33,7 @@ import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { bm25Rank } from './retrieval';
 import { estimateTokens } from './tokens';
 import { isChoice } from './kinds';
+import { questionOf } from './answering';
 import { labelLets } from './labels';
 
 export type RequestKind = 'question' | 'audit' | 'draft' | 'decision' | 'change_review' | 'free';
@@ -413,7 +414,9 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
 
 function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [], overrides: string[] = [], alsoIn: string[] = [], except: string[] = []): string {
   const extra: string[] = [];
+  const asked = questionOf(o); // «بله، از مهر» says nothing without what it answers
   if (o.type === 'Decision' && o.record?.question) extra.push(`سؤال تصمیم: ${o.record.question}`);
+  else if (asked) extra.push(`${o.type === 'Decision' ? 'سؤال تصمیم' : 'جوابِ این سؤال'}: ${asked}`);
   if (o.type === 'Decision' && o.record?.expectation) extra.push(`انتظار: ${o.record.expectation}`);
   const content = o.content.replace(/\n{2,}/g, '\n').trim();
   // a title the text itself opens with adds no word: said once, not twice in a row

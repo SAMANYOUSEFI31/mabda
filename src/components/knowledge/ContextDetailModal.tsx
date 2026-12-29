@@ -23,6 +23,7 @@ import { DELETED_SECTION, ancestorIds, defaultNodeId , labelOf } from '../../cor
 import { itemsMoveEffect, scopeEffect } from '../../core/scopeMove';
 import { indirectReach, redundantLinks } from '../../core/dependencyReduction';
 import { thoughtsAbout, stripAbout } from '../../core/thoughtAbout';
+import { needsAnswer } from '../../core/answering';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { reachSaid } from '../../core/packScope';
 import { influenceOf } from '../../core/influence';
@@ -63,7 +64,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose, clearOnceSaved } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { useOwnClose, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { useOwnClose, thinkingLabel, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { REACH_WORD, KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -322,13 +323,15 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [linkMetricId] = useState(() => (object && object.id !== '' ? '' : takePendingMonitorLink()));
   useEffect(() => () => clearPendingMonitorLink(), []);
   const [moreOpen, setMoreOpen] = useState(!!linkMetricId);
+  /** the form of a question or an open decision on its way to «مبنا»: that stands above, and what is written here is its answer (§۱۷۲) */
+  const [asked] = useState(() => (object && !object.id && object.source?.thoughtId ? thoughts.find((t) => t.id === object.source!.thoughtId && needsAnswer(t.kind)) : undefined));
   // the kind and the title are guessed from the text until the user picks / writes her own (src/core/knowledgeGuess.ts)
   const keepsOwn = !!object; // editing, or a prefilled draft that already has them
   const [typeTouched, setTypeTouched] = useState(keepsOwn);
   const [titleTouched, setTitleTouched] = useState(keepsOwn && !!object?.title && !isAutoTitle(object.title, object.content ?? ''));
   const [type, setTypeOf] = useState<ContextType>(object?.type || 'Fact');
   /** taken out of an output, with nothing that says its kind: no chip is on, and saving asks for one (§۱۱۶) */
-  const [kindOpen, setKindOpen] = useState(!!object && !object.id && kindUnsaid(object.source));
+  const [kindOpen, setKindOpen] = useState(!!object && !object.id && (kindUnsaid(object.source) || (asked?.kind === 'question' && !object.content)));
   const [kindError, setKindError] = useState(false);
   const setType = (t: ContextType) => { setTypeOf(t); setKindOpen(false); setKindError(false); };
   const [status, setStatus] = useState<ContextStatus>(object?.status || 'Confirmed');
@@ -552,7 +555,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       waiting={acting}
       size="md"
       steady={switchable || goesOn}
-      dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen)}
+      // the words of a form she took back («واگرد») are nowhere else until she saves them again (§۱۷۲)
+      dirty={(!object?.id && !!object?.source?.thoughtId && !!content.trim() && content.trim() !== object.source.quote?.trim()) || content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen)}
       title={title_}
       // one line, only where the switch «فکر · حقیقت» is shown: the two names alone do not say the one difference that matters,
       // which of them outputs are built from (content.md rule 13, a concept at first encounter; bench B8)
@@ -731,12 +735,18 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </div>
         )}
         {object && <HeldDraft of={object} note="تا این مورد به مبنا نرود، پیش‌نویسش همین‌طور می‌ماند." />}
+        {asked && (
+          <div className="flex flex-col gap-stack-xs" data-testid="asked">
+            <span className="label-sm text-text-subtle">{thinkingLabel(asked.kind)}</span>
+            <p dir="auto" className="body whitespace-pre-wrap break-words text-text-default">{stripAbout(asked.text) || asked.text}</p>
+          </div>
+        )}
         {/* سطح ۱: یک جعبهٔ متن، یک عنوان خودکار، سه چیپ نوع و یک چیپ بخش */}
         <MentionTextarea
           id="context-content"
           // the question opens a blank page; on an item that exists the field holds a text, so it is named like its neighbour
           // «عنوان»: «متن», or «متن پیش‌نویس» while the draft is in the editor (decisions §۴۹)
-          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : kindOpen ? 'متن' : KIND_ASK[type] ?? KIND_ASK.Fact}
+          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : asked?.kind === 'question' ? 'جواب' : kindOpen ? 'متن' : KIND_ASK[type] ?? KIND_ASK.Fact}
           required
           error={contentError || undefined}
           rows={isEditing ? 5 : 6}
@@ -747,7 +757,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           selfId={object?.id}
           // heading, list, bold and a readable preview right at the box; the preview that sat under «جزئیات بیشتر» is gone (§۶۱)
           structure="full"
-          placeholder={KIND_EXAMPLE[type] ?? KIND_EXAMPLE.Fact}
+          hint={asked ? 'طوری بنویس که تنها هم معلوم باشد.' : undefined}
+          placeholder={asked ? undefined : KIND_EXAMPLE[type] ?? KIND_EXAMPLE.Fact}
         />
         <TextField
           label="عنوان"
@@ -764,9 +775,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         <div id="context-kind" className="flex flex-wrap items-center gap-inline-sm">
           {/* the kind is a choice in a form: a segmented control, the same shape as a thought's kind (QuickCaptureDialog) */}
-          <SegmentedControl label="نوع" fullWidth="phone" value={kindOpen ? '' : KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact'}
+          {asked?.kind !== 'open_decision' && <SegmentedControl label="نوع" fullWidth="phone" value={kindOpen ? '' : KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact'}
             onChange={(id) => { const t = id as ContextObject['type']; if (typed || thoughtTyped) { setContent(relabel(content, TRUTH_WORD[t] ?? null)); setType(t); if (!TRUTH_WORD[t]) setTypeTouched(true); return; } setType(t); setTypeTouched(true); }}
-            items={KIND_CHIPS} />
+            items={KIND_CHIPS} />}
           {kindError && <p id="context-kind-error" role="alert" className="body-sm w-full text-text-danger">نوعش را انتخاب کن.</p>}
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
           {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
