@@ -64,9 +64,11 @@ const noteEvents = () => {
 const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
 
 let browser;
+const launch = (more) => engines[ENGINE].launch(SAFARI ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'], ...more });
 const open = async (width, height) => {
   const mobile = width < 768;
-  const ctx = await browser.newContext({ viewport: { width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
+  // Safari's engine draws the window's bar and counts it out of the page (layout.md); 12px more give the page the same room as in Chromium, whose bar is hidden here
+  const ctx = await browser.newContext({ viewport: { width: SAFARI && !mobile ? width + 12 : width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
   // the dev server sends every module by itself; past 250 the browser stops noting requests, and guards read the space's id from them
   await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await ctx.addInitScript(noteEvents);
@@ -122,7 +124,7 @@ const box = (page, sel) => page.locator(sel).first().evaluate((e) => { const r =
 
 try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
-  browser = await engines[ENGINE].launch(SAFARI ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  browser = await launch();
 
   step('§۱۰۹ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
   for (const width of [390, 1280]) {
@@ -137,7 +139,7 @@ try {
       const [name, why] = await row.count() ? [await row.innerText(), (await row.innerText()).split(/\.\s*/)[1] ?? ''] : ['', ''];
       const home = num(name), left = num(why);
       await nav(page, 'خروجی‌ها');
-      const detail = page.getByTestId('outputs-behind-detail');
+      await page.getByTestId('outputs-behind').waitFor(); const detail = page.getByTestId('outputs-behind-detail');
       const elsewhere = await detail.count() ? num(await detail.innerText()) : 0;
       const here = num(await page.getByTestId('outputs-behind').innerText()); assert.equal(here, home + elsewhere, `«خروجی‌ها» says ${here}; Home ${home} and ${elsewhere} it leaves out`);
       if (home) assert.equal(left, elsewhere, 'Home does not say how many it left out');
@@ -265,7 +267,9 @@ try {
     await ctx.close();
   }
 
-  await guard('[1360] a box that opens over the page does not move it, on a short page and a long one', async () => {
+  await guard('[1360] a box that opens over the page does not move it, on a short page and a long one; and no letter after a half-space is lost', async () => {
+    // with the window's real bar: Playwright hides it in Chromium
+    const hidden = browser; browser = await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
     const { ctx, page } = await open(1360, 1000);
     try {
       await sample(page); await nav(page, 'فکر');
@@ -276,7 +280,10 @@ try {
         await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'hidden' });
       }
       assert.equal(new Set(Object.values(seen)).size, 1, JSON.stringify(seen));
-    } finally { await ctx.close(); }
+      // every letter after a half-space is drawn: the word is as wide as its two halves (src/ui/fonts.css)
+      const [word, halves] = await page.evaluate(() => { const wide = (t) => { const s = document.createElement('span'); s.style.cssText = 'position:absolute;font-size:100px;white-space:nowrap'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; }; return [wide('می\u200cرود'), wide('می') + wide('رود')]; });
+      assert.ok(Math.abs(word - halves) < 5, `«می‌رود» is ${word} wide, its halves ${halves}`);
+    } finally { await browser.close(); browser = hidden; }
   });
 
   step('§۵۳ ۶–۷ · Structure, whole tree: the outline bar shows in a one-root space, at every width, and names the path');
@@ -1125,7 +1132,7 @@ try {
     }
   });
   await guard('«افزودن» pressed while a closed box is still leaving opens the box, also after two boxes in a row (the leaving copy is never taken for an open dialog); and with every box closed the page is free', async () => {
-    for (const width of [1360, 390]) { // not 1280: in Safari's engine a window that wide with a bar changes its side menu when a box opens (layout.md)
+    for (const width of [1360, 390]) { // not 1280: in Safari's engine the side menu may change there while a box is open (layout.md)
       const { ctx, page } = await open(width);
       try {
         await sample(page); await nav(page, 'فکر');
@@ -1757,7 +1764,7 @@ try {
         const pivot = await place(0, 0);
         for (let i = 1; i <= 24; i++) {
           const x = x0 + (x1 - x0) * i / 24, y = y0 + (y1 - y0) * i / 24; await page.mouse.move(x, y); await page.waitForTimeout(16);
-          if (i % 6 === 0) { await page.waitForTimeout(40); const [qx, qy] = await where(); // the compass keeps its fixed point, so it is under the hand by its direction
+          if (i % 6 === 0) { await page.waitForTimeout(40); await settled(page); const [qx, qy] = await where(); // the compass keeps its fixed point, so it is under the hand by its direction
             const off = part === 'compass' ? Math.abs(Math.sin(Math.atan2(qy - pivot[1], qx - pivot[0]) - Math.atan2(y - pivot[1], x - pivot[0]))) * 90 : Math.hypot(qx - x, qy - y);
             assert.ok(off < 3, `${name}: ${Math.round(off)}px away from the hand`); }
         }
@@ -1801,7 +1808,7 @@ try {
         const middle = async () => { const r = await body.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
         const was = await poses(); let at = await middle();
         if (width > 768) {
-          await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 24, at.y + 40, { steps: 6 }); await page.mouse.up();
+          await page.mouse.move(at.x, at.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(at.x + 4 * i, at.y + 40 * i / 6); await settled(page); } await page.mouse.up(); // as slow as a hand: a frame between two moves
           await settled(page); assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
         } else {
           const send = await finger(ctx, page);

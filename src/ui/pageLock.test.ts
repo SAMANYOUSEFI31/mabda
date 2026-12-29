@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { lockScroll, holdInert } from './pageLock';
 
 /** a window whose bar takes `lane` px; an engine that holds no place for it gets wider when the bar goes */
-const doc = (lane = 0) => { const body = { style: { overflow: '' }, children: [] as Element[] }; return { body, documentElement: { get clientWidth() { return 1000 - (body.style.overflow === 'hidden' ? 0 : lane); }, style: { paddingInlineStart: '' } } }; };
+const doc = (lane = 0) => { const documentElement = { style: { paddingInlineStart: '' } }; return { documentElement, body: { style: { overflow: '' }, children: [] as Element[], get offsetWidth() { return 1000 - (this.style.overflow === 'hidden' ? 0 : lane) - (parseFloat(documentElement.style.paddingInlineStart) || 0); } } }; };
 
 test('nested lock released parent-first leaves the page scrollable', () => {
   const d = doc();
@@ -21,7 +21,7 @@ test('nested lock released child-first and double release are safe', () => {
 });
 
 test('where the engine holds no place for the window\'s bar, an open dialog keeps the page as wide as it was, and gives the place back', () => {
-  const d = doc(12), text = () => d.documentElement.clientWidth - (parseFloat(d.documentElement.style.paddingInlineStart) || 0);
+  const d = doc(12), text = () => d.body.offsetWidth;
   const before = text(); const a = lockScroll(d); const b = lockScroll(d);
   assert.equal(text(), before); a(); assert.equal(text(), before); b(); assert.equal(text(), before); assert.equal(d.documentElement.style.paddingInlineStart, '');
 });
