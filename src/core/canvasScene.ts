@@ -16,6 +16,7 @@ import { CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from './canvasModel';
 import type { BoardColumns, BoardRows } from './canvasModel';
 import { isProposal, isActiveContext } from './contextStatus';
 import { isSingleThought } from './thinkingMarkers';
+import { closedIn, standing } from './boardPlaces';
 import { holdsQuestion, keepsThoughtsOnly } from './noteRecord';
 import type { NoteThinkingItem } from './thinkingMarkers';
 import { openThoughts } from './thinkingSpace';
@@ -58,6 +59,8 @@ export interface SceneItem {
   thoughtsOnly?: boolean;
   /** one of them is an open question or decision: they go to «مبنا» one by one, not as this card (§۱۷۲) */
   asks?: boolean;
+  /** an item of «مبنا» standing where the thought it came from stood: the row whose place it holds (§۱۷۳) */
+  standsAt?: string;
   type?: ContextObject['type'];
   status?: ContextObject['status'];
   /** badges */
@@ -139,17 +142,22 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   const items: SceneItem[] = [];
   // the open Thoughts, the same list as «فکر»; a note that is exactly one of them is drawn as that thought (§۹۳)
   const open = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects });
-  const stored = (input.thoughts ?? []).map((t) => ({ sourceNoteId: t.noteId, sourceLineKey: t.sourceLineKey, sourceState: t.sourceState, kind: t.kind, status: t.status }));
+  const stored = (input.thoughts ?? []).map((t) => ({ sourceNoteId: t.noteId, sourceLineKey: t.sourceLineKey, sourceState: t.sourceState, kind: t.kind, status: t.status, resolvedObjectId: t.resolvedObjectId }));
   const thoughtOf = (n: Note) => (isSingleThought(n.content) ? open.find((t) => t.noteId === n.id && !t.sourceState) : undefined);
   const noteCard = (n: Note) => { const t = thoughtOf(n); const text = t?.text ?? n.content; const held = open.filter((x) => x.noteId === n.id && !x.sourceState).length; return { label: noteCardLabel(text), summary: extract(text, 400), noteId: n.id, nodeId: n.nodeId, ...(t ? { thought: t } : held ? { thoughtCount: held, ...(keepsThoughtsOnly(n, stored) ? { thoughtsOnly: true, ...(holdsQuestion(n, stored) ? { asks: true } : {}) } : {}) } : {}) }; };
+  const place = (o: ContextObject, i: CanvasItem, standsAt?: string) => { if (!opts.onlyReview || input.reviewIds.has(o.id)) items.push({ id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: i.x ?? 0, y: i.y ?? 0, w: BOARD_CARD_W, h: BOARD_CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...(standsAt ? { standsAt } : {}), ...badges(o, input.reviewIds.has(o.id), now) }); };
   for (const i of input.canvas.free) {
     if (i.itemRef.startsWith('note:')) {
       const note = input.notes.find((n) => `note:${n.id}` === i.itemRef);
-      if (note) items.push({ id: i.itemRef, kind: 'note', ...noteCard(note), x: i.x ?? 0, y: i.y ?? 0, w: NOTE_W, h: NOTE_H });
+      if (note && !closedIn(note, stored)) items.push({ id: i.itemRef, kind: 'note', ...noteCard(note), x: i.x ?? 0, y: i.y ?? 0, w: NOTE_W, h: NOTE_H });
     } else if (i.itemRef.startsWith('obj:')) {
       const o = byId.get(i.itemRef.slice(4));
-      if (o && (!opts.onlyReview || input.reviewIds.has(o.id))) items.push({ id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: i.x ?? 0, y: i.y ?? 0, w: BOARD_CARD_W, h: BOARD_CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now) });
+      if (o) place(o, i);
     }
+  }
+  // what a closed thought became stands where the thought stood, unless she gave it a place of its own (§۱۷۳)
+  for (const [id, [noteId]] of standing(input.notes, stored, input.objects, input.canvas.free)) {
+    if (!input.canvas.free.some((i) => i.itemRef === `obj:${id}`)) place(byId.get(id)!, input.canvas.free.find((i) => i.itemRef === `note:${noteId}`)!, noteId);
   }
   for (const it of items) if (it.objectId) { const o = byId.get(it.objectId); if (o && isProposal(o)) it.pending = true; }
   const boxes: SceneBox[] = [];
@@ -197,12 +205,6 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   const height = Math.max(520, ...items.map((i) => i.y + i.h + 60));
   return { layout, items, boxes, edges, width, height, ...(arrangedHeight !== undefined ? { arrangedHeight } : {}), summary: { objects: items.filter((i) => i.kind === 'object').length, assets: 0, notes: items.filter((i) => i.kind === 'note' && !i.thought).length, thoughts: items.filter((i) => i.thought).length } };
 }
-
-/** objects that can be placed in the free space: live, not placed yet */
-export const placeable = (objects: ContextObject[], free: CanvasItem[]): ContextObject[] => {
-  const placed = new Set(free.filter((i) => i.itemRef.startsWith('obj:')).map((i) => i.itemRef.slice(4)));
-  return objects.filter((o) => isActiveContext(o) && !placed.has(o.id));
-};
 
 /**
  * Keyboard navigation between cards: the nearest card in a direction (up / down / toward the start side / toward the end side).

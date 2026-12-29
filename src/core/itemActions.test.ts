@@ -32,6 +32,7 @@ test('a card has the board\'s acts for what it is', () => {
   const s = { many: true, picked: false, of: 'basis' as const, confirmed: true, free: true, placed: true };
   assert.deepEqual(flat('card', s), ['pickMore', 'unconfirm', 'connect', 'offBoard']);
   assert.deepEqual(flat('card', { ...s, of: 'thought', placed: false }), ['pickMore']);
+  assert.deepEqual(flat('card', { ...s, of: 'note' }).at(-1), 'offBoard'); // whatever was put on the board can be taken off it (§۱۷۳)
   assert.deepEqual(flat('card', { ...s, of: 'other', placed: false }), []);
 });
 

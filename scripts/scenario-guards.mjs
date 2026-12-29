@@ -3701,6 +3701,28 @@ try {
       });
     });
 
+    await guard('daily · §۱۷۳ an empty board says so with its full stop at the left end, and offers the notes that are not on it; what was brought can be taken off', async () => {
+      const were = (await state()).canvas.free; for (const i of were) await api('DELETE', `/canvas/free/${i.itemRef.startsWith('obj:') ? 'objects' : 'items'}/${i.itemRef.slice(i.itemRef.indexOf(':') + 1)}`);
+      const notes = []; for (const t of ['نشانی فروشنده‌ها', 'فهرست خرید هفته']) notes.push((await api('POST', '/notes', { nodeId, content: t, as: 'note' })).note);
+      const placed = async () => (await state()).canvas.free.map((i) => i.itemRef);
+      for (const width of [1280, 390]) await inSpace(width, async (page) => {
+        await nav(page, 'فکر'); await radio(page, 'بوم'); const stage = page.getByTestId('canvas-stage');
+        // thoughts of the other guards may wait in the tray; then the board is not empty and the menu is the way
+        const over = page.getByTestId('canvas-over'); assert.equal(await over.evaluate((e) => getComputedStyle(e).direction), 'rtl', `${width}: what is said over the board reads left to right`);
+        const empty = stage.getByText('چیزی روی بوم نیست.');
+        if (await empty.count()) await stage.getByRole('button', { name: 'آوردن یادداشت…' }).click();
+        else { await page.getByRole('button', { name: /کارهای بیشتر|بیشتر/ }).last().click(); await page.getByRole('menuitem', { name: 'آوردن یادداشت…' }).click(); }
+        const d = page.getByRole('dialog'); for (const n of notes) await d.getByRole('checkbox', { name: n.content }).check(); await d.getByRole('button', { name: 'گذاشتن روی بوم' }).click(); await d.waitFor({ state: 'detached' });
+        const cards = notes.map((n) => stage.locator(`[data-item-id="note:${n.id}"]`)); const at = []; for (const c of cards) { await c.waitFor(); at.push(await c.boundingBox()); }
+        assert.ok(at[0].x + at[0].width <= at[1].x + 1 || at[1].x + at[1].width <= at[0].x + 1 || at[0].y + at[0].height <= at[1].y + 1 || at[1].y + at[1].height <= at[0].y + 1, `${width}: one card covers the other`);
+        const box = await stage.boundingBox(); for (const b of at) assert.ok(b.x < box.x + box.width && b.x + b.width > box.x && b.y < box.y + box.height, `${width}: a card brought is out of sight`);
+        for (const n of notes) await cards[notes.indexOf(n)].focus().then(() => page.keyboard.press('Shift+F10')).then(() => page.getByRole('menuitem', { name: 'برداشتن از بوم' }).click()).then(() => cards[notes.indexOf(n)].waitFor({ state: 'detached' }));
+        assert.deepEqual(await placed(), []); assert.equal((await state()).notes.filter((n) => notes.some((x) => x.id === n.id)).length, 2, 'taking a card off the board deleted the note');
+      });
+      for (const i of were) await api('PUT', `/canvas/free/${i.itemRef.startsWith('obj:') ? 'objects' : 'items'}/${i.itemRef.slice(i.itemRef.indexOf(':') + 1)}`, { x: i.x, y: i.y });
+      for (const n of notes) await api('DELETE', `/notes/${n.id}`);
+    });
+
     await guard('daily · §۱۷۲ a question goes to «مبنا» by its answer, from the list and from the board; the closed question says it, an older one claims none', async () => {
       const ask = async (words) => (await api('POST', '/notes', { nodeId, content: `[سؤال] ${words}` })).thoughts.find((t) => t.text === words);
       const first = await ask('دانه را آسیاب‌شده هم بفرستیم؟'), second = await ask('بسته‌بندی را چه کسی می‌زند؟');
@@ -3730,6 +3752,9 @@ try {
         await nav(page, 'فکر'); await radio(page, 'بوم'); await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
         await page.getByTestId('canvas-stage').locator(`[data-item-id*="${second.sourceNoteId}"]`).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
         await answerIt(page, second, 'علی بسته‌بندی را می‌زند');
+        // the closed question is no longer a card (it was called «یادداشت»): its answer stands where it stood (§۱۷۳)
+        const answer = (await items(second))[0]; await page.getByTestId('canvas-stage').locator(`[data-item-id="o:${answer.id}"]`).waitFor();
+        assert.equal(await page.getByTestId('canvas-stage').locator(`[data-item-id*="${second.sourceNoteId}"]`).count(), 0, 'the closed question stayed on the board');
       });
     });
 

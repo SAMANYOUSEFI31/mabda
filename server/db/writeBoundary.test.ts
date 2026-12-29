@@ -147,6 +147,7 @@ const ACTS: Record<string, (t: Env) => Req> = {
   'مرور هفته': () => ['POST', `${W}/weekly-review/done`, {}],
   'بوم: ستون‌ها از نو': (t) => { t.repo.setRank(S, item(t).id, 5, 'confirmed'); return ['POST', `${W}/canvas/decisions/reset`, {}]; },
   'بوم: جای یادداشت': (t) => ['PUT', `${W}/canvas/free/items/${plain(t).id}`, { x: 3, y: 4 }],
+  'بوم: برداشتن یادداشت': (t) => { const n = plain(t); t.repo.saveCanvasItem(S, 'free', `note:${n.id}`, { x: 1, y: 2 }); return ['DELETE', `${W}/canvas/free/items/${n.id}`]; },
   'بوم: گذاشتن کارت': (t) => ['PUT', `${W}/canvas/free/objects/${item(t).id}`, { x: 3, y: 4 }],
   'بوم: برداشتن کارت': (t) => { const o = item(t); t.repo.saveCanvasItem(S, 'free', `obj:${o.id}`, { x: 1, y: 2 }); return ['DELETE', `${W}/canvas/free/objects/${o.id}`]; },
   'برداشتن استثنا': (t) => { const node = t.repo.createNode(S, { label: `بخش ${++n}`, parentId: 'business' } as never); const a = item(t, { type: 'Constraint' }), b = item(t, { type: 'Decision', nodeId: node.id }); t.repo.setOverride(S, b.id, a.id, { reason: 'اینجا نه' } as never); return ['POST', `${W}/objects/${b.id}/overrides/remove`, { targetId: a.id }]; },

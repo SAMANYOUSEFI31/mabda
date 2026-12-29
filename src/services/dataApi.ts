@@ -337,6 +337,7 @@ export const dataApi = {
   freeNoteCreate: (id: string, input: Sent<'POST /workspaces/:wid/canvas/free/notes'>) => ask('POST /workspaces/:wid/canvas/free/notes', { wid: id }, input),
   noteMoveNode: (id: string, noteId: string, nodeId: string) => ask('POST /workspaces/:wid/notes/:id/move-node', { wid: id, id: noteId }, { nodeId }),
   freeNoteMove: (id: string, noteId: string, x: number, y: number) => ask('PUT /workspaces/:wid/canvas/free/items/:id', { wid: id, id: noteId }, { x, y }),
+  freeNoteRemove: (id: string, noteId: string) => ask('DELETE /workspaces/:wid/canvas/free/items/:id', { wid: id, id: noteId }),
   freeObjectPlace: (id: string, objectId: string, x: number, y: number) => ask('PUT /workspaces/:wid/canvas/free/objects/:id', { wid: id, id: objectId }, { x, y }),
   freeObjectRemove: (id: string, objectId: string) => ask('DELETE /workspaces/:wid/canvas/free/objects/:id', { wid: id, id: objectId }),
   freeReset: (id: string) => ask('POST /workspaces/:wid/canvas/free/reset', { wid: id }),
