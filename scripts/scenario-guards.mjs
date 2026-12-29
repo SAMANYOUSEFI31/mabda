@@ -3758,6 +3758,17 @@ try {
       });
     });
 
+    await guard('daily · §۵۸ an assumption she never worked on can be said wrong, and it is closed with that word', async () => {
+      const words = 'مشتری‌ها عصر بیشتر می‌آیند'; const t = (await api('POST', '/notes', { nodeId, content: `[فرض] ${words}` })).thoughts.find((x) => x.text === words);
+      await inSpace(390, async (page) => {
+        await nav(page, 'فکر'); const row = page.locator('main [data-knowledge]').filter({ hasText: words }).first(); await row.getByRole('button', { name: 'بازبینی' }).click(); await page.getByRole('menuitem', { name: 'غلط بود…' }).click();
+        const d = page.getByRole('dialog'); await d.getByLabel('چرا؟ (اختیاری)').fill('شمردیم؛ صبح بیشتر بود'); await d.getByRole('button', { name: 'ثبت: غلط بود' }).click(); await d.waitFor({ state: 'detached' });
+        await row.waitFor({ state: 'detached' }); await page.getByRole('button', { name: /^فکرهای بسته/ }).first().click();
+        assert.match(await page.locator('main li').filter({ hasText: words }).first().innerText(), /غلط بود/);
+      });
+      assert.equal((await state()).objects.filter((o) => o.source?.thoughtId === t.id).length, 0, 'a wrong assumption reached «مبنا»');
+    });
+
     await guard('daily · two notes on the canvas become a section of their own', async () => {
       const ids = []; for (const [i, t] of ['سفر بهار', 'بودجهٔ سفر'].entries()) { const { note } = await api('POST', '/canvas/free/notes', { content: t }); ids.push(note.id); await api('PUT', `/canvas/free/items/${note.id}`, { x: 80 + i * 500, y: 700 }); }
       await inSpace(1280, async (page) => {
