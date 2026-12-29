@@ -672,16 +672,41 @@ try {
       assert.ok(Math.round(hit * 64) >= floor * 64, `the box's hit area is ${hit}px, under the ${floor}px touch floor`);
       await box.evaluate((b) => b.click());
       await page.getByLabel('کار با فکرهای انتخاب‌شده').waitFor({ timeout: 2000 });
-      // «درخواست برای ابزار دیگر» is on the bar itself (it was under ⋯), and the bar stays ONE row with nothing cut, a phone too
+      // «درخواست برای ابزار دیگر» is on the bar itself (it was under ⋯), and so is «کنار گذاشتن»; the bar is one row, on a phone two (the acts in one of them), with nothing cut (§۱۷۵)
       const bar = page.getByLabel('کار با فکرهای انتخاب‌شده');
       assert.ok(await bar.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).isEnabled(), 'the request for another tool is on the bar and works with one thought');
       const fit = await bar.evaluate((el) => { const bs = [...el.querySelectorAll('button')].map((x) => x.getBoundingClientRect()); return { rows: new Set(bs.map((r) => Math.round(r.top))).size, over: el.scrollWidth - el.clientWidth }; });
-      assert.ok(fit.rows === 1 && fit.over <= 1, `[${width}] the selection bar is ${fit.rows} rows, ${fit.over}px over`);
+      assert.ok(fit.rows === (width < 768 ? 2 : 1) && fit.over <= 1, `[${width}] the selection bar is ${fit.rows} rows, ${fit.over}px over`);
       await page.getByRole('button', { name: 'لغو انتخاب' }).click();
       assert.equal(await page.getByLabel('کار با فکرهای انتخاب‌شده').count(), 0);
     });
     await ctx.close();
   }
+
+  await guard('§۱۷۵ · several thoughts are set aside in one press and one «واگرد» brings all of them back; an assumption she works on holds the act and says why', async () => {
+    for (const width of [390, 1280]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await nav(page, 'فکر'); const id = Date.now(); const rows = (on) => page.locator('main li[data-knowledge]').filter({ hasText: `فکر گروهی` }).filter({ hasText: `${id}` }).filter(on ? { has: page.locator('input:checked') } : {});
+        await page.evaluate(async (id) => {
+          const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === 'قهوهٔ تخصصی آنلاین');
+          const node = (await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json()).nodes.find((n) => !n.parentId).id;
+          for (let i = 1; i <= 3; i++) await fetch(`/api/workspaces/${w.id}/notes`, { method: 'POST', headers, body: JSON.stringify({ nodeId: node, content: `${i === 3 ? '[فرض]' : '[ایده]'} فکر گروهی ${i} ${id}` }) });
+        }, id);
+        await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر'); await radio(page, 'فکرها');
+        const bar = page.getByLabel('کار با فکرهای انتخاب‌شده'); const act = bar.getByRole('button', { name: 'کنار گذاشتن', exact: true });
+        const pick = async (i) => rows().filter({ hasText: `فکر گروهی ${i} ` }).locator('.think-pick input').evaluate((b) => b.click());
+        for (const i of [1, 2, 3]) await pick(i);
+        await act.click(); await page.locator('.mb-toast').getByText('۳ فکر کنار گذاشته شد؛ در «فکرهای بسته» می‌مانند.').waitFor(); assert.equal(await rows().count(), 0); assert.equal(await bar.count(), 0, 'the bar stayed with nothing picked');
+        await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).last().click(); await rows().nth(2).waitFor(); assert.equal(await rows().count(), 3);
+        await rows().filter({ hasText: 'فکر گروهی 3 ' }).getByRole('button', { name: 'رویش کار می‌کنم' }).click(); const d = page.getByRole('dialog');
+        if (await d.waitFor({ timeout: 1500 }).then(() => true, () => false)) await d.locator('.mb-dialog__foot .mb-btn--primary').click();
+        await rows().filter({ hasText: 'فکر گروهی 3 ' }).filter({ hasText: 'رویش کار می‌کنم' }).getByRole('button', { name: /بازبینی/ }).waitFor();
+        await pick(2); assert.ok(await act.isEnabled()); await pick(3); assert.ok(await act.isDisabled()); assert.match(await bar.innerText(), /با بازبینی‌اش بسته می‌شود/);
+      } finally { await ctx.close(); }
+    }
+  });
 
   step('Context Replay (the product\'s core loop) · an output whose truth changes says «قدیمی»');
   {

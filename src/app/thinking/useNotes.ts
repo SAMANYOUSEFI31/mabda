@@ -28,7 +28,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, thinkingBeside, toast, wid, workspaceContexts } = p;
+  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThoughts, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, thinkingBeside, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -189,7 +189,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     workspaceId: wid, objects: workspaceContexts, nodes, thoughts: thinking, relationships: data?.relationships ?? [], knownLabels,
     optionCount: (item) => optionsOfThought(item).length,
     onRevise: handleReviseThought, onSetRest: handleSetThoughtRest, onCreateSection: createSection, onDerive: handleDeriveThought,
-    onToSection: startSectionFromThought, onKeepAsNote: (item) => void handleKeepAsNote(item), onSetAside: (item) => void handleSetAsideThought(item),
+    onToSection: startSectionFromThought, onKeepAsNote: (item) => void handleKeepAsNote(item), onSetAside: handleSetAsideThoughts,
     // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
     onGoToNode: (nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); },
     onThinkWithAi: startThoughtAi, onOpenObject: (o) => openContext(o),

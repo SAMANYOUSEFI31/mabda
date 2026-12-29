@@ -39,7 +39,9 @@ const today = (now: Date | string | number) => tehranDay(now);
 
 type ThoughtState = Pick<Thought, 'kind' | 'status' | 'workingSince'>;
 /** «رویش کار می‌کنم»: an open assumption the person works on */
-export const isWorkingAssumption = (t: ThoughtState) => t.kind === 'assumption' && t.status === 'open' && !!t.workingSince;
+export const isWorkingAssumption = (t: ThoughtState) => reliedOn(t) && t.status === 'open';
+/** requests are built on it: it leaves by its review («غلط بود»، «دیگر رویش کار نمی‌کنم»), never by «کنار گذاشتن», alone or with others */
+export const reliedOn = (t: { kind?: string | null; workingSince?: string }) => t.kind === 'assumption' && !!t.workingSince;
 /** an assumption that was worked on and then reviewed: «درست بود» (it became a fact) or «غلط بود» */
 const isReviewedAssumption = (t: ThoughtState) => t.kind === 'assumption' && t.status === 'resolved' && !!t.workingSince;
 

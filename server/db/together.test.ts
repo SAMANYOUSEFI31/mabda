@@ -136,7 +136,7 @@ test('the room for text holds inside a list, to the letter', async () => {
 const MAY_JOIN = [
   'DELETE /canvas/free/items/:id', 'DELETE /canvas/free/objects/:id', 'DELETE /notes/:id', 'PATCH /objects/:id', 'POST /canvas/connect', 'POST /canvas/decisions/move', 'POST /canvas/decisions/reset', 'POST /canvas/free/notes', 'POST /canvas/free/reset',
   'POST /contradictions/resolve', 'POST /measurements', 'POST /metrics', 'POST /notes', 'POST /notes/:id/move-node', 'POST /objects', 'POST /objects/:id/overrides', 'POST /objects/:id/overrides/remove',
-  'POST /objects/:id/review-accept', 'POST /thoughts/:id/promote', 'POST /thoughts/:id/reopen', 'PUT /canvas/free/items/:id', 'PUT /canvas/free/objects/:id', 'PUT /metrics/:id', 'PUT /objects/:id/dependencies',
+  'POST /objects/:id/review-accept', 'POST /thoughts/:id/promote', 'POST /thoughts/:id/reopen', 'POST /thoughts/:id/set-aside', 'PUT /canvas/free/items/:id', 'PUT /canvas/free/objects/:id', 'PUT /metrics/:id', 'PUT /objects/:id/dependencies',
 ];
 test('the acts that may be in a list are the named ones, and none of them has a step of its own before it', () => {
   const db = openDatabase(':memory:');
