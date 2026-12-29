@@ -454,6 +454,9 @@ export function useAppCore() {
   const [togetherId, setTogetherId] = useState<string | null>(null);
   const openTogether = (id: string) => setTogetherId(id);
   const [opening, setOpening] = useState(0);
+  /** the form on the screen right now (null: none): an answer that comes later is only for the form that asked (§۱۵۹) */
+  const onScreen = useRef<number | null>(null);
+  useLayoutEffect(() => { onScreen.current = isContextModalOpen ? opening : null; }, [isContextModalOpen, opening]);
   const leaveForm = useRef<((go: () => void) => void) | null>(null);
   /**
    * The list an item was opened from, to open again when the item is closed (§۱۱۴). A list in a dialog gives way to the item it opens, so
@@ -467,13 +470,13 @@ export function useAppCore() {
     if (!here()) return; // an answer that came after she left this space does not open its item over another one
     // the same stored item, or a blank form over a blank form, is the form already open; anything else (drafts have no id) is another one
     const same = obj?.id ? obj.id === selectedContextObject?.id : obj === selectedContextObject;
-    const go = () => { if (!isContextModalOpen) backTo.current = from ?? null; if (!same) setOpening((n) => n + 1); setSelectedContextObject(obj); setModalDefaultNodeId(nodeId); setIsContextModalOpen(true); };
+    const go = () => { if (!isContextModalOpen) backTo.current = from ?? null; if (!same || !isContextModalOpen) setOpening((n) => n + 1); setSelectedContextObject(obj); setModalDefaultNodeId(nodeId); setIsContextModalOpen(true); };
     // from inside an open form (its links, search over it): unsaved text there asks first, the same question as ×
     if (leaveForm.current && !same) leaveForm.current(go); else go();
   };
   /** an item decided on in its open dialog turned out newer: the dialog shows the text there is now, so the next press is about that one */
   const showNow = (id: string) => (now: WorkspaceState) => {
-    if (!isContextModalOpen || selectedContextObject?.id !== id) return;
+    if (!isContextModalOpen || onScreen.current !== opening || selectedContextObject?.id !== id) return;
     const o = now.objects.find((x) => x.id === id);
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);

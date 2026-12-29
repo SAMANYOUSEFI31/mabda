@@ -48,7 +48,7 @@ const failures = [];
 /** what it was waiting for and on which line of this file: «Timeout» alone cannot be looked into when it only happens in CI */
 const whereOf = (e) => [/waiting for .*/.exec(e.message)?.[0], /scenario-guards\.mjs:\d+:\d+/.exec(e.stack ?? '')?.[0]].filter(Boolean).join(' · ');
 /** what stood on the page when a guard gave up: taken as its context closes, printed only for a red one */
-let lastScene = '';
+let lastScene = '', lastPage;
 const sceneOf = () => JSON.stringify({
   title: document.querySelector('main h1')?.textContent,
   chosen: [...document.querySelectorAll('[role=radio][aria-checked=true]')].map((r) => r.textContent.trim()),
@@ -61,7 +61,7 @@ const noteEvents = () => {
   addEventListener('mabda:add', (e) => say(`add ${e.detail?.kind}`), true); addEventListener('mabda:dialog', (e) => say(`dialog ${e.detail?.dialogKey} ${e.detail?.open ? 'open' : 'closed'}`));
   addEventListener('popstate', () => say('popstate'), true); addEventListener('click', (e) => say(`click ${e.target?.closest?.('button')?.textContent?.trim().slice(0, 24) ?? e.target?.tagName}`), true);
 };
-const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
+const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await fn(); console.log('  ✓', name); } catch (e) { lastScene ||= await lastPage?.evaluate(sceneOf).catch(() => '') ?? ''; failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
 
 let browser;
 const launch = (more) => engines[ENGINE].launch(SAFARI ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'], ...more });
@@ -72,10 +72,13 @@ const open = async (width, height) => {
   // the dev server sends every module by itself; past 250 the browser stops noting requests, and guards read the space's id from them
   await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await ctx.addInitScript(noteEvents);
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); lastPage = page;
   const close = ctx.close.bind(ctx); ctx.close = async () => { lastScene = await Promise.race([page.evaluate(sceneOf).catch(() => ''), new Promise((r) => setTimeout(r, 2000, ''))]); await close(); };
   // some guards read the space's address from the page's own requests; the browser keeps 250 of them, fewer than a dev page's modules
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
+  // in a right-to-left page Safari's engine on Linux keeps the window's bar on the left, and a test's mouse is placed from the window's edge, not the page's:
+  // it would be one bar beside where the test says. A real mouse has no such gap: the page is told the place the pointer is over
+  if (SAFARI && !mobile) { const move = page.mouse.move.bind(page.mouse); page.mouse.move = async (x, y, how) => move(x + await page.evaluate(() => innerWidth - document.documentElement.clientWidth), y, how); }
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByText(/^خانه: /).waitFor();
   return { ctx, page };
@@ -455,12 +458,61 @@ try {
     await a.page.locator('button[form=context-detail-form]').click();
     await a.page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
     await bp.locator('#context-content').fill('متن تب دوم که نباید گم شود');
+    // if this one is ever red, the test's own typing did not arrive; if only the guard below is, the product lost her words
+    await guard('the second tab\'s words are in the box before it is saved', async () => assert.equal(await bp.locator('#context-content').inputValue(), 'متن تب دوم که نباید گم شود'));
     await bp.locator('button[form=context-detail-form]').click();
     await guard('the second tab\'s dialog stays open with its text and says so', async () => {
       await bp.getByText('ذخیره نشد؛ متن تو همین‌جا مانده است').waitFor({ timeout: 5000 });
       const kept = await bp.locator('#context-content').inputValue(); assert.equal(kept, 'متن تب دوم که نباید گم شود', `the box holds «${kept.slice(0, 40)}»`);
     });
     await a.ctx.close();
+  }
+
+  step('§۱۵۹ · words written while an answer is on its way are never taken and then dropped (goal: what the box accepts is kept)');
+  {
+    const { ctx, page } = await open(1280); await sample(page); await nav(page, 'مبنا'); await radio(page, 'ساختار');
+    const box = page.locator('#context-content'), row = (name) => page.getByRole('button', { name }).first();
+    const ACT = /\/api\/workspaces\/[^/]+\/(objects|together)/, act = (r) => ACT.test(r.url()) && r.request().method() !== 'GET';
+    const slow = (answer) => { let left = 1; return page.route(ACT, async (r) => { if (r.request().method() === 'GET' || left-- <= 0) return r.fallback(); await wait(1500); return answer ? answer(r) : r.continue(); }); };
+    const newer = (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'conflict', message: 'این مورد جای دیگری عوض شده است (آزمون)' } }) });
+    await guard('written after «ذخیره» while the line is slow: the stored text is all that the box ever held', async () => {
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متن پیش از ذخیره');
+      const sent = page.waitForResponse(act, { timeout: 8000 }).then((r) => r.text(), () => ''); await slow();
+      await page.locator('button[form=context-detail-form]').click(); await box.focus(); await page.keyboard.type(' و ادامه', { delay: 20 });
+      const held = await box.inputValue(), stored = await sent;
+      await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }); await page.unrouteAll();
+      assert.ok(stored.includes(JSON.stringify(held)), `the box took words that were not stored, and closed over them: «${held}»`);
+    });
+    await guard('a decision that comes back «newer elsewhere» does not put another text over words written meanwhile', async () => {
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await slow(newer);
+      const was = await box.inputValue(); await page.getByRole('dialog').getByRole('button', { name: 'رد کردن' }).click(); await box.focus(); await page.keyboard.type('نوشتهٔ میان راه', { delay: 20 });
+      const held = await box.inputValue(); await page.getByText('جای دیگری عوض شده است (آزمون)').first().waitFor({ timeout: 5000 }); await settled(page); await page.unrouteAll();
+      assert.ok(held === was || (await box.inputValue()).includes('نوشتهٔ میان راه'), 'the words she wrote gave way to the stored text');
+    });
+    await guard('an answer that comes after the form was left does not close or change the next form', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متن فرم اول'); await slow();
+      const sent = page.waitForResponse(act, { timeout: 8000 });
+      await page.locator('button[form=context-detail-form]').click(); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' });
+      await page.locator('main .mb-items-host [class*=mb-card]').filter({ hasNotText: 'لحن پاسخ به مشتری' }).first().click(); await box.waitFor(); await box.fill('متن فرم دوم'); await sent; await wait(600); await page.unrouteAll();
+      assert.equal(await box.count() ? await box.inputValue() : '(closed)', 'متن فرم دوم');
+    });
+    await guard('a note edited in its own place: the same, and the answer does not close another note she opened meanwhile', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');
+      for (const n of ['یک', 'دو']) { await notes.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click(); await page.getByLabel('متن یادداشت').fill(`کند ${n}`); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' }); }
+      const row = (n) => notes.locator('li').filter({ hasText: `کند ${n}` }).first(), field = notes.getByRole('textbox', { name: 'ویرایش یادداشت' });
+      const late = () => { let left = 1; return page.route(/\/api\/workspaces\/[^/]+\/notes\//, async (r) => { if (r.request().method() === 'GET' || left-- <= 0) return r.fallback(); await wait(1500); return r.continue(); }); };
+      const press = async () => { const answered = page.waitForResponse((r) => /\/notes\//.test(r.url()) && r.request().method() !== 'GET', { timeout: 8000 }); await notes.getByRole('button', { name: 'ذخیره', exact: true }).click(); return { answered }; };
+      await row('یک').getByRole('button', { name: 'ویرایش یادداشت' }).click(); await field.fill('کند یک، دوباره'); await late();
+      const first = await press(); await field.focus(); await page.keyboard.type(' و ادامه', { delay: 20 }); const held = await field.inputValue();
+      const stored = await (await first.answered).text(); await field.waitFor({ state: 'detached', timeout: 5000 }); await page.unrouteAll();
+      assert.ok(stored.includes(JSON.stringify(held)), `the box took words that were not stored: «${held}»`);
+      await row('یک').getByRole('button', { name: 'ویرایش یادداشت' }).click(); await field.fill('کند یک، سوم'); await late();
+      const second = await press(); await row('دو').getByRole('button', { name: 'ویرایش یادداشت' }).click(); await field.fill('نوشتهٔ یادداشت دوم'); await second.answered; await wait(500); await page.unrouteAll();
+      assert.equal(await field.count() ? await field.inputValue() : '(closed)', 'نوشتهٔ یادداشت دوم');
+    });
+    await ctx.close();
   }
 
   step('§۵۳ ۱۱ · a saved template has a way back');
@@ -856,7 +908,7 @@ try {
         const a = g.getBoundingClientRect(), b = c.getBoundingClientRect();
         return Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right));
       });
-      await page.locator('[role=dialog] [role=radiogroup][aria-label="نوع"]').waitFor({ timeout: 3000 });
+      await page.locator('[role=dialog] [role=radiogroup][aria-label="نوع"]').waitFor({ timeout: 10_000 }); // the first opening brings the form's modules from the dev server, one by one
       await wait(1200); // the opening has ended: what is measured now is where it rests
       const d = await off();
       assert.ok(d !== null && d < 1, `the key rests ${d}px off the chosen kind`);

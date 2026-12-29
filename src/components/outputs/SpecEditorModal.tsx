@@ -9,7 +9,7 @@ import type { OutputBandId, TreeNode, WorkstreamSpec } from '../../types';
 import { defaultNodeId } from '../../core/nodeTree';
 import { NodePickerField } from '../structure/NodePicker';
 import { validateSpec, wouldCreateCycle } from '../../core/specGraph';
-import { Alert, Button, Card, Checkbox, Dialog, IconButton, Select, TextField, Textarea, formatNumber } from '../../ui';
+import { useOwnClose, Alert, Button, Card, Checkbox, Dialog, IconButton, Select, TextField, Textarea, formatNumber } from '../../ui';
 
 interface Props {
   isOpen: boolean;
@@ -130,14 +130,15 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
     </Card>
   );
 
+  const ownClose = useOwnClose(onClose);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const spec = toSpec(draft, specId);
     const issues = validateSpec(spec);
     setErrors(issues.map((i) => i.message));
     if (issues.length) return;
-    setSaving(true);
-    try { if (await onSaveSpec(spec)) onClose(); } finally { setSaving(false); }
+    setSaving(true); const close = ownClose();
+    try { if (await onSaveSpec(spec)) close(); } finally { setSaving(false); }
   };
 
   return (

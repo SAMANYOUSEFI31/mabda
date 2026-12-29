@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../../types';
 import { canMove, contentOf, defaultTransferTarget, quickMoves, ROOT_TARGET, subtreeIds , labelOf } from '../../core/nodeTree';
 import { moveEffect } from '../../core/nodeMove';
-import { Alert, Button, Dialog, RadioGroup, TextField, Textarea, formatNumber } from '../../ui';
+import { Alert, Button, Dialog, RadioGroup, TextField, Textarea, formatNumber, useOwnClose } from '../../ui';
 import { NodePickerField } from './NodePicker';
 import { nodeRemovalPlan } from '../../core/removal';
 import type { RemovalMode } from '../../core/removal';
@@ -67,9 +67,10 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
   const [busy, setBusy] = useState(false);
   const { managedEnabled } = useAiStatus();
 
+  const ownClose = useOwnClose(onClose);
   const run = async (fn: () => Promise<unknown>, close = true) => {
-    setBusy(true);
-    try { await fn(); if (close) onClose(); } finally { setBusy(false); }
+    setBusy(true); const shut = ownClose();
+    try { await fn(); if (close) shut(); } finally { setBusy(false); }
   };
 
   if (state.kind === 'coach') {

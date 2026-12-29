@@ -147,7 +147,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
   );
 });
 
-interface NoteProps { item: SceneItem; selected: boolean; dimmed: boolean; lod: Lod; k?: number; editing?: { text: string }; draggable: boolean; dragging?: boolean;
+interface NoteProps { item: SceneItem; selected: boolean; dimmed: boolean; lod: Lod; k?: number; editing?: { text: string; saving?: boolean }; draggable: boolean; dragging?: boolean;
   onSelect: (id: string, additive: boolean) => void; onPointerDown: (e: React.PointerEvent, item: SceneItem) => void; onFocus: (item: SceneItem) => void; onKey: (e: React.KeyboardEvent, item: SceneItem) => void;
   onEdit: (item: SceneItem) => void; onContext?: (item: SceneItem, x: number, y: number) => void; onEditText: (text: string) => void; onSave: () => void; onCancel: () => void; onConvert: (item: SceneItem) => void; onDelete: (item: SceneItem) => void }
 
@@ -166,8 +166,8 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
       <div dir="rtl" className="flex h-full flex-col gap-stack-xs" style={nm && !p.editing ? { zoom: nm.s } : undefined}>
         {p.editing ? (
           <>
-            <textarea aria-label={`متن ${noteName(item)}`} value={p.editing.text} onChange={(e) => p.onEditText(e.target.value)} className="body min-h-space-0 flex-1 resize-none rounded-control-sm border border-border-input bg-surface-raised p-inset-xs text-text-default" />
-            <span className="flex gap-inline-xs"><Button size="sm" variant="secondary" disabled={!p.editing.text.trim()} onClick={p.onSave}>ذخیره</Button><Button size="sm" variant="ghost" onClick={p.onCancel}>انصراف</Button></span>
+            <textarea aria-label={`متن ${noteName(item)}`} value={p.editing.text} readOnly={p.editing.saving} onChange={(e) => p.onEditText(e.target.value)} className="body min-h-space-0 flex-1 resize-none rounded-control-sm border border-border-input bg-surface-raised p-inset-xs text-text-default" />
+            <span className="flex gap-inline-xs"><Button size="sm" variant="secondary" loading={p.editing.saving} disabled={!p.editing.text.trim()} onClick={p.onSave}>ذخیره</Button><Button size="sm" variant="ghost" onClick={p.onCancel}>انصراف</Button></span>
           </>
         ) : (
           <>

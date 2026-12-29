@@ -14,7 +14,8 @@ import { ChangeSectionDialog } from '../shared/ChangeSectionDialog';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import { noteState } from '../../core/noteRecord';
 import { WHOLE_LINES, textFits } from '../../core/outputText';
-import { Button, IconButton, Menu, cx, formatJalaliDate, useLeaving } from '../../ui';
+import { Button, FormScope, IconButton, Menu, cx, formatJalaliDate, useLeaving } from '../../ui';
+import { useNoteEdit } from './useNoteEdit';
 import { useAiStatus } from '../../services/aiStatus';
 
 interface Props {
@@ -27,7 +28,7 @@ interface Props {
   extractingId: string | null;
   onAdd: (nodeId: string, content: string) => Promise<unknown>;
   /** `false` = it was not saved (a conflict, the network): the edit box stays open with what she typed */
-  onUpdate: (noteId: string, content: string, base?: string) => Promise<boolean | void>;
+  onUpdate: (noteId: string, content: string, base?: string) => Promise<boolean>;
   onDelete: (noteId: string) => Promise<void>;
   /** «استخراج»: the note becomes Proposed objects (never facts) */
   onExtract: (noteId: string) => Promise<void>;
@@ -60,7 +61,7 @@ export const NodeNotes: React.FC<Props> = ({ nodes, onMove, onCreateSection, nod
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const [moving, setMoving] = useState<Note | null>(null);
-  const [editing, setEditing] = useState<{ id: string; text: string; base: string } | null>(null);
+  const noteEdit = useNoteEdit((e) => onUpdate(e.id, e.text.trim(), e.base)), editing = noteEdit.editing;
 
   // optimistic (useNotes.handleAddNote): the note is in the list on the press and the field is empty for the next one; if the
   // server refuses it, the note leaves the list and her words come back into the field (unless she has started a new one)
@@ -83,13 +84,13 @@ export const NodeNotes: React.FC<Props> = ({ nodes, onMove, onCreateSection, nod
             return (
             <li key={key} id={`note-${n.id}`} tabIndex={-1} ref={rowRef(key)} aria-busy={isPendingNote(n.id) || undefined} className={cx(entering && 'mb-appear', 'flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-raised p-inset-md')}>
               {editing?.id === n.id ? (
-                <>
-                  <MentionTextarea label="ویرایش یادداشت" structure="lists" rows={3} value={editing.text} onValueChange={(t) => setEditing({ ...editing, text: t })} objects={objects} />
+                <FormScope>
+                  <MentionTextarea label="ویرایش یادداشت" structure="lists" rows={3} value={editing.text} onValueChange={noteEdit.write} objects={objects} />
                   <div className="flex justify-end gap-inline-xs">
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>انصراف</Button>
-                    <Button size="sm" variant="secondary" disabled={!editing.text.trim()} onClick={async () => { if ((await onUpdate(n.id, editing.text.trim(), editing.base)) !== false) setEditing(null); }}>ذخیره</Button>
+                    <Button size="sm" variant="ghost" onClick={noteEdit.cancel}>انصراف</Button>
+                    <Button size="sm" variant="secondary" loading={editing.saving} disabled={!editing.text.trim()} onClick={noteEdit.save}>ذخیره</Button>
                   </div>
-                </>
+                </FormScope>
               ) : (
                 <>
                   <NoteLines content={n.content} first={whole ? undefined : WHOLE_LINES} linked={(hash) => !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState && t.sourceLineKey === hash)} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
@@ -109,7 +110,7 @@ export const NodeNotes: React.FC<Props> = ({ nodes, onMove, onCreateSection, nod
                       {managedEnabled && <Button size="sm" variant="secondary" iconStart="ScanText" loading={extractingId === n.id} onClick={() => onExtract(n.id)}>
                         استخراج
                       </Button>}
-                      <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => setEditing({ id: n.id, text: n.content, base: n.updatedAt })} />
+                      <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => noteEdit.start({ id: n.id, text: n.content, base: n.updatedAt })} />
                       <Menu label="کارهای یادداشت" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای یادداشت" size="sm" />} items={itemMenu('note', noteState(n, thoughts ?? []), {
                         edit: notHere('the pencil beside this menu'), changeSection: () => setMoving(n), toBasis: notHere('each line has its own: a note is raw text, and one line of it settles something'),
                         toThought: () => void onToThought(n.id), versions: () => onVersions(n.id), delete: () => void onDelete(n.id),

@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { Icon, useBecame } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
+import { useHoldsForm } from './formWait.ts';
 import { useShownBusy } from './useShownBusy.ts';
 import { UiText } from './privacy.tsx';
 
@@ -35,6 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const inert = disabled || loading;
   const spin = useShownBusy(loading);
+  useHoldsForm(loading);
   // «کپی» → «کپی شد»: when the icon turns into a check after a press, the tick is written in (motion.md «آیکن و نشان»)
   const done = useBecame(iconStart === 'Check');
   const asLink = Boolean(href) && !inert;

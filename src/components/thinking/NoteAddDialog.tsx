@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import type { ContextObject, TreeNode } from '../../types';
-import { Button, Checkbox, Dialog, formatNumber } from '../../ui';
+import { Button, Checkbox, Dialog, formatNumber, useOwnClose } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { MentionTextarea } from '../shared/MentionTextarea';
 
@@ -14,7 +14,7 @@ interface Props {
   objects: ContextObject[];
   /** the draft lives in the caller, like a thought's: a refresh never loses what she typed */
   text: string;
-  onTextChange: (text: string) => void;
+  onTextChange: (text: string | ((now: string) => string)) => void;
   node: string;
   onNodeChange: (id: string) => void;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
@@ -37,15 +37,16 @@ export const NoteAddDialog: React.FC<Props> = ({ nodes, objects, text, onTextCha
   const box = useRef<HTMLDivElement>(null);
   const focusBox = () => requestAnimationFrame(() => box.current?.querySelector('textarea')?.focus());
   useEffect(() => { focusBox(); }, []);
+  const ownClose = useOwnClose(onClose);
   const save = async () => {
     const content = text.trim();
     if (!content || busy) return;
-    setBusy(true);
+    setBusy(true); const close = ownClose();
     try {
       if (!(await onSave(node, content, continuous))) return;
       setSaved((n) => n + 1);
-      onTextChange('');
-      if (continuous) focusBox(); else onClose();
+      onTextChange((now) => (now.trim() === content ? '' : now)); // left meanwhile and written on: those words are not stored yet
+      if (continuous) focusBox(); else close();
     } finally { setBusy(false); }
   };
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
