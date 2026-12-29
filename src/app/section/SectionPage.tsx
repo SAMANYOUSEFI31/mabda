@@ -65,7 +65,7 @@ function Summary(p: SectionPageProps) {
         onOpenNote={(n) => openNotes(n.nodeId, n.id)} onOpenFile={() => setFilesOpen(true)}
         onOpenOutput={(d) => { setActiveTab('assets'); setFocusAsset({ id: d.id, n: nowMs() }); }}
       />
-      {empty && <EmptyState title={`هنوز چیزی در «${labelOf(nodes, nodeId, '')}» ننوشته‌ای`} action={<Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought', nodeId })}>افزودن</Button>} />}
+      {empty && <EmptyState title={`چیزی در «${labelOf(nodes, nodeId, '')}» نیست`} action={<Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought', nodeId })}>افزودن</Button>} />}
     </div>
   );
 }
