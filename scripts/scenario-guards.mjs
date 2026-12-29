@@ -3656,7 +3656,7 @@ try {
       });
     });
 
-    await guard('§۱۷۲ a question goes to «مبنا» by its answer, from the list and from the board; the closed question says it, an older one claims none', async () => {
+    await guard('daily · §۱۷۲ a question goes to «مبنا» by its answer, from the list and from the board; the closed question says it, an older one claims none', async () => {
       const ask = async (words) => (await api('POST', '/notes', { nodeId, content: `[سؤال] ${words}` })).thoughts.find((t) => t.text === words);
       const first = await ask('دانه را آسیاب‌شده هم بفرستیم؟'), second = await ask('بسته‌بندی را چه کسی می‌زند؟');
       const items = async (t) => (await state()).objects.filter((o) => o.source?.thoughtId === t.id);
@@ -3677,7 +3677,7 @@ try {
       await api('PUT', `/canvas/free/items/${second.sourceNoteId}`, { x: 80, y: 80 });
       await inSpace(1280, async (page) => {
         await nav(page, 'فکر'); await radio(page, 'بوم'); await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
-        await page.getByTestId('canvas-stage').getByText(second.text).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
+        await page.getByTestId('canvas-stage').locator(`[data-item-id*="${second.sourceNoteId}"]`).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
         await answerIt(page, second, 'علی بسته‌بندی را می‌زند');
       });
     });

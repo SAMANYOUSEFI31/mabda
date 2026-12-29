@@ -938,7 +938,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const note = !it.thought && it.noteId ? p.notes.find((n) => n.id === it.noteId) : undefined;
     const of = it.thought ? 'thought' : note ? 'note' : o ? 'basis' : 'other';
     const own = it.thought ? thoughtMenu(it.thought)
-      : note ? itemMenu('note', noteState(note, p.thoughts), { edit: () => editCard(it), changeSection: () => openMoveTo(it), toBasis: () => setToKnowledge(it), toThought: () => void p.noteActs.onToThought(note.id), versions: () => p.noteActs.onVersions(note.id), delete: () => void p.onDeleteNote(note.id) })
+      : note ? itemMenu('note', { ...noteState(note, p.thoughts), asks: it.asks }, { edit: () => editCard(it), changeSection: () => openMoveTo(it), toBasis: () => setToKnowledge(it), toThought: () => void p.noteActs.onToThought(note.id), versions: () => p.noteActs.onVersions(note.id), delete: () => void p.onDeleteNote(note.id) })
       : o ? itemMenu('basis', { confirmed: o.status === 'Confirmed', monitored: false }, { open: () => p.onOpenObject(o), changeSection: () => openMoveTo(it), thinkAbout: () => p.onThinkAbout(o), stopMonitor: notHere('the number is in its window'), archive: () => p.onArchiveObject(o.id) })
       : [];
     const lane = it.lane ?? (o?.status === 'Confirmed' ? 'confirmed' : 'thinking');

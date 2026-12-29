@@ -10,6 +10,7 @@
  */
 import type { ItemState } from './itemActions';
 import type { Note, Thought } from '../types';
+import { needsAnswer } from './answering';
 import { isPendingNote } from './pendingNote';
 import { parseThinking } from './thinkingMarkers';
 import { OPTION_LINE } from './lineShape';
@@ -81,6 +82,10 @@ export const onlyWords = (t: Pick<Thought, 'workingSince' | 'reviewBy' | 'facets
  * «it holds several things», and each goes its own way.
  */
 export const wholeNote = (content: string, holdsThoughts: boolean): boolean => !!content.trim() && !holdsThoughts;
+
+/** several thoughts kept together, an open question among them: sent whole, the question would stand in «مبنا» as settled (§۱۷۲) */
+export const holdsQuestion = (note: Pick<Note, 'id' | 'content' | 'asThought'>, thoughts: Array<Line & { status?: string }>): boolean =>
+  thoughts.some((t) => t.sourceNoteId === note.id && !t.sourceState && t.status !== 'resolved' && needsAnswer(t.kind)) && keepsThoughtsOnly(note, thoughts);
 
 /** what the «⋯» of a note depends on (core/itemActions.ts), read the same way in the list and on the canvas */
 export const noteState = (n: Pick<Note, 'id' | 'content' | 'earlierTexts'>, thoughts: Array<{ noteId: string; sourceState?: string }>): ItemState['note'] =>

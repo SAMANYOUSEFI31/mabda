@@ -813,6 +813,11 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
     const m = (await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${marked}/to-knowledge`, { type: 'Fact' })).json.object;
     assert.deepEqual([m.title, m.content], ['کارگاه آنلاین', 'کارگاه آنلاین\nچند نفر؟'], 'the thought signs are not part of a truth\'s words');
     // §۱۴۲: with no kind said, it is asked for, not guessed; the note is as it was
+    // the board's own way knows the same rule: a row of one question, or of several thoughts with one among them (§۱۷۲)
+    for (const content of ['[سؤال] کی بفرستیم؟', '[ایده] بستهٔ نمونه\n[سؤال] چند گرم باشد؟']) {
+      const held = (await t.call('POST', '/workspaces/ws_studio/notes', { nodeId: 'offer', content })).json.note.id;
+      assert.equal((await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${held}/to-knowledge`, { type: 'Fact' })).status, 400, content);
+    }
     const unsaid = await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${marked}/to-knowledge`, {});
     assert.deepEqual([unsaid.status, unsaid.json.error.message], [400, 'نوع مقصد را انتخاب کن.']);
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.notes.find((n: any) => n.id === marked).content, '[ایده] کارگاه آنلاین\n[سؤال] چند نفر؟');

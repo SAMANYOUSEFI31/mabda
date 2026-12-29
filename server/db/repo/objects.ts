@@ -21,7 +21,7 @@ import { isSampleNote } from '../sampleIds.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { toBasis } from '../../../src/core/noteDraft.ts';
 import { NEEDS_ANSWER_FA, isAnswer, needsAnswer } from '../../../src/core/answering.ts';
-import { keepsThoughtsOnly } from '../../../src/core/noteRecord.ts';
+import { holdsQuestion } from '../../../src/core/noteRecord.ts';
 
 export const objectsMethods = {
   setDraft(this: Repo, s: Scope, id: string, draft: ObjectDraft | null) {
@@ -211,9 +211,12 @@ export const objectsMethods = {
     if ('noteId' in from) {
       const note = this.getNote(s, from.noteId);
       if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-      // the row of one open question is that question, by whichever id it is asked for (§۱۷۲)
+      // a row that only keeps thoughts, with an open question among them: one is that question itself; several go one by one (§۱۷۲)
       const held = this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === note.id);
-      if (held.length === 1 && held[0].status === 'open' && needsAnswer(held[0].kind) && keepsThoughtsOnly(note, held)) return this.toBasis(s, { thoughtId: held[0].id }, type, opts);
+      if (holdsQuestion(note, held)) {
+        if (held.length === 1) return this.toBasis(s, { thoughtId: held[0].id }, type, opts);
+        throw new RepoError('invalid', 'در این فکرها سؤال یا تصمیم باز هست. هر کدام را جدا از «فکرها» به مبنا ببر.');
+      }
       return this.createObject(s, toBasis({ note }, type as ContextType, form) as ObjectInput, opts.meta);
     }
     const thought = this.getThought(s, from.thoughtId);
