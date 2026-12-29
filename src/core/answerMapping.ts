@@ -102,7 +102,6 @@ const clipT = (s: string) => clipWords(stripAbout(s), 60);
 const REF_LINE = /^\s*(?:Ref|Updates?|Replaces|مرجع|به‌?روزرسانی|بروزرسانی)\s*[:：]\s*(.+?)\s*$/i;
 const PLACE_LINE = /^\s*(?:Section|Node|Path|بخش|مسیر)\s*[:：]\s*(.+?)\s*$/i;
 const REF_ID = /([A-Za-z0-9][A-Za-z0-9_-]*)@v(\d+)/;
-const norm = (s: string) => normalizeFa(s.replace(/[‌‏]/g, ' ')).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\s+/g, ' ').trim();
 
 /** the optional «Ref:» and «Section:» lines at the top of an item, split from the text itself */
 export function extractMeta(markdown: string): { ref?: string; place?: string; body: string } {
@@ -123,12 +122,12 @@ export function extractMeta(markdown: string): { ref?: string; place?: string; b
 
 /** «کسب‌وکار / آفر / قیمت» → the section with exactly that path (or, failing that, the one section with that last name) */
 export function nodeByPath(nodes: TreeNode[], path: string): TreeNode | undefined {
-  const segs = path.split(/\s*(?:\/|›|»|«|>|←|\\)\s*/).map(norm).filter(Boolean);
+  const segs = path.split(/\s*(?:\/|›|»|«|>|←|\\)\s*/).map(normalizeFa).filter(Boolean);
   if (!segs.length) return undefined;
-  const full = nodes.filter((n) => { const p = pathTo(nodes, n.id).map((c) => norm(c.label)); return p.length >= segs.length && segs.every((s, i) => p[p.length - segs.length + i] === s); });
+  const full = nodes.filter((n) => { const p = pathTo(nodes, n.id).map((c) => normalizeFa(c.label)); return p.length >= segs.length && segs.every((s, i) => p[p.length - segs.length + i] === s); });
   if (full.length === 1) return full[0];
   if (full.length > 1) return undefined;
-  const last = nodes.filter((n) => norm(n.label) === segs[segs.length - 1]);
+  const last = nodes.filter((n) => normalizeFa(n.label) === segs[segs.length - 1]);
   return last.length === 1 ? last[0] : undefined;
 }
 
@@ -224,7 +223,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const same = block.kind === 'paragraph' || block.kind === 'note' ? undefined : open
       // the SAME thought only: the same text, or the same words in another order. A likeness («۲۰۰ هزار / ۳۰۰ هزار», «پایه / ویژه»)
       // was marked «تکراری» by default and silently not written (heuristicFixtures.ts; precision rule, 2026-11-30)
-      .map((t) => ({ t, sc: norm(t.text) === norm(body) || norm(t.text) === norm(block.title) || sameStatement(body, t.text) ? 1 : 0 }))
+      .map((t) => ({ t, sc: normalizeFa(t.text) === normalizeFa(body) || normalizeFa(t.text) === normalizeFa(block.title) || sameStatement(body, t.text) ? 1 : 0 }))
       .filter((x) => x.sc >= SAME_THOUGHT && x.t.id !== refThought?.id).sort((a, b2) => b2.sc - a.sc || a.t.id.localeCompare(b2.t.id))[0];
     if (same) return { ...base, action: 'duplicate', thoughtId: same.t.id, nodeId: same.t.nodeId, basis: 'similar', reason: `همین را در «فکر» داری: «${clipT(same.t.text)}»${same.t.nodeId ? ` در بخش «${labelOf(ctx.nodes, same.t.nodeId, '')}»` : ''}.` };
     // what it continues: the thought the answer named, else the thoughts the request was made from
@@ -283,7 +282,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const byId = new Map(ctx.objects.map((o) => [o.id, o]));
   const placed = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
   const placeNote = meta.place && !placed ? ` بخش «${meta.place}» که در متن آمده پیدا نشد.` : '';
-  const sameText = (o: ContextObject) => norm(`${o.title}\n${o.content}`) === norm(`${block.title}\n${body}`) || norm(o.content) === norm(body);
+  const sameText = (o: ContextObject) => normalizeFa(`${o.title}\n${o.content}`) === normalizeFa(`${block.title}\n${body}`) || normalizeFa(o.content) === normalizeFa(body);
   let unknownRef = '';
 
   // ۱) the explicit reference
@@ -320,9 +319,9 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const pre0 = unknownRef ? `${unknownRef} ` : '';
   // the same TEXT under another title is another item («ساعت کاری دفتر تهران / شیراز: از ۹ تا ۵»): the title counts too, unless
   // the item's title is only the start of its own text (an item without a heading of its own)
-  const titleFromBody = !block.title.trim() || norm(body).startsWith(norm(block.title.replace(/…$/, '')));
-  const sameItem = (o: ContextObject) => norm(`${o.title}\n${o.content}`) === norm(`${block.title}\n${body}`)
-    || ((norm(o.content) === norm(body) || sameStatement(body, o.content)) && (titleFromBody || sameStatement(block.title, o.title)));
+  const titleFromBody = !block.title.trim() || normalizeFa(body).startsWith(normalizeFa(block.title.replace(/…$/, '')));
+  const sameItem = (o: ContextObject) => normalizeFa(`${o.title}\n${o.content}`) === normalizeFa(`${block.title}\n${body}`)
+    || ((normalizeFa(o.content) === normalizeFa(body) || sameStatement(body, o.content)) && (titleFromBody || sameStatement(block.title, o.title)));
   // the same item is a fact about the text, so it is looked for in everything she has, not only in the pack; and when nothing is
   // found the reason says only where the item goes, never «تازه است»: another wording of it may well be there (decisions §۹۲)
   const same = best && sameItem(best.o) ? best.o : ctx.objects.find((o) => live(o) && o.content.trim() && sameItem(o));

@@ -14,12 +14,12 @@ import { rowCells } from './tableRow';
 import { tehranDay } from './tehranDate';
 import { lineHash } from './thinkingMarkers';
 import { truthLabel } from './typedKind';
+import { FENCE_LINE } from './lineShape';
 
 export interface OutputPart { key: string; /** exactly as it stands in the text */ markdown: string; kind: 'text' | 'item' | 'row'; /** the heading it stands under */ heading?: string; /** a row of a table: which table of the text, and its head (the names of the columns and the rule under them) */ table?: { n: number; head: string; columns: string[] } }
 
 const HEADING = /^#{1,6}\s+(.*?)\s*#*$/;
 const BULLET = /^(?:[-*+•–—]|[\d۰-۹٠-٩]+[.)])\s+/;
-const FENCE = /^\s*(?:```|~~~)/;
 const plainHeading = (s: string) => s.replace(/[*_`]/g, '').trim();
 
 const RULE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -47,7 +47,7 @@ export function partsOf(content: string): OutputPart[] {
   const start = (kind: 'text' | 'item' | 'table', line: string) => { close(); open = { kind, lines: [line] }; };
   for (const line of content.replace(/\r\n?/g, '\n').split('\n')) {
     const now = open as { lines: string[]; kind: 'text' | 'item' | 'table' } | null;
-    if (FENCE.test(line)) { if (fenced) { now?.lines.push(line); close(); } else start('text', line); fenced = !fenced; continue; }
+    if (FENCE_LINE.test(line)) { if (fenced) { now?.lines.push(line); close(); } else start('text', line); fenced = !fenced; continue; }
     if (fenced) { now?.lines.push(line); continue; }
     const h = HEADING.exec(line);
     if (h) { close(); heading = plainHeading(h[1]) || undefined; continue; }

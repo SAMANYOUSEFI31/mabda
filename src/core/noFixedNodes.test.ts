@@ -7,9 +7,7 @@ import { computeStaleAssets } from './impactEngine';
 import { buildAiRequest, REQUEST_KINDS } from './aiRequest';
 import { buildContextPack } from './contextPack';
 import { contextDoc } from './contextMarkdown';
-import { buildMapModel } from './mapModel';
 import { buildScene } from './canvasScene';
-import { buildChangeDigest } from './changeDigest';
 import { defaultNodeId, flatten, treeOrder } from './nodeTree';
 import { DEFAULT_TREE_NODES } from './specs';
 import type { ContextObject, TreeNode } from '../types';
@@ -54,16 +52,15 @@ test('the old root is gone and a node is renamed: no engine, request or view nee
       assert.ok(r.markdown.includes('<documents'), `${k.kind}/${scope}`);
     }
   }
-  // Context pack, document, map, board, canvas, digest, search
+  // Context pack, document, canvas
   const pack = buildContextPack({ packId: 'p', workspaceName: 'x', nodes: tree, objects, relationships: d.relationships, spec: d.specs[0], now: NOW });
   assert.ok(pack.markdown.includes('بستهٔ Context'));
   assert.ok(contextDoc({ nodes: tree, objects }).markdown.length > 0);
-  buildMapModel({ nodes: tree, objects, relationships: d.relationships, deliverables: d.deliverables, reviewIds: new Set(), staleAssetIds: new Set(), now: NOW } as never);
   for (const layout of ['overview', 'free'] as const) {
     const sc = buildScene(layout, { nodes: tree, objects, relationships: d.relationships, deliverables: d.deliverables, notes: d.notes, canvas: d.canvas, reviewIds: new Set(), staleAssetIds: new Set(), now: NOW }, {});
     assert.ok(sc.items.length > 0, layout);
+    if (layout === 'overview') assert.ok(sc.edges.some((e) => e.kind === 'dependency'), 'the lines are drawn on any tree');
   }
-  buildChangeDigest({ changes: d.changes, objects, relationships: d.relationships, deliverables: d.deliverables });
   assert.deepEqual(treeOrder(tree)[0], 'svc');
   assert.ok(flatten(tree).length === tree.length);
 });

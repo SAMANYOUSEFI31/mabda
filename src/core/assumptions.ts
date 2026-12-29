@@ -22,8 +22,6 @@ export const ASSUMPTION_RULE = 'این‌ها فرض‌اند، نه واقعی�
 export const REJECTED_RULE = 'این گزینه‌ها بررسی و رد شده‌اند. دوباره پیشنهادشان نکن مگر کاربر خودش بخواهد.';
 
 export const isAssumption = (o: Pick<ContextObject, 'assumption' | 'status'>) => o.assumption === true && isActiveContext(o);
-/** confirmed KNOWLEDGE: Confirmed and not an assumption */
-export const isEstablished = (o: Pick<ContextObject, 'assumption' | 'status'>) => o.status === 'Confirmed' && o.assumption !== true;
 
 export interface RejectedOption { objectId: string; objectTitle: string; title: string; reason: string }
 /** options that were weighed and rejected, from live Decisions (a superseded decision's rejections are history, not a rule) */

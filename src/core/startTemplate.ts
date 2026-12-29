@@ -13,7 +13,6 @@
  */
 
 import type { ContextType, TreeNode } from '../types';
-import { defaultNodeId } from './nodeTree';
 import { KIND_ORDER } from './kinds';
 
 export const TEMPLATE_SCHEMA = 1;
@@ -37,7 +36,8 @@ const TYPES: ContextType[] = KIND_ORDER;
 const MAX_NODES = 200, MAX_SAMPLES = 400, MAX_DEPTH = 8, MAX_TEXT = 4000;
 const str = (v: unknown, max = 300) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
 
-/** a template from untrusted JSON: a valid one, or the plain reason it is not */
+/** a template from untrusted JSON: a valid one, or the plain reason it is not. No page calls this or `exportTemplate` yet: they are kept for
+ *  giving a layout to a friend as a file, an open idea («وارد کردن قالب از فایل و بازار قالب», docs/decisions/later.md) */
 export function parseTemplate(input: unknown): { ok: true; template: StartTemplate } | { ok: false; reason: string } {
   let raw: unknown = input;
   if (typeof input === 'string') { try { raw = JSON.parse(input); } catch { return { ok: false, reason: 'فایل قالب درست خوانده نشد.' }; } }
@@ -96,11 +96,6 @@ export function planNodes(t: StartTemplate, existing: TreeNode[], underId: strin
   };
   walk(t.nodes, underId, base);
   return out;
-}
-
-/** where a sample goes: its template node when that was just created, else a node of the workspace by that id, else the default place */
-export function sampleNode(sample: TemplateSample, created: Map<string, string>, nodes: TreeNode[]): string {
-  return created.get(sample.node) ?? (nodes.some((n) => n.id === sample.node) ? sample.node : defaultNodeId(nodes));
 }
 
 /** a template as a plain JSON file (the inverse of `parseTemplate`) */

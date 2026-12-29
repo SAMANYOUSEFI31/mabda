@@ -5,14 +5,15 @@
  */
 
 import { nowMs } from './clock';
-import type { ContextObject, ContextRelationship, ContextStatus, ContextType, TreeNode, ContextState } from '../types';
-import { byOrder, childrenOf, primaryDepth, primarySections, subtreeIds } from './nodeTree';
+import type { ContextObject, ContextRelationship, TreeNode, ContextState } from '../types';
+import { byOrder, childrenOf, subtreeIds } from './nodeTree';
 import { exceptionsOf, reachOf } from './effectiveContext';
 import { reachWhere } from './packScope';
 import { isActiveContext, stateOf } from './contextStatus';
 import { isExpired } from './validity';
 import { hasReachChoice, kindWord } from './kinds';
 import { joinNames } from './said';
+import { FENCE_LINE } from './lineShape';
 
 const STATUS_FA: Record<ContextState, string> = {
   Confirmed: 'تأییدشده', Proposed: 'پیشنهادی (تأییدنشده)', 'Needs Review': 'قدیمی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی',
@@ -32,7 +33,7 @@ const heading = (level: number, text: string) => `${'#'.repeat(Math.min(6, Math.
 export function nestHeadings(text: string, top: number): string {
   const lines = text.split('\n');
   let fence = false;
-  const isHead: boolean[] = lines.map((l) => { if (/^\s*(```|~~~)/.test(l)) { fence = !fence; return false; } return !fence && /^ {0,3}#{1,6}\s/.test(l); });
+  const isHead: boolean[] = lines.map((l) => { if (FENCE_LINE.test(l)) { fence = !fence; return false; } return !fence && /^ {0,3}#{1,6}\s/.test(l); });
   const levels = lines.filter((_, i) => isHead[i]).map((l) => /^ {0,3}(#{1,6})/.exec(l)![1].length);
   if (!levels.length) return text;
   const shift = Math.max(1, Math.min(6, top)) - Math.min(...levels);
@@ -157,50 +158,16 @@ export function contextDoc(input: { nodes: TreeNode[]; objects: ContextObject[];
   return { markdown: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', outline: ctx.outline, written: nodeId ? written.has(nodeId) : written.size > 0 };
 }
 
-/** Markdown of a node and everything under it (`nodeId` omitted = the whole tree under `title`). */
-export function contextToMarkdown(input: { nodes: TreeNode[]; objects: ContextObject[]; nodeId?: string; title?: string } & DocOptions): string {
-  return contextDoc(input).markdown;
-}
-
-/** a section of the document that is its own tab: the first-level sections of the tree */
-export interface DocTab { id: string; nodeId: string; label: string; /** the root's own objects (not its children) */ own?: boolean; /** the whole document in one (NEW-07): read, copy or download all sections at once */ whole?: boolean }
+/** what the document view shows: one section with everything under it, or the whole document (NEW-07) */
+export interface DocTab { id: string; nodeId: string; label: string; whole?: boolean }
 
 export const WHOLE_TAB_ID = 'whole';
-/** «کل سند» as the last tab, only when there is more than one tab (with one, that tab already is the whole document) */
-export const withWholeTab = (tabs: DocTab[]): DocTab[] => (tabs.length > 1 ? [...tabs, { id: WHOLE_TAB_ID, nodeId: '', label: 'کل سند', whole: true }] : tabs);
 
 /**
- * Suggestions that wait in a tab's scope. The document is only approved truth (LOGIC-02), so a new person whose knowledge is all
+ * Suggestions that wait in what is shown. The document is only approved truth (LOGIC-02), so a new person whose knowledge is all
  * still «پیشنهاد» would read empty sections and think it was lost; the reader says how many wait and where, without writing them in.
  */
 export function pendingInTab(tab: DocTab, nodes: TreeNode[], objects: ContextObject[]): number {
-  const scope = tab.whole ? null : new Set(tab.own ? [tab.nodeId] : subtreeIds(nodes, tab.nodeId));
+  const scope = tab.whole ? null : new Set(subtreeIds(nodes, tab.nodeId));
   return objects.filter((o) => o.status === 'Proposed' && !o.sample && (!scope || scope.has(o.nodeId))).length;
-}
-
-/**
- * Tabs = the first-level sections. With one root (the usual tree) they are the root's children; the root's own objects get a
- * leading tab, named as the root is named everywhere else (the outline, the overview, the structure heading), only if it has any.
- * One thing, one name (Nielsen 4, decisions §۵۳ پس از ممیزی): an invented «کلیات» here and the user's own label there read as two places.
- * With several roots, each root is a tab.
- */
-export function docTabs(nodes: TreeNode[], objects: ContextObject[], now?: Date | string | number): DocTab[] {
-  // the main sections are the tabs (primarySections: the same rule as the sidebar, the outline and the overview, §۵۳ ۷)
-  const tabs = primarySections(nodes).map((k) => ({ id: k.id, nodeId: k.id, label: k.label }));
-  if (primaryDepth(nodes) === 0) return tabs;
-  const root = childrenOf(nodes, undefined)[0];
-  const hasOwn = objects.some((o) => o.nodeId === root.id && inDocument(o, now));
-  return hasOwn ? [{ id: root.id, nodeId: root.id, label: root.label, own: true }, ...tabs] : tabs;
-}
-
-/** which tab holds an anchor (`n-…` / `o-…`), for permalinks */
-export function tabOfAnchor(anchor: string, tabs: DocTab[], nodes: TreeNode[], objects: ContextObject[]): DocTab | undefined {
-  const nodeIdOf = anchor.startsWith('n-') ? anchor.slice(2) : anchor.startsWith('o-') ? objects.find((o) => o.id === anchor.slice(2))?.nodeId : undefined;
-  if (!nodeIdOf) return undefined;
-  const up = new Set<string>(); let cur = nodes.find((n) => n.id === nodeIdOf);
-  while (cur && !up.has(cur.id)) { up.add(cur.id); cur = cur.parentId ? nodes.find((n) => n.id === cur!.parentId) : undefined; }
-  // the nearest tab on the way up; the root's own tab only holds objects of the root itself
-  const own = tabs.find((t) => t.own);
-  if (own && nodeIdOf === own.nodeId) return own;
-  return tabs.find((t) => !t.own && !t.whole && up.has(t.nodeId));
 }

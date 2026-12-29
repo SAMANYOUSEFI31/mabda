@@ -21,7 +21,7 @@ import { dependencyEdges } from './decisionGraph';
 import { redundantLinks } from './dependencyReduction';
 import { stronglyConnected, layersOf } from './graphAlgo';
 import { isProposal } from './contextStatus';
-import { EDGE_LABEL } from './mapModel';
+import { EDGE_LABEL } from './sceneEdges';
 import { badges, extract } from './sceneParts';
 import { childrenOf, primaryDepth } from './nodeTree';
 import { openThoughts } from './thinkingSpace';
@@ -240,11 +240,6 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
     summary: { objects: items.length, assets: 0, notes: 0 },
     overview: { rows, rowEdges: [...pair.values()].sort((a, b) => a.id.localeCompare(b.id)), hiddenEmptyRows, layers: layerCount },
   };
-}
-
-/** every row's «how many depend on X» for one row: the rows that rest on it, most first (the answer to «کدام بخش‌ها به ارسال وابسته‌اند؟») */
-export function rowsDependingOn(scene: Scene, rowId: string): Array<{ rowId: string; count: number }> {
-  return (scene.overview?.rowEdges ?? []).filter((e) => e.from === rowId).map((e) => ({ rowId: e.to, count: e.count })).sort((a, b) => b.count - a.count || a.rowId.localeCompare(b.rowId));
 }
 
 export type { ContextRelationship, GeneratedDeliverable, Note };

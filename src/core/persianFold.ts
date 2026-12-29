@@ -1,3 +1,11 @@
+/** Persian (۰-۹) and Arabic-Indic (٠-٩) digits as Latin ones: the one reader of digits. One character for one character. */
+export const latinDigits = (s: string): string => s
+  .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+  .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+
+/** the letters an Arabic keyboard writes for ی and ک, as Persian ones */
+export const persianKeys = (s: string): string => s.replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+
 /**
  * One Persian character fold shared by every matcher (title/slot matching, mentions, contradictions, retrieval, search).
  * Goal: the same word typed in any common keyboard/encoding variant compares equal. Check: persianFold.test.ts.
@@ -9,13 +17,11 @@
  * Any word list compared with folded text is folded the same way (`foldList`), or «آن» would never meet «ان».
  */
 export function persianFold(s: string): string {
-  return s
+  return latinDigits(persianKeys(s))
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[\u200c\u200e\u200f]/g, ' ')
-    .replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
+    .replace(/[ىئ]/g, 'ی').replace(/[ۀة]/g, 'ه')
     .replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و')
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .toLowerCase();
 }
 

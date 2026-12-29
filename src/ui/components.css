@@ -363,10 +363,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* a person's words take their direction LINE BY LINE (the Unicode bidi «first strong letter» rule, per paragraph): a Persian line
    reads from the right, an English line, a URL or a code from the left, in the same box, with nothing to switch. `dir="auto"`
    would decide the whole box from its first letter (and an empty box would take the Latin direction); `plaintext` decides each line and
-   an empty box keeps the page's direction. The same for every multi-line text shown as she wrote it (pre-wrap / pre-line), and
-   for a formatted paragraph whose lines she broke herself (`.mb-bidi-lines`, MarkdownImpl) */
+   an empty box keeps the page's direction. The same for every multi-line text shown as she wrote it (pre-wrap / pre-line) */
 .mb-field__input:is(textarea,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color])),
-.whitespace-pre-wrap,.whitespace-pre-line,.mb-bidi-lines{unicode-bidi:plaintext;text-align:start}
+.whitespace-pre-wrap,.whitespace-pre-line{unicode-bidi:plaintext;text-align:start}
 .mb-field__input[data-force~=hover]{border-color:var(--field-border-hover)}@media (hover:hover){.mb-field__input:hover:not(:disabled){border-color:var(--field-border-hover)}}
 .mb-field__input:focus-visible{border-color:var(--border-focus)}
 .mb-field.is-invalid .mb-field__input{border-color:var(--field-border-invalid);box-shadow:inset 0 0 0 var(--border-width-thin) var(--field-border-invalid)}
@@ -455,17 +454,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    after it: focus rings at the edge and pinned bars are untouched once the view has arrived; overflow: clip is no scroll container) */
 @keyframes mb-axis-from-left{from{opacity:0;translate:calc(var(--distance-lg) * -1) 0;overflow-x:clip}to{overflow-x:clip}}
 @keyframes mb-axis-from-right{from{opacity:0;translate:var(--distance-lg) 0;overflow-x:clip}to{overflow-x:clip}}
-/* a part that opens in place (motion.md «بازشدن ردیف و بخش»): its height grows from nothing with ease-standard while its content
-   fades in 40 later, so what is under it is pushed, not thrown. Only where the browser can grow to «auto» (interpolate-size);
-   elsewhere it simply appears, as before. Closing is still immediate. «کاهش حرکت»: no growth, a fade only. */
-@supports (interpolate-size:allow-keywords){
-  .mb-reveal{interpolate-size:allow-keywords;overflow:clip;min-block-size:0;transition:block-size var(--duration-base) var(--ease-standard),opacity var(--duration-base) var(--ease-standard) calc(var(--duration-instant) / 2)}
-  @starting-style{.mb-reveal{block-size:0;opacity:0}}
-}
-/* «کاهش حرکت»: a height that grows is not a travel a token can shorten; only the fade stays (structural, motion.md «کاهش حرکت») */
-@media (prefers-reduced-motion:reduce){.mb-reveal{transition-property:opacity}}
-/* a large part that opens in place (Home «جزئیات بیشتر»): too tall to grow without throwing the page, so it only settles in — a fade
-   and 4px, base (motion.md «ورود»); the page then brings it into view. «کاهش حرکت»: the 4px is zero, a fade only. */
+/* a row just added by a person's own act settles in: a fade and 4px, base (motion.md «ورود»). «کاهش حرکت»: the 4px is zero, a fade only. */
 .mb-appear{animation:mb-in var(--duration-base) var(--ease-enter)}
 /* ---------- Tabs / Segmented: a sunken track, the chosen one is a raised key ---------- */
 .mb-tabs-wrap{min-inline-size:0;max-inline-size:100%}
@@ -860,9 +849,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-drawer{animation:mb-panel-ltr var(--duration-moderate) var(--ease-enter)}
 [dir=ltr] .mb-drawer{animation-name:mb-panel}
 .mb-drawer-scrim{animation:mb-fade var(--duration-base) var(--ease-standard)}
-/* §۳۶: a sideways strip of chips shows no bar of its own; the cut chip at the edge is the cue */
-.mb-chip-strip{scrollbar-width:none;overscroll-behavior-inline:contain}
-.mb-chip-strip::-webkit-scrollbar{display:none}
 /* §۳۳: the space name over the page once its title has scrolled away, rail only */
 .mb-rail-title{position:fixed;inset-block-start:0;inset-inline-start:calc(max(0px,(100% - var(--container-shell)) / 2) + var(--sidebar-rail));inset-inline-end:max(0px,calc((100% - var(--container-shell)) / 2));z-index:var(--layer-chrome);animation:mb-rail-title-in var(--duration-fast) var(--ease-enter)}
 @keyframes mb-rail-title-in{from{opacity:0}}
@@ -1047,7 +1033,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
  * skeleton holds still, the spinner keeps turning (it is the only sign of work). The rule is the TOKENS: every distance, scale and
  * amplitude a component moves by is a token (or × --motion-amp), so a component writes no condition of its own. A condition is
  * written only where the movement is structural and no token can shorten it, each saying why: a sheet that travels its own height
- * (below), a height or width that changes (.mb-reveal, the toast's collapse, the sidebar), travel by measured geometry (the canvas,
+ * (below), a height or width that changes (the toast's collapse, the sidebar), travel by measured geometry (the canvas,
  * the tour). reducedMotion.test.ts holds this. */
 @media (prefers-reduced-motion:reduce){
   :root{--motion-amp:0;--distance-sm:0px;--distance-md:0px;--distance-lg:0px;--scale-enter:1;--scale-press:1;--duration-base:var(--duration-fast);--duration-moderate:var(--duration-fast);--duration-slow:var(--duration-fast);--duration-stagger:0ms;scroll-behavior:auto}

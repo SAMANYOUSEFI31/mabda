@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOverviewScene, rowOfNode, rowsDependingOn, QUANTUM, CARD_W, GUTTER, PAD } from './swimlane';
+import { buildOverviewScene, rowOfNode, QUANTUM, CARD_W, GUTTER, PAD } from './swimlane';
 import { buildScene } from './canvasScene';
 import type { SceneInput } from './canvasScene';
 import type { ContextObject, ContextRelationship, Note, TreeNode } from '../types';
@@ -99,7 +99,6 @@ test('row counters and the one-counted-line-per-pair-of-rows data that the zoome
   const re = s.overview!.rowEdges;
   assert.equal(re.length, 1);
   assert.deepEqual([re[0].from, re[0].to, re[0].count], ['ship', 'sub', 4], 'several lines are ONE line with a count');
-  assert.deepEqual(rowsDependingOn(s, 'ship'), [{ rowId: 'sub', count: 4 }]);
 });
 
 test('suggestions appear only with «در راه»; filters keep one kind', () => {

@@ -61,7 +61,7 @@
 | ساخت Context | بسته و درخواست برای AI: دامنه + «چه آمد / چه نیامد» | `contextPack.ts`، `packScope.ts`، `scopeExplain.ts`، `server/db/packs.ts`، `aiContext.ts` |
 | نگاشت ورودی | پاسخ بیرونی ← مقصد درست، فقط با نشانهٔ صریح و قاعده | `answerParser.ts`، `answerMapping.ts`، `knowledgeBatch.ts`، `thoughtBatch.ts`، `batchLines.ts` |
 | گسترهٔ تضاد و کمبود | Gap، Readiness، تناقض | `contextEngine.ts`، `contradictionCandidates.ts`، `pairBlocking.ts`، `judgePolicy.ts` |
-| مقایسه | حقیقت در دو لحظه، «اگر تأیید کنم» (بازبینی هفتگی حذف شد، `decisions` §۷۴) | `truthCompare.ts`، `changeDigest.ts` |
+| مقایسه | حقیقت در دو لحظه، «اگر تأیید کنم» (بازبینی هفتگی حذف شد، `decisions` §۷۴) | `truthCompare.ts` |
 
 ## ۵. قابلیت‌ها (به اسم کار)
 
@@ -286,10 +286,10 @@
 | دانش و حقیقت | `effectiveContext`، `contextStatus`، `contextEngine`، `knowledgeGuess`، `assumptions`، `redlineExamples`، `provenance`، `versionHistory`، `truthCompare`، `textDiff` | حل دانش مؤثر، Gap و Readiness، منشأ، مقایسهٔ منبع |
 | رابطه و تصمیم | `decisionGraph`، `decisionOrder`، `openDecisions`، `decisionOptions`، `impactEngine`، `influence`، `dependencyReduction`، `graphAlgo`، `specGraph`، `relationPlan`، `connectRules`، `pairBlocking`، `contradictionCandidates` | پخش اثر، ترتیب و گروه تصمیم‌ها، تناقض |
 | فکر و یادداشت | `thinkingMarkers`، `noteRecord`، `thinkingSpace`، `thoughts`، `thoughtAbout`، `thoughtBatch`، `mentions`، `batchLines`، `homeActions`، `upkeep` | تجزیهٔ خط، «فکر باز» (`openThoughts`)، ارتقا، نگاشت ورودی |
-| بوم | `canvasScene`، `canvasModel`، `canvasFrames`، `canvasHistory`، `canvasLod`، `swimlane`، `lineage`، `mapModel`، `sceneParts`، `edgeRouting`، `jsonCanvas`، `nodeFocus`، `scopeMove`، `nodeMove` | ساخت صحنه (نمایش، نه ذخیره) |
+| بوم | `canvasScene`، `canvasModel`، `canvasFrames`، `canvasHistory`، `canvasLod`، `swimlane`، `lineage`، `sceneEdges`، `sceneParts`، `edgeRouting`، `jsonCanvas`، `nodeFocus`، `scopeMove`، `nodeMove` | ساخت صحنه (نمایش، نه ذخیره) |
 | ساخت Context و ورودی | `contextPack`، `packScope`، `scopeExplain`، `proposalContext`، `retrieval`، `aiRequest`، `answerParser`، `answerMapping`، `knowledgeBatch`، `blocks`، `contextMarkdown`، `tokens` | بسته و درخواست برای AI، نگاشت پاسخ بیرونی |
 | ساختار و کاربرد | `nodeTree`، `specs`، `specLibrary`، `starters`، `startTemplate`، `templates`، `quickStartSummary`، `seedData`، `demoData`، `removal`، `globalSearch` | درخت، شروع‌های آماده، حذف و برگرداندن |
-| تاریخچه | `changeLog`، `changeDigest`، `inheritNotice` | Change log |
+| تاریخچه | `changeLog`، `inheritNotice` | Change log |
 | پایش (معنا روی حقیقت) | `metrics`، `metricsText` | عدد یک واقعیت، با تاریخچه و یادآوری آرام |
 | سقف منصفانه، سهمیه، هزینه | `limits`، `usage`، `ledger`، `costReport`، `judgePolicy`، `visibleFeatures` | سقف‌ها برای همه یکسان؛ فقط `limits.ts` عددها را دارد؛ پلن و اعتبار نیست |
 

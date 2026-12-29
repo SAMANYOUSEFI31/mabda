@@ -3,6 +3,7 @@
  * Only the user's own choices change the chunks; the full source text is kept whole on the server whatever she does here,
  * so merging, splitting or leaving a chunk out never loses anything.
  */
+import { HEADING_LINE } from './lineShape';
 export interface ImportChunk {
   id: string;
   text: string;
@@ -13,10 +14,9 @@ export interface ImportChunk {
   suggestions?: Array<{ slot: string; label: string; targetId?: string; score?: number }>;
 }
 
-const HEADING_LINE = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/;
 const firstHeading = (text: string): string | undefined => {
   const line = text.split('\n').find((l) => l.trim());
-  return line ? HEADING_LINE.exec(line)?.[1]?.trim() || undefined : undefined;
+  return line ? HEADING_LINE.exec(line)?.[2]?.trim() || undefined : undefined;
 };
 
 /** chunk `id` + the one after it → one chunk (the first one's heading and hint win); no next chunk = unchanged */

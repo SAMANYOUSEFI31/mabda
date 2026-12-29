@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { findsAll, opensWithTitle, persianFold } from './persianFold';
 import { normalizeFa } from './contextEngine';
 import { normalizeText } from './retrieval';
@@ -41,4 +43,18 @@ test('opensWithTitle: the text begins with every word of the title (whole, or it
   assert.ok(!opensWithTitle('قیمت', 'قیمت‌گذاری بر پایهٔ ارزش است'), 'a word cut in the middle is another word');
   assert.ok(!opensWithTitle('مخاطب اصلی', 'فریلنسرها مخاطب اصلی‌اند'));
   assert.ok(!opensWithTitle('', 'متن'));
+});
+
+test('digits and Arabic-keyboard letters are read in one place only: a second reader would miss what the first one learns', () => {
+  const own = new Set([
+    'src/core/persianFold.ts',
+    'src/core/passwordRules.ts', // its form is inside stored password hashes: it may never change with the others
+    'server/db/migrations.ts', // each migration keeps the rule of its day
+    'server/intelligence/math.ts', // inside stored hashes, like the password
+    'src/ui/Overlay.tsx', // the filter of a menu
+  ]);
+  const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'server', 'server.ts'], { encoding: 'utf8' }).split('\n')
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !own.has(f));
+  const reads = /0x0?6f0|0x0?660|replace\(\/\[(?:۰-۹|٠-٩)|'[۰٠]': ?'0'|replace\(\/(?:\[[^\]]*ي[^\]]*\]|ي|ك)\/g/i;
+  assert.deepEqual(files.filter((f) => reads.test(readFileSync(f, 'utf8'))), [], 'use latinDigits, persianKeys or persianFold of src/core/persianFold.ts');
 });

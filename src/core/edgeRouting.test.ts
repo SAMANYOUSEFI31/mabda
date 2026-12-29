@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attachPoint, createRouter, facingSides, pathHitsAny, placeLabel, rectsMeet, roundedPath, routeBounds, routeEdge, routeEdges, segmentHitsRect } from './edgeRouting.ts';
+import { attachPoint, createRouter, facingSides, pathHitsAny, placeLabel, rectsMeet, roundedPath, routeBounds, routeEdge, segmentHitsRect } from './edgeRouting.ts';
 import type { Rect, Route } from './edgeRouting.ts';
 
 const R = (x: number, y: number, w = 220, h = 64): Rect => ({ x, y, w, h });
 const segsOf = (r: Route) => r.points.slice(1).map((p, i) => [r.points[i], p] as const);
 const orthogonal = (r: Route) => segsOf(r).every(([p, q]) => Math.abs(p.x - q.x) < 0.01 || Math.abs(p.y - q.y) < 0.01);
 const monotonic = (vals: number[]) => vals.every((v, i) => i === 0 || v >= vals[i - 1] - 0.01) || vals.every((v, i) => i === 0 || v <= vals[i - 1] + 0.01);
+
+/** every line of the board, by the router the canvas uses */
+const routeAll = (...a: Parameters<typeof createRouter>) => { const r = createRouter(...a); return new Map([...r.ids].map((id) => [id, r.route(id)!])); };
 
 test('cards stacked on each other: the facing sides (bottom → top), no hook', () => {
   const a = R(0, 0), b = R(10, 140);
@@ -100,7 +103,7 @@ test('two edges between the same cards do not sit on each other (lanes); many ed
   const xs = (r: Route) => r.points.map((p) => p.x);
   assert.notDeepEqual(xs(l0), xs(l1));
   const cards = new Map<string, Rect>([['p', R(0, 0)], ['q', R(0, 200)], ['r', R(300, 220)], ['s', R(-300, 220)]]);
-  const rs = routeEdges([{ id: 'pq1', from: 'p', to: 'q' }, { id: 'pq2', from: 'p', to: 'q' }, { id: 'pr', from: 'p', to: 'r' }, { id: 'ps', from: 'p', to: 's' }], cards);
+  const rs = routeAll([{ id: 'pq1', from: 'p', to: 'q' }, { id: 'pq2', from: 'p', to: 'q' }, { id: 'pr', from: 'p', to: 'r' }, { id: 'ps', from: 'p', to: 's' }], cards);
   assert.equal(rs.size, 4);
   const pq1 = rs.get('pq1')!, pq2 = rs.get('pq2')!;
   assert.notEqual(pq1.start.x, pq2.start.x, 'separate attachment points on the same side');
@@ -126,7 +129,7 @@ test('slots are clamped inside the side; the rounded path starts and ends exactl
 test('two detours that would run along the same corridor get separate lanes (algorithm review #10)', () => {
   const rects = new Map([['a1', R(0, 0, 100, 40)], ['b1', R(400, 0, 100, 40)], ['a2', R(0, 100, 100, 40)], ['b2', R(400, 100, 100, 40)]]);
   const wall = R(230, -50, 40, 1000);
-  const routes = routeEdges([{ id: 'e1', from: 'a1', to: 'b1' }, { id: 'e2', from: 'a2', to: 'b2' }], rects, { obstacles: [...rects.values(), wall] });
+  const routes = routeAll([{ id: 'e1', from: 'a1', to: 'b1' }, { id: 'e2', from: 'a2', to: 'b2' }], rects, { obstacles: [...rects.values(), wall] });
   const r1 = routes.get('e1')!, r2 = routes.get('e2')!;
   assert.ok(r1.detour && r2.detour);
   const horizontals = (r: Route) => segsOf(r).filter(([p, q]) => Math.abs(p.y - q.y) < 0.01 && Math.abs(p.x - q.x) > 50).map(([p, q]) => ({ y: p.y, lo: Math.min(p.x, q.x), hi: Math.max(p.x, q.x) }));
@@ -139,7 +142,7 @@ test('two detours that would run along the same corridor get separate lanes (alg
 test('router: a line is the same whichever lines are asked for, and in whatever order (panning never moves a line)', () => {
   const rects = new Map<string, Rect>([['a', R(0, 0)], ['b', R(0, 1200)], ['c', R(400, 0)], ['d', R(400, 1200)], ['e', R(0, 600)]]);
   const edges = [{ id: 'ab', from: 'a', to: 'b' }, { id: 'ad', from: 'a', to: 'd' }, { id: 'cb', from: 'c', to: 'b' }, { id: 'eb', from: 'e', to: 'b' }];
-  const all = routeEdges(edges, rects);
+  const all = routeAll(edges, rects);
   const one = createRouter(edges, rects);
   assert.equal(one.route('ab')!.d, all.get('ab')!.d, 'asked alone, the line takes its slot among ALL the lines on that side');
   const back = createRouter(edges, rects);
@@ -190,7 +193,7 @@ test('a column of stacked cards: a line from the top card to the bottom one goes
   assert.ok(orthogonal(r));
   // several such lines from the same column take separate corridors (one line never hides another)
   const rects = new Map(col.map((c, i) => [`c${i}`, c] as const));
-  const routes = routeEdges([{ id: 'x', from: 'c0', to: 'c5' }, { id: 'y', from: 'c1', to: 'c4' }], rects);
+  const routes = routeAll([{ id: 'x', from: 'c0', to: 'c5' }, { id: 'y', from: 'c1', to: 'c4' }], rects);
   const xs = [...routes.values()].map((q) => q.points[1].x);
   assert.notEqual(xs[0], xs[1]);
 });

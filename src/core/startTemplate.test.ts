@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { exportTemplate, parseTemplate, planNodes, sampleNode, templateTree, TEMPLATE_SCHEMA } from './startTemplate';
+import { exportTemplate, parseTemplate, planNodes, templateTree, TEMPLATE_SCHEMA } from './startTemplate';
 import type { StartTemplate } from './startTemplate';
 import { DEFAULT_START, DEFAULT_TREE_NODES } from './specs';
 import { ALL_START_TEMPLATES } from './spaceTemplates';
@@ -45,14 +45,6 @@ test('planNodes: nodes of a template under any node, orders after the siblings, 
   const p = planNodes(T, tree, 'r', (k) => `n_${k}`);
   assert.deepEqual(p.map((n) => [n.id, n.parentId, n.order]), [['n_a', 'r', 5], ['n_b', 'n_a', 0]]);
   assert.deepEqual(planNodes(T, tree, undefined, (k) => k).map((n) => [n.id, n.parentId, n.order]), [['a', undefined, 1], ['b', 'a', 0]], 'a new root goes after the existing roots');
-});
-
-test('sampleNode: its own node, else a node of the workspace by that hint, else the default place', () => {
-  const nodes: TreeNode[] = [{ id: 'r', label: 'ریشه', description: '', order: 0 }, { id: 'q', label: 'q', description: '', parentId: 'r', order: 0 }];
-  const s = (node: string) => ({ node, type: 'Fact' as const, title: 't', content: 'c' });
-  assert.equal(sampleNode(s('k'), new Map([['k', 'made']]), nodes), 'made');
-  assert.equal(sampleNode(s('q'), new Map(), nodes), 'q');
-  assert.equal(sampleNode(s('offer'), new Map(), nodes), 'r', 'the hinted node is gone → the first root');
 });
 
 test('start templates and a saved node are the SAME format; a saved node round-trips through the file format', () => {

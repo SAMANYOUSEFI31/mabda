@@ -137,29 +137,6 @@ export function buildCanvasModel(input: CanvasInput): CanvasModel {
   return { columns, rows_: rowsKind, cards: [...cells.values()].flat(), rows, lanes, width: lanes.length * laneW + (lanes.length - 1) * LANE_GAP, height: Math.max(0, y - GAP), cells };
 }
 
-export interface DropTarget { lane: string; nodeId: string; /** position inside the cell (0 = first) */ index: number; before?: CanvasCard; after?: CanvasCard }
-
-/** which cell and slot a point (in canvas coordinates) falls on; undefined outside every row/lane. `ignore` = the card being dragged. */
-export function dropTarget(model: CanvasModel, px: number, py: number, ignore?: string): DropTarget | undefined {
-  const band = model.lanes.find((b) => px >= b.x - LANE_GAP / 2 && px <= b.x + b.w + LANE_GAP / 2);
-  const row = model.rows.find((r) => py >= r.y - GAP / 2 && py <= r.y + r.h + GAP / 2);
-  if (!band || !row) return undefined;
-  const list = (model.cells.get(cellKey(band.lane, row.nodeId)) ?? []).filter((c) => c.objectId !== ignore);
-  const index = list.filter((c) => c.y + c.h / 2 < py).length;
-  return { lane: band.lane, nodeId: row.nodeId, index, before: list[index - 1], after: list[index] };
-}
-
-/** the neighbours of a card in its own cell (what an undo needs to put it back) */
-export function neighboursOf(model: CanvasModel, objectId: string): { lane: string; nodeId: string; beforeId?: string; afterId?: string } | undefined {
-  const card = model.cards.find((c) => c.objectId === objectId);
-  if (!card) return undefined;
-  const cell = [...model.cells.entries()].find(([, list]) => list.includes(card));
-  if (!cell) return undefined;
-  const list = cell[1];
-  const i = list.indexOf(card);
-  return { lane: card.col, nodeId: card.nodeId, beforeId: list[i - 1]?.objectId, afterId: list[i + 1]?.objectId };
-}
-
 export type MoveKind = 'accept' | 'accept_review' | 'status' | 'node' | 'rank' | 'none';
 export interface MoveEffect {
   kind: MoveKind;
@@ -177,10 +154,4 @@ export function moveEffect(o: Pick<ContextObject, 'status' | 'nodeId' | 'id'>, _
   if (from === toLane) return { kind: nodeChanged ? 'node' : 'rank', needsConfirm: false, nodeChanged };
   if (toLane === 'confirmed') return { kind: o.status === 'Proposed' ? 'accept' : 'status', status: 'Confirmed', needsConfirm: false, nodeChanged };
   return { kind: 'status', status: 'Proposed', needsConfirm: o.status === 'Confirmed', nodeChanged };
-}
-
-/** only cards that intersect the viewport are drawn */
-export function visibleCards(model: CanvasModel, view: { x: number; y: number; w: number; h: number }, margin = 200): CanvasCard[] {
-  const x0 = view.x - margin, y0 = view.y - margin, x1 = view.x + view.w + margin, y1 = view.y + view.h + margin;
-  return model.cards.filter((c) => c.x + c.w >= x0 && c.x <= x1 && c.y + c.h >= y0 && c.y <= y1);
 }

@@ -7,24 +7,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sameQuantity,
-  getAncestorNodeIds,
   calculateReadinessAndGaps, gapLine,
   detectContradictions,
   findForRequired,
   fillsItem,
   extractQuantities,
-  gapOrder,
-} from './contextEngine';
-import { DEFAULT_TREE_NODES, WORKSTREAM_SPECS } from './specs';
+  gapOrder } from './contextEngine';
+import { WORKSTREAM_SPECS } from './specs';
 import { ContextObject } from '../types';
-
-test('getAncestorNodeIds traverses parent branches up to root', () => {
-  const chain = getAncestorNodeIds('offer', DEFAULT_TREE_NODES);
-  assert.deepEqual(chain, ['offer', 'product', 'business']);
-
-  const brandChain = getAncestorNodeIds('content', DEFAULT_TREE_NODES);
-  assert.deepEqual(brandChain, ['content', 'brand', 'business']);
-});
 
 test('calculateReadinessAndGaps detects missing required items and calculates score', () => {
   const spec = WORKSTREAM_SPECS[0]; // main_positioning

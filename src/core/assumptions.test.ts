@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assumptionAsContext, thoughtNextLookDays, thoughtsDue, decisionsDue, isAssumption, isEstablished, isWorkingAssumption, rejectedOptions, lastLookAt, nextLookDays, tooEarlyWaitDays, withAssumptions } from './assumptions';
+import { assumptionAsContext, thoughtNextLookDays, thoughtsDue, decisionsDue, isAssumption, isWorkingAssumption, rejectedOptions, lastLookAt, nextLookDays, tooEarlyWaitDays, withAssumptions } from './assumptions';
 import { buildPrompt } from '../../server/ai/context';
 import { calculateReadinessAndGaps } from './contextEngine';
 import { buildContextPack } from './contextPack';
@@ -11,8 +11,8 @@ const o = (id: string, p: Partial<ContextObject> = {}): ContextObject => ({ id, 
 const th = (id: string, p: Partial<Thought> = {}): Thought => ({ id, workspaceId: 'w', nodeId: 'business', kind: 'assumption', text: `${id}: مشتری‌ها پیام‌رسان را بیشتر می‌خوانند`, status: 'open', createdAt: '2026-01-01T08:00:00Z', updatedAt: '2026-01-01T08:00:00Z', ...p } as Thought);
 
 test('an assumption is not «established» even when Confirmed; archived / superseded ones are not even live', () => {
-  assert.equal(isEstablished(o('f')), true);
-  assert.equal(isEstablished(o('a', { assumption: true })), false);
+  assert.equal(isAssumption(o('f')), false);
+  assert.equal(isAssumption(o('a', { assumption: true })), true);
   assert.equal(isAssumption(o('a', { assumption: true })), true);
   assert.equal(isAssumption(o('a', { assumption: true, status: 'Archived' })), false);
 });
@@ -61,7 +61,6 @@ test('an assumption is a thought: raw, or «رویش کار می‌کنم»; onl
   assert.deepEqual([v.id, v.type, v.status, v.nodeId, v.version, v.assumption, v.reviewBy, v.content], ['work', 'Fact', 'Confirmed', 'social', 3, true, '2026-03-01', work.text]);
   assert.equal(v.source?.thoughtId, 'work');
   assert.equal(isAssumption(v), true);
-  assert.equal(isEstablished(v), false, 'never established knowledge');
   const truth = [o('f')];
   assert.deepEqual(withAssumptions(truth, [raw, work]).map((x) => x.id), ['f', 'work'], 'a raw assumption stays in «فکر»');
   assert.equal(withAssumptions(truth, undefined), truth);

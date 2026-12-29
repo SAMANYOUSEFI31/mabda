@@ -4,7 +4,8 @@
  */
 import { aspect, type FamilyResult } from '../lib';
 import { isoToJ, jToIso, tehranDay, addMonths, monthLength, weekdaySat } from '../../src/core/tehranDate';
-import { parseNumberInput, formatNumber } from '../../src/ui/format';
+import { formatNumber } from '../../src/ui/format';
+import { parseNumber } from '../../src/core/metrics';
 
 const oracle = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' });
 
@@ -35,7 +36,7 @@ export function runB7(): FamilyResult {
   day.add('saturday is 0', weekdaySat('2026-11-28') === 0 ? 'right' : 'false');
   const num = aspect('ورود عدد با جداکننده‌های فارسی');
   const cases: Array<[string, number]> = [['۱٫۵', 1.5], ['۲٬۵۰۰٬۰۰۰', 2500000], ['1,250', 1250], ['۰٫۷۵', 0.75], ['١٢٣', 123]];
-  for (const [s, want] of cases) num.add(s, parseNumberInput(s) === want ? 'right' : 'false', String(parseNumberInput(s)));
-  num.add('round trip ۱٫۲۵', parseNumberInput(formatNumber(1.25, 2)) === 1.25 ? 'right' : 'false');
+  for (const [s, want] of cases) num.add(s, parseNumber(s) === want ? 'right' : 'false', String(parseNumber(s)));
+  num.add('round trip ۱٫۲۵', parseNumber(formatNumber(1.25, 2)) === 1.25 ? 'right' : 'false');
   return { code: 'B7', name: 'تقویم تهران/جلالی و عدد', aspects: [cal, leap, day, num] };
 }
