@@ -20,6 +20,11 @@ test('INSERT OR REPLACE becomes an upsert on the primary key that also resets th
   assert.throws(() => translateQuery('INSERT OR REPLACE INTO nope (a) VALUES (?)', schema), /no primary key/);
 });
 
+test('RETURNING stays at the very end, after what the translation adds', () => {
+  assert.match(translateQuery('INSERT OR REPLACE INTO notes (id, user_id, content) VALUES (?,?,?) RETURNING id', schema), /ON CONFLICT \("id"\) DO UPDATE SET .* RETURNING id$/);
+  assert.equal(translateQuery('INSERT OR IGNORE INTO kv (user_id, key, value) VALUES (?,?,?) RETURNING key', schema), 'INSERT INTO kv (user_id, key, value) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING key');
+});
+
 test('DDL types and triggers', () => {
   assert.equal(translateDdl("CREATE TABLE t (n INTEGER NOT NULL, r REAL, b BLOB, text TEXT DEFAULT 'INTEGER')"), `CREATE TABLE t (n BIGINT NOT NULL, r DOUBLE PRECISION, b BYTEA, text TEXT COLLATE "C" DEFAULT 'INTEGER')`);
   const pg = translateTrigger('CREATE TRIGGER trg_x AFTER DELETE ON files\n BEGIN\n DELETE FROM e WHERE id = OLD.id;\n END');

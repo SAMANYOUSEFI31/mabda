@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { requestOf, rerequestOf } from '../../core/rerequest';
 import { logUi } from '../../services/activity';
 import React, { useRef, useState } from 'react';
@@ -157,7 +158,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
 
   /** Save one chat block as an asset (Markdown). The AI cost was already recorded with the chat turn. */
   const handleSaveBlockAsAsset = async (block: ContentBlock, source: { title: string; plan?: AiPlan; usage?: UsageSummary; usedContext?: UsedContextRef[] }) => {
-    const now = new Date().toISOString();
+    const now = nowDate().toISOString();
     const asset: GeneratedDeliverable = {
       id: clientId('del_chat'),
       workspaceId: wid,
@@ -238,7 +239,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       description: { personal: 'فضای شخصی در مبدأ', work: 'فضا در مبدأ', project: 'فضای پروژه در مبدأ', other: 'فضا در مبدأ' }[purpose],
       todayChatCount: 0,
       enabledSpecIds: starterSpecIds(purpose, templateTree(template).map((n) => n.id)), // personal / project: the ones written for it; work / other: none, «شروع سریع» or the library brings them in
-      createdAt: new Date().toISOString(),
+      createdAt: nowDate().toISOString(),
     };
     creating.current = true; setCreatingWorkspace(true);
     let saved: Awaited<ReturnType<typeof dataApi.saveWorkspace>> | undefined;

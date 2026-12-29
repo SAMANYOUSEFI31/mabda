@@ -14,6 +14,7 @@
  * Every object that was left out comes back with its reason, and the user can add it by hand.
  */
 
+import { nowDate } from './clock';
 import { opensWithTitle } from './persianFold';
 import { tehranDay } from './tehranDate';
 import { THOUGHTS_MARKER, answerTemplate } from './answerFormat';
@@ -224,7 +225,7 @@ export function clampBudget(n: number | undefined): number {
 
 export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const { kind, nodes } = input;
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   const request = input.request.trim().slice(0, REQUEST_MAX_CHARS);
   const budget = clampBudget(input.tokenBudget);
   const selectedThoughts = input.thoughts ?? [];

@@ -5,6 +5,7 @@
 
 /** Source of truth («منبع»): the structure, the table and the map of the knowledge. */
 
+import { nowDate } from '../../core/clock';
 import { ContextTreeDocView } from '../../components/knowledge/ContextTreeDocView';
 import { labelOf } from '../../core/nodeTree';
 import { effectiveObjects } from '../../core/effectiveContext';
@@ -183,7 +184,7 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
               onChatWithNode={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
               onReadNode={(nodeId) => openReading({ nodeId })}
               onShowEffect={(id) => { setEffectAside(null); setEffectNodeId(id); }}
-              effectIds={(id) => effectiveObjects(id, workspaceContexts, nodes, data.relationships ?? [], new Date()).map((o) => o.id)}
+              effectIds={(id) => effectiveObjects(id, workspaceContexts, nodes, data.relationships ?? [], nowDate()).map((o) => o.id)}
               openCount={(id) => ownCounts.get(id) ?? NO_COUNTS}
               onOpenThinking={(id, kinds, own) => openThinkingSpace(id, kinds, own)}
               onNewThought={(id) => setThoughtDialog({ nodeId: id })}

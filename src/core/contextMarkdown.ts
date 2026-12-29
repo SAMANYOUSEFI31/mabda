@@ -4,6 +4,7 @@
  * Pure: no UI, no I/O.
  */
 
+import { nowMs } from './clock';
 import type { ContextObject, ContextRelationship, ContextStatus, ContextType, TreeNode, ContextState } from '../types';
 import { byOrder, childrenOf, primaryDepth, primarySections, subtreeIds } from './nodeTree';
 import { exceptionsOf, reachOf } from './effectiveContext';
@@ -65,7 +66,7 @@ export interface DocOptions {
 /** the document is the truth: approved knowledge and approved knowledge that needs a look, still valid. A suggestion or an
  * expired item is not truth, so it is not written into a document someone copies or downloads (the tree view reads the same). */
 export const inDocument = (o: ContextObject, now?: Date | string | number): boolean =>
-  o.status === 'Confirmed' && !isExpired(o, now ?? Date.now());
+  o.status === 'Confirmed' && !isExpired(o, now ?? nowMs());
 
 interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; written: Set<string>; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string>; /** «فقط …», printed once, under the first heading */ note?: string }
 const onlyLine = (what: string) => `_فقط ${what}_`;
@@ -73,7 +74,7 @@ const onlyLine = (what: string) => `_فقط ${what}_`;
 
 /** where a red line or a principle applies travels with the document (its reader may not know the defaults), and any item's exceptions do */
 function reachLine(o: ContextObject, nodes: TreeNode[], ctx: Ctx): string {
-  const off = exceptionsOf(o, ctx.all, nodes, ctx.relationships ?? [], ctx.now ?? Date.now()).map((b) => b.nodeId);
+  const off = exceptionsOf(o, ctx.all, nodes, ctx.relationships ?? [], ctx.now ?? nowMs()).map((b) => b.nodeId);
   return hasReachChoice(o.type) || reachOf(o) === 'global' || off.length ? `${reachWhere(o, nodes, off)}، ` : '';
 }
 

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { SectionPath } from '../../ui/SectionPath';
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
 import type { PageAction } from '../../components/shell/TopStatusBar';
@@ -109,7 +110,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
 
   /** Context Coach proposals are saved as PROPOSED objects only */
   const handleSaveProposals = async (ps: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string }>): Promise<boolean> =>
-    !!(await together((add) => { for (const p of ps) add(p.title, () => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: { kind: 'coach', at: new Date().toISOString() } })); }));
+    !!(await together((add) => { for (const p of ps) add(p.title, () => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: { kind: 'coach', at: nowDate().toISOString() } })); }));
   /** inbox: confirm / reject a suggestion (confirming is the ONLY way an AI suggestion becomes a fact) */
   const handleAcceptProposal = async (o: ContextObject, reason?: string) => {
     if (proposalBusy.current.has(o.id)) return;
@@ -171,7 +172,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** false: none of them was stored; the box stays open with her text and the message says which line and why */
   const handleProposeBatch = async (items: BatchProposal[]): Promise<boolean> => {
     const done = items.length;
-    const all = await together((add) => { for (const it of items) add(it.title, () => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: new Date().toISOString() }, ...(it.observedOn ? { observedOn: it.observedOn } : {}) })); });
+    const all = await together((add) => { for (const it of items) add(it.title, () => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: nowDate().toISOString() }, ...(it.observedOn ? { observedOn: it.observedOn } : {}) })); });
     if (!all) return false;
     const usedNodes = new Set(all.acts.map((a) => a.object!.nodeId).filter(Boolean));
     if (done) {

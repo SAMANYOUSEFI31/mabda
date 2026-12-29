@@ -200,9 +200,10 @@ const document: Components = {
 const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], ['پیشنهادی', 'proposed'], ['قدیمی', 'stale'], ['نیازمند بازبینی', 'stale'], ['جایگزین‌شده', 'past'], ['بایگانی', 'past']];
 
 export function MarkdownImpl({ children, className, variant = 'compact', anchors, headingEnd }: { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[]; headingEnd?: (id: string) => ReactNode }) {
+  const withKinds = variant === 'document' && !!anchors?.some((a) => a.kind);
   return (
     <div className={cx('flex flex-col', variant === 'document' ? 'gap-stack-md' : 'gap-stack-sm', className)}>
-      <Kinds.Provider value={variant === 'document' && !!anchors?.some((a) => a.kind)}><HeadingEnd.Provider value={headingEnd}><ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : variant === 'output' ? output : compact}>{children}</ReactMarkdown></HeadingEnd.Provider></Kinds.Provider>
+      <Kinds.Provider value={withKinds}><HeadingEnd.Provider value={headingEnd}><ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : variant === 'output' ? output : compact}>{children}</ReactMarkdown></HeadingEnd.Provider></Kinds.Provider>
     </div>
   );
 }

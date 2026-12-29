@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowMs } from '../../core/clock';
 import React, { useState } from 'react';
 import type { DeliverableSpec, OutputBandId, TreeNode, WorkstreamSpec } from '../../types';
 import { defaultNodeId } from '../../core/nodeTree';
@@ -25,7 +26,7 @@ interface Props {
 export const SpecEditorModal: React.FC<Props> = (props) => (props.isOpen ? <SpecEditor {...props} /> : null);
 
 let uidCounter = 0;
-const uid = () => `u${Date.now().toString(36)}${(uidCounter++).toString(36)}`;
+const uid = () => `u${nowMs().toString(36)}${(uidCounter++).toString(36)}`;
 
 interface Line { uid: string; text: string }
 interface CtxItem { uid: string; key: string; label: string; description: string; nodeId: string }

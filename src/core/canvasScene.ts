@@ -9,6 +9,7 @@
  * Nothing is stored here: a layout and its options are a changeable view.
  */
 
+import { nowDate } from './clock';
 import { redundantLinks } from './dependencyReduction';
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, TreeNode } from '../types';
 import type { CanvasItem } from '../types/state';
@@ -129,7 +130,7 @@ import { buildLineageScene } from './lineage';
 export const cardEditText = (item: SceneItem, notes: Pick<Note, 'id' | 'content'>[]): string => item.thought?.text ?? notes.find((n) => n.id === item.noteId)?.content ?? '';
 
 export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneOptions = {}): Scene {
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   const byId = new Map(input.objects.map((o) => [o.id, o]));
   const filterObjects = (list: ContextObject[]) => (opts.onlyReview ? list.filter((o) => input.reviewIds.has(o.id)) : list);
 

@@ -9,7 +9,7 @@
  */
 import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
-import { RepoError, newId, now } from './shared.ts';
+import { among, RepoError, newId, now } from './shared.ts';
 import type { Scope } from './shared.ts';
 import type { EarlierOutputText, GeneratedDeliverable, TextOwner, TextVersion } from '../../../src/types/index.ts';
 import { textMadeAt } from '../../../src/core/outputText.ts';
@@ -56,9 +56,10 @@ export const textVersionsMethods = {
   },
 
   /** how many versions each text of the space has: all that the space loads of them; the texts come when she opens the list */
-  countTextVersions(this: Repo, s: Scope, owner: TextOwner): Map<string, number> {
-    const n = new Map((this.db.prepare('SELECT owner_id, COUNT(*) AS n FROM text_versions WHERE owner_kind = ? AND workspace_id = ? AND user_id = ? GROUP BY owner_id').all(owner, s.workspaceId, s.userId) as Array<{ owner_id: string; n: number }>).map((r) => [r.owner_id, Number(r.n)]));
-    if (owner === 'note') for (const r of this.db.prepare('SELECT note_id FROM note_earlier_texts WHERE workspace_id = ? AND user_id = ?').all(s.workspaceId, s.userId) as Array<{ note_id: string }>) n.set(r.note_id, (n.get(r.note_id) ?? 0) + 1);
+  countTextVersions(this: Repo, s: Scope, owner: TextOwner, ids?: string[]): Map<string, number> {
+    const some = among('owner_id', ids), notes = among('note_id', ids);
+    const n = new Map((this.db.prepare(`SELECT owner_id, COUNT(*) AS n FROM text_versions WHERE owner_kind = ? AND workspace_id = ? AND user_id = ?${some.sql} GROUP BY owner_id`).all(owner, s.workspaceId, s.userId, ...some.args) as Array<{ owner_id: string; n: number }>).map((r) => [r.owner_id, Number(r.n)]));
+    if (owner === 'note') for (const r of this.db.prepare(`SELECT note_id FROM note_earlier_texts WHERE workspace_id = ? AND user_id = ?${notes.sql}`).all(s.workspaceId, s.userId, ...notes.args) as Array<{ note_id: string }>) n.set(r.note_id, (n.get(r.note_id) ?? 0) + 1);
     return n;
   },
 

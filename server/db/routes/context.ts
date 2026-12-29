@@ -26,7 +26,7 @@ export function makeRouteContext(deps: DataRouterDeps) {
   const clock = deps.clock ?? currentDate;
   const files = deps.files ?? new FileService(repo, (aiUser, req) => ai.extract(aiUser, req));
   const router = express.Router();
-  const { wrap, wrapAsync, wrapJoin } = writeBoundary(repo);
+  const { wrap, wrapAsync, wrapJoin } = writeBoundary(repo, userIdOf);
   // the same act sent again after a lost answer gets the answer it had (before the line below: what is kept is what was sent)
   router.use(onceOnly(userIdOf));
   // a client that does not say it knows «اصل» and «مشاهده» (an older build still open) reads them as «تصمیم» and «واقعیت»

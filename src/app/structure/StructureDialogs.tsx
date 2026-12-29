@@ -5,6 +5,7 @@
 
 /** The dialogs of structure: section dialogs, quick start, starters, save-as-template. Each lazy dialog loads the first time it is opened. */
 
+import { nowMs } from '../../core/clock';
 import { ledgerEntryFromUsage } from '../../core/ledger';
 import { labelOf } from '../../core/nodeTree';
 import { dataApi } from '../../services/dataApi';
@@ -74,7 +75,7 @@ export function StructureDialogs({ myNotes, attempt, data, ensureLibrarySpec, ha
         void (async () => {
           if (!(await persistDeliverable(firstDeliverable))) return;
           if (firstDeliverable.usage) {
-            await persistLedger(ledgerEntryFromUsage({ workspaceId: wid, action: 'خروجی نمونهٔ شروع سریع', mode: 'auto', usage: firstDeliverable.usage, plan: firstDeliverable.plan, id: `led_onb_${Date.now()}` }));
+            await persistLedger(ledgerEntryFromUsage({ workspaceId: wid, action: 'خروجی نمونهٔ شروع سریع', mode: 'auto', usage: firstDeliverable.usage, plan: firstDeliverable.plan, id: `led_onb_${nowMs()}` }));
           }
         })();
       }}

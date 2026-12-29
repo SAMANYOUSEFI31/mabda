@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from './clock';
 import type { AiPlan, LedgerEntry, UsageSummary } from '../types';
 
 /**
@@ -20,8 +21,8 @@ export function ledgerEntryFromUsage(params: {
 }): LedgerEntry {
   const t = params.usage.totals;
   return {
-    id: params.id ?? `led_${(params.now ?? new Date()).getTime()}`,
-    timestamp: (params.now ?? new Date()).toISOString(),
+    id: params.id ?? `led_${(params.now ?? nowDate()).getTime()}`,
+    timestamp: (params.now ?? nowDate()).toISOString(),
     workspaceId: params.workspaceId,
     action: params.action,
     mode: params.mode,

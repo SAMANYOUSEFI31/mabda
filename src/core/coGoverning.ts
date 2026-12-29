@@ -11,6 +11,7 @@
  *
  * An item in more than one section («بخش‌های دیگر», decisions §۸۷) stands in each of them: two items meet if any of their places do.
  */
+import { nowMs } from './clock';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
 import { overrideProblem, placesOf, reachOf } from './effectiveContext';
@@ -20,7 +21,7 @@ export interface GovernanceInput { objects: ContextObject[]; nodes?: TreeNode[];
 
 /** builds `(a, b) => do they govern a common place now?` with every ancestor chain and exception computed once */
 export function governanceOf(input: GovernanceInput): (a: ContextObject, b: ContextObject) => boolean {
-  const now = input.now ?? Date.now();
+  const now = input.now ?? nowMs();
   const nodes = input.nodes ?? [];
   const chains = new Map<string, Set<string>>();
   /** the node and its ancestors */

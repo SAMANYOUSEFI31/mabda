@@ -42,6 +42,9 @@ const REPLACE = /^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+("?)(\w+)\1\s*\(([^)]*)\)/i;
 const IGNORE = /^\s*INSERT\s+OR\s+IGNORE\s+INTO\s+/i;
 
 export function translateQuery(sql: string, schema: SchemaLookup): string {
+  // both engines read RETURNING at the very end, after what is added below
+  const back = /\s+RETURNING\s+\w+\s*$/i.exec(sql);
+  if (back) return `${translateQuery(sql.slice(0, back.index), schema)}${back[0]}`;
   let out = sql;
   const rep = REPLACE.exec(out);
   if (rep) {
