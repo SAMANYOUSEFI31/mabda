@@ -8,7 +8,7 @@ import { type Scope, newId, now } from './repo/shared.ts';
 import type { SqlDatabase } from './sql/types.ts';
 
 export type ThoughtEventKind =
-  | 'created' | 'became_thought' | 'revised' | 'reclassified' | 'moved' | 'about_updated' | 'rests_on'
+  | 'created' | 'became_thought' | 'revised' | 'reclassified' | 'moved' | 'moved_why' | 'about_updated' | 'rests_on'
   | 'working' | 'not_working' | 'review_date' | 'confirmed' | 'refuted'
   | 'resolved' | 'set_aside' | 'kept_as_note' | 'reopened'
   | 'source_line_deleted' | 'source_note_deleted';

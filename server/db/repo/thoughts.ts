@@ -30,6 +30,10 @@ function linkNamed(repo: Repo, s: Scope, thoughtId: string, text: string, at: st
   for (const id of about.nodeIds) add.run(thoughtId, 'node', id, s.userId, s.workspaceId, at);
 }
 
+const oneSpace = (t: string) => t.replace(/\s+/g, ' ').trim();
+/** the note said this line before the save, so it was not added now */
+const saysAlready = (before: string, text: string): boolean => oneSpace(before).includes(oneSpace(text.split(/\r?\n/)[0]));
+
 type ClosedAs = NonNullable<Thought['closedAs']>;
 /** how each closed thought that became no item was closed: the last closing in its history (a thought closed again was opened between) */
 function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedAs> {
@@ -153,12 +157,14 @@ export const thoughtsMethods = {
       const { item, thought } = p;
       if (!thought) { // 4. really new
         if (item.inferred && !(imported && note.asThought === undefined) && !questions?.has(item.hash)) continue;
+        // a line this save added has today's day: it never stood in the note before (decisions §۱۶۳)
+        const addedNow = before !== undefined && edits.size > 0 && !edits.has(item.line) && !saysAlready(before, item.text);
         const made = this.insertThought(s, {
           ...(imported && current.length === 0 ? { id: `imported_thought_${note.id}_${p.ordinal}` } : {}), nodeId: note.nodeId, kind: item.kind, text: item.text, sourceNoteId: note.id,
           sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, inferred: item.inferred,
-          at: note.createdAt,
+          at: addedNow ? at : note.createdAt,
         });
-        if (before !== undefined) sayThought(this.db, s, made.id, { event: 'became_thought', after: note.id }, at);
+        if (before !== undefined && !addedNow) sayThought(this.db, s, made.id, { event: 'became_thought', after: note.id }, at);
         continue;
       }
       const kept = keepsKind(thought, item);
@@ -437,7 +443,8 @@ export const thoughtsMethods = {
       } else if (ev.event_kind === 'source_line_deleted' || ev.event_kind === 'source_note_deleted') {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: {} });
       } else if (ev.event_kind === 'moved') {
-        entries.push({ kind: 'moved', at: ev.at, actor: ev.actor, details: { beforeNodeId: ev.before_value ?? undefined, afterNodeId: ev.after_value ?? undefined } });
+        const why = events.find((e) => e.event_kind === 'moved_why' && e.at === ev.at && e.after_value === ev.after_value)?.before_value;
+        entries.push({ kind: 'moved', at: ev.at, actor: ev.actor, details: { beforeNodeId: ev.before_value ?? undefined, afterNodeId: ev.after_value ?? undefined, ...(why ? { reason: why } : {}) } });
       } else if (ev.event_kind === 'working' || ev.event_kind === 'not_working' || ev.event_kind === 'review_date') {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: ev.after_value ? { reviewBy: ev.after_value } : {} });
       } else if (ev.event_kind === 'confirmed' || ev.event_kind === 'refuted') {
@@ -572,12 +579,13 @@ export const thoughtsMethods = {
 
   /**
    * Thoughts that change section because of a step on something else (their note moved, a section was removed, or its removal undone). Each
-   * gets its «moved» event; the day it was last touched stays, as nobody touched the thought itself.
+   * gets its «moved» event, and `why` when it was not she who moved it; the day it was last touched stays, as nobody touched the thought itself.
    */
-  carryThoughts(this: Repo, s: Scope, ids: string[], to: string, at: string = now()): void {
+  carryThoughts(this: Repo, s: Scope, ids: string[], to: string, why?: string): void {
+    const at = now();
     for (const id of new Set(ids)) {
       const t = this.db.prepare('SELECT node_id FROM thoughts WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { node_id: string } | undefined;
-      if (t && t.node_id !== to) changeThought(this.db, s, id, { nodeId: to }, { event: 'moved', before: t.node_id, after: to }, at);
+      if (t && t.node_id !== to) changeThought(this.db, s, id, { nodeId: to }, [{ event: 'moved', before: t.node_id, after: to }, ...(why ? [{ event: 'moved_why', before: why, after: to } as const] : [])], at);
     }
   },
 

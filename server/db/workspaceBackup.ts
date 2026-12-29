@@ -123,7 +123,7 @@ export const POINTS: Readonly<Record<string, readonly string[]>> = {
   tree_nodes: ['id', 'parent_id'],
 };
 /** an event of a thought says in one pair of columns either words or a pointer; its kind decides */
-const eventWords = (kind: unknown, column: string): boolean => kind === 'created' || kind === 'revised' || ((kind === 'confirmed' || kind === 'refuted') && column === 'before_value');
+const eventWords = (kind: unknown, column: string): boolean => kind === 'created' || kind === 'revised' || ((kind === 'confirmed' || kind === 'refuted' || kind === 'moved_why') && column === 'before_value');
 /** only a declared pointer follows the new ids: a column nobody has declared is brought back as it was written */
 const isPointer = (table: string, column: string, row: Record<string, unknown>): boolean =>
   !!POINTS[table]?.includes(column) && !(table === 'thought_events' && (column === 'before_value' || column === 'after_value') && eventWords(row.event_kind, column));
