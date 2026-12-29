@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { holdsQuestion, keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
+import { firstWords, holdsQuestion, keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
 import { parseThinking } from './thinkingMarkers.ts';
 import { composeThought } from './thoughts.ts';
 import { composeThoughtBatch } from './thoughtBatch.ts';
@@ -60,4 +60,10 @@ test('§۱۴۶ a note of one line is that line: one «⋯»; a second line, or a
   assert.equal(onlyLine('یک\nدو', false), null);
   assert.equal(onlyLine('[ایده] یک فکر', true), null, 'its mark is taken off from the line');
   assert.equal(onlyLine('  ', false), null);
+});
+
+test('§۱۷۴ a note is known by its first line and what follows, without its marks and on one line', () => {
+  assert.deepEqual(firstWords('\n## جلسهٔ هفتگی\n- سفارش‌ها **دیر** رسید.\n[ایده] بستهٔ کوچک\nپیک'), { first: 'جلسهٔ هفتگی', rest: 'سفارش‌ها دیر رسید. بستهٔ کوچک؛ پیک' });
+  assert.deepEqual(firstWords('یک خط'), { first: 'یک خط', rest: '' });
+  assert.deepEqual(firstWords(''), { first: '', rest: '' });
 });

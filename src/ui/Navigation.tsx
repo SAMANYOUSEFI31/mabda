@@ -76,6 +76,8 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
   // (a view built in a transition, src/ui/pageTransition.ts); once the value arrives, or anything else changes it, the value rules.
   // Local state: the press re-renders only this control, never the page under it
   const [asked, setAsked] = useState<{ id: string; from: string | undefined } | null>(null);
+  // answered: forgotten, or the key would jump back to it whenever the value is again what it was at that press (a link, a turned tablet)
+  if (asked && asked.from !== value) setAsked(null);
   const waiting = value !== undefined && !!asked && asked.from === value; // what was pressed has not arrived yet
   const current = waiting ? asked!.id : value !== undefined ? value : inner;
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -83,7 +85,7 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
   // the raised key slides from the old choice to the new one (motion.md «تب و کنترل تکه‌ای»: base, ease-standard)
   const segGlide = useNavGlide<HTMLDivElement>(':scope > [aria-checked=true]', ['aria-checked'], 'mb-tab-glide');
   const rootRef = useCallback((n: HTMLDivElement | null) => { root.current = n; segGlide.ref(n); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const pick = (id: string) => { setInner(id); if (value !== undefined && id !== value) setAsked({ id, from: value }); onChange?.(id); };
+  const pick = (id: string) => { setInner(id); if (value !== undefined) setAsked(id !== value ? { id, from: value } : null); onChange?.(id); };
   const onKey = (e: React.KeyboardEvent, index: number) => {
     const rtl = isRtl(root.current);
     const step = ({ ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -1, ArrowDown: 1 } as Record<string, number>)[e.key];
