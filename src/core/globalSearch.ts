@@ -47,6 +47,8 @@ export interface SearchHit {
   score: number;
   /** «آخرین‌ها»: the list and reach she had in this section (core/trail.ts) */
   section?: SectionPlace;
+  /** «آخرین‌ها»: she was at work on this thought, so it leads back to that («نشست», §۱۸۰) */
+  session?: true;
   /** the match is not in the title, so a snippet belongs under it (cut with `snippetFor` when not already present) */
   wantsSnippet?: boolean;
   /** the labels («برچسب») a typed word was found in, when its title and text do not have that word: the row says why it is here */

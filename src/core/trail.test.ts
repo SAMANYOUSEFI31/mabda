@@ -40,3 +40,11 @@ test('what the device kept is read back whole or not at all: no unknown kind, vi
   assert.deepEqual(readTrail(JSON.stringify([null, { kind: 'object', id: 'a' }, { kind: 'x', id: 'b' }, { kind: 'section', section: { nodeId: 'r', view: 'chat' } }, { kind: 'section', section: { nodeId: 'r', view: 'basis' }, title: 'متن' }])),
     [{ kind: 'object', id: 'a' }, { kind: 'section', section: { nodeId: 'r', view: 'basis', own: false } }]);
 });
+
+test('a session and its thought are one step of the way back, and it opens as she left it (§۱۸۰)', () => {
+  const trail = pushStep([{ kind: 'thought', id: 'a' }], { kind: 'session', id: 'a' });
+  assert.deepEqual(trail, [{ kind: 'session', id: 'a' }]);
+  assert.deepEqual(readTrail(JSON.stringify(trail)), trail);
+  const [hit] = trailHits(buildSearchIndex({ nodes, objects: [], thoughts: [t('a', 'open')] }), nodes, trail, 5);
+  assert.deepEqual([hit.kind, hit.id, hit.session, hit.subtitle], ['thought', 'a', true, 'نشست']);
+});

@@ -48,6 +48,7 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('outputs', 'خروجی‌ها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('workspaces', 'فضاها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ContextDetailModal.tsx', expr: 'items={KIND_CHIPS}', why: 'KIND_CHIPS: a literal list in the same file' },
+  { file: 'src/components/session/SourcePicker.tsx', expr: 'label: k.label', why: 'k is an entry of KINDS: a literal table in the same file' },
   { file: 'src/components/thinking/AssumptionActions.tsx', expr: 'copy.title', why: 'copy = COPY[mode]: a literal table in the same file' },
   { file: 'src/components/thinking/AssumptionActions.tsx', expr: '{copy.action}', why: 'copy = COPY[mode]: a literal table in the same file' },
   { file: 'src/components/thinking/AssumptionActions.tsx', expr: 'copy.field', why: 'copy = COPY[mode]: a literal table in the same file' },

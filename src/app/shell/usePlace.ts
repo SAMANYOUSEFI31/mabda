@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReadScope } from '../../core/readTogether';
-import { pageOf, samePlace, sectionHash, sectionOfHash, stepTo } from '../../core/place';
+import { pageOf, samePlace, sectionHash, sectionOfHash, sessionHash, sessionOfHash, stepTo } from '../../core/place';
 import type { Entry, Place, SectionPlace } from '../../core/place';
 import { pageHistory } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
@@ -22,10 +22,11 @@ export const docAnchor = (): boolean => { try { return /^#[on]-/.test(window.loc
  *  its address, so it opens that section's page */
 function placeOfHistory(): Place {
   try {
-    const st = window.history.state as Entry | null, linked = sectionOfHash(window.location.hash);
+    const st = window.history.state as Entry | null, linked = sectionOfHash(window.location.hash), session = st?.session ?? sessionOfHash(window.location.hash);
     if (st?.tab === 'section' && st.section) return { tab: 'section', section: st.section };
+    if (session) return { tab: 'session', session };
     if (linked) return { tab: 'section', section: linked };
-    return { tab: typeof st?.tab === 'string' && st.tab !== 'section' ? st.tab : docAnchor() ? 'context' : 'home' };
+    return { tab: typeof st?.tab === 'string' && st.tab !== 'section' && st.tab !== 'session' ? st.tab : docAnchor() ? 'context' : 'home' };
   } catch { return { tab: 'home' }; }
 }
 const readingOfHistory = () => { try { return (window.history.state as { reading?: ReadScope } | null)?.reading ?? null; } catch { return null; } };
@@ -66,8 +67,8 @@ export function usePlace(currentWorkspaceId: string) {
     }
     if (samePlace(from, to)) return;
     if (!opts?.fromHistory) pageHistory.write(() => {
-      const url = to.section ? sectionHash(to.section) : undefined;
-      const step = opts?.instead ? { how: 'replace' as const, entry: { tab: to.tab, section: to.section } } : stepTo(from, pageHistory.state<Entry>(), to);
+      const url = to.section ? sectionHash(to.section) : to.session ? sessionHash(to.session) : undefined;
+      const step = opts?.instead ? { how: 'replace' as const, entry: { tab: to.tab, section: to.section, session: to.session } } : stepTo(from, pageHistory.state<Entry>(), to);
       // the page itself has already turned, so a step back is a quiet one
       if (step.how === 'back') pageHistory.backQuietly(); else pageHistory[step.how](step.entry, url);
     });
@@ -84,6 +85,9 @@ export function usePlace(currentWorkspaceId: string) {
   const setActiveTab = useCallback((tab: string, opts?: { restore?: boolean }) => goPlace({ tab }, opts), [goPlace]);
   /** a section's own page. From elsewhere: its summary with its sub-sections, unless the link says which */
   const openSection = useCallback((nodeId: string, to: Partial<Omit<SectionPlace, 'nodeId'>> = {}) => goPlace({ tab: 'section', section: { nodeId, view: to.view ?? 'summary', own: !!to.own } }), [goPlace]);
+
+  /** the work on one thought (§۱۸۰) */
+  const openSession = useCallback((thoughtId: string) => goPlace({ tab: 'session', session: thoughtId }), [goPlace]);
 
   useEffect(() => {
     const on = () => {
@@ -103,7 +107,7 @@ export function usePlace(currentWorkspaceId: string) {
     if (!from || from === currentWorkspaceId) return;
     setPageFilter({});
     if (readingNow.current) setReading(null);
-    if (goingTo.current.section) goPlace({ tab: 'home' }, { instead: true });
+    if (goingTo.current.section || goingTo.current.session) goPlace({ tab: 'home' }, { instead: true });
   }, [currentWorkspaceId, goPlace]);
 
   // a new destination opens at its top, before it is painted (layout effect), so it never shows for a frame at the old page's offset. A long
@@ -117,5 +121,5 @@ export function usePlace(currentWorkspaceId: string) {
     go();
   }, [page]);
 
-  return { activeTab: place.tab, sectionPlace: place.section, setActiveTab, openSection, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading };
+  return { activeTab: place.tab, sectionPlace: place.section, sessionPlace: place.session, setActiveTab, openSection, openSession, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading };
 }

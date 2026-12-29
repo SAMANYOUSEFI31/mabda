@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { TreeNode } from '../types';
-import { SECTION_VIEWS, sectionHash, sectionOfHash, sectionTitle, stepTo } from './place';
+import { SECTION_VIEWS, sectionHash, sectionOfHash, sectionTitle, sessionHash, sessionOfHash, stepTo } from './place';
 import type { Entry, Place } from './place';
 
 const nodes = [{ id: 'biz', label: 'کسب‌وکار' }, { id: 's', label: 'فروش', parentId: 'biz' }, { id: 's1', label: 'تهران', parentId: 's' }, { id: 'm', label: 'بازار', parentId: 'biz' }] as TreeNode[];
@@ -10,7 +10,7 @@ const at = (nodeId: string, view: (typeof SECTION_VIEWS)[number] = 'summary', ow
 /** the browser's history, moved the way usePlace moves it */
 function browser() {
   const stack: Entry[] = [{ tab: 'home' }]; let here: Place = { tab: 'home' };
-  const place = (e: Entry): Place => (e.section ? { tab: 'section', section: e.section } : { tab: e.tab ?? 'home' });
+  const place = (e: Entry): Place => (e.section ? { tab: 'section', section: e.section } : e.session ? { tab: 'session', session: e.session } : { tab: e.tab ?? 'home' });
   return {
     go(to: Place) { const s = stepTo(here, stack.at(-1)!, to); if (s.how === 'back') stack.pop(); else if (s.how === 'push') stack.push(s.entry); else stack[stack.length - 1] = s.entry; here = to; assert.deepEqual(place(stack.at(-1)!), to, 'the entry on top is always the place on the screen'); return this; },
     dialog() { stack.push({ ...stack.at(-1)!, mbOverlay: true }); return this; },
@@ -62,4 +62,16 @@ test('back from a sub-section goes to the section above it, and back from a main
 test('a dialog that sends her on leaves no step of its own', () => {
   const b = browser().go({ tab: 'context' }).dialog().go(at('s'));
   assert.deepEqual(b.back(), { tab: 'context' });
+});
+
+test('a session is a place of its own: back leads to where she opened it, and its address opens it again', () => {
+  const s = (id: string): Place => ({ tab: 'session', session: id });
+  const b = browser().go(at('s', 'thoughts')).go(s('t1'));
+  assert.deepEqual(b.back(), at('s', 'thoughts'));
+  const c = browser().go(s('t1')).go({ tab: 'notes' });
+  assert.deepEqual(c.back(), s('t1'));
+  assert.deepEqual(c.back(), { tab: 'home' });
+  assert.equal(browser().go(s('t1')).go({ tab: 'home' }).depth, 1);
+  assert.equal(sessionOfHash(sessionHash('فکر &۱')), 'فکر &۱');
+  for (const bad of ['', '#node=s', '#session=%E0%A4%A']) assert.equal(sessionOfHash(bad), null);
 });

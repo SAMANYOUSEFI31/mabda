@@ -23,6 +23,8 @@ const OWN_ROWS: Record<string, string> = {
   'context/ImportAnswerDialog.tsx · *': 'a piece of an answer under review: it is not an item yet',
   // one step with several answers or targets
   'thinking/ThinkingList.tsx · انتقال فکر به مبنا': '«به مبنا»: which of the five kinds',
+  'session/SessionPage.tsx · ثبت نتیجه به‌عنوان': '«ثبت نتیجه»: what the draft becomes (§۱۸۰)',
+  'session/SourceRow.tsx · *': 'a thing standing beside a thought: open it, take it off, propose its next text (§۱۸۰); its own menu is on its own page',
   'thinking/AssumptionActions.tsx · *': 'the answers of a review (§۵۸)',
   'knowledge/ProposalInbox.tsx · *': 'the answers to a proposal',
   'thinking/NoteLines.tsx · علامت‌گذاری': 'which kind of thought a line is',

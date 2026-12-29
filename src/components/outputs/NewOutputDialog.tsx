@@ -4,11 +4,11 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { GeneratedDeliverable, TreeNode } from '../../types';
+import type { GeneratedDeliverable, TreeNode, UsedContextRef } from '../../types';
 import { titleFromMarkdown } from '../../core/blocks';
 import { nowDate } from '../../core/clock';
 import { clientId } from '../../core/ids';
-import { Alert, Button, Dialog, TextField } from '../../ui';
+import { Alert, Button, Dialog, TextField, formatNumber } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 import { MentionTextarea } from '../shared/MentionTextarea';
@@ -28,18 +28,22 @@ export const NewOutputDialog: React.FC<{
   onName: (v: string) => void;
   text: string;
   onText: (v: string) => void;
+  /** made in a «نشست» (§۱۸۰): the items of «مبنا» that stood beside it, in the version she had there, are what it rests on */
+  basis?: UsedContextRef[];
   switcher?: (nodeId: string) => React.ReactNode;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onClose: () => void;
   onSave: (d: GeneratedDeliverable) => Promise<boolean>;
   onSaved: (d: GeneratedDeliverable) => void;
-}> = ({ wid, nodes, initialNode, knownLabels, name, onName, text, onText, switcher, onCreateSection, onClose, onSave, onSaved }) => {
+}> = ({ wid, nodes, initialNode, knownLabels, name, onName, text, onText, basis, switcher, onCreateSection, onClose, onSave, onSaved }) => {
   const [node, setNode] = useState(initialNode);
   const labels = useLabelDraft(undefined, knownLabels);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // one opening makes one output: pressed again after an answer that never came, it is the same one
   const id = useRef(clientId('del_own'));
+  // the words it opened with stay where they came from (the session's draft): closing loses only what was changed here
+  const start = useRef(basis ? text : '');
   const words = useRef<HTMLDivElement>(null);
   useEffect(() => { words.current?.querySelector('textarea')?.focus({ preventScroll: true }); }, []);
   const suggested = useMemo(() => (text.trim() ? titleFromMarkdown(text) : ''), [text]);
@@ -50,7 +54,7 @@ export const NewOutputDialog: React.FC<{
       const facets = labels.final();
       const d: GeneratedDeliverable = {
         id: id.current, workspaceId: wid, workstreamId: 'external', deliverableId: id.current, title: name.trim() || suggested, content: text.trim(),
-        executionMode: 'auto', usedContext: [], nodeIds: node ? [node] : [], ...(facets.length ? { facets } : {}), rebuildCount: 0, createdAt: nowDate().toISOString(),
+        executionMode: 'auto', usedContext: basis ?? [], nodeIds: node ? [node] : [], ...(facets.length ? { facets } : {}), rebuildCount: 0, createdAt: nowDate().toISOString(),
       };
       if (!(await onSave(d))) { setFailed(true); return; }
       onText(''); onName('');
@@ -59,8 +63,8 @@ export const NewOutputDialog: React.FC<{
   };
   return (
     <Dialog open onClose={busy ? undefined : onClose} size="lg" activityKey="output_add" title={switcher ? 'افزودن' : 'افزودن خروجی'} steady={!!switcher}
-      description="متنی که برای استفاده یا فرستادن آماده کرده‌ای."
-      dirty={!!text.trim() || !!name.trim() || labels.final().length > 0} keeps={!!text.trim() || !!name.trim()} onDiscard={() => { onText(''); onName(''); }}
+      description={basis ? `پیش‌نویس نشست هم سر جایش می‌ماند.${basis.length ? ` این خروجی بر پایهٔ ${formatNumber(basis.length)} مورد مبنا ثبت می‌شود، با همان نسخه‌ای که کنار این فکر داری.` : ''}` : 'متنی که برای استفاده یا فرستادن آماده کرده‌ای.'}
+      dirty={text.trim() !== start.current.trim() || !!name.trim() || labels.final().length > 0} keeps={!basis && (!!text.trim() || !!name.trim())} onDiscard={() => { onText(''); onName(''); }}
       footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim()} onClick={() => void save()}>افزودن خروجی</Button></>}>
       <div className="flex flex-col gap-stack-lg">
         {switcher?.(node)}

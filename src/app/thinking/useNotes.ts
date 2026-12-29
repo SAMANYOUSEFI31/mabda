@@ -27,7 +27,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
-  const { activeTab, remember, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThoughts, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, myNotes, openSection, sectionPlace, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
+  const { activeTab, remember, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThoughts, handleSetThoughtRest, nodes, openContext, openSession, openNotes, startThoughtAi, myNotes, openSection, sectionPlace, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -191,7 +191,7 @@ export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
     onRevise: handleReviseThought, onSetRest: handleSetThoughtRest, onCreateSection: createSection, onDerive: handleDeriveThought,
     onToSection: startSectionFromThought, onKeepAsNote: (item) => void handleKeepAsNote(item), onSetAside: handleSetAsideThoughts,
     onGoToNode: (nodeId) => openSection(nodeId),
-    onThinkWithAi: startThoughtAi, onOpenObject: (o) => openContext(o),
+    onSession: openSession, onThinkWithAi: startThoughtAi, onOpenObject: (o) => openContext(o),
   };
   return { putNoteIn, handleMoveNote, previewTruth, thinkAboutObject, thoughtActs, optionsOfThought, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }

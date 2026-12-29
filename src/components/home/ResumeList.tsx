@@ -10,7 +10,7 @@ import { requestAdd } from '../../core/addRequest';
 import type { UnsentDraft } from '../../services/unsentDrafts';
 import { Icon, List, ListItem, Nuqta } from '../../ui';
 import { SectionPath } from '../../ui/SectionPath';
-import { HIT_ICON } from '../shell/hitIcon';
+import { hitIcon } from '../shell/hitIcon';
 
 const UNSENT_FA: Record<UnsentDraft['kind'], string> = { note: 'یادداشت ثبت‌نشده', thought: 'فکر ثبت‌نشده', truth: 'مورد ثبت‌نشدهٔ مبنا', output: 'خروجی ثبت‌نشده' };
 const DRAFT_ICON = { note: 'StickyNote', thought: 'Thought', truth: 'BookOpen', output: 'Package' } as const;
@@ -28,7 +28,7 @@ export const ResumeList: React.FC<{ drafts: UnsentDraft[]; hits: SearchHit[]; on
         {hits.map((h) => (
           <ListItem
             key={`${h.kind}:${h.id}`} chevron onClick={() => onOpen(h)}
-            leading={h.state ? <Nuqta state={h.state} label={false} /> : <Icon name={HIT_ICON[h.kind]} size="md" />}
+            leading={h.state ? <Nuqta state={h.state} label={false} /> : <Icon name={hitIcon(h)} size="md" />}
             title={<bdi className="line-clamp-2">{h.title}</bdi>}
             description={h.path?.length ? <SectionPath prefix={h.subtitle ? `${h.subtitle}، ` : undefined} path={h.path} /> : h.subtitle}
           />

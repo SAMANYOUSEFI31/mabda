@@ -38,6 +38,7 @@
 | [first-run-and-account.md](first-run-and-account.md) | ورود، فضای اول، شروع سریع، حساب، پشتیبان |
 | [home.md](home.md) | خانه چه نشان می‌دهد، به چه ترتیبی، و هر مورد همان‌جا چطور تمام می‌شود |
 | [section.md](section.md) | صفحهٔ یک بخش: چه دارد، از کجا باز می‌شود، چه چیزی با عوض کردن نما می‌ماند |
+| [session.md](session.md) | نشست: کار روی یک فکر، با منبع‌ها و پیش‌نویسش |
 | [capture-and-thinking.md](capture-and-thinking.md) | افزودن، یادداشت، فکر، فرض، تصمیم باز، بوم |
 | [basis.md](basis.md) | مبنا: خواندن، افزودن، ویرایش، بخش‌ها، عدد پایش‌شده، مقایسه، بایگانی |
 | [requests-and-outputs.md](requests-and-outputs.md) | درخواست برای AI بیرونی، وارد کردن متن، خروجی، درخواست‌های ذخیره‌شده |

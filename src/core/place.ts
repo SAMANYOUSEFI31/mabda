@@ -13,8 +13,8 @@ export const SECTION_VIEWS = ['summary', 'notes', 'thoughts', 'basis', 'outputs'
 export type SectionView = (typeof SECTION_VIEWS)[number];
 /** `own`: the section alone; else with its sub-sections */
 export interface SectionPlace { nodeId: string; view: SectionView; own: boolean }
-/** a main destination, or a section's page */
-export type Place = { tab: string; section?: undefined } | { tab: 'section'; section: SectionPlace };
+/** a main destination, a section's page, or the work on one thought («نشست», §۱۸۰: `session` = the thought's id) */
+export type Place = { tab: string; section?: undefined; session?: undefined } | { tab: 'section'; section: SectionPlace; session?: undefined } | { tab: 'session'; session: string; section?: undefined };
 
 /** what a link asks the page it opens for, once: the kinds of thought it counted, the closed ones, one note, one group of «منتظر تو» */
 export interface Landing { kinds?: SpaceKind[]; closed?: boolean; noteId?: string; group?: WaitingGroup }
@@ -22,7 +22,7 @@ export interface Landing { kinds?: SpaceKind[]; closed?: boolean; noteId?: strin
 export const SECTION_VIEW_FA: Record<SectionView, string> = { summary: 'خلاصه', notes: 'یادداشت', thoughts: 'فکر', basis: 'مبنا', outputs: 'خروجی' };
 
 /** the page: what stays the same place when only the reach changes («با زیربخش‌ها») */
-export const pageOf = (p: Place): string => (p.section ? `section:${p.section.nodeId}:${p.section.view}` : p.tab);
+export const pageOf = (p: Place): string => (p.section ? `section:${p.section.nodeId}:${p.section.view}` : p.session ? `session:${p.session}` : p.tab);
 export const samePlace = (a: Place, b: Place): boolean => pageOf(a) === pageOf(b) && a.section?.own === b.section?.own;
 
 export const sectionHash = (s: SectionPlace): string => `#node=${encodeURIComponent(s.nodeId)}${s.view === 'summary' ? '' : `&view=${s.view}`}${s.own ? '&own=1' : ''}`;
@@ -33,6 +33,12 @@ export function sectionOfHash(hash: string): SectionPlace | null {
   try { nodeId = decodeURIComponent(m[1]); } catch { return null; }
   const view = /[&]view=([a-z]+)/.exec(hash)?.[1] as SectionView | undefined;
   return { nodeId, view: view && SECTION_VIEWS.includes(view) ? view : 'summary', own: /[&]own=1/.test(hash) };
+}
+
+export const sessionHash = (thoughtId: string): string => `#session=${encodeURIComponent(thoughtId)}`;
+export function sessionOfHash(hash: string): string | null {
+  const m = /^#session=([^&]+)/.exec(hash);
+  try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; }
 }
 
 export const hasSubs = (nodes: readonly TreeNode[], id?: string): boolean => !!id && nodes.some((n) => n.parentId === id);
@@ -52,22 +58,27 @@ export function sectionTitle(nodes: TreeNode[], s: SectionPlace): string {
 }
 
 /** one step of the history: what the entry holds, and what lies right under it (`over`), so a step back is taken only to where it leads */
-export interface Entry { tab?: string; section?: SectionPlace; over?: 'home' | 'summary'; mbOverlay?: boolean }
+export interface Entry { tab?: string; section?: SectionPlace; session?: string; over?: 'home' | 'summary'; mbOverlay?: boolean }
 export type Step = { how: 'push' | 'replace'; entry: Entry } | { how: 'back' };
 
 /**
  * What going there does to the history. «خانه» is the start: a main page over it is one entry, the other main pages take each other's
  * place, so back from any of them is «خانه». A section's page is a place of its own: opening one, or the next one, is a step she can go
- * back from. Inside a section its lists take each other's place over its summary, and the reach never adds a step. A dialog that sends
+ * back from; so is a session. Inside a section its lists take each other's place over its summary, and the reach never adds a step. A dialog that sends
  * to a page is closing: its entry becomes the page's.
  */
 export function stepTo(from: Place, now: Entry, to: Place): Step {
-  const overlay = !!now.mbOverlay, under = overlay ? (from.section ? undefined : from.tab === 'home' ? 'home' as const : undefined) : now.over;
+  const overlay = !!now.mbOverlay, under = overlay ? (from.section || from.session ? undefined : from.tab === 'home' ? 'home' as const : undefined) : now.over;
   const over = <T extends Entry>(e: T, o: Entry['over']): T => (o ? { ...e, over: o } : e);
+  const deep = !!(from.section || from.session);
+  if (to.session) {
+    const entry: Entry = { tab: 'session', session: to.session };
+    return overlay ? { how: 'replace', entry: over(entry, under) } : { how: 'push', entry: over(entry, from.tab === 'home' ? 'home' : undefined) };
+  }
   if (!to.section) {
     if (to.tab === 'home') return under === 'home' ? { how: 'back' } : { how: 'replace', entry: { tab: 'home' } };
     if (overlay) return { how: 'replace', entry: over({ tab: to.tab }, under) };
-    if (from.section || from.tab === 'home') return { how: 'push', entry: over({ tab: to.tab }, from.section ? undefined : 'home') };
+    if (deep || from.tab === 'home') return { how: 'push', entry: over({ tab: to.tab }, deep ? undefined : 'home') };
     return { how: 'replace', entry: over({ tab: to.tab }, under) };
   }
   const entry: Entry = { tab: 'section', section: to.section };

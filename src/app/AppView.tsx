@@ -15,6 +15,7 @@ import { LedgerPage } from './workspace/LedgerPage';
 import { ReadingPage } from './reading/ReadingPage';
 import { NotesPage } from './thinking/NotesPage';
 import { SectionPage } from './section/SectionPage';
+import { SessionPage } from './session/SessionPage';
 import { ThinkingPage } from './thinking/ThinkingPage';
 import { WorkstreamsPage } from './outputs/WorkstreamsPage';
 import { Activity, useEffect, useState } from 'react';
@@ -34,14 +35,14 @@ export function AppView(p: AppScope) {
   // rebuild, frozen behind MABDA_MANAGED_AI, still opens it; any other way there (an old link, a stored tab) lands on «خروجی‌ها»
   const { managedEnabled } = useAiStatus();
   // a page opened: its bar shows for a moment, so a long page says so (layout.md «اسکرول و نوار اسکرول», goal 2)
-  const shown = p.data ? `${p.sectionPlace?.nodeId ?? p.activeTab}:${p.currentWorkspace?.id}` : '';
+  const shown = p.data ? `${p.sectionPlace?.nodeId ?? p.sessionPlace ?? p.activeTab}:${p.currentWorkspace?.id}` : '';
   useEffect(() => { if (shown) flashScrollbar(); }, [shown]);
   // the user-test record: which screen, in which space, and which list of a section's page (src/services/activity.ts)
   // no space of their OWN yet (§۳۷، §۴۸): the first-run screen, even with the sample beside it; «دیدن نمونه» steps past it for this visit
   const [sampleFirst, setSampleFirst] = useState(false);
   const sample = p.liveWorkspaces.find((w) => w.isDemo);
   const firstRun = p.boot.status === 'ready' && (p.liveWorkspaces.length === 0 || (!sampleFirst && p.liveWorkspaces.every((w) => w.isDemo)));
-  const screen = firstRun ? 'first-run' : p.data ? `${p.activeTab}|${p.currentWorkspace?.id ?? ''}|${p.sectionPlace ? `${p.sectionPlace.nodeId}:${p.sectionPlace.view}` : ''}` : '';
+  const screen = firstRun ? 'first-run' : p.data ? `${p.activeTab}|${p.currentWorkspace?.id ?? ''}|${p.sectionPlace ? `${p.sectionPlace.nodeId}:${p.sectionPlace.view}` : p.sessionPlace ?? ''}` : '';
   useEffect(() => {
     if (!screen) return;
     setActivitySpace(firstRun ? undefined : p.currentWorkspace?.id);
@@ -57,11 +58,12 @@ export function AppView(p: AppScope) {
       {/* the page she came from waits as she left it (its filter, its open rows), without its effects */}
       <Activity mode={ready.reading ? 'hidden' : 'visible'}>
       {/* a page that breaks leaves the way to the others (and an open form beside it) as they were */}
-      <FaultBoundary place="page" resetKey={`${ready.activeTab}|${ready.sectionPlace?.nodeId ?? ''}|${ready.data.workspace.id}`}>
+      <FaultBoundary place="page" resetKey={`${ready.activeTab}|${ready.sectionPlace?.nodeId ?? ready.sessionPlace ?? ''}|${ready.data.workspace.id}`}>
       {ready.activeTab === 'home' && <HomePage {...ready} />}
       {ready.activeTab === 'context' && <KnowledgePage {...ready} />}
       {ready.activeTab === 'notes' && <NotesPage {...ready} />}
       {ready.sectionPlace && <SectionPage {...ready} place={ready.sectionPlace} />}
+      {ready.sessionPlace && <SessionPage key={ready.sessionPlace} {...ready} thoughtId={ready.sessionPlace} />}
       {ready.activeTab === 'thinking' && <ThinkingPage {...ready} />}
       {ready.activeTab === 'workstreams' && managedEnabled && <WorkstreamsPage {...ready} />}
       {(ready.activeTab === 'assets' || (ready.activeTab === 'workstreams' && !managedEnabled)) && <AssetsPage {...ready} />}

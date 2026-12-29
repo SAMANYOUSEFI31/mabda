@@ -20,13 +20,13 @@ import { Button } from '../../ui';
 import { cx } from '../../ui/cx';
 import { pageEnterClass } from '../../ui/pageTransition';
 
-export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'openSection' | 'sectionPlace' | 'nodes' | 'contextViewMode' | 'currentWorkspace' | 'deliverables' | 'handleResetDemo' | 'liveWorkspaces' | 'openSpecEditor' | 'pageAction' | 'selectedSpecId' | 'setActiveTab' | 'setArchiveOpen' | 'setChatScope' | 'setContextViewMode' | 'setCurrentWorkspaceId' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setIsOnboardingOpen' | 'setIsSpecLibraryOpen' | 'setPaletteOpen' | 'setSelectedSpecId' | 'setUsageOpen' | 'specs' | 'updateWorkspace' | 'workspaceContexts' | 'workspaces'> & { children: ReactNode } & { dialogs: ReactNode } & {
+export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'openSection' | 'sectionPlace' | 'sessionPlace' | 'nodes' | 'contextViewMode' | 'currentWorkspace' | 'deliverables' | 'handleResetDemo' | 'liveWorkspaces' | 'openSpecEditor' | 'pageAction' | 'selectedSpecId' | 'setActiveTab' | 'setArchiveOpen' | 'setChatScope' | 'setContextViewMode' | 'setCurrentWorkspaceId' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setIsOnboardingOpen' | 'setIsSpecLibraryOpen' | 'setPaletteOpen' | 'setSelectedSpecId' | 'setUsageOpen' | 'specs' | 'updateWorkspace' | 'workspaceContexts' | 'workspaces'> & { children: ReactNode } & { dialogs: ReactNode } & {
   /** she stepped into the sample before making a space of her own: the way back to making it, on the sample's own line */
   onOwnSpace?: () => void;
 };
 
 
-export function AppShell({ activeTab, openSection, sectionPlace, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, updateWorkspace, workspaceContexts, workspaces, children, dialogs, onOwnSpace }: AppShellProps) {
+export function AppShell({ activeTab, openSection, sectionPlace, sessionPlace, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, updateWorkspace, workspaceContexts, workspaces, children, dialogs, onOwnSpace }: AppShellProps) {
   const [tourAgain, setTourAgain] = useState(0);
   const [renaming, setRenaming] = useState(false);
   // the pages' and views' code loads while the app is idle, so a view she opens for the first time is there at once (src/app/lazy.tsx)
@@ -90,7 +90,7 @@ export function AppShell({ activeTab, openSection, sectionPlace, nodes, contextV
             </p>
           )}
           {/* keyed by the page: a new page fades in place (motion.md «رفتن بین صفحه‌ها») */}
-          <div key={sectionPlace ? `section:${sectionPlace.nodeId}` : destinationOf(activeTab)} className={cx('mb-page', pageEnterClass, 'space-y-stack-lg')}>{children}</div>
+          <div key={sectionPlace ? `section:${sectionPlace.nodeId}` : sessionPlace ? `session:${sessionPlace}` : destinationOf(activeTab)} className={cx('mb-page', pageEnterClass, 'space-y-stack-lg')}>{children}</div>
         </main>
       </div>
 

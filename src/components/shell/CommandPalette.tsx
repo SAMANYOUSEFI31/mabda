@@ -17,7 +17,7 @@ import { trailHits } from '../../core/trail';
 import type { TrailStep } from '../../core/trail';
 import { primarySections } from '../../core/nodeTree';
 import type { TreeNode } from '../../types';
-import { HIT_ICON } from './hitIcon';
+import { hitIcon } from './hitIcon';
 
 /** before anything is typed: the last few places, and the main sections as a way to any of them (§۱۷۹) */
 const RECENT_SHOWN = 5;
@@ -109,7 +109,7 @@ const Palette: React.FC<Props> = ({ index, nodes, trail, onClose, onPick, onAddT
         onMouseMove={() => setActive(i)} onClick={() => pick(rows[i])}
         className={`flex min-h-touch cursor-pointer items-start gap-inline-sm rounded-control-sm px-inset-sm py-inset-xs ${i === active ? 'bg-bg-neutral-subtle' : ''}`}
       >
-        <span className="mb-lead body text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={HIT_ICON[h.kind]} size="md" />}</span>
+        <span className="mb-lead body text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={hitIcon(h)} size="md" />}</span>
         <span className="flex min-w-space-0 flex-1 flex-col">
           <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}
