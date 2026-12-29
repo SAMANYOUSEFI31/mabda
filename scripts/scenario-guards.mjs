@@ -1848,6 +1848,8 @@ try {
     try {
       await sample(page);
       const end = page.locator('main .mb-page-end .mb-figure'), played = new Set();
+      // a page still taking its height moves the end away under a scroll that had reached it (Safari's engine does not hold the place): there means there, and still
+      const toEnd = () => page.waitForFunction(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); }, null, { timeout: 5000 });
       for (const [name, view] of [['خانه'], ['فکر', 'فکرها'], ['فکر', 'یادداشت‌ها'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
         await nav(page, name); if (view) await page.locator('main [role=radio]', { hasText: view }).first().click(); await page.waitForTimeout(700);
         const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
@@ -1855,7 +1857,7 @@ try {
         if (!(await end.count())) continue;
         assert.ok(await end.evaluate((f) => f.getBoundingClientRect().top > innerHeight), `${name}: it is seen without going there`);
         assert.equal(await end.getAttribute('data-play'), played.has(name) ? 'rest' : 'wait', `${name}: it plays once, and not before she is there`);
-        await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' }));
+        await toEnd();
         if (!played.has(name)) await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'run', null, { timeout: 3000 });
         played.add(name);
         await end.evaluate((f, n) => {
@@ -1869,7 +1871,7 @@ try {
         const body = end.locator('[data-body]').last();
         const poses = () => end.evaluate((f) => [...f.querySelectorAll('[data-body]')].map((b) => b.getAttribute('transform') ?? b.style.transform).join());
         const middle = async () => { const r = await body.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-        const was = await poses(); let at = await middle();
+        await toEnd(); const was = await poses(); let at = await middle();
         if (width > 768) {
           await page.mouse.move(at.x, at.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(at.x + 4 * i, at.y + 40 * i / 6); await settled(page); } await page.mouse.up(); // as slow as a hand: a frame between two moves
           await settled(page); assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
@@ -1881,7 +1883,7 @@ try {
           const top = await page.evaluate(() => scrollY); await swipe(0, 120);
           if (!SAFARI) await page.waitForFunction((t) => scrollY < t - 40, top, { timeout: 3000 });
           assert.equal(await poses(), was, `${name}: a finger that scrolls moved it`);
-          await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' })); await settled(page); at = await middle();
+          await toEnd(); at = await middle();
           await swipe(0, 0); await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play !== 'rest', null, { timeout: 3000 });
         }
       }
