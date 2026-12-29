@@ -51,6 +51,30 @@ const rowInSight = (part: HTMLElement | null) => {
   return undefined;
 };
 
+/** what says «this move is hers»; a field that takes the focus is words about to be written, and the browser brings it into sight itself */
+const HERS = ['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown', 'click', 'focusin'] as const;
+const isWriting = () => { const at = document.activeElement; return at instanceof HTMLElement && (at.isContentEditable || at.matches('textarea, input:not([type=checkbox]):not([type=radio])')); };
+let release: (() => void) | undefined;
+/**
+ * The row back where it was, and kept there from what the browser scrolls by itself: after a new width Safari brings what has the focus to
+ * the middle of the window (a box ticked a few rows up; she is reading, not there). It does so in a task of its own, before the next frame
+ * or after it, so it is answered when it comes (a scroll is told before the paint) and not at a guessed frame. Her own first move ends the
+ * hold, and so does a second, counted from the first frame drawn after the turn: laying the list out anew can itself take that long. While
+ * she is writing there is no hold: the browser keeps her field in sight, over a phone's keyboard too
+ */
+const holdRow = ({ li, top }: { li: HTMLElement; top: number }) => {
+  release?.();
+  const putBack = () => { const by = li.isConnected ? li.getBoundingClientRect().top - top : 0; if (Math.abs(by) >= 1) window.scrollBy(0, by); };
+  putBack();
+  if (isWriting()) return;
+  let late = 0, frame = 0;
+  const end = () => { cancelAnimationFrame(frame); clearTimeout(late); window.removeEventListener('scroll', putBack); for (const act of HERS) window.removeEventListener(act, end, true); release = undefined; };
+  release = end;
+  frame = requestAnimationFrame(() => { late = window.setTimeout(end, 1000); });
+  window.addEventListener('scroll', putBack, { passive: true });
+  for (const act of HERS) window.addEventListener(act, end, { capture: true, passive: true });
+};
+
 /**
  * Thoughts and notes, side by side or one at a time (decisions §۱۷۴). Both arrangements are the same two parts in the same places of the
  * tree: a part once shown stays (hidden, not gone), so turning a tablet or folding the side bar never loses an open note, a selection or
@@ -72,10 +96,7 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
     if (!settled.current) { go(); return; }
     if (now && last.current === 'notes') onTurned();
     flushSync(go);
-    const putBack = () => { if (seen?.li.isConnected) window.scrollBy(0, seen.li.getBoundingClientRect().top - seen.top); };
-    putBack();
-    // Safari then brings what has the focus to the middle of the window by itself (a box ticked a few rows up): she is reading, not there
-    requestAnimationFrame(putBack);
+    if (seen) holdRow(seen);
   });
   // where the row was before the width changed. By the time the change is heard the rows have already been laid out anew, and Safari does not
   // hold the page still over that as other browsers do; so it is noted after every scroll and every change, never in the frame of a new width,
@@ -93,7 +114,7 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
   useEffect(() => {
     const now = () => look.current(), frames = noted.current;
     window.addEventListener('scroll', now, { passive: true });
-    return () => { window.removeEventListener('scroll', now); cancelAnimationFrame(frames.frame); };
+    return () => { window.removeEventListener('scroll', now); cancelAnimationFrame(frames.frame); release?.(); };
   }, []);
   const settled = useRef(false);
   useEffect(() => { settled.current = true; }, []);
