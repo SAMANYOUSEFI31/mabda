@@ -135,7 +135,7 @@ export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'a
 }
 
 /** why a thing is left out, one sentence */
-export type LeftReason = 'removed' | 'scope' | 'child' | 'expired' | 'overridden' | 'facet' | 'status' | 'assumption' | 'budget' | 'unranked' | 'kind';
+export type LeftReason = 'removed' | 'unchosen' | 'scope' | 'child' | 'expired' | 'overridden' | 'facet' | 'status' | 'assumption' | 'budget' | 'unranked' | 'kind';
 export const LEFT_REASON_FA: Record<LeftReason, string> = {
   removed: 'برداشتی',
   scope: 'از بخش‌های دیگر',
@@ -146,6 +146,7 @@ export const LEFT_REASON_FA: Record<LeftReason, string> = {
   status: 'تأییدنشده؛ تیکش نخورده',
   assumption: 'فرض است؛ تیکش نخورده',
   budget: 'جا نشد',
+  unchosen: 'انتخابش نکردی',
   unranked: 'به درخواست ربطی پیدا نشد',
   kind: 'برای این نوع کار نمی‌آید',
 };

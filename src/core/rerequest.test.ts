@@ -58,3 +58,9 @@ test('a section or a basis that is gone never opens the request on the whole spa
   const blind = rerequestOf({ usedContext: [ref('erased')] }, undefined, objects).scopeNodeIds;
   assert.equal(scopeLost(scopeSeeds(nodes, blind, false)), true);
 });
+
+test('a request of only what she picked stays that on the way back (§۱۸۰)', () => {
+  const r = rerequestOf({ usedContext: [ref('t1')] }, { request: { scopeNodeIds: ['a'], only: true }, refs: [ref('t1')] }, objects);
+  assert.equal(r.only, true);
+  assert.equal(rerequestOf({ usedContext: [ref('t1')] }, { request: { scopeNodeIds: ['a'] }, refs: [ref('t1')] }, objects).only, undefined);
+});

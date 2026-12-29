@@ -9,7 +9,7 @@
  */
 import { formatNumber } from '../ui/format';
 
-export interface Limits { workspaces: number; maxObjects: number; storedTextPerPerson: number; fileTokensPerMonth: number; decisionJudgmentsPerDay: number; coachPerDay: number; chatPerDay: number; importTextChars: number; localFileBytes: number; serverReadBytes: number; restsOn: number; actsTogether: number }
+export interface Limits { workspaces: number; maxObjects: number; storedTextPerPerson: number; fileTokensPerMonth: number; decisionJudgmentsPerDay: number; coachPerDay: number; chatPerDay: number; importTextChars: number; localFileBytes: number; serverReadBytes: number; restsOn: number; sessionSources: number; thoughtsPerRequest: number; actsTogether: number }
 
 /** (a plain object so a test can lower one number and see every reader follow it) */
 export const LIMITS: Limits = {
@@ -36,6 +36,10 @@ export const LIMITS: Limits = {
   serverReadBytes: 20 * 1024 * 1024,
   /** how many others one item may rest on: past this a dependency says nothing, every change would reach it */
   restsOn: 20,
+  /** how many things stand beside one thought in its «نشست»: past this nobody reads them together */
+  sessionSources: 60,
+  /** open thoughts that go along with one request for another tool: past this they drown what is confirmed */
+  thoughtsPerRequest: 12,
   /** acts of one press, stored all or none (server/db/routes/together.ts): the server writes one act at a time, so everyone else waits for the longest one */
   actsTogether: 500,
 };
@@ -81,6 +85,8 @@ export const localFileLimitMessage = () => `این فایل از ${formatNumber(
 export const documentLimitMessage = () => `متن این سند از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش وارد کن.`;
 export const importTextLimitMessage = () => `این متن از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش جدا بچسبان و هر بار یکی را وارد کن.`;
 export const restsOnLimitMessage = () => `یک مورد حداکثر به ${formatNumber(LIMITS.restsOn)} مورد دیگر وابسته می‌شود؛ برای افزودن، یکی را بردار.`;
+export const sessionSourcesLimitMessage = () => `کنار یک فکر حداکثر ${formatNumber(LIMITS.sessionSources)} منبع می‌ماند؛ برای افزودن، یکی را بردار.`;
+export const thoughtsPerRequestMessage = () => `با هر درخواست حداکثر ${formatNumber(LIMITS.thoughtsPerRequest)} فکر می‌رود؛ یکی را بردار.`;
 export const togetherLimitMessage = () => `در یک بار حداکثر ${formatNumber(LIMITS.actsTogether)} مورد ذخیره می‌شود و چیزی ذخیره نشد؛ هر بار بخش کوچک‌تری را انجام بده.`;
 export const objectLimitMessage = () => `این فضا ${formatNumber(LIMITS.maxObjects)} مورد فعال دارد و این سقف است؛ موارد قدیمی را بایگانی کن.`;
 

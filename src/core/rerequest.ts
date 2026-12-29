@@ -21,7 +21,7 @@ import type { RequestKind } from './aiRequest';
  * A section that is gone since is passed on as it is: the window says it is gone, never opens on more than was asked (§۱۳۴).
  */
 export interface RecordedRequest {
-  request?: { scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[] };
+  request?: { scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[]; only?: boolean };
   /** what the recorded request carried (the pack's refs) */
   refs?: Array<{ id: string }>;
 }
@@ -31,6 +31,8 @@ export interface Rerequest {
   facets?: string[];
   extraIds: string[];
   excludeIds: string[];
+  /** it carried nothing but what she chose (a «نشست», §۱۸۰), so the next one does too */
+  only?: boolean;
   /** the basis as it stands today, in her order: these are the rows «بر پایهٔ همین خروجی» shows ticked */
   basisIds: string[];
 }
@@ -61,7 +63,7 @@ export function rerequestOf(
     const carried = [...new Set((recorded?.refs ?? []).map((r) => headId(r.id, byId)))];
     const extraIds = [...new Set([...(asked.extraIds ?? []).map((id) => headId(id, byId)), ...basisIds])];
     const excludeIds = [...new Set([...(asked.excludeIds ?? []), ...carried].map((id) => headId(id, byId)))].filter((id) => !basis.has(id));
-    return { scopeNodeIds: asked.scopeNodeIds, ...(asked.withChildren !== undefined ? { withChildren: asked.withChildren } : {}), ...(asked.facets?.length ? { facets: asked.facets } : {}), extraIds, excludeIds, basisIds };
+    return { scopeNodeIds: asked.scopeNodeIds, ...(asked.withChildren !== undefined ? { withChildren: asked.withChildren } : {}), ...(asked.facets?.length ? { facets: asked.facets } : {}), ...(asked.only ? { only: true } : {}), extraIds, excludeIds, basisIds };
   }
   if (!basisIds.length) return { scopeNodeIds: [], extraIds: [], excludeIds: [], basisIds };
   // the sections the basis lives in, in her order (without sub-sections: a picked parent does not pull in its children); of an item that

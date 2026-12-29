@@ -31,6 +31,7 @@ import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinn
 import { copyWhenReady } from '../../services/clipboard';
 import { Facts } from '../shared/Facts';
 import { listNames } from '../../core/said';
+import { LIMITS } from '../../core/limits';
 import { Names } from '../shared/Names';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
@@ -58,6 +59,8 @@ interface Props {
   initialExcludeIds?: string[];
   /** «درخواست دوباره»: the truths the output rests on today («از چه ساخته شد»), shown ticked at the top: the same list, one source */
   basisIds?: string[];
+  /** from a «نشست» (§۱۸۰): only what she put there goes, and `basisIds` are those items; she may open it to the sections again */
+  initialOnly?: boolean;
   /** the space's knowledge, for the names of the basis rows */
   objects?: Array<Pick<ContextObject, 'id' | 'title' | 'nodeId' | 'status' | 'facets'>>;
   /** «درخواست دوباره» of an output: its id travels with the request, so the answer can update it instead of making a twin */
@@ -79,7 +82,9 @@ interface Props {
   onOpenObject?: (id: string) => void;
 }
 
-const LEFT_ORDER: ExcludeReason[] = ['removed', 'budget', 'unranked', 'child', 'scope', 'facet', 'kind', 'overridden', 'expired', 'unconfirmed', 'sample'];
+const LEFT_ORDER: ExcludeReason[] = ['removed', 'unchosen', 'budget', 'unranked', 'child', 'scope', 'facet', 'kind', 'overridden', 'expired', 'unconfirmed', 'sample'];
+/** the ticked list at the top: what an output rests on, or what stands beside a thought in its «نشست» */
+const BASIS_OF = (replaces?: string) => (replaces ? 'بر پایهٔ همین خروجی' : 'منبع‌های این نشست');
 const newPackId = () => `rq_${nowMs().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /**
@@ -90,7 +95,7 @@ export const AiRequestDialog: React.FC<Props> = (props) => (props.open ? <Inner 
 
 const MODE_OF: Record<RequestKind, 'discovery' | 'audit' | 'advisor'> = { question: 'discovery', audit: 'audit', draft: 'discovery', decision: 'advisor', change_review: 'audit', free: 'discovery' };
 
-const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, initialExcludeIds, basisIds = [], objects = [], replaces, thoughts = [], ready: readyGroups = [], onClose, onOpenImport, onCopied, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
+const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, initialExcludeIds, initialOnly = false, basisIds = [], objects = [], replaces, thoughts = [], ready: readyGroups = [], onClose, onOpenImport, onCopied, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
   const toast = useToast();
   const ai = useAiStatus();
   const [answer, setAnswer] = useState<{ blocks: ContentBlock[]; text: string; streaming: boolean } | null>(null);
@@ -117,6 +122,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const [facets, setFacets] = useState<string[]>(initialFacets ?? []);
   /** open thoughts that go along, labelled «تأییدنشده»: the ones she ticked in «فکر», and any she adds here (at most 12, server/db/aiRequests.ts) */
   const [thoughtIds, setThoughtIds] = useState(initialThoughtIds ?? []);
+  const [only, setOnly] = useState(initialOnly);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'copy' | 'save' | 'answer' | null>(null);
@@ -184,13 +190,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     setCopied(false);
     if (packUsed.current) { packId.current = newPackId(); packUsed.current = false; }
     const t = setTimeout(() => {
-      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId: packId.current })
+      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, only, thoughtIds, packId: packId.current })
         .then((r) => { if (live) { setResult(r); setError(null); } })
         .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     }, result ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, excludeIds, thoughtIds]);
+  }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, excludeIds, only, thoughtIds]);
 
   // the line is optional (decisions §۲۴): many people ask in the other tool itself; the text then keeps a «درخواست من» place for it
   // opened from a saved request that is not read yet: it is not a request about the whole space meanwhile (§۱۳۴)
@@ -200,7 +206,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     try {
       // the clipboard is asked inside the tap, with the text to come (iPhone Safari refuses a copy after the request: copyWhenReady)
       let r: Awaited<ReturnType<typeof dataApi.aiRequest>> | undefined;
-      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId: packId.current, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
+      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, only, thoughtIds, packId: packId.current, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
       if (r) { setResult(r); setCopiedPack(r.packId); packUsed.current = true; }
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
@@ -273,10 +279,11 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             ]}
           />
           {/* internal AI is frozen (MABDA_MANAGED_AI): «پاسخ همین‌جا» exists only with the flag on; otherwise the copy is the only action */}
-          {ai.managedEnabled && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>پاسخ همین‌جا</Button>}
+          {/* it reads the sections, not her picks: from a «نشست» only the copy is offered */}
+          {ai.managedEnabled && !only && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>پاسخ همین‌جا</Button>}
           {/* once copied, the next step of the loop is bringing the answer back: it becomes the main button, the copy stays beside it */}
-          <Button variant={copied || (ai.managedEnabled && ai.available) ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
-          {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(copiedPack); }}>وارد کردن متن</Button>}
+          <Button variant={copied || (ai.managedEnabled && ai.available && !only) ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
+          {copied && <Button variant={ai.managedEnabled && ai.available && !only ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(copiedPack); }}>وارد کردن متن</Button>}
         </>
       }
     >
@@ -303,9 +310,9 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           // «درخواست دوباره»: the truths this output rests on, ticked, before anything else: the SAME list «از چه ساخته شد» shows and
           // «وصل کردن» edits (one source, core/rerequest.ts), each as it is today; a tick off leaves it out of this request only
           <fieldset className="flex flex-col gap-stack-xs" data-testid="request-basis">
-            <legend className="label text-text-default">بر پایهٔ همین خروجی ({formatNumber(basisIds.filter((id) => result?.included.some((i) => i.id === id)).length)} از {formatNumber(basisIds.length)})</legend>
-            <p className="body-sm text-text-subtle">همان موردهای «از چه ساخته شد»، با نسخهٔ امروزشان.</p>
-            <ul className="flex flex-col rounded-control border border-border-default px-inset-md" aria-label="بر پایهٔ همین خروجی">
+            <legend className="label text-text-default">{BASIS_OF(replaces)} ({formatNumber(basisIds.filter((id) => result?.included.some((i) => i.id === id)).length)} از {formatNumber(basisIds.length)})</legend>
+            <p className="body-sm text-text-subtle">{replaces ? 'همان موردهای «از چه ساخته شد»، با نسخهٔ امروزشان.' : 'از مبنا، با متن امروزشان. یادداشت و خروجی در درخواست نمی‌آیند.'}</p>
+            <ul className="flex flex-col rounded-control border border-border-default px-inset-md" aria-label={BASIS_OF(replaces)}>
               {basisIds.map((id) => {
                 const inc = result?.included.find((i) => i.id === id);
                 const left = result?.excluded.find((e) => e.id === id);
@@ -323,6 +330,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               })}
             </ul>
           </fieldset>
+        )}
+        {initialOnly && (
+          <Checkbox label="فقط همین‌هایی که انتخاب کرده‌ام" checked={only} onChange={(e) => setOnly(e.target.checked)}
+            hint={only ? 'خط قرمزها و موردهای «همه‌جا» هم می‌آیند. بقیهٔ بخش نمی‌آید.' : 'از بقیهٔ بخش هم هر چه به درخواست مربوط باشد می‌آید.'} />
         )}
         {thoughtIds.length > 0 && (
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-md" aria-label="فکرهای باز انتخاب‌شده">
@@ -349,7 +360,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               <p id="ai-thoughts-hint" className="body-sm text-text-subtle">{!scopes.length ? 'فکرهای باز کل فضا.' : withChildren && hasKids ? 'فکرهای باز همین بخش‌ها و زیربخش‌هایشان.' : 'فکرهای باز همین بخش‌ها.'} جدا و با نشان «تأییدنشده» می‌روند؛ تا {formatNumber(12)} فکر.</p>
               <div className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control border border-border-default p-inset-sm">
                 {openThoughts.map((t) => (
-                  <Checkbox key={t.id} checked={thoughtIds.includes(t.id!)} disabled={!thoughtIds.includes(t.id!) && thoughtIds.length >= 12} onChange={(e) => toggleThought(t.id!, e.target.checked)}
+                  <Checkbox key={t.id} checked={thoughtIds.includes(t.id!)} disabled={!thoughtIds.includes(t.id!) && thoughtIds.length >= LIMITS.thoughtsPerRequest} onChange={(e) => toggleThought(t.id!, e.target.checked)}
                     label={<span className="flex flex-col"><Facts thought={t.kind} sections={[labelOf(nodes, t.nodeId, t.nodeId)]} labels={t.facets} /><span className="body-sm text-text-default">{t.text.length > 140 ? `${t.text.slice(0, 140)}…` : t.text}</span></span>} />
                 ))}
               </div>
@@ -443,8 +454,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                     <span className="flex items-center gap-inline-xs">
                       <span className="caption text-text-subtle" data-testid="included-from">{i.from}، {INCLUDE_REASON_FA[i.reason]}</span>
                       {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`دیدن و ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>دیدن و ویرایش</Button>}
-                      {/* any row she may leave out (red lines and «همه‌جا» decisions always go): it moves to «چه نیامد و چرا» as «برداشتی» */}
-                      {i.reason !== 'constraint' && i.reason !== 'global_decision' && <Button size="sm" variant="ghost" aria-label={`برداشتن «${i.title}»`} onClick={() => dropItem(i.id)}>برداشتن</Button>}
+                      {/* any row she may leave out (red lines and «همه‌جا» decisions and principles always go): it moves to «چه نیامد و چرا» as «برداشتی» */}
+                      {i.reason !== 'constraint' && i.reason !== 'global_decision' && i.reason !== 'global_principle' && <Button size="sm" variant="ghost" aria-label={`برداشتن «${i.title}»`} onClick={() => dropItem(i.id)}>برداشتن</Button>}
                     </span>
                   </li>
                 ))}

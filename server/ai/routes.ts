@@ -1,3 +1,4 @@
+import { LIMITS, thoughtsPerRequestMessage } from '../../src/core/limits.ts';
 import express from 'express';
 import type { Request, Response, Router } from 'express';
 import { AiError, toAiError } from './errors.ts';
@@ -92,8 +93,8 @@ export function createAiRouter(opts: { sessions?: SessionResolver; service?: AiS
     }
     const thoughtIds = Array.isArray(b.thoughtIds) ? [...new Set((b.thoughtIds as string[]).filter(Boolean))] : undefined;
     const scopeNodeIds = Array.isArray(b.scopeNodeIds) ? [...new Set((b.scopeNodeIds as string[]).filter(Boolean))] : undefined;
-    if (thoughtIds && thoughtIds.length > 12) {
-      out.emit({ type: 'error', error: new AiError('bad_request', { message: 'حداکثر ۱۲ فکر را می‌توان برای یک درخواست انتخاب کرد.', retryable: false }).toInfo() });
+    if (thoughtIds && thoughtIds.length > LIMITS.thoughtsPerRequest) {
+      out.emit({ type: 'error', error: new AiError('bad_request', { message: thoughtsPerRequestMessage(), retryable: false }).toInfo() });
       return out.end();
     }
     if (thoughtIds?.length && (!opts.sourceFor || typeof b.workspaceId !== 'string')) {

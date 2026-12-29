@@ -1,3 +1,4 @@
+import { LIMITS, thoughtsPerRequestMessage } from '../../src/core/limits.ts';
 import { stateOf, isActiveContext } from '../../src/core/contextStatus.ts';
 import type { ContextSource } from '../ai/routes.ts';
 import { AiError } from '../ai/errors.ts';
@@ -79,7 +80,7 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
       }
       if (!thoughtIds?.length) return context;
       const ids = [...new Set(thoughtIds)];
-      if (ids.length > 12) throw new AiError('bad_request', { message: 'حداکثر ۱۲ فکر را می‌توان برای یک درخواست انتخاب کرد.', retryable: false });
+      if (ids.length > LIMITS.thoughtsPerRequest) throw new AiError('bad_request', { message: thoughtsPerRequestMessage(), retryable: false });
       const selected = ids.map((id) => repo.getThought(s, id));
       const open = selected.filter((t): t is NonNullable<typeof t> => !!t && t.status === 'open');
       if (open.length !== ids.length) {
