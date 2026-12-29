@@ -153,6 +153,21 @@ try {
     assert.ok(!page.url().includes('join'), 'the invitation stays in the address: whoever sees it can use it');
     await ctx.close();
   });
+  guard('«حذف همهٔ داده‌ها» needs her own words, then leaves nothing of hers, here or on the server; another person keeps everything', async () => {
+    const { a, b, ctx, one, two } = await twoTabs(); await two.close();
+    const spaces = async (p) => (await fetch(`${BASE}/api/workspaces`, { headers: { cookie: p.cookie } })).json();
+    await one.getByRole('button', { name: /^حساب کاربری/ }).first().click(); await one.getByRole('menuitem', { name: 'حساب و داده‌ها' }).click();
+    await one.getByRole('dialog').getByRole('button', { name: /^حذف همهٔ داده‌ها/ }).click();
+    const ask = one.getByRole('alertdialog'), go = ask.getByRole('button', { name: 'حذف همهٔ داده‌ها' });
+    for (const words of ['', 'حذف']) { await ask.getByLabel('عبارت تأیید').fill(words); assert.ok(await go.isDisabled(), `«${words}» was enough to erase everything`); }
+    assert.equal((await spaces(a)).workspaces.length, 1);
+    await ask.getByLabel('عبارت تأیید').fill('حذف همهٔ داده‌ها'); await go.click();
+    await ask.waitFor({ state: 'detached' }); await one.getByText(a.spaceName).first().waitFor({ state: 'detached' });
+    await one.reload(); await one.waitForLoadState('networkidle'); await nothingOf(one, a);
+    assert.deepEqual((await spaces(a)).workspaces ?? [], [], 'a space of hers is still on the server');
+    assert.equal((await spaces(b)).workspaces.length, 1, 'another person lost a space');
+    await ctx.close();
+  });
   await Promise.all(running);
 } finally {
   await browser?.close();
