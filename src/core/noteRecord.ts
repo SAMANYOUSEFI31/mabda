@@ -11,7 +11,8 @@
 import type { ItemState } from './itemActions';
 import type { Note, Thought } from '../types';
 import { isPendingNote } from './pendingNote';
-import { parseThinking } from './thinkingMarkers';
+import { parseThinking, withoutMarkers } from './thinkingMarkers';
+import { foldLines, markdownExcerpt } from './markdownPlain';
 import { OPTION_LINE } from './lineShape';
 
 
@@ -94,3 +95,9 @@ export function onlyLine(content: string, holdsThoughts: boolean): string | null
 /** what the «⋯» of a note depends on (core/itemActions.ts), read the same way in the list and on the canvas */
 export const noteState = (n: Pick<Note, 'id' | 'content' | 'earlierTexts'>, thoughts: Array<{ noteId: string; sourceState?: string }>): ItemState['note'] =>
   ({ whole: wholeNote(n.content, thoughts.some((t) => t.noteId === n.id && !t.sourceState)), earlier: !!n.earlierTexts });
+
+/** the words a note is known by in a list (decisions §۱۷۳): its first line, and what comes right after it. Without its marks, whatever its length */
+export function firstWords(content: string): { first: string; rest: string } {
+  const [first = '', ...rest] = markdownExcerpt(withoutMarkers(content)).split('\n').map((l) => l.trim()).filter(Boolean);
+  return { first, rest: foldLines(rest.slice(0, 12)) };
+}

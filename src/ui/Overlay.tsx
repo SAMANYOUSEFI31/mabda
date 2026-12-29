@@ -112,6 +112,28 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
+/**
+ * `--dialog-foot`: the height of the top dialog's footer, for a toast that has to sit just above it on a phone (components.css). It is the
+ * page's one answer about whichever dialog is on top NOW: closing a second one gives the height back to the first, which stays open.
+ */
+const feet: Array<{ id: string; height: number | null }> = [];
+const sayFoot = () => {
+  const height = feet[feet.length - 1]?.height ?? null, root = document.documentElement;
+  if (height === null) root.style.removeProperty('--dialog-foot'); else root.style.setProperty('--dialog-foot', `${height}px`);
+};
+function standFoot(id: string) {
+  feet.push({ id, height: null });
+  sayFoot();
+  return () => { feet.splice(feet.findIndex((f) => f.id === id), 1); sayFoot(); };
+}
+function measureFoot(id: string, foot: HTMLElement | null) {
+  const say = (height: number | null) => { const f = feet.find((x) => x.id === id); if (f) { f.height = height; sayFoot(); } };
+  if (!foot || typeof ResizeObserver === 'undefined') { say(null); return; }
+  const ro = new ResizeObserver(() => say(Math.round(foot.getBoundingClientRect().height)));
+  ro.observe(foot);
+  return () => ro.disconnect();
+}
+
 export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false, leaveRef, waiting = false }: DialogProps) {
   const wait = useFormWait(waiting);
   const panel = useRef<HTMLDivElement>(null);
@@ -217,16 +239,11 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
     return () => { document.removeEventListener('visibilitychange', onVis); say(false); };
   }, [open, inline, activityKey]);
 
-  // the footer's height, for a toast that has to sit just above it on a phone (components.css, «--dialog-foot»)
+  const hasFoot = !!footer;
+  useEffect(() => { if (open && !inline) return standFoot(id); }, [open, inline, id]);
   useEffect(() => {
-    if (!open || inline || typeof ResizeObserver === 'undefined') return;
-    const foot = panel.current?.querySelector<HTMLElement>('.mb-dialog__foot');
-    const root = document.documentElement;
-    if (!foot) { root.style.removeProperty('--dialog-foot'); return; }
-    const ro = new ResizeObserver(() => root.style.setProperty('--dialog-foot', `${Math.round(foot.getBoundingClientRect().height)}px`));
-    ro.observe(foot);
-    return () => { ro.disconnect(); root.style.removeProperty('--dialog-foot'); };
-  }, [open, inline]);
+    if (open && !inline) return measureFoot(id, hasFoot ? panel.current?.querySelector<HTMLElement>(':scope > .mb-dialog__foot') ?? null : null);
+  }, [open, inline, id, hasFoot]);
 
   // exit: most dialogs are unmounted by their owner (`open ? <X/> : null`), so the exit plays on an inert copy (ghostExit)
   useLayoutEffect(() => {

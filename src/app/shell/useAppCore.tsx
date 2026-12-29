@@ -4,6 +4,7 @@
  */
 
 import { nowMs } from '../../core/clock';
+import type { ThinkingView } from '../../core/thinkingParts';
 import type { ReadScope } from '../../core/readTogether';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { FileQuotaInfo, WorkspaceState } from '../../types/state';
@@ -341,7 +342,11 @@ export function useAppCore() {
   }, []);
   const [contextViewMode, setContextViewMode] = useState<'doc' | 'read' | 'table' | 'canvas'>(() => (docAnchor() ? 'read' : 'doc'));
   // «فکر» is its own destination (not a view of the truth): a list to review and decide, and a canvas to think on
-  const [thinkingView, setThinkingView] = useState<'list' | 'notes' | 'canvas'>('list');
+  const [thinkingView, setThinkingView] = useState<ThinkingView>('list');
+  /** its thoughts and notes stand side by side now (the page has the room and says so: ThinkingParts, §۱۷۳) */
+  const [thinkingBeside, setThinkingBeside] = useState(false);
+  /** a link has just opened a part of «فکر»: it lands on that part, also when both are on the page (ThinkingPage forgets it) */
+  const [thinkingLanding, setThinkingLanding] = useState<{ noteId?: string } | undefined>(undefined);
   /** a new value makes the truth map show what is on its way (the thinking space asks «اگر همه را تأیید کنم؟») */
   const [previewNonce, setPreviewNonce] = useState(0);
   // switching a view never moves the page (layout.md «بی‌جابه‌جایی»): the title, the view switch and «افزودن» stay where they are,
@@ -436,15 +441,13 @@ export function useAppCore() {
   const linkedSpace = useRef<string | undefined>(undefined);
   const openThinkingSpace = (nodeId?: string, kinds?: SpaceKind[], own = false, closed = false) => {
     if (kinds?.includes('waiting')) { openWaiting(nodeId, own); return; }
-    linkedSpace.current = nodeId; linkedNotes.current = false; setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [], closed }); setThinkingView('list'); setActiveTab('thinking');
+    linkedSpace.current = nodeId; linkedNotes.current = false; setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [], closed }); setThinkingView('list'); setThinkingLanding({}); setActiveTab('thinking');
   };
   /** the notes were opened by a link: that view ends with the visit, as its section does (§۹۸), so «فکر» from the bar is the thoughts */
   const linkedNotes = useRef(false);
   /** a section's notes, or every note: their view in «فکر» (decisions §۸۴, §۱۲۵), one way there from everywhere that shows a note */
-  const [noteShown, setNoteShown] = useState<string | undefined>(undefined);
   const openNotes = (nodeId?: string, noteId?: string) => {
-    setNoteShown(noteId);
-    linkedSpace.current = nodeId; linkedNotes.current = activeTab !== 'thinking'; setSpaceNode(nodeId); setSpaceOwn(!!nodeId); setThinkingView('notes'); setActiveTab('thinking');
+    linkedSpace.current = nodeId; linkedNotes.current = activeTab !== 'thinking'; setSpaceNode(nodeId); setSpaceOwn(!!nodeId); setThinkingView('notes'); setThinkingLanding({ noteId }); setActiveTab('thinking');
   };
 
   // ── removal (docs/current/product/removal.md): archive comes back, delete for good does not ──
@@ -484,5 +487,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, thinkingBeside, setThinkingBeside, thinkingLanding, setThinkingLanding, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

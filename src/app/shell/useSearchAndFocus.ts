@@ -160,7 +160,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   /** the row an item came from: a note among the notes, a thought (also one that was a note) as itself */
   const openNoteRow = (noteId: string, nodeId: string) => {
     const t = (data?.thoughts ?? []).find((x) => x.sourceNoteId === noteId && !x.sourceState);
-    if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId, noteId); revealWhenThere(`note-${noteId}`); return; }
+    if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId, noteId); return; }
     openThought(t.id);
   };
   return { allChangesOpen, setAllChangesOpen, openNoteRow, openThought, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };

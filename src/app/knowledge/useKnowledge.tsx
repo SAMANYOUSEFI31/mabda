@@ -36,7 +36,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     if (hit.kind === 'note') {
       const nodeId = (data?.notes ?? []).find((x) => x.id === hit.id)?.nodeId;
       if (!nodeId) return;
-      openNotes(nodeId, hit.id); revealWhenThere(`note-${hit.id}`);
+      openNotes(nodeId, hit.id);
       return;
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }

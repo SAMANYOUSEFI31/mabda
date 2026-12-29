@@ -11,6 +11,7 @@ import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { THOUGHT_SPACE_KINDS, closedThoughts, dueTest, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
+import { newestWritten } from '../../core/thinkingParts';
 import { SectionScope, scopeWords } from './SectionScope';
 import { decisionRuns } from '../../core/decisionOrder';
 import type { waitingDecisions } from '../../core/decisionGraph';
@@ -31,6 +32,8 @@ import { hasLabel, labelsOf } from '../../core/labels';
 interface Props {
   /** what heads the reading column (the scope chip) */
   lead?: React.ReactNode;
+  /** «فیلترها» in the page's head is this part's to put there: not while the part is out of sight. `beside`: the notes shown next to it, counted with it */
+  filters?: { beside?: number } | null;
   onOptions?: (item: NoteThinkingItem) => void;
   optionTitles?: (item: NoteThinkingItem) => string[];
   thoughts?: NoteThinkingItem[];
@@ -109,7 +112,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   useEffect(() => { if (p.closedOpen && !closed.length) p.onClosedOpenChange(false); }, [p.closedOpen, closed.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const narrowed = dueOnly && due.length > 0 && !onClosed;
   // the open decisions that rest on each other stand together, in their order (§۱۱۴), and what waits for something elsewhere comes last
-  const listed = narrowed ? due : view.thoughts;
+  // the newest written first (§۱۷۳), as the notes are
+  const listed = useMemo(() => newestWritten(narrowed ? due : view.thoughts), [narrowed, due, view.thoughts]);
   const runs = useMemo(() => decisionRuns(listed.flatMap((t) => (t.id ? [t.id] : [])), p.order ?? { stages: [] }), [listed, p.order]);
   const shownThoughts = useMemo(() => { const at = new Map(runs.order.map((id, i) => [id, i])); return [...listed].sort((a, b) => (at.get(a.id ?? '') ?? at.size) - (at.get(b.id ?? '') ?? at.size)); }, [listed, runs]);
   const toClosed = !narrowed && closed.length > 0 && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" data-testid="thinking-to-closed" onClick={() => p.onClosedOpenChange(true)}>{`فکرهای بسته (${formatNumber(closed.length)})`}</Button>;
@@ -160,7 +164,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const facets = (
     <div className="flex flex-col gap-stack-lg">
       {offered.length > 0 && <fieldset className="flex flex-col gap-stack-sm">
-        <legend className="label mb-stack-sm text-text-default">کدام نوع؟</legend>
+        <legend className="label mb-stack-sm text-text-default">کدام نوع فکر؟</legend>
         {offered.map((c) => <Checkbox key={c.id} label={`${c.label} (${formatNumber(view.counts[c.id])})`} checked={kinds.includes(c.id)} onChange={() => toggleKind(c.id)} />)}
       </fieldset>}
       <SectionScope nodes={p.nodes} nodeId={p.nodeId} own={p.own} onNodeChange={p.onNodeChange} onOwnChange={p.onOwnChange} />
@@ -178,8 +182,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           wide margin column was a second way to the same thing, and a facet column is for catalogues with many facets, not six).
           It opens the facets in a sheet with the live count (iOS Mail and Files; Android Gmail; Divar, Digikala on a phone). What
           waits for her is the first group of the list under its own heading, so no «منتظر تو» shortcut beside it */}
-      {!nothingYet && <>
-        <ListFilters slotId="thinking-filter-slot" title="فیلتر فکرها" active={chips.length + (narrowed ? 1 : 0)} shown={onClosed ? closed.length : shownThoughts.length} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
+      {!nothingYet && p.filters !== null && <>
+        <ListFilters slotId="thinking-filter-slot" title={p.filters?.beside === undefined ? 'فیلتر فکرها' : 'فیلترها'} active={chips.length + (narrowed ? 1 : 0)} shown={(onClosed ? closed.length : shownThoughts.length) + (p.filters?.beside ?? 0)} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
       </>}
 
       <div className="flex flex-col gap-stack-lg">
@@ -218,6 +222,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             onToggleSelection={selectableCount > 0 ? toggleSelection : undefined}
             assumption={p.assumption}
             runs={runs}
+            day
           />
         </section>
       )}
