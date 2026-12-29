@@ -208,3 +208,31 @@ test('«واگرد» of a newly made item takes no words out of any version: the
   assert.equal(repo.getObjectAny(s, item.id), undefined);
   assert.deepEqual([texts(repo, s, 'note', n.id), texts(repo, s, 'output', 'd1')], [[`جلسه\n${said}`], [`برنامه: ${said}`]]);
 });
+
+test('the day of a new text is the server\'s: made right after a change by a page whose clock is behind, it is not called old (§۱۵۸)', async () => {
+  const db = openDatabase(':memory:');
+  const cfg = loadModelsConfig();
+  const sessions = new SessionResolver({ managedEnabled: false, cfg, factory: () => new MockProvider(() => ({ blocks: [] })) });
+  const server = createApp(db, { sessions, service: new AiService({ sessions, cfg }) }).app.listen(0);
+  try {
+    const repo = new Repo(db); repo.saveWorkspace('local', ws('w1'));
+    const s = { userId: 'local', workspaceId: 'w1' }, nodeId = repo.listNodes(s)[0].id;
+    const made = (type: 'Fact' | 'Decision', title: string) => repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title, content: title, nodeId });
+    const price = made('Fact', 'قیمت'), offer = made('Decision', 'پیشنهاد');
+    repo.setDependencies(s, offer.id, [price.id]);
+    const call = async (method: string, path: string, body?: unknown) => (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/workspaces/w1${path}`, { method, headers: { 'content-type': 'application/json', 'x-mabda-user': 'local' }, body: body === undefined ? undefined : JSON.stringify(body) })).json() as Promise<any>;
+    const behind = () => new Date(Date.now() - 1500).toISOString();
+    repo.updateObject(s, price.id, { content: 'قیمت تازه' });
+    const first = (await call('PUT', '/deliverables/d1', out({ usedContext: [{ id: offer.id, version: offer.version }], createdAt: behind(), source: { kind: 'paste', at: behind() } }))).deliverable as GeneratedDeliverable;
+    assert.deepEqual(repo.computeStale(s), [], 'a new output');
+    repo.updateObject(s, price.id, { content: 'قیمت تازه‌تر' });
+    assert.equal(repo.computeStale(s).length, 1, 'a change after it is said');
+    await call('PUT', '/deliverables/d1', { ...first, content: 'متن دیگر', rebuildCount: 1, source: { kind: 'paste', at: behind() }, expectedUpdatedAt: first.updatedAt });
+    assert.deepEqual(repo.computeStale(s), [], 'another text on it');
+    // «واگرد» of a delete: its days are its own
+    const stood = repo.getDeliverable(s, 'd1')!;
+    const { versions } = await call('DELETE', '/deliverables/d1');
+    const again = (await call('PUT', '/deliverables/d1', { ...stood, versions })).deliverable as GeneratedDeliverable;
+    assert.deepEqual([again.createdAt, again.source], [stood.createdAt, stood.source]);
+  } finally { server.close(); db.close(); }
+});
