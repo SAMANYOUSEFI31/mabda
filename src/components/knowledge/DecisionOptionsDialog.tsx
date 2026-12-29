@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -50,8 +51,8 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
 
   const item = p.item;
   const options = useMemo(() => (item ? optionsOf(p.noteContent, item.endLine ?? item.line, p.objects, p.nodes) : []), [item, p.noteContent, p.objects, p.nodes]);
-  const conflicts = useMemo(() => (item ? options.map((o) => optionConflicts(o, item.nodeId, p.objects, p.nodes, p.relationships, new Date())) : []), [item, options, p.objects, p.nodes, p.relationships]);
-  const redLines = useMemo(() => (item ? governingRedLines([item.nodeId], p.objects, p.nodes, p.relationships, new Date()) : []), [item, p.objects, p.nodes, p.relationships]);
+  const conflicts = useMemo(() => (item ? options.map((o) => optionConflicts(o, item.nodeId, p.objects, p.nodes, p.relationships, nowDate())) : []), [item, options, p.objects, p.nodes, p.relationships]);
+  const redLines = useMemo(() => (item ? governingRedLines([item.nodeId], p.objects, p.nodes, p.relationships, nowDate()) : []), [item, p.objects, p.nodes, p.relationships]);
   if (!item) return null;
   const question = stripAbout(item.text) || item.text;
   const title = (id: string) => p.objects.find((o) => o.id === id)?.title ?? id;

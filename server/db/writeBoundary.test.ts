@@ -14,7 +14,7 @@ import Database from 'better-sqlite3';
 import { createApp } from '../app.ts';
 import type { AiService } from '../ai/service.ts';
 import { openDatabase } from './database.ts';
-import { deleteDeliverable, removeNode, undoCreate } from './removal.ts';
+import { archiveDeliverable, deleteDeliverable, removeNode, undoCreate } from './removal.ts';
 import { Repo } from './repo.ts';
 import { ACCOUNT_WIPE_WORDS, createDataRouter } from './routes.ts';
 import { exportWorkspace } from './workspaceBackup.ts';
@@ -22,13 +22,18 @@ import type { SqlDatabase } from './sql/types.ts';
 import { WRITE, dump, faulty } from './faultyDb.ts';
 import { KINDS_VERSION } from '../../src/core/kinds.ts';
 import { ACT_HEADER } from '../../src/core/requestOutcome.ts';
-import { CHANGED_HEADER, LogView, withRows, type Changed } from '../../src/core/changeLogView.ts';
+import { KIND_NAMES, KINDS_KEPT, putRows, SpaceView } from '../../src/core/spaceView.ts';
+import { WORKSTREAM_SPECS } from '../../src/core/specs.ts';
+import { nodeTemplateOf } from '../../src/core/templates.ts';
+import type { WorkspaceState } from '../../src/types/state.ts';
+import { CHANGED_HEADER, LogView, READS_ROWS, withRows, type Changed } from '../../src/core/changeLogView.ts';
 import { BOUNDARY, writeBoundary, type Boundary } from './writeBoundary.ts';
 
 const usage = { stages: [], totals: { inputTokens: 10, cachedTokens: 0, outputTokens: 5, thinkingTokens: 0, costUsd: 0.001 } };
 /** the frozen AI, answering at once: only what the routes do AFTER the answer is looked at here */
 const ai = {
   extract: async () => ({ objects: [1, 2].map((i) => ({ type: 'Fact', title: `یافتهٔ ${i}`, content: `متن ${i}`, nodeId: 'business' })), usage, truncated: false, summary: 'خلاصه' }),
+  judgeContradictions: async (_u: string, list: Array<{ key: string }>) => ({ results: Object.fromEntries(list.map((p) => [p.key, { conflict: true, reason: 'x' }])), usage }),
   judgeAmbiguity: async (_u: string, list: Array<{ id: string }>) => ({ judgments: Object.fromEntries(list.map((o) => [o.id, { ambiguous: true, reason: 'x' }])), usage }),
   coach: async () => ({ reply: 'x', proposals: [], usage }),
   threadTurn: async () => ({ blocks: [1, 2].map((i) => ({ id: `b${i}`, kind: 'paragraph', markdown: 'm', proposal: { type: 'Fact', title: `پیشنهاد ${i}`, content: 'c', nodeId: 'business' } })), markdown: 'm', usage }),
@@ -63,6 +68,18 @@ const item = (t: Env, extra: Record<string, unknown> = {}) => t.repo.createObjec
 const drafted = (t: Env) => { const o = item(t); return t.repo.updateObject(S, o.id, { content: 'متن تازه', asDraft: true }).object; };
 const thought = (t: Env, kind?: string) => { const note = t.repo.createNote(S, 'business', `[فکر] چرا نه ${++n}`); const th = t.repo.listThoughts(S).find((x) => x.sourceNoteId === note.id)!; return kind ? t.repo.reclassifyThought(S, th.id, kind as never) : th; };
 const output = (t: Env, used: string[] = []) => { const id = `del_${++n}`; t.repo.saveDeliverable(S, { id, workspaceId: 'ws_studio', specId: 'custom', deliverableId: 'x', title: `خروجی ${n}`, content: 'متن خروجی', usedContext: used.map((u) => ({ id: u, version: 1 })), createdAt: new Date().toISOString() } as never); return t.repo.getDeliverable(S, id)!; };
+
+const section = (t: Env) => t.repo.createNode(S, { label: `بخش ${++n}` } as never).id;
+const plain = (t: Env) => t.repo.createNote(S, 'business', `ساده ${++n}`, { asNote: true });
+const metric = (t: Env) => t.repo.createMetric(S, { name: `سنجه ${++n}`, unit: 'عدد', direction: 'up' } as never);
+const number = (t: Env) => t.repo.addMeasurement(S, { metricId: metric(t).id, value: ++n, source: 'manual' } as never);
+const rewritten = (t: Env) => { const d = output(t); return t.repo.saveDeliverable(S, { ...d, content: 'متن دوم' }); };
+const chat = (i: number) => ({ id: `chat_${i}`, workspaceId: S.workspaceId, title: 'گفتگو', messages: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+const ownSpec = (i: number) => ({ ...WORKSTREAM_SPECS[0], id: `spec_${i}` });
+const ownTemplate = (t: Env) => t.repo.saveTemplate(S, 'node', `قالب ${++n}`, nodeTemplateOf(section(t), t.repo.listNodes(S), t.repo.listObjects(S)));
+const selection = { nodeIds: [], facets: [], statuses: [], includeAssumptions: false };
+const saved = (t: Env) => t.repo.saveSavedPack(S, { name: `درخواست ${++n}`, instruction: 'کوتاه', selection } as never);
+const file = (t: Env) => t.repo.createFile(S, { name: `f${++n}.txt`, mime: 'text/plain', sizeBytes: 9, rawText: 'متن فایل برای آزمون', tokens: 5, nodeId: 'business' } as never);
 
 /** the act, prepared just before it is cut: what it needs, and the one request */
 const ACTS: Record<string, (t: Env) => Req> = {
@@ -121,6 +138,55 @@ const ACTS: Record<string, (t: Env) => Req> = {
   'بوم: وصل کردن': (t) => ['POST', `${W}/canvas/connect`, { fromId: item(t).id, toId: item(t).id, type: 'supersedes', confirmed: true }],
   'بوم: یادداشت به مبنا': (t) => ['POST', `${W}/canvas/free/notes/${t.repo.createNote(S, 'business', `روی بوم ${++n}`, { asNote: true }).id}/to-knowledge`, { type: 'Fact' }],
   'عددها از CSV': (t) => { const m = t.repo.createMetric(S, { name: `سنجه ${++n}`, unit: 'عدد', direction: 'up' } as never); return ['POST', `${W}/measurements/batch`, { entries: [{ metricId: m.id, value: 1 }, { metricId: m.id, value: 2 }] }]; },
+  // one of each route that the acts above do not reach (the row test below reads the routes and asks for every one)
+  'نام بخش': (t) => ['PATCH', `${W}/nodes/${section(t)}`, { label: `نام تازه ${++n}` }],
+  'جابه‌جا کردن بخش': (t) => ['POST', `${W}/nodes/${section(t)}/move`, { parentId: section(t), index: 0 }],
+  'بستن واگرد بخش': (t) => ['DELETE', `${W}/removals/${removeNode(t.repo, S, section(t), { mode: 'archive' }).removal!.id}`],
+  'بایگانی خروجی': (t) => ['POST', `${W}/deliverables/${output(t).id}/archive`, {}],
+  'برگرداندن خروجی': (t) => { const d = output(t); archiveDeliverable(t.repo, S, d.id); return ['POST', `${W}/deliverables/${d.id}/restore`, {}]; },
+  'مرور هفته': () => ['POST', `${W}/weekly-review/done`, {}],
+  'بوم: ستون‌ها از نو': (t) => { t.repo.setRank(S, item(t).id, 5, 'confirmed'); return ['POST', `${W}/canvas/decisions/reset`, {}]; },
+  'بوم: جای یادداشت': (t) => ['PUT', `${W}/canvas/free/items/${plain(t).id}`, { x: 3, y: 4 }],
+  'بوم: گذاشتن کارت': (t) => ['PUT', `${W}/canvas/free/objects/${item(t).id}`, { x: 3, y: 4 }],
+  'بوم: برداشتن کارت': (t) => { const o = item(t); t.repo.saveCanvasItem(S, 'free', `obj:${o.id}`, { x: 1, y: 2 }); return ['DELETE', `${W}/canvas/free/objects/${o.id}`]; },
+  'برداشتن استثنا': (t) => { const node = t.repo.createNode(S, { label: `بخش ${++n}`, parentId: 'business' } as never); const a = item(t, { type: 'Constraint' }), b = item(t, { type: 'Decision', nodeId: node.id }); t.repo.setOverride(S, b.id, a.id, { reason: 'اینجا نه' } as never); return ['POST', `${W}/objects/${b.id}/overrides/remove`, { targetId: a.id }]; },
+  'بردن یادداشت به بخش دیگر': (t) => ['POST', `${W}/notes/${t.repo.createNote(S, 'business', `[فکر] جابه‌جا ${++n}`).id}/move-node`, { nodeId: section(t) }],
+  'نوع فکر': (t) => ['POST', `${W}/thoughts/${thought(t).id}/reclassify`, { kind: 'question' }],
+  'فکر شدن بخش': (t) => ['POST', `${W}/thoughts/${thought(t, 'question').id}/resolve`, { nodeId: section(t) }],
+  'واگرد فکر شدن یادداشت': (t) => { const was = plain(t); return ['POST', `${W}/notes/${was.id}/to-thought/undo`, { note: was, thoughtId: t.repo.noteToThought(S, was.id).thought.id }]; },
+  'باز کردن فکر': (t) => { const th = thought(t); t.repo.setAsideThought(S, th.id); return ['POST', `${W}/thoughts/${th.id}/reopen`, {}]; },
+  'تکیه‌گاه تصمیم باز': (t) => ['PUT', `${W}/thoughts/${thought(t, 'open_decision').id}/dependencies`, { dependsOn: [item(t).id] }],
+  'یادداشت تصمیم باز': (t) => { const p = thought(t); const d = t.repo.deriveThought(S, { parentIds: [p.id], nodeId: 'business', kind: 'open_decision', text: `کدام؟ ${++n}` }).thought; return ['POST', `${W}/thoughts/${d.id}/decision-note`, {}]; },
+  'روی فرض کار می‌کنم': (t) => ['POST', `${W}/thoughts/${thought(t, 'assumption').id}/working`, { working: true, reviewBy: '2027-01-10' }],
+  'فکر دربارهٔ چه': (t) => ['POST', `${W}/thoughts/${thought(t).id}/about`, { targets: [{ kind: 'object', id: item(t).id }] }],
+  'ویرایش سنجه': (t) => ['PUT', `${W}/metrics/${metric(t).id}`, { unit: 'نفر' }],
+  'بایگانی سنجه': (t) => ['POST', `${W}/metrics/${metric(t).id}/archive`, {}],
+  'برگرداندن سنجه': (t) => { const m = metric(t); t.repo.archiveMetric(S, m.id); return ['POST', `${W}/metrics/${m.id}/restore`, {}]; },
+  'عددها از متن': (t) => { const m = metric(t); return ['POST', `${W}/measurements/csv`, { text: `${m.name},5,2026-12-01\n${m.name},6,2026-12-02` }]; },
+  'تأیید عدد': (t) => { const m = number(t); t.db.prepare("UPDATE measurements SET status = 'Proposed' WHERE id = ?").run(m.id); return ['POST', `${W}/measurements/${m.id}/confirm`, {}]; },
+  'حذف عدد': (t) => ['DELETE', `${W}/measurements/${number(t).id}`],
+  'برگرداندن عدد': (t) => { const m = number(t); t.repo.removeMeasurement(S, m.id); return ['POST', `${W}/measurements/restore`, { measurement: m }]; },
+  'پاک کردن نسخه‌های قبلی': (t) => ['DELETE', `${W}/versions/output/${rewritten(t).id}`],
+  'برگرداندن نسخه‌های قبلی': (t) => { const d = rewritten(t); return ['POST', `${W}/versions/output/${d.id}`, { versions: t.repo.clearTextVersions(S, 'output', d.id) }]; },
+  'دفتر هزینه': () => ['POST', `${W}/ledger`, { id: `led_${++n}`, workspaceId: S.workspaceId, timestamp: new Date().toISOString(), action: 'آزمون', mode: 'chat', inputTokens: 1, cachedTokens: 0, outputTokens: 1, thinkingTokens: 0, costUsd: 0 }],
+  'گفتگو': () => ['PUT', `${W}/sessions/chat_${++n}`, chat(n)],
+  'حذف گفتگو': (t) => ['DELETE', `${W}/sessions/${t.repo.saveSession(S, chat(++n) as never).id}`],
+  'جریان کار خودم': () => ['PUT', `${W}/specs/spec_${++n}`, ownSpec(n)],
+  'تناقض (پس از جواب مدل)': (t) => { const a = item(t), b = item(t); t.repo.setDependencies(S, a.id, [b.id]); return ['POST', `${W}/contradictions/judge`, {}]; },
+  'حذف قالب خودم': (t) => ['DELETE', `/templates/${ownTemplate(t)}`],
+  'برگرداندن قالب خودم': (t) => { const id = ownTemplate(t), template = t.repo.listTemplates('local').find((x) => x.id === id)!; t.repo.deleteTemplate('local', template.id); return ['POST', `${W}/templates/restore`, { template }]; },
+  'ساختن قالب از بخش': (t) => ['POST', `${W}/templates`, { kind: 'node', sourceId: section(t), name: `قالب ${++n}` }],
+  'آوردن قالب خودم': (t) => ['POST', `${W}/templates/${ownTemplate(t)}/apply`, {}],
+  'درخواست ذخیره‌شده': () => ['POST', `${W}/saved-packs`, { name: `درخواست ${++n}`, instruction: 'کوتاه', selection }],
+  'ویرایش درخواست ذخیره‌شده': (t) => ['PUT', `${W}/saved-packs/${saved(t).id}`, { name: `نام ${++n}`, instruction: 'بلند', selection }],
+  'حذف درخواست ذخیره‌شده': (t) => ['DELETE', `${W}/saved-packs/${saved(t).id}`],
+  'برگرداندن درخواست ذخیره‌شده': (t) => { const pack = saved(t); t.repo.deleteSavedPack(S, pack.id); return ['POST', `${W}/saved-packs/restore`, { pack }]; },
+  'کپی درخواست ذخیره‌شده': (t) => { item(t); return ['POST', `${W}/saved-packs/${saved(t).id}/copy`, {}]; },
+  'بسته': () => ['POST', `${W}/packs`, {}],
+  'درخواست برای AI': (t) => { item(t); return ['POST', `${W}/ai-requests`, { kind: 'question', request: `چه کنم؟ ${++n}`, record: true }]; },
+  'خواندن فایل (پس از جواب مدل)': (t) => ['POST', `${W}/files/${file(t).id}/process`, {}],
+  'جابه‌جا کردن فایل': (t) => ['POST', `${W}/files/${file(t).id}/move`, { nodeId: section(t) }],
+  'حذف فایل': (t) => ['DELETE', `${W}/files/${file(t).id}`],
   'حذف نمونه‌ها': (t) => { item(t, { provenance: 'Sample', isSample: true }); return ['POST', `${W}/samples/delete`, {}]; },
   'فرستادن فایل': () => { const f = new FormData(); f.append('nodeId', 'business'); f.append('file', new Blob(['متن فایل برای آزمون']), 'a.txt'); return ['POST', `${W}/files`, f]; },
   'بازگرداندن پشتیبان یک فضا': (t) => ['POST', '/backup/restore', { backup: exportWorkspace(t.repo, S, new Date()) }],
@@ -129,6 +195,14 @@ const ACTS: Record<string, (t: Env) => Req> = {
   'حذف فضا': (t) => ['DELETE', W, { confirmName: t.repo.getWorkspace('local', 'ws_studio')!.name }],
   'پاک کردن همه‌چیز': () => ['POST', '/account/delete-all', { confirm: ACCOUNT_WIPE_WORDS }],
 };
+/** what these answer is worked out and shown, and nothing is stored: there is no write to cut, and the page stays as it was */
+const LOOKS: Record<string, (t: Env) => Req> = {
+  'پیش‌نمایش سند': () => ['POST', `${W}/memory/document/preview`, { text: 'بند یک\n\nبند دو' }],
+  'پیش‌نمایش درخواست': (t) => { item(t); return ['POST', `${W}/saved-packs/preview`, { instruction: 'کوتاه', selection }]; },
+  'خواندن جواب AI': () => ['POST', `${W}/imports/parse`, { text: '## تصمیم\nمتن جواب' }],
+};
+/** changing routes on no one space: what they do reaches the page by its own reading of the space, not by rows */
+const ON_NO_SPACE = ['POST /account/delete-all', 'POST /backup/restore', 'POST /bootstrap', 'POST /demo/life/reset', 'POST /demo/reset', 'POST /usage', 'DELETE /templates/:id'];
 const { ALL_START_TEMPLATES } = await import('../../src/core/spaceTemplates.ts');
 const { BLANK_START } = await import('../../src/core/specs.ts');
 const readyTemplate = ALL_START_TEMPLATES.find((x) => x.id !== BLANK_START.id)!.id;
@@ -138,6 +212,7 @@ test('cut at any step, an act that answers with an error has stored nothing', as
   const quiet = console.error; console.error = () => undefined; // each cut is reported to the owner's log, as a real fault would be
   try {
     for (const [name, prepare] of Object.entries(ACTS)) {
+      if (name === 'خواندن فایل (پس از جواب مدل)') continue; // it says on the file itself that it failed, on purpose (server/files/files.test.ts)
       await tc.test(name, async () => {
         const req = prepare(t);
         if (req[1].endsWith('/permanent')) (req[2] as Record<string, unknown>).seen = (await t.call('GET', req[1].replace('/permanent', '/purge-impact'))).json.impact.seen;
@@ -182,6 +257,57 @@ test('every act says what it did to the change log: the log before with what it 
     }
   } finally { t.close(); }
 });
+/** these answers name only the rows the act made or changed, and the page puts them in one by one */
+const PART: Record<string, string> = { 'سند وارد شده': 'notes', 'برچسب چند مورد با هم': 'objects' };
+/** what the page holds after an act, with no reading of its own: the space it had, and what the answer says (the same code as the page's) */
+test('every route that can change a space: the page after its answer is the page a fresh full reading gives, in the same order (§۱۵۵)', async (tc) => {
+  const t = await boot();
+  const state = async (): Promise<WorkspaceState> => (await t.call('GET', `${W}/state`)).json;
+  /** everything but the log, which has its own test above, what is computed from the lists, the number of the reading, and a mark no page reads */
+  const page = ({ changes: _c, seq: _s, stale: _computed, weeklyReviewAt: _unread, ...rest }: WorkspaceState & { weeklyReviewAt?: unknown }) => rest;
+  const reached = new Set<string>();
+  const { router } = createDataRouter({ repo: t.repo, ai });
+  const routes = (router as unknown as { stack: Array<{ route?: { path: string; stack: Array<{ method: string }> } }> }).stack.filter((l) => l.route).map((l) => ({ method: l.route!.stack.at(-1)!.method.toUpperCase(), path: l.route!.path })).filter((r) => r.method !== 'GET');
+  /** the first route that takes this address, as Express picks it */
+  const routeOf = ([method, address]: Req) => { const at = address.split('?')[0].split('/'); const hit = routes.find((x) => x.method === method && x.path.split('/').length === at.length && x.path.split('/').every((p, i) => p.startsWith(':') || p === at[i])); return hit && `${hit.method} ${hit.path}`; };
+  const kept = Object.keys({ ...LOOKS, ...ACTS });
+  try {
+    // the looks first: some of the last acts take the space away
+    for (const name of kept) {
+      await tc.test(name, async () => {
+        const req = ({ ...LOOKS, ...ACTS })[name](t);
+        reached.add(routeOf(req)!);
+        if (req[1].endsWith('/permanent')) (req[2] as Record<string, unknown>).seen = (await t.call('GET', req[1].replace('/permanent', '/purge-impact'))).json.impact.seen;
+        const view = new SpaceView();
+        if (!t.repo.getWorkspace('local', S.workspaceId)) return void assert.equal((await t.call(req[0], req[1], req[2])).status, 200); // the act before took the space away
+        const was = await state();
+        const before = view.read(was, was.seq);
+        const r = await t.call(req[0], req[1], req[2], { [CHANGED_HEADER]: READS_ROWS });
+        assert.equal(r.status, 200, JSON.stringify(r.json).slice(0, 200));
+        const space = (r.json.changed as Changed | undefined)?.space;
+        if (!space) return assert.ok(['بازگرداندن پشتیبان یک فضا', 'حذف قالب خودم', 'فضای تازه', 'حذف فضا', 'پاک کردن همه‌چیز'].includes(name), 'only an act on no space, on another one, or that takes the space away');
+        view.add(space);
+        if (space.workspaceId !== S.workspaceId) return;
+        const after = view.withAct(before, space)!, fresh = new SpaceView().read(await state());
+        assert.deepEqual(page(after), page(fresh));
+        assert.deepEqual(page(view.read(was, was.seq)), page(after), 'an older reading that comes late gets the act back');
+        if (LOOKS[name]) assert.deepEqual(page(after), page(before), 'nothing was stored');
+        // the lists an answer still carries beside the rows: the page puts some of them in by hand, so they must be the same lists
+        const said = { ...r.json, ...r.json.canvas } as Record<string, unknown>, now = { ...fresh, ...fresh.canvas } as unknown as Record<string, unknown[]>;
+        for (const k of KIND_NAMES) if (Array.isArray(said[k])) assert.deepEqual(putRows(said[k] as unknown[], { rows: [] }, KINDS_KEPT[k]), PART[name] === k ? now[k].filter((x) => (said[k] as Array<{ id: string }>).some((y) => y.id === (x as { id: string }).id)) : now[k], `the answer's own «${k}»`);
+        // and so must the one row it answers with
+        for (const [one, k] of [['object', 'objects'], ['note', 'notes'], ['thought', 'thoughts'], ['node', 'nodes'], ['metric', 'metrics'], ['measurement', 'measurements'], ['deliverable', 'deliverables'], ['session', 'sessions'], ['spec', 'specs'], ['file', 'files']] as const) {
+          const row = said[one] as { id: string } | undefined, held = row && (now[k] as Array<{ id: string }>).find((x) => x.id === row.id);
+          if (held) assert.deepEqual(row, held, `the answer's own «${one}»`);
+        }
+      });
+    }
+    await tc.test('no route is left out', () => {
+      const missing = routes.map((r) => `${r.method} ${r.path}`).filter((r) => !reached.has(r) && !ON_NO_SPACE.includes(r));
+      assert.deepEqual(missing, [], 'a new changing route needs a line in ACTS (or in LOOKS when it stores nothing)');
+    });
+  } finally { t.close(); }
+});
 test('a page opened before §۱۴۰ still gets the whole log where it always did; a page that reads `changed` is not sent it twice', async () => {
   const t = await boot();
   try {
@@ -193,6 +319,16 @@ test('a page opened before §۱۴۰ still gets the whole log where it always did
     assert.equal(now.json.changed.log.length, 1);
   } finally { t.close(); }
 });
+test('a page opened before §۱۵۵ gets its lists as it always did and is told no rows; a new page is told them', async () => {
+  const t = await boot();
+  try {
+    const add = (header: Record<string, string>) => t.call('POST', `${W}/objects`, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: `مورد ${++n}`, content: 'متن', nodeId: 'business' }, header);
+    const [none, one, two] = [await add({}), await add({ [CHANGED_HEADER]: '1' }), await add({ [CHANGED_HEADER]: READS_ROWS })];
+    for (const r of [none, one]) { assert.ok(r.json.relationships && r.json.object && r.json.thoughts, 'what it reads is there'); assert.equal(r.json.changed.space, undefined); }
+    assert.deepEqual(two.json.changed.space.kinds.objects.rows.map((o: { id: string }) => o.id), [two.json.object.id]);
+  } finally { t.close(); }
+});
+
 test('the same request sent again after a lost answer says the same rows, and the page shows them once; a change made elsewhere meanwhile stays to be read (§۱۳۵, §۱۴۰)', async () => {
   const t = await boot();
   try {

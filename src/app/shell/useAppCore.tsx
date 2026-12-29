@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowMs } from '../../core/clock';
 import type { ReadScope } from '../../core/readTogether';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { FileQuotaInfo, WorkspaceState } from '../../types/state';
@@ -26,6 +27,8 @@ import type { WaitingGroup } from '../../core/homeActions';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { rowsOnce } from '../../core/requestOutcome';
 import { LogView, type Asked } from '../../core/changeLogView';
+import { SpaceView } from '../../core/spaceView';
+import { staleOf } from '../../core/impactEngine';
 
 export type AppCoreScope = ReturnType<typeof useAppCore>;
 
@@ -47,7 +50,11 @@ export function useAppCore() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const workspacesRef = useRef<Workspace[]>([]);
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string>('');
-  const [data, setData] = useState<WorkspaceState | null>(null);
+  const [stored, setData] = useState<WorkspaceState | null>(null);
+  // «قدیمی» is made from the lists on the page by the server's own rule, so it can never be behind them (decisions §۱۵۵)
+  const { deliverables, objects, thoughts, relationships, changes, metrics, measurements, nodes: sections } = stored ?? {};
+  const stale = useMemo(() => (deliverables && objects && thoughts && relationships && changes && metrics && measurements && sections ? staleOf({ deliverables, objects, thoughts, relationships, changes, metrics, measurements, nodes: sections }) : []), [deliverables, objects, thoughts, relationships, changes, metrics, measurements, sections]);
+  const data = useMemo(() => stored && { ...stored, stale }, [stored, stale]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [quota, setAnyQuota] = useState<FileQuotaInfo | null>(null);
 
@@ -56,6 +63,8 @@ export function useAppCore() {
   // the last space's state is asked for at the same time as the list of spaces (one round trip less before the first page);
   // a failure here is silent: the ordinary load after the list answers decides what is shown
   const log = useRef(new LogView()).current;
+  /** every other list: the rows an act changed are put in by their order, not by the order their answers came in (decisions §۱۵۵) */
+  const view = useRef(new SpaceView()).current;
   const early = useRef<{ id: string; asked: Asked; p: Promise<WorkspaceState | null> } | null>(null);
   const startup = useCallback(async () => {
     setBoot({ status: 'loading' });
@@ -89,7 +98,8 @@ export function useAppCore() {
       // eslint-disable-next-line no-await-in-loop -- a read asked again, nothing is stored
       const st = await dataApi.state(id);
       if (wanted.current !== id) return st; // she is in another space by now, so the caller drops it
-      if (acts !== answered.get(id) || (shown.current.id === id && shown.current.read > read)) continue;
+      // a reading that says its place among the acts gets back what was done after it (`SpaceView`); an older server's is asked again
+      if ((st.seq === undefined && acts !== answered.get(id)) || (shown.current.id === id && shown.current.read > read)) continue;
       shown.current = { id, read };
       return { ...st, changes: log.read(asked, st.changes) };
     }
@@ -104,8 +114,9 @@ export function useAppCore() {
       const st = first ? { ...first, changes: log.read(pre.asked, first.changes) } : await readState(id);
       if (wanted.current !== id) return;
       if (first) shown.current = { id, read: ++reads.current };
-      setData(st);
-      setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w)));
+      const now = view.read(st, st.seq);
+      setData(now);
+      setWs(workspacesRef.current.map((w) => (w.id === id ? now.workspace : w)));
       dataApi.fileQuota(id).catch(() => null).then((q) => { if (wanted.current === id) setAnyQuota(q); });
     } catch (e) {
       if (wanted.current !== id) return;
@@ -113,29 +124,36 @@ export function useAppCore() {
       if (shown.current.id === id) appToast.show({ intent: 'warning', message: 'صفحه تازه نشد؛ شاید آخرین تغییر را نشان ندهد. نوشته‌هایت سر جایشان‌اند.', action: { label: 'دوباره', onClick: () => void loadAgain.current(id) } });
       else setLoadError(errText(e));
     }
-  }, [appToast, setWs, log, readState]);
+  }, [appToast, setWs, log, readState, view]);
   const loadAgain = useRef(load);
   loadAgain.current = load;
+  const refreshAgain = useRef<(id: string) => Promise<unknown>>(load);
   // the change log has one owner: the server says what each act added, and it is put in here for every act alike. No handler sets it (`patch`).
   useEffect(() => listenToStored((id, changed) => {
     answered.set(id, (answered.get(id) ?? 0) + 1);
+    const space = changed?.space;
+    if (space) { view.add(space); setData((d) => view.withAct(d, space)); }
+    // a server that does not say its rows (an older build, after going back): what is stored is read again, as the page always could
+    else if (wanted.current === id) { void refreshAgain.current(id); return; }
     const show = () => setData((d) => (d && d.workspace.id === id && d.changes !== log.now ? { ...d, changes: log.now } : d));
     if (changed && changed.log !== 'reread') { log.add(id, changed.log); if (wanted.current === id) show(); return; }
     // older rows changed (an erase for good), or an older server that does not say: the whole log is read again
     if (wanted.current !== id) return;
     const asked = log.asking(id);
     dataApi.changeLog(id).then((r) => { if (wanted.current === id) { log.read(asked, r.changes); show(); } }).catch(() => { /* review hints are optional */ });
-  }), [answered, log]);
+  }), [answered, log, view]);
   /** the stored state read again in the background: a failure keeps what is on screen and says nothing, since she did not ask for it */
   const refresh = useCallback(async (id: string): Promise<WorkspaceState | undefined> => {
     try {
       const st = await readState(id);
       if (wanted.current !== id) return undefined;
-      setData(st);
-      setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w)));
-      return st;
+      const now = view.read(st, st.seq);
+      setData(now);
+      setWs(workspacesRef.current.map((w) => (w.id === id ? now.workspace : w)));
+      return now;
     } catch { return undefined; }
-  }, [setWs, readState]);
+  }, [setWs, readState, view]);
+  refreshAgain.current = refresh;
   // switching spaces keeps the page she was on until the new one arrives (patterns.md §5: nothing jumps, no full-screen wait)
   useEffect(() => { if (currentWorkspaceId) { void load(currentWorkspaceId); rememberLastSpace(currentWorkspaceId); } }, [currentWorkspaceId, load]);
   // back to a tab that was hidden for a while (the laptop after the phone, the phone after a call): the space is read again,
@@ -402,7 +420,7 @@ export function useAppCore() {
   const [spaceKinds, setSpaceKinds] = useState<{ kinds: SpaceKind[]; closed?: boolean } | undefined>(undefined);
   // «منتظر تو» lives on Home (decisions §۸۳): a count that names it opens Home, scoped to the section it was counted in
   const [waitScope, setWaitScope] = useState<{ nodeId?: string; own?: boolean; group?: { id: WaitingGroup; n: number } }>({});
-  const openWaiting = (nodeId?: string, own = false, group?: WaitingGroup) => { setWaitScope({ nodeId, own, group: group && { id: group, n: Date.now() } }); setActiveTab('home'); };
+  const openWaiting = (nodeId?: string, own = false, group?: WaitingGroup) => { setWaitScope({ nodeId, own, group: group && { id: group, n: nowMs() } }); setActiveTab('home'); };
   // a scope that a link brought (a section's count, «مرور») belongs to that visit: leaving Home, or going to another space, ends
   // it, so «خانه» from the bar is the whole space again. She did not choose it as a filter, so it must not outlive its errand (§۹۸)
   useEffect(() => { if (activeTab !== 'home') setWaitScope((s) => (s.nodeId || s.group ? {} : s)); }, [activeTab]);

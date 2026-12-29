@@ -9,7 +9,7 @@
  * another tab, or when someone else signs in, the tab forgets what it kept and loads as a new page: drafts, toasts and whatever a
  * module still remembers go with the old one. A session that only lapsed is not a sign-out: the same person finds her drafts.
  */
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useMemo, useContext, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button, Dialog, ErrorState } from '../../ui';
 import { SIGNED_OUT_EVENT, SessionError, forgetDeviceData, forgetInviteCode, forgetTabData, inviteCodeInAddress, sessionApi } from '../../services/session';
@@ -167,6 +167,8 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (clarityId && user?.role === 'tester' && user.consented) startClarity(clarityId, { tester: testerCode(user.id), visit: visitId(), build: import.meta.env.VITE_MABDA_BUILD as string | undefined });
   }, [clarityId, user?.role, user?.consented, user?.id]);
+  const session = state.status === 'in' ? state.session : undefined;
+  const inside = useMemo(() => session && { session, signOut, update }, [session, signOut, update]);
   const accept = async () => {
     setConsenting(true); setConsentError(null);
     try { setState({ status: 'in', session: await sessionApi.consent() }); }
@@ -199,7 +201,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}{signOutFailed}</SessionContext.Provider>;
+  if (state.status === 'in') return <SessionContext.Provider value={inside!}>{children}{signOutFailed}</SessionContext.Provider>;
   if (state.status === 'out') return <>{deviceError && <div className="p-inset-lg"><p role="alert" className="body text-text-danger">{deviceError}</p><Button variant="secondary" onClick={() => { if (forget()) void check(); }}>دوباره</Button></div>}<SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={enter} /></>;
   // while the session is checked, the SAME frame the space's own loading shows (BootScreen): it was a centred page skeleton that
   // jumped to the shell skeleton a moment later, two different shapes for one wait

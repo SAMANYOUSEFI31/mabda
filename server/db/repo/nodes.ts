@@ -5,8 +5,9 @@
  */
 import { changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
-import { ChangeMeta, RepoError, Scope, newId, now, rowToNode } from './shared.ts';
+import { among, ChangeMeta, RepoError, Scope, newId, now, rowToNode } from './shared.ts';
 import { canCreateUnder, canDelete, canMove, canRename, defaultNodeId, movedNodeTree, nextOrder } from '../../../src/core/nodeTree.ts';
+import { sectionGone } from '../../../src/core/changeLog.ts';
 import { DEFAULT_START } from '../../../src/core/specs.ts';
 import { planNodes } from '../../../src/core/startTemplate.ts';
 import type { StartTemplate } from '../../../src/core/startTemplate.ts';
@@ -27,8 +28,9 @@ export const nodesMethods = {
     return nodeId;
   },
 
-  listNodes(this: Repo, s: Scope): TreeNode[] {
-    return (this.db.prepare('SELECT * FROM tree_nodes WHERE workspace_id = ? AND user_id = ? ORDER BY ord, id').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map(rowToNode);
+  listNodes(this: Repo, s: Scope, ids?: string[]): TreeNode[] {
+    const some = among('id', ids);
+    return (this.db.prepare(`SELECT * FROM tree_nodes WHERE workspace_id = ? AND user_id = ?${some.sql} ORDER BY ord, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>).map(rowToNode);
   },
 
   /** a node under `parentId`, or a new ROOT when `parentId` is empty (the tree may have several roots; the first one is the default place) */
@@ -106,10 +108,10 @@ export const nodesMethods = {
       const target = nodes.find((n) => n.id === transferTo);
       if (transferTo) {
         // nothing is lost or archived in silence: every piece of knowledge that moves gets a Change that says why (and where)
-        for (const o of objects.filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: `بخش «${here.label}» حذف شد؛ این دانش به «${target?.label ?? ''}» رفت` }, before: { nodeId: id }, after: { nodeId: transferTo } });
+        for (const o of objects.filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: sectionGone(here.label) }, before: { nodeId: id }, after: { nodeId: transferTo } });
         for (const o of this.listSampleObjects(s).filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { quiet: 'an example, not her knowledge' });
         this.db.prepare('UPDATE notes SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
-        this.carryThoughts(s, thoughts.filter((x) => x.nodeId === id).map((t) => t.id), transferTo);
+        this.carryThoughts(s, thoughts.filter((x) => x.nodeId === id).map((t) => t.id), transferTo, sectionGone(here.label));
         this.db.prepare('UPDATE files SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
         const kids = nodes.filter((n) => n.parentId === id);
         const base = nextOrder(nodes, transferTo);

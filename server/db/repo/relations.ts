@@ -5,7 +5,7 @@
  */
 import { sayThought } from '../thoughtRow.ts';
 import type { Repo } from './index.ts';
-import { ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
+import { among, ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
 import { WAITED_KINDS } from '../../../src/core/openDecisions.ts';
 import { LIMITS, restsOnLimitMessage } from '../../../src/core/limits.ts';
 import { overrideProblem } from '../../../src/core/effectiveContext.ts';
@@ -151,8 +151,9 @@ export const relationsMethods = {
   },
 
   /** the living relations: one whose end is a closed thought stays stored (reopening gives it back) and is read by nobody meanwhile */
-  listRelationships(this: Repo, s: Scope): ContextRelationship[] {
-    return (this.db.prepare("SELECT * FROM context_relationships r WHERE workspace_id = ? AND user_id = ? AND NOT EXISTS (SELECT 1 FROM thoughts t WHERE t.id IN (r.source_id, r.target_id) AND t.status = 'resolved') ORDER BY created_at").all(s.workspaceId, s.userId) as Array<Record<string, unknown>>)
-      .map((r) => ({ id: r.id as string, sourceId: r.source_id as string, targetId: r.target_id as string, type: r.type as ContextRelationship['type'], createdAt: r.created_at as string }));
+  listRelationships(this: Repo, s: Scope, ids?: string[]): ContextRelationship[] {
+    const some = among('id', ids);
+    return this.once(s, 'relationships', ids, () => (this.db.prepare(`SELECT * FROM context_relationships r WHERE workspace_id = ? AND user_id = ?${some.sql} AND NOT EXISTS (SELECT 1 FROM thoughts t WHERE t.id IN (r.source_id, r.target_id) AND t.status = 'resolved') ORDER BY created_at, rowid`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>)
+      .map((r) => ({ id: r.id as string, sourceId: r.source_id as string, targetId: r.target_id as string, type: r.type as ContextRelationship['type'], createdAt: r.created_at as string })));
   },
 };

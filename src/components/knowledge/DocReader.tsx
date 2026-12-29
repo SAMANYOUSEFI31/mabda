@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import { copyText } from '../../services/clipboard';
 import { track } from '../../services/usage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -120,7 +121,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, tail, titl
 
   const doc = markdown.trim().length === 0 ? (empty ?? null) : (
     <article id="doc-body" className="w-full min-w-space-0 max-w-reading" aria-label="سند">
-      {title && <div className="mb-print-only mb-stack-lg"><p className="title-1 text-text-default">{title}</p><p className="body-sm mt-stack-xs text-text-subtle">{formatJalaliDate(new Date())}</p></div>}
+      {title && <div className="mb-print-only mb-stack-lg"><p className="title-1 text-text-default">{title}</p><p className="body-sm mt-stack-xs text-text-subtle">{formatJalaliDate(nowDate())}</p></div>}
       <Markdown variant="document" anchors={(marks ?? items).map(({ id, text, ...h }) => ({ id, text, kind: 'kind' in h ? h.kind : undefined, num: 'refId' in h && h.kind === 'node' ? numbers?.get(h.refId as string) : ('num' in h ? h.num : undefined) }))} headingEnd={headingEnd}>{page ?? markdown}</Markdown>
       {tail}
     </article>

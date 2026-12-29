@@ -1,5 +1,6 @@
 import { nowIso } from '../db/clock.ts';
 import type { ContextObject, StoredFile } from '../../src/types/index.ts';
+import { tehranDay } from '../../src/core/tehranDate.ts';
 import { chunkText, bm25Rank, selectWithinBudget } from '../../src/core/retrieval.ts';
 import { estimateTokens } from '../../src/core/tokens.ts';
 import { fileQuotaCheck } from '../../src/core/limits.ts';
@@ -17,7 +18,7 @@ import { extractText } from './extract.ts';
 
 export type Extractor = (aiUser: string, req: ExtractRequest) => Promise<ExtractResult>;
 
-export const periodOf = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+export const periodOf = (d: Date) => tehranDay(d).slice(0, 7);
 
 /** Token budget for file excerpts injected into one request. */
 export const EXCERPT_BUDGET_TOKENS = 3000;

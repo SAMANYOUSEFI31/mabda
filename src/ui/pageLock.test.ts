@@ -33,3 +33,20 @@ test('what was inert before a dialog opened stays inert after it closes (the cop
   const a = holdInert([el]); const b = holdInert([el]);
   a(); b(); assert.ok(attrs.has('inert'));
 });
+
+test('three boxes closed in any order: the page is locked until the last one, then free, and no leaving copy is ever made reachable', () => {
+  const el = (inert = false) => { const a = new Set(inert ? ['inert'] : []); return { setAttribute: (k: string) => a.add(k), removeAttribute: (k: string) => a.delete(k), hasAttribute: (k: string) => a.has(k) } as unknown as Element; };
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    // as Dialog does it: a box locks everything on the page but itself; closing takes it off the page, puts an inert copy there, then unlocks
+    const d = doc(); const app = el(); const body = [app]; const copies = [el(true)]; body.push(copies[0]);
+    const boxes = [0, 1, 2].map(() => { const layer = el(); body.push(layer); const inert = holdInert(body.filter((n) => n !== layer)); const scroll = lockScroll(d); return { layer, inert, scroll }; });
+    order.forEach((n, i) => {
+      const b = boxes[n]; body.splice(body.indexOf(b.layer), 1); const copy = el(true); body.push(copy); copies.push(copy); b.inert(); b.scroll();
+      const open = i < 2;
+      assert.equal(app.hasAttribute('inert'), open, `${order}: the page after ${i + 1} closed`);
+      assert.equal(d.body.style.overflow, open ? 'hidden' : '', `${order}: the scroll after ${i + 1} closed`);
+      assert.ok(copies.every((c) => c.hasAttribute('inert')), `${order}: a leaving copy can be reached`);
+      const top = [2, 1, 0].find((x) => !order.slice(0, i + 1).includes(x)); if (top !== undefined) assert.ok(!boxes[top].layer.hasAttribute('inert'), `${order}: the box on top is locked`);
+    });
+  }
+});

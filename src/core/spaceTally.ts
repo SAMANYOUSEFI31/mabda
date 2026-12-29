@@ -6,6 +6,7 @@
  * Home and «منبع حقیقت» both read their numbers from here, so the same thing is never called by two words or counted two ways. Pure.
  */
 
+import { nowDate } from './clock';
 import type { ContextObject } from '../types';
 import { displayState } from './displayState';
 import { isExpired } from './validity';
@@ -34,7 +35,7 @@ export function spaceTally(
   opts: { reviews?: { has: (id: string) => boolean }; partners?: Map<string, unknown>; conflictGroups?: number; now?: Date | string | number } = {},
 ): SpaceTally {
   const mine = objects.filter(live);
-  const now = opts.now ?? new Date();
+  const now = opts.now ?? nowDate();
   const state = (o: (typeof mine)[number]) => displayState(o, opts.partners, opts.reviews, now);
   return {
     truth: mine.filter((o) => state(o) === 'truth' && o.status !== 'Proposed' && !isExpired(o, now)).length,

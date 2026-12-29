@@ -6,6 +6,7 @@
 import type { Repo } from './index.ts';
 import { ChangeMeta, Scope, newId, now, claimId } from './shared.ts';
 import { actorOfSource } from '../../../src/core/changeLog.ts';
+import type { Touched } from '../changeSet.ts';
 import type { ChangedLog } from '../../../src/core/changeLogView.ts';
 import type { ContextChange, ContextChangeActor, ContextChangeKind, ObjectSource } from '../../../src/types/index.ts';
 
@@ -19,8 +20,8 @@ const changeOf = (r: Row): ContextChange => ({
 });
 
 /** what one act did to the log: the rows it added, by id, or that it changed rows already there. Kept while the act is written (server/db/writeBoundary.ts) */
-export interface LogJournal { added: Array<{ id: string; s: Scope }>; rewritten: boolean }
-export const newJournal = (): LogJournal => ({ added: [], rewritten: false });
+export interface LogJournal { added: Array<{ id: string; s: Scope }>; rewritten: boolean; /** the whole lists read since the last write (`Repo.once`) */ reads: Map<string, unknown>; /** every row it wrote to (server/db/changeSet.ts) */ touched?: Touched }
+export const newJournal = (): LogJournal => ({ added: [], rewritten: false, reads: new Map() });
 
 export const changesMethods = {
   importChange(this: Repo, s: Scope, c: ContextChange) {
@@ -63,7 +64,8 @@ export const changesMethods = {
    * The whole log asked for, oldest first, with NO cap: «قدیمی» is read from it and their silence says «all is current»,
    * while an item's last answer can be older than any number of later changes. A cap, on either end, would make them wrong without a word.
    */
-  listChanges(this: Repo, s: Scope, f: { objectId?: string; since?: string; includeNodes?: boolean } = {}): ContextChange[] {
+  listChanges(this: Repo, s: Scope, f: { objectId?: string; since?: string; includeNodes?: boolean; fresh?: true } = {}): ContextChange[] {
+    if (!f.includeNodes && !f.objectId && !f.since && !f.fresh) return this.once(s, 'changes', undefined, () => this.listChanges(s, { fresh: true }));
     const where = ['workspace_id = ?', 'user_id = ?']; const args: unknown[] = [s.workspaceId, s.userId];
     if (!f.includeNodes) where.push(ITEMS_ONLY);
     if (f.objectId) { where.push('object_id = ?'); args.push(f.objectId); }

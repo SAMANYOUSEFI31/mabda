@@ -7,7 +7,7 @@ import { recordErased } from '../erasures.ts';
 import { type ThoughtEvent, type ThoughtSaid, addThought, changeThought, sayThought } from '../thoughtRow.ts';
 import { changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
-import { RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
+import { among, RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
 import { thoughtNextLookDays } from '../../../src/core/assumptions.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
@@ -30,11 +30,16 @@ function linkNamed(repo: Repo, s: Scope, thoughtId: string, text: string, at: st
   for (const id of about.nodeIds) add.run(thoughtId, 'node', id, s.userId, s.workspaceId, at);
 }
 
+const oneSpace = (t: string) => t.replace(/\s+/g, ' ').trim();
+/** the note said this line before the save, so it was not added now */
+const saysAlready = (before: string, text: string): boolean => oneSpace(before).includes(oneSpace(text.split(/\r?\n/)[0]));
+
 type ClosedAs = NonNullable<Thought['closedAs']>;
 /** how each closed thought that became no item was closed: the last closing in its history (a thought closed again was opened between) */
-function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedAs> {
-  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','kept_as_note','resolved')${thoughtId ? ' AND thought_id = ?' : ''} ORDER BY at, id`)
-    .all(...[s.workspaceId, s.userId, ...(thoughtId ? [thoughtId] : [])]) as Array<{ thought_id: string; event_kind: string; after_value: string | null }>;
+function closings(repo: Repo, s: Scope, ids?: string[]): Map<string, ClosedAs> {
+  const some = among('thought_id', ids);
+  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','kept_as_note','resolved')${some.sql} ORDER BY at, id`)
+    .all(s.workspaceId, s.userId, ...some.args) as Array<{ thought_id: string; event_kind: string; after_value: string | null }>;
   const out = new Map<string, ClosedAs>();
   for (const r of rows) {
     if (r.event_kind === 'set_aside') out.set(r.thought_id, { how: 'set_aside' });
@@ -48,18 +53,19 @@ function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedA
 const withClosing = (t: Thought, how: ClosedAs | undefined): Thought => (how && t.status === 'resolved' && !t.resolvedObjectId && !t.resolvedRemoved && !t.refutedAt ? { ...t, closedAs: how } : t);
 
 export const thoughtsMethods = {
-  listThoughts(this: Repo, s: Scope, opts: { includeResolved?: boolean } = {}): Thought[] {
+  listThoughts(this: Repo, s: Scope, opts: { includeResolved?: boolean; ids?: string[] } = {}): Thought[] {
+    const some = among('id', opts.ids), theirs = among('thought_id', opts.ids);
     const status = opts.includeResolved ? '' : " AND status = 'open'";
-    const rows = this.db.prepare(`SELECT * FROM thoughts WHERE workspace_id = ? AND user_id = ?${status} ORDER BY created_at, id`).all(s.workspaceId, s.userId) as Array<Record<string, unknown>>;
+    const rows = this.db.prepare(`SELECT * FROM thoughts WHERE workspace_id = ? AND user_id = ?${status}${some.sql} ORDER BY created_at, id`).all(s.workspaceId, s.userId, ...some.args) as Array<Record<string, unknown>>;
     const aboutMap = new Map<string, { objectIds: string[]; nodeIds: string[] }>();
-    const aboutRows = this.db.prepare('SELECT thought_id, target_kind, target_id FROM thought_about WHERE workspace_id = ? AND user_id = ?').all(s.workspaceId, s.userId) as Array<{ thought_id: string; target_kind: string; target_id: string }>;
+    const aboutRows = this.db.prepare(`SELECT thought_id, target_kind, target_id FROM thought_about WHERE workspace_id = ? AND user_id = ?${theirs.sql}`).all(s.workspaceId, s.userId, ...theirs.args) as Array<{ thought_id: string; target_kind: string; target_id: string }>;
     for (const a of aboutRows) {
       let cur = aboutMap.get(a.thought_id);
       if (!cur) { cur = { objectIds: [], nodeIds: [] }; aboutMap.set(a.thought_id, cur); }
       if (a.target_kind === 'object') cur.objectIds.push(a.target_id);
       else if (a.target_kind === 'node') cur.nodeIds.push(a.target_id);
     }
-    const closed = opts.includeResolved ? closings(this, s) : undefined;
+    const closed = opts.includeResolved ? closings(this, s, opts.ids) : undefined;
     return rows.map((r) => withClosing(rowToThought(r, aboutMap.get(r.id as string)), closed?.get(r.id as string)));
   },
 
@@ -72,7 +78,7 @@ export const thoughtsMethods = {
       objectIds: aboutRows.filter((a) => a.target_kind === 'object').map((a) => a.target_id),
       nodeIds: aboutRows.filter((a) => a.target_kind === 'node').map((a) => a.target_id),
     };
-    return withClosing(rowToThought(r, about), r.status === 'resolved' ? closings(this, s, id).get(id) : undefined);
+    return withClosing(rowToThought(r, about), r.status === 'resolved' ? closings(this, s, [id]).get(id) : undefined);
   },
 
   insertThought(this: Repo, s: Scope, input: { id?: string; nodeId: string; kind: ThoughtKind | null; text: string; sourceNoteId?: string; sourceLine?: number; sourceLineKey?: string; sourceQuote?: string; inferred?: boolean; status?: Thought['status']; resolvedObjectId?: string; at?: string; about?: Array<{ kind: 'object' | 'node'; id: string }>; working?: boolean; reviewBy?: string }): Thought {
@@ -153,12 +159,14 @@ export const thoughtsMethods = {
       const { item, thought } = p;
       if (!thought) { // 4. really new
         if (item.inferred && !(imported && note.asThought === undefined) && !questions?.has(item.hash)) continue;
+        // a line this save added has today's day: it never stood in the note before (decisions §۱۶۳)
+        const addedNow = before !== undefined && edits.size > 0 && !edits.has(item.line) && !saysAlready(before, item.text);
         const made = this.insertThought(s, {
           ...(imported && current.length === 0 ? { id: `imported_thought_${note.id}_${p.ordinal}` } : {}), nodeId: note.nodeId, kind: item.kind, text: item.text, sourceNoteId: note.id,
           sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, inferred: item.inferred,
-          at: note.createdAt,
+          at: addedNow ? at : note.createdAt,
         });
-        if (before !== undefined) sayThought(this.db, s, made.id, { event: 'became_thought', after: note.id }, at);
+        if (before !== undefined && !addedNow) sayThought(this.db, s, made.id, { event: 'became_thought', after: note.id }, at);
         continue;
       }
       const kept = keepsKind(thought, item);
@@ -437,7 +445,8 @@ export const thoughtsMethods = {
       } else if (ev.event_kind === 'source_line_deleted' || ev.event_kind === 'source_note_deleted') {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: {} });
       } else if (ev.event_kind === 'moved') {
-        entries.push({ kind: 'moved', at: ev.at, actor: ev.actor, details: { beforeNodeId: ev.before_value ?? undefined, afterNodeId: ev.after_value ?? undefined } });
+        const why = events.find((e) => e.event_kind === 'moved_why' && e.at === ev.at && e.after_value === ev.after_value)?.before_value;
+        entries.push({ kind: 'moved', at: ev.at, actor: ev.actor, details: { beforeNodeId: ev.before_value ?? undefined, afterNodeId: ev.after_value ?? undefined, ...(why ? { reason: why } : {}) } });
       } else if (ev.event_kind === 'working' || ev.event_kind === 'not_working' || ev.event_kind === 'review_date') {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: ev.after_value ? { reviewBy: ev.after_value } : {} });
       } else if (ev.event_kind === 'confirmed' || ev.event_kind === 'refuted') {
@@ -572,12 +581,13 @@ export const thoughtsMethods = {
 
   /**
    * Thoughts that change section because of a step on something else (their note moved, a section was removed, or its removal undone). Each
-   * gets its «moved» event; the day it was last touched stays, as nobody touched the thought itself.
+   * gets its «moved» event, and `why` when it was not she who moved it; the day it was last touched stays, as nobody touched the thought itself.
    */
-  carryThoughts(this: Repo, s: Scope, ids: string[], to: string, at: string = now()): void {
+  carryThoughts(this: Repo, s: Scope, ids: string[], to: string, why?: string): void {
+    const at = now();
     for (const id of new Set(ids)) {
       const t = this.db.prepare('SELECT node_id FROM thoughts WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { node_id: string } | undefined;
-      if (t && t.node_id !== to) changeThought(this.db, s, id, { nodeId: to }, { event: 'moved', before: t.node_id, after: to }, at);
+      if (t && t.node_id !== to) changeThought(this.db, s, id, { nodeId: to }, [{ event: 'moved', before: t.node_id, after: to }, ...(why ? [{ event: 'moved_why', before: why, after: to } as const] : [])], at);
     }
   },
 

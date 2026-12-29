@@ -11,6 +11,7 @@
  *   · number / qualifier differs — similar titles, but a quantity in the same unit class or a qualifier word differs
  */
 
+import { nowMs } from './clock';
 import type { Contradiction, ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
 import { governanceOf } from './coGoverning';
@@ -84,7 +85,7 @@ function inheritedPairs(active: ContextObject[], nodes: TreeNode[]): Array<[numb
   return out;
 }
 
-export function candidatePairs(objects: ContextObject[], limit = MAX_CANDIDATES, relationships: ContextRelationship[] = [], nodes: TreeNode[] = [], now: Date | string | number = Date.now()): CandidatePair[] {
+export function candidatePairs(objects: ContextObject[], limit = MAX_CANDIDATES, relationships: ContextRelationship[] = [], nodes: TreeNode[] = [], now: Date | string | number = nowMs()): CandidatePair[] {
   const governs = governanceOf({ objects, nodes, relationships, now });
   const active = live(objects).filter((o) => o.content.trim().length > 0 && isValidKnowledge(o, now));
   const linked = linkedPairs(active, relationships);
@@ -149,7 +150,7 @@ export const isFresh = (p: CandidatePair, j: PairJudgment | undefined) => {
 };
 
 /** candidates that still need a judgement (no fresh answer, not already resolved by the user) */
-export function pairsToJudge(objects: ContextObject[], known: PairJudgment[], limit = MAX_CANDIDATES, relationships: ContextRelationship[] = [], nodes: TreeNode[] = [], now: Date | string | number = Date.now()): CandidatePair[] {
+export function pairsToJudge(objects: ContextObject[], known: PairJudgment[], limit = MAX_CANDIDATES, relationships: ContextRelationship[] = [], nodes: TreeNode[] = [], now: Date | string | number = nowMs()): CandidatePair[] {
   const byKey = new Map(known.map((j) => [j.key, j]));
   return candidatePairs(objects, limit, relationships, nodes, now).filter((p) => {
     const j = byKey.get(p.key);

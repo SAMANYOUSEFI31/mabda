@@ -87,8 +87,8 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
   // «افزودن» (patterns.md §۳): one event for every entry; `N` opens it with the kind that fits this page
   const [fileOpen, setFileOpen] = useState<{ nodeId: string; scoped: boolean } | null>(null);
   const tab = useRef(activeTab); tab.current = activeTab;
-  // in the same moment as the page on the screen (layout effects): an effect that waits for an idle moment leaves the last page's answers here,
-  // and «افزودن» pressed right after a change of view opened for the view she had left (§۱۴۴)
+  // in the same moment as the page on the screen (layout effects): an effect that waits for an idle moment leaves the last page's answers
+  // here, and «افزودن» pressed right after a move opened for the place she had left
   useLayoutEffect(() => {
     const onAdd = (e: Event) => {
       if (dialogOpen()) return;

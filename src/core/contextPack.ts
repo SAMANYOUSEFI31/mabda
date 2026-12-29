@@ -3,6 +3,7 @@
  * knowledge. Pure: the server builds it (so it can store the lineage), the UI only shows and copies it.
  */
 
+import { nowDate } from './clock';
 import { stateOf } from './contextStatus';
 import { answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
@@ -75,7 +76,7 @@ const line = (o: ContextObject) => `- **[${o.type}] ${o.title}** (\`${o.id}@v${o
 export function buildContextPack(input: PackInput): ContextPack {
   const { nodes, spec, deliverable } = input;
   const rels = input.relationships ?? [];
-  const now = input.now ?? new Date();
+  const now = input.now ?? nowDate();
   // the scope: a workstream's own sections (hints, resolved against THIS tree — never a fixed id), or the picked sections of a
   // saved pack (+ their sub-sections when asked), or the whole tree. One rule for packs and requests: src/core/packScope.ts
   const wanted = spec

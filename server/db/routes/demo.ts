@@ -2,6 +2,7 @@
  * The showcase workspace (one click builds it, the same click resets it), the workspace list and the whole-workspace state.
  * Registered on the shared router by routes.ts in the original order (Express matches in order).
  */
+import { nextSeq } from '../changeSet.ts';
 import type { RouteContext } from './context.ts';
 import type { Workspace } from '../../../src/types/index.ts';
 import { applyDemo } from '../demo.ts';
@@ -38,5 +39,5 @@ export function registerDemoRoutes(ctx: RouteContext): void {
     res.json(repo.saveWorkspace(userOf(req), ws));
   }));
 
-  router.get('/workspaces/:wid/state', wrap((req, res) => { res.json(repo.state(scopeOf(req))); }));
+  router.get('/workspaces/:wid/state', wrap((req, res) => { res.json({ ...repo.state(scopeOf(req)), seq: nextSeq() }); }));
 }

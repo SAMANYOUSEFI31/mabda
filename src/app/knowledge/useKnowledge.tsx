@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowMs } from '../../core/clock';
 import { useRef } from 'react';
 import type { Arrange } from '../../components/knowledge/ArrangeBar';
 import { requestAdd } from '../../core/addRequest';
@@ -27,7 +28,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
   const handlePick = (hit: SearchHit) => {
-    const n = Date.now();
+    const n = nowMs();
     // looking at the truth canvas: Ctrl/⌘K to an item SHOWS it there (the inspector has «باز کردن»); anywhere else it opens
     if (hit.kind === 'object' && activeTab === 'context' && contextViewMode === 'canvas') { setCanvasReveal({ id: hit.id, n }); return; }
     if (hit.kind === 'object') { const o = workspaceContexts.find((x) => x.id === hit.id); if (o) openContext(o); return; }

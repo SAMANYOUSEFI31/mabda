@@ -9,6 +9,7 @@
  * Pure.
  */
 
+import { nowDate } from './clock';
 import { tehranDay } from './tehranDate';
 import { jaccard, normalizeFa, quantitySpans, titleTokens } from './contextEngine';
 import { formatNumber, toLatinDigits } from '../ui/format';
@@ -325,7 +326,7 @@ const unitOf = (m: Metric) => (m.unit ? ` ${m.unit}` : '');
  * «اندازه‌گیری‌ها» for the pack: a separate section, only confirmed numbers, with the rule that these are recorded
  * numbers — not knowledge, and not a reason to infer cause from a decision sitting next to a number.
  */
-export function metricsPackSection(metrics: Metric[], measurements: Measurement[], decisions: ContextObject[] = [], changes: Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'>[] = [], now: Date = new Date(), objects: Pick<ContextObject, 'id' | 'title'>[] = decisions): string | null {
+export function metricsPackSection(metrics: Metric[], measurements: Measurement[], decisions: ContextObject[] = [], changes: Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'>[] = [], now: Date = nowDate(), objects: Pick<ContextObject, 'id' | 'title'>[] = decisions): string | null {
   // a monitor is called by its truth's title (the truth may have been renamed since the number was made)
   const named = (m: Metric): Metric => ({ ...m, name: metricLabel(m, objects) });
   const live = packedMetrics(metrics, objects).map(named);

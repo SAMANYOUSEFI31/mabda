@@ -3,8 +3,10 @@
  * Pure: input = assets (with usedContext = exact id+version injected) + current objects.
  */
 
+import { nowMs } from './clock';
 import { basisReadAt } from './outputText';
-import type { AnsweredChange, ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, Measurement, Metric, TreeNode, UsedContextRef } from '../types';
+import type { AnsweredChange, ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, Measurement, Metric, Thought, TreeNode, UsedContextRef } from '../types';
+import { withAssumptions } from './assumptions';
 import { placeOf } from './nodeTree';
 import { latestOf } from './metrics';
 import { formatNumber } from '../ui/format';
@@ -58,16 +60,27 @@ function headOf(start: ContextObject, byId: Map<string, ContextObject>): Context
   return cur;
 }
 
+/** the rows of a log by item, made once for a log: it is asked for each item of each output, and a log is only ever replaced, not changed in place */
+const byItem = new WeakMap<ContextChange[], Map<string, ContextChange[]>>();
+function rowsOf(changes: ContextChange[]): Map<string, ContextChange[]> {
+  let rows = byItem.get(changes);
+  if (!rows) {
+    byItem.set(changes, rows = new Map());
+    for (const c of changes) { const own = rows.get(c.objectId); if (own) own.push(c); else rows.set(c.objectId, [c]); }
+  }
+  return rows;
+}
+
 /** the versions between the one the output carried and today's differ only in «معتبر تا»: the text it was built on is the same one */
 function onlyDateMoved(obj: ContextObject, from: number, changes: ContextChange[] | undefined): boolean {
-  const steps = (changes ?? []).filter((c) => c.objectId === obj.id && (c.toVersion ?? 0) > from && c.toVersion !== c.fromVersion);
+  const steps = (changes ? rowsOf(changes).get(obj.id) ?? [] : []).filter((c) => (c.toVersion ?? 0) > from && c.toVersion !== c.fromVersion);
   const covered = new Set(steps.map((c) => c.toVersion));
   for (let v = from + 1; v <= obj.version; v++) if (!covered.has(v)) return false; // a step the log does not tell: nothing is proven
   return steps.every((c) => { const keys = Object.keys({ ...c.before, ...c.after }); return keys.length > 0 && keys.every((k) => k === 'validUntil'); });
 }
 
 /** `place(nodeId)` is the section's place in the tree now (nodeTree.placeOf); without it only a change of section is seen */
-export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>, place?: (nodeId: string) => string, changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason | null {
+export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>, place?: (nodeId: string) => string, changes?: ContextChange[], now: Date | string | number = nowMs()): StaleReason | null {
   const obj = byId.get(used.id);
   if (!obj) {
     return { kind: 'removed', objectId: used.id, title: used.id, usedVersion: used.version, message: 'یکی از موردهایی که در آن به کار رفته دیگر نیست.' };
@@ -212,19 +225,20 @@ export function numberReason(used: UsedContextRef, byId: Map<string, ContextObje
   };
 }
 
+/** the rows of the log about where an item applies: only a few, and the log has no cap, so they are looked for once */
+const scopeChangesOf = (changes?: ContextChange[]) => changes?.filter((c) => Array.isArray(c.before?.overrides) && Array.isArray(c.after?.overrides));
+
 /** what says when an output's text was made (core/outputText.ts) */
 type BuiltWhen = { createdAt?: string; rebuildCount?: number; source?: { at?: string }; askedAt?: string };
 
-export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'stillRight'> & BuiltWhen, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason[] {
+export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'stillRight'> & BuiltWhen, objects: ContextObject[] | Map<string, ContextObject>, review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = nowMs(), scopeChanges = scopeChangesOf(changes)): StaleReason[] {
   const places = new Map<string, string>();
   const place = nodes ? (id: string) => places.get(id) ?? places.set(id, placeOf(nodes, id)).get(id)! : undefined;
-  const byId = new Map(objects.map((o) => [o.id, o]));
+  const byId = objects instanceof Map ? objects : new Map(objects.map((o) => [o.id, o]));
   const out: StaleReason[] = [];
   const seen = new Set<string>();
   // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before its request was copied (§۱۰۴, §۱۳۴)
   const builtAt = d.createdAt ? basisReadAt({ ...d, createdAt: d.createdAt }) : undefined;
-  // read once, not once per used item: the log has no cap, and only a few of its rows are about where an item applies
-  const scopeChanges = changes?.filter((c) => Array.isArray(c.before?.overrides) && Array.isArray(c.after?.overrides));
   for (const used of d.usedContext ?? []) {
     // an item taken out of the text says nothing about what changed before it was taken (§۱۱۶)
     const since = used.takenAt && (!builtAt || used.takenAt > builtAt) ? used.takenAt : builtAt;
@@ -246,15 +260,21 @@ export function computeStaleAssets(
   objects: ContextObject[],
   /** with the `depends_on` relations and the change log, an asset also goes stale when a decision it rests on changed (`dependency_changed`) */
   graph?: { relationships: ContextRelationship[]; changes: ContextChange[]; numbers?: NumbersNow; /** the tree now: a moved section counts too */ nodes?: TreeNode[] },
-  now: Date | string | number = Date.now(),
+  now: Date | string | number = nowMs(),
 ): StaleAsset[] {
   const review = graph ? needsReview(objects, graph.relationships, graph.changes) : undefined;
-  const out: StaleAsset[] = [];
+  const out: StaleAsset[] = [], byId = new Map(objects.map((o) => [o.id, o])), scope = scopeChangesOf(graph?.changes);
   for (const d of deliverables) {
-    const reasons = staleReasonsOf(d, objects, review, graph?.numbers, graph?.nodes, graph?.changes, now);
+    const reasons = staleReasonsOf(d, byId, review, graph?.numbers, graph?.nodes, graph?.changes, now, scope);
     if (reasons.length) out.push({ deliverableId: d.id, reasons, signature: staleSignature(reasons) });
   }
   return out;
+}
+
+/** «قدیمی» of a whole space, from its lists: the one rule for the server and the page. It is made from almost everything, so it is computed where
+ *  the lists are and never sent as something an act changed (docs/decisions §۱۵۵) */
+export function staleOf(d: { deliverables: GeneratedDeliverable[]; objects: ContextObject[]; thoughts: Thought[]; relationships: ContextRelationship[]; changes: ContextChange[]; metrics: Metric[]; measurements: Measurement[]; nodes: TreeNode[] }, now: Date | string | number = nowMs()): StaleAsset[] {
+  return computeStaleAssets(d.deliverables.filter((x) => !x.archivedAt), withAssumptions(d.objects, d.thoughts, { reviewed: true }), { relationships: d.relationships, changes: d.changes, numbers: { metrics: d.metrics, measurements: d.measurements }, nodes: d.nodes }, now);
 }
 
 /** assets that are stale after a change but were not before — the «N خروجی قدیمی شد» number */

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { nowDate } from '../../core/clock';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { withoutMarkers } from '../../core/thinkingMarkers';
 import { dataApi, DataApiError, isNewerElsewhere } from '../../services/dataApi';
@@ -85,7 +86,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     const r = await attempt(() => dataApi.createObject(wid, {
       type: 'Decision', status: 'Proposed', provenance: 'User Input', title: clipWords(p.chosen.title, 80), content: p.chosen.text, nodeId: optionsItem.nodeId,
       record: recordOfChoice(p.question, p.chosen.title, p.others),
-      source: { kind: 'note', thoughtId: optionsItem.id, noteId: optionsItem.noteId, lineKey: optionsItem.sourceLineKey ?? optionsItem.hash, quote: optionsItem.text, at: new Date().toISOString() },
+      source: { kind: 'note', thoughtId: optionsItem.id, noteId: optionsItem.noteId, lineKey: optionsItem.sourceLineKey ?? optionsItem.hash, quote: optionsItem.text, at: nowDate().toISOString() },
     }));
     if (!r) return false;
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
@@ -103,7 +104,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   };
   /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰). Gives the id it was stored under, or nothing */
   const addRow = async (nodeId: string, content: string, as?: 'note'): Promise<string | undefined> => {
-    const now = new Date().toISOString();
+    const now = nowDate().toISOString();
     const temp: Note = { id: `${PENDING_NOTE}${now}-${Math.random().toString(36).slice(2, 8)}`, workspaceId: wid, nodeId, content, ...(as ? { asThought: false } : {}), createdAt: now, updatedAt: now };
     const here = (d: { workspace: { id: string } }) => d.workspace.id === wid;
     patch((d) => (here(d) ? { ...d, notes: [temp, ...d.notes] } : d));

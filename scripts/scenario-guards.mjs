@@ -1029,9 +1029,9 @@ try {
         await row(say('سوم')).waitFor();
         await row(say('سوم')).getByRole('button', { name: /کارهای|بیشتر/ }).first().click(); await page.getByRole('menuitem', { name: /تاریخچه/ }).click();
         const path = page.getByTestId('thought-path'); await path.waitFor();
-        assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «نوشته شد»');
-        await path.getByRole('button', { name: /^نوشته شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
-        await path.getByRole('button', { name: /^نوشته شد/ }).click();
+        assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «ثبت شد»');
+        await path.getByRole('button', { name: /^ثبت شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
+        await path.getByRole('button', { name: /^ثبت شد/ }).click();
         assert.equal(await path.getByTestId('diff-summary').count(), 0, 'one line per event: no text until a row is opened');
         await path.getByRole('button', { name: /^متنش ۲ بار عوض شد/ }).click();
         await path.getByRole('button', { name: /^متنش عوض شد/ }).last().click();
@@ -1147,7 +1147,7 @@ try {
       } finally { await ctx.close(); }
     }
   });
-  await guard('«افزودن» pressed while a closed box is still leaving opens the box, also after two boxes in a row (the leaving copy is never taken for an open dialog)', async () => {
+  await guard('«افزودن» pressed while a closed box is still leaving opens the box, also after two boxes in a row (the leaving copy is never taken for an open dialog); and with every box closed the page is free', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
@@ -1166,6 +1166,11 @@ try {
           return { leaving: leaving.length, reachable, opened };
         });
         assert.ok(r.leaving >= 2, `the exits were not on screen: ${r.leaving}`); assert.equal(r.reachable, 0, 'a leaving copy can be reached'); assert.equal(r.opened, 1, 'the third press opened nothing');
+        // two boxes at once: words in the box, so closing asks first, and «دور ریختن» closes the question and the box under it together
+        const box = page.getByRole('dialog'); await box.locator('textarea').fill('الف'); await page.keyboard.press('Escape');
+        await page.getByRole('alertdialog').getByRole('button', { name: 'دور ریختن' }).click(); await box.waitFor({ state: 'hidden' });
+        await page.waitForFunction(() => !document.querySelector('.mb-dialog-layer'));
+        assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('body > [inert]').length, document.body.style.overflow]), [0, ''], 'the page was left locked');
       } finally { await ctx.close(); }
     }
   });
@@ -2919,15 +2924,17 @@ try {
         const first = (await api('PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true })).object;
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor();
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+        // 830: the first text field is only partly in sight, so putting the focus in it would scroll the new text away
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 830 });
         await page.getByRole('button', { name: /^پیش‌نویس‌ها/ }).first().click();
         await page.getByRole('button', { name: 'ویرایش', exact: true }).last().click();
         const box = page.getByRole('dialog').first();
         await box.getByText('دویست تومان').first().waitFor();
         await api('PATCH', `/objects/${o.id}`, { content: 'سیصد تومان', asDraft: true, expectedUpdatedAt: first.updatedAt });
         // the tab was away and came back: what is behind the dialog is read again, the dialog still shows what she was reading
+        const readAgain = page.waitForResponse((r) => r.url().endsWith('/state')); // listened for before it is asked: the answer can come before the next line
         await page.evaluate(() => { const real = Date.now; const flip = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; flip('hidden'); Date.now = () => real() + 60_000; flip('visible'); Date.now = real; });
-        await page.waitForResponse((r) => r.url().endsWith('/state'));
+        await readAgain;
         await box.getByRole('button', { name: 'جایگزینی' }).first().click();
         await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: 'جایگزینی' }).last().click();
         await page.getByText('پس چیزی تأیید یا رد نشد').first().waitFor();
@@ -2941,7 +2948,7 @@ try {
           const toast = [...document.querySelectorAll('.mb-toast')].map((t) => t.getBoundingClientRect());
           const sheet = document.querySelector('.mb-dialog-layer:not([data-state=closed]) .mb-dialog');
           const seen = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(); return r.height > 0 && (!clip || (r.top >= clip.top && r.bottom <= clip.bottom + 1)); };
-          const hit = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(), bottom = Math.min(r.bottom, clip?.bottom ?? r.bottom); return toast.some((t) => r.top < t.bottom && bottom > t.top && r.left < t.right && r.right > t.left && bottom > r.top); };
+          const hit = (e) => { const r = e.getBoundingClientRect(), clip = e.closest('.mb-dialog__body')?.getBoundingClientRect(), top = Math.max(r.top, clip?.top ?? r.top), bottom = Math.min(r.bottom, clip?.bottom ?? r.bottom); return toast.some((t) => top < t.bottom && bottom > t.top && r.left < t.right && r.right > t.left && bottom > top); };
           const all = [...sheet.querySelectorAll('button')];
           const choices = all.filter((e) => /^(جایگزینی|رد کردن|ادامهٔ ویرایش)/.test(e.textContent.trim()));
           const text = [...sheet.querySelectorAll('[data-decide] *')].find((e) => !e.children.length && e.textContent.includes('سیصد'));
@@ -2952,6 +2959,33 @@ try {
         // the draft is settled, so the next width starts from a clean list
         await page.keyboard.press('Escape');
         await api('PATCH', `/objects/${o.id}`, { content: 'صد تومان', asDraft: true });
+      });
+      await guard('one save asks for nothing more: the whole space is not read again because a message was shown (§۱۵۵)', async () => {
+        await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor(); await settled(page);
+        let read = 0; const count = (r) => { if (r.method() === 'GET' && r.url().endsWith(`/${WID}/state`)) read += 1; };
+        page.on('request', count);
+        const box = await writeNote('یک بار ذخیره، یک درخواست'); await save(box);
+        await page.getByText('یادداشت ثبت شد.').first().waitFor(); await wait(800);
+        page.off('request', count);
+        assert.equal(read, 0);
+      });
+      await guard('a phone whose clock is wrong says «قدیمی» as the server does, and a server of an older build is read again after each act (§۱۵۵)', async () => {
+        const o = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'نرخ ارز ماه پیش', content: 'صد', nodeId, validUntil: new Date(Date.now() - 3 * 86400e3).toISOString().slice(0, 10) })).object;
+        await api('PUT', '/deliverables/out_clock', { id: 'out_clock', workspaceId: WID, workstreamId: 'external', deliverableId: 'out_clock', title: 'متن با نرخ ماه پیش', content: 'سلام', executionMode: 'auto', usedContext: [{ id: o.id, version: o.version }], rebuildCount: 0, createdAt: new Date(Date.now() - 20 * 86400e3).toISOString() });
+        const other = await ctx.newPage();
+        await other.clock.setFixedTime(new Date(Date.now() - 10 * 86400e3));
+        // an older build: it names no rows and gives its readings no number
+        await other.route(`**/api/workspaces/${WID}/**`, async (route) => { const res = await route.fetch(); const body = await res.json(); delete body.seq; delete body.changed?.space; await route.fulfill({ response: res, json: body }); });
+        await other.goto(BASE); await other.getByText(`خانه: ${NAME}`).waitFor();
+        await nav(other, 'خروجی‌ها');
+        await other.getByText(/اعتبار.*(گذشت|تمام)/).first().waitFor();
+        await api('PUT', '/deliverables/out_other', { id: 'out_other', workspaceId: WID, workstreamId: 'external', deliverableId: 'out_other', title: 'متن از دستگاه دیگر', content: 'سلام', executionMode: 'auto', usedContext: [], rebuildCount: 0, createdAt: new Date().toISOString() });
+        await other.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+        const box = other.getByRole('dialog');
+        await box.getByLabel('چه چیزی به ذهنت رسید؟').fill('از همین گوشی'); await save(box);
+        await box.waitFor({ state: 'hidden' });
+        await other.getByText('متن از دستگاه دیگر').first().waitFor();
+        await other.close();
       });
     } finally {
       await ctx.close();
@@ -3041,7 +3075,8 @@ try {
       });
       await guard('a save whose own reading again fails: the page stays, and says it may be behind', async () => {
         await api(A.id, 'PATCH', `/objects/${hours.id}`, { content: 'از نه تا هشت و نیم', asDraft: true });
-        await comeBack(); await page.waitForLoadState('networkidle');
+        // the read itself is waited for: «networkidle» is already true when it has not been sent yet, and the form then opened without the draft
+        const fresh = page.waitForResponse((r) => r.url().endsWith('/ws_late_a/state')); await comeBack(); await (await fresh).finished(); await settled(page);
         await openHours();
         const read = await holdRead(true);
         await page.getByRole('dialog').getByRole('button', { name: /^جایگزینی/ }).first().click();
