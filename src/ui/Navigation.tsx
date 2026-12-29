@@ -231,8 +231,7 @@ export function ListItem({ leading, title, description, trailing, chevron = fals
 }
 
 /* ---------------- BottomNav (mobile primary navigation) ---------------- */
-/** action: an item that does something (opens a dialog) instead of being a destination; it is never «current» */
-export interface BottomNavItem { id: string; label: ReactNode; icon: IconName; badge?: number; badgeLabel?: string; action?: boolean; testId?: string }
+export interface BottomNavItem { id: string; label: ReactNode; icon: IconName; badge?: number; badgeLabel?: string; testId?: string }
 export interface BottomNavProps {
   items: BottomNavItem[]; value?: string; defaultValue?: string; onChange?: (id: string) => void;
   label?: string; fixed?: boolean; className?: string;
@@ -245,7 +244,7 @@ export function BottomNav({ items, value, defaultValue, onChange, label = 'نا�
   const current = value !== undefined ? value : inner;
   return (
     <nav aria-label={label} data-under={under || undefined} data-sticky={fixed ? 'app-bottom' : undefined} className={cx('mb-bottomnav', 'mb-glass', fixed && 'is-fixed', className)}>
-      {items.map((it) => <BottomNavButton key={it.id} it={it} current={!it.action && current === it.id} onPress={() => { if (!it.action) setInner(it.id); onChange?.(it.id); }} />)}
+      {items.map((it) => <BottomNavButton key={it.id} it={it} current={current === it.id} onPress={() => { setInner(it.id); onChange?.(it.id); }} />)}
     </nav>
   );
 }
@@ -257,7 +256,7 @@ function BottomNavButton({ it, current, onPress }: { it: BottomNavItem; current:
   return (
     <button
       type="button" aria-current={current ? 'page' : undefined} data-ink={ink || undefined} data-testid={it.testId}
-      className={cx('mb-bottomnav__item', current && 'is-active', it.action && 'is-action')}
+      className={cx('mb-bottomnav__item', current && 'is-active')}
       onClick={onPress}
     >
       <span className="mb-bottomnav__icon">
@@ -275,9 +274,9 @@ function BottomNavButton({ it, current, onPress }: { it: BottomNavItem; current:
         ) : null}
       </span>
       {/* the drawn label may carry a break point at a ZWNJ, which a screen reader would read as a gap: it hears the plain word */}
-      {typeof it.label === 'string' && !it.action && it.label.includes('\u200c')
+      {typeof it.label === 'string' && it.label.includes('\u200c')
         ? <><span className="mb-bottomnav__label" data-label={it.label} aria-hidden="true" {...UI_WORDS}>{softBreaks(it.label)}</span><span className="mb-sr">{it.label}</span></>
-        : <span className={it.action ? 'mb-sr' : 'mb-bottomnav__label'} data-label={typeof it.label === 'string' ? it.label : undefined}><UiText>{it.label}</UiText></span>}
+        : <span className="mb-bottomnav__label" data-label={typeof it.label === 'string' ? it.label : undefined}><UiText>{it.label}</UiText></span>}
     </button>
   );
 }

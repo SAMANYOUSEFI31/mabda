@@ -17,18 +17,17 @@ import { labelsOf } from '../../core/labels';
 import type { ThoughtActs } from '../../components/thinking/useThoughtMenu';
 import type { ContextObject, Note } from '../../types';
 import { PENDING_NOTE } from '../../core/pendingNote';
-import { partsInView } from '../../core/thinkingParts';
 import { tellOf } from '../../core/notStored';
 import type { Quiet } from '../../core/notStored';
 import { sayTextUndo } from '../shell/textUndo';
 import type { AppCoreScope } from '../shell/useAppCore';
-import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
+import type { SearchScope } from '../shell/useSearch';
 import type { ThinkingItemsScope } from './useThinkingItems';
 
 export type NotesScope = ReturnType<typeof useNotes>;
 
-export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThoughts, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, thinkingBeside, toast, wid, workspaceContexts } = p;
+export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
+  const { activeTab, together, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThoughts, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, myNotes, openSection, sectionPlace, openThinkingSpace, ahead, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -38,7 +37,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   const handleThoughtSectioned = async (t: { id: string }, label: string, nodeId: string) => {
     const r = await attempt(() => dataApi.resolveThought(wid, t.id, { nodeId }));
     if (!r) return;
-    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و متنش در «فکرهای بسته» است.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); } } } : {}) });
+    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و متنش در «فکرهای بسته» است.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => openSection(nodeId) } } : {}) });
   };
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation, and is told why when it fails (ثبت سریع) */
   const handleSaveThought = async (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => {
@@ -47,7 +46,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return true;
   };
   /** the way to what was just written; not offered on «فکر» itself, where it is already in sight (§۹۸) */
-  const seeThoughts = () => (activeTab === 'thinking' && partsInView(thinkingView, thinkingBeside).thoughts ? {} : { action: { label: 'دیدن', onClick: () => openThinkingSpace() } });
+  const seeThoughts = () => ((activeTab === 'thinking' && thinkingView === 'list') || sectionPlace?.view === 'thoughts' ? {} : { action: { label: 'دیدن', onClick: () => openThinkingSpace() } });
   const handleSaveAiThought = async (parentIds: string[], nodeId: string, text: string): Promise<boolean> => {
     if (!(await handleDeriveFrom(parentIds, nodeId, 'idea', text))) return false;
     toast.show({ intent: 'success', message: 'جواب به‌عنوان فکری تازه ذخیره شد؛ فکرهای قبلی دست نخوردند.' });
@@ -98,7 +97,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
   const handleSaveNote = async (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => {
     if (!(await handleAddNote(nodeId, content, quiet))) return false;
-    if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', ...(activeTab === 'thinking' && partsInView(thinkingView, thinkingBeside).notes ? {} : { action: { label: 'دیدن', onClick: () => openNotes(nodeId) } }) });
+    if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', ...(activeTab === 'notes' || sectionPlace?.view === 'notes' ? {} : { action: { label: 'دیدن', onClick: () => openNotes(nodeId) } }) });
     return true;
   };
   /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰). Gives the id it was stored under, or nothing */
@@ -190,8 +189,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     optionCount: (item) => optionsOfThought(item).length,
     onRevise: handleReviseThought, onSetRest: handleSetThoughtRest, onCreateSection: createSection, onDerive: handleDeriveThought,
     onToSection: startSectionFromThought, onKeepAsNote: (item) => void handleKeepAsNote(item), onSetAside: handleSetAsideThoughts,
-    // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
-    onGoToNode: (nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); },
+    onGoToNode: (nodeId) => openSection(nodeId),
     onThinkWithAi: startThoughtAi, onOpenObject: (o) => openContext(o),
   };
   return { putNoteIn, handleMoveNote, previewTruth, thinkAboutObject, thoughtActs, optionsOfThought, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };

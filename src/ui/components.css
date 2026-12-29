@@ -7,7 +7,7 @@
    rest (iPad Safari, like iPhone, shrinks only the visual viewport), so a dialog sized by the window put its buttons under the keyboard */
 .mb-dialog-layer:not(.is-inline){inset:auto 0 auto 0;inset-block-start:var(--visual-viewport-top, 0px);block-size:var(--app-h)}
 /* while she types on a phone the bottom bar steps aside: it would sit on the keyboard and cover the field (keyboard.ts) */
-html[data-keyboard] .mb-bottomnav.is-fixed{display:none}
+html[data-keyboard] :is(.mb-bottomnav.is-fixed,.mb-add){display:none}
 /*
  * Mabda components (src/ui). Reads component tokens (--button-*, --card-*, …) and semantic tokens only;
  * text is set with the generated type-style classes (roles: title-2, headline, body, label …). Logical properties only (RTL first).
@@ -503,6 +503,19 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* ---------- BottomNav ---------- */
 .mb-bottomnav{display:flex;inline-size:100%;background:var(--nav-surface);border-block-start:var(--border-width-thin) solid var(--border-default);padding-block-end:var(--safe-bottom);box-shadow:var(--shadow-overflow)}
 .mb-bottomnav.is-fixed{position:fixed;inset-inline:0;inset-block-end:0;z-index:var(--layer-chrome)}
+/* «افزودن» on a phone (§۱۷۶): round ink above the bar, at the far end of the line; it leaves downwards behind the bar while she reads down */
+.mb-add{position:fixed;inset-inline-end:var(--space-4);inset-block-end:calc(var(--safe-bottom) + var(--space-16) + var(--space-4) + var(--space-1) / 2);z-index:calc(var(--layer-chrome) - 1);display:grid;place-items:center;inline-size:calc(var(--space-12) + var(--space-2));block-size:calc(var(--space-12) + var(--space-2));border-radius:var(--radius-pill);background:var(--surface-inverse);color:var(--text-on-neutral);box-shadow:var(--shadow-overlay);transition:translate var(--duration-base) var(--ease-standard),background-color var(--duration-fast) var(--ease-standard)}
+@media (hover:hover){.mb-add:hover{background:var(--bg-neutral-bold-hover)}}
+.mb-add:active{background:var(--bg-neutral-bold-pressed)}
+.mb-add[data-away]{translate:0 calc(100% + var(--space-16) + var(--space-8));pointer-events:none}
+@media (min-width:768px){.mb-add{display:none}}
+/* «خلاصه» of a section (§۱۷۷): one column to read down on a phone, two where the page has room; the sub-sections take the whole width */
+.mb-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--stack-xl) var(--space-10);align-items:start}
+@container mb-frame (min-width:54rem){.mb-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.mb-summary__wide{grid-column:1/-1}}
+/* the sections in the sidebar (SectionTree): the name fills the row, its chevron stands at the end */
+.mb-sectree__row{display:flex;align-items:center;gap:var(--space-1)}
+.mb-sectree__row>:first-child{flex:1;min-inline-size:0}
+.mb-sectree__sub{display:flex;flex-direction:column;margin-inline-start:var(--space-3);border-inline-start:var(--border-width-thin) solid var(--border-subtle);padding-inline-start:var(--space-1)}
 /* spec navigation.md «نوار پایین» (round 3, the iPhone test): bar 66 = 6 + indicator 32 + 2 + label 18 + 8. Optically even: the icon
    (4px inside its indicator) starts 10px under the bar's line and the label's letters end 11px above its bottom (measured on the
    phone: 13 over, 7 under, before). The selected state is
@@ -514,21 +527,17 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* the tabs not shown are «subtlest» (4.96:1 light, 7.67:1 dark on the bar: still readable), so the shown one, in full ink, stands
    out by its ink too and not only by its weight and pill: 2.99:1 and 2.13:1 between them (it was 2.04 and 1.41 with «subtle»:
    in the dark theme the two nearly matched) */
-.mb-bottomnav__item:not(.is-action) .mb-bottomnav__icon::before{content:"";position:absolute;z-index:calc(var(--layer-base) - 1);inset:0;border-radius:var(--radius-pill);background:transparent;transition:background-color var(--duration-fast) var(--ease-standard)}
-.mb-bottomnav__item.is-action{padding-block-start:var(--space-3)} /* 40 tall, centred on icon + label (6 + 52/2 = 32) */
-.mb-bottomnav__item[data-force~=hover]{color:var(--text-default)}@media (hover:hover){.mb-bottomnav__item:hover{color:var(--text-default)}.mb-bottomnav__item:not(.is-action):hover .mb-bottomnav__icon::before{background:var(--interaction-hover)}}
-.mb-bottomnav__item:not(.is-action):active .mb-bottomnav__icon::before{background:var(--interaction-pressed)}
+.mb-bottomnav__item .mb-bottomnav__icon::before{content:"";position:absolute;z-index:calc(var(--layer-base) - 1);inset:0;border-radius:var(--radius-pill);background:transparent;transition:background-color var(--duration-fast) var(--ease-standard)}
+.mb-bottomnav__item[data-force~=hover]{color:var(--text-default)}@media (hover:hover){.mb-bottomnav__item:hover{color:var(--text-default)}.mb-bottomnav__item:hover .mb-bottomnav__icon::before{background:var(--interaction-hover)}}
+.mb-bottomnav__item:active .mb-bottomnav__icon::before{background:var(--interaction-pressed)}
 .mb-bottomnav__item.is-active{color:var(--text-default)}
 .mb-bottomnav__item.is-active>.mb-bottomnav__label{font-weight:600}
-.mb-bottomnav__item:not(.is-action) .mb-bottomnav__icon svg{stroke-width:1.75;transition:stroke-width var(--duration-base) var(--ease-standard)}.mb-bottomnav__item.is-active .mb-bottomnav__icon svg{stroke-width:2.25;color:var(--icon-default)}
+.mb-bottomnav__item .mb-bottomnav__icon svg{stroke-width:1.75;transition:stroke-width var(--duration-base) var(--ease-standard)}.mb-bottomnav__item.is-active .mb-bottomnav__icon svg{stroke-width:2.25;color:var(--icon-default)}
 .mb-bottomnav__label::after{content:attr(data-label);display:block;block-size:0;overflow:hidden;visibility:hidden;font-weight:600;overflow-wrap:anywhere}
 .mb-bottomnav__item.is-active .mb-bottomnav__icon::before{background:var(--bg-selected)}
 .mb-bottomnav__label{display:flex;flex-direction:column;align-items:center;font-size:var(--type-label-sm-size);line-height:var(--type-label-sm-lh);font-weight:var(--type-label-sm-weight);max-inline-size:100%;white-space:normal;overflow-wrap:break-word;text-align:center}
 .mb-bottomnav__icon{position:relative;display:grid;place-items:center;inline-size:calc(var(--space-12) + var(--space-2));block-size:var(--space-8)}
 /* «افزودن»: a filled ink tile 52×40, radius 12 (not lapis: the page's own primary keeps the one lapis); its name stays for screen readers */
-.mb-bottomnav__item.is-action .mb-bottomnav__icon{inline-size:calc(var(--space-12) + var(--space-1));block-size:var(--space-10);border-radius:var(--radius-lg);background:var(--surface-inverse);color:var(--text-on-neutral);transition:background-color var(--duration-fast) var(--ease-standard)}
-@media (hover:hover){.mb-bottomnav__item.is-action:hover .mb-bottomnav__icon{background:var(--bg-neutral-bold-hover)}}
-.mb-bottomnav__item.is-action:active .mb-bottomnav__icon{background:var(--bg-neutral-bold-pressed)}
 .mb-bottomnav__badge{position:absolute;inset-block-start:calc(var(--space-2) * -1);inset-inline-start:calc(100% + var(--space-1) / 2);min-inline-size:var(--space-4);padding-inline:var(--space-1);border-radius:var(--radius-pill);background:var(--nav-badge-bg);color:var(--nav-badge-fg);line-height:var(--space-4);font-variant-numeric:tabular-nums}
 .mb-bottomnav__badge{overflow:clip}
 .mb-bottomnav__num{display:block}
@@ -985,8 +994,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    something to do, so they take the larger share. One page scrolls, not each column (decisions §۱۷۴) */
 /* a part of «فکر» that waits for its turn keeps the layout it had (a long list is not laid out again on every press of the switch); out of
    sight, of Tab and of a screen reader like `hidden`; a browser without this does not draw it at all */
-@layer components{ .mb-part[data-waiting]{display:none} @supports (content-visibility:hidden){.mb-part[data-waiting]{display:block;content-visibility:hidden}} }
-@layer components{ .mb-beside{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);column-gap:var(--space-10);align-items:start} }
 /* Home's margin when it is not beside the text: after the list and what «جزئیات بیشتر» opens, its blocks side by side where two
    fit (they never expand in place, so the columns never jump), each under a hairline rule like a sidebar in print */
 @layer components{

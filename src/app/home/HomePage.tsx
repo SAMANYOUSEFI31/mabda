@@ -11,15 +11,11 @@ import { HomeSections } from '../../components/home/HomeSections';
 import { InheritNoticeList } from '../../components/home/InheritNoticeList';
 import { requestAdd } from '../../core/addRequest';
 import { CHANGE_KIND_FA, basisChanges, latestItemChanges } from '../../core/changeLog';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { compareOpening } from '../../core/truthCompare';
-import { withAssumptions } from '../../core/assumptions';
-import { endTextUndo } from '../shell/textUndo';
-import { OutputEditDialog } from '../../components/outputs/OutputEditDialog';
-import { WaitingDecisions } from '../../components/home/WaitingDecisions';
-import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
-import { planDecisions, waitingDecisions } from '../../core/decisionGraph';
-import { LIMITS } from '../../core/limits';
+import { MainSections } from '../../components/home/MainSections';
+import { WaitingPanel } from './WaitingPanel';
+import type { WaitingPanelProps } from './WaitingPanel';
 import { spaceTally } from '../../core/spaceTally';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import { conflictPartners } from '../../core/displayState';
@@ -27,57 +23,17 @@ import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
 import { readyLine, readyRequestsFor } from '../../core/readyRequests';
-import { Button, EmptyState, PageHead, useToast } from '../../ui';
+import { Button, EmptyState, PageHead, } from '../../ui';
 import type { ReadyScope } from '../shared';
-import type { ContextObject } from '../../types';
 
 
-export type HomePageProps = Pick<ReadyScope, 'openNoteRow' | 'thoughtActs' | 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'goFocus' | 'handleAcceptReview' | 'openUpkeep' | 'upkeep' | 'dueProps' | 'handlePatchObject' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'openTogether' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'openNotes' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'stale' | 'openStale' | 'openReviews' | 'handleOutputStillRight' | 'handleEditOutput' | 'openDecisionOptions' | 'optionsOfThought' | 'rerequestOutput' | 'setFocusAsset' | 'setAllChangesOpen' | 'openThought' | 'thinking' | 'vf' | 'waiting' | 'wid' | 'workspaceContexts' | 'waitScope' | 'setWaitScope' | 'canJudge' | 'judging' | 'judgedToday' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'handleApproveDraft' | 'handleRejectDraft' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'previewTruth' | 'openMemory' | 'setPackTarget'>;
+export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, goFocus, handleAcceptReview, openUpkeep, upkeep, dueProps, handlePatchObject, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, openTogether, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, stale, openStale, openReviews, handleOutputStillRight, handleEditOutput, openDecisionOptions, optionsOfThought, rerequestOutput, setFocusAsset, setAllChangesOpen, openThought, thinking, vf, waiting, wid, workspaceContexts, waitScope, setWaitScope, canJudge, judging, judgedToday, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, handleApproveDraft, handleRejectDraft, handleAssumptionWork, handleReviewAssumption, handleConvertItem, thoughtActs, previewTruth, openMemory, setPackTarget }: HomePageProps) {
-  // the open concurrent units: a member of one is confirmed with the others, never alone (ConcurrentDecisionDialog)
-  const togetherPlan = useMemo(() => waitingDecisions(planDecisions(workspaceContexts, data.relationships)).stages.flat().filter((u) => u.concurrent).map((u) => u.ids), [workspaceContexts, data.relationships]);
-  // an output is corrected where it is asked about, in the one dialog «خروجی‌ها» uses (§۱۱۹, §۱۲۴)
-  const toast = useToast();
-  const [editing, setEditing] = useState<string | null>(null);
-  const edited = editing ? deliverables.find((d) => d.id === editing) : undefined;
-  const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
-  /** from a suggestion back to what it was made from here */
-  const originOf = (o: ContextObject) => {
-    const src = o.source;
-    if (src?.thoughtId && data.thoughts.some((t) => t.id === src.thoughtId)) return { of: 'thought' as const, onOpen: () => openThought(src.thoughtId!) };
-    const note = src?.noteId ? data.notes.find((n) => n.id === src.noteId) : undefined;
-    if (note) return { of: 'note' as const, onOpen: () => openNoteRow(note.id, note.nodeId) };
-    return src?.outputId && deliverables.some((d) => d.id === src.outputId) ? { of: 'output' as const, onOpen: () => { setActiveTab('assets'); setFocusAsset({ id: src.outputId!, n: nowMs() }); } } : undefined;
-  };
-  // «منتظر تو» (decisions §۸۳): every waiting decision, decided here with its own buttons; nowhere else
-  const waitingDecisionsNode = (
-    <WaitingDecisions
-      objects={workspaceContexts} notes={data.notes} thoughts={thinking} nodes={nodes} relationships={data.relationships}
-      contradictions={vf.contradictions ? contradictions : undefined}
-      renderContradictions={(shown) => <ContradictionPanel nested bare contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
-      reviews={openReviews} allReviews={reviewNeeds} order={waiting}
-      outputs={deliverables} stale={openStale} allStale={stale} onOpenOutput={(id) => { setActiveTab('assets'); setFocusAsset({ id, n: nowMs() }); }} onOutputStillRight={(d, reasons) => void handleOutputStillRight(d, reasons)} onRerequest={(d) => void rerequestOutput(d)}
-      onEditOutput={(d) => { endTextUndo(toast); setEditing(d.id); }}
-      changes={data.changes ?? []} allObjects={data.objects ?? []} workspaceId={currentWorkspace.id}
-      upkeep={upkeep} onUpkeep={openUpkeep} outcomes={dueProps}
-      nodeId={waitScope.nodeId} own={waitScope.own} group={waitScope.group} onClearScope={() => setWaitScope({})}
-      onOpenObject={(o) => openContext(o)} onAcceptReview={(id) => void handleAcceptReview(id)}
-      onApproveDraft={handleApproveDraft} onRejectDraft={handleRejectDraft}
-      onToKnowledge={handleConvertItem} acts={thoughtActs}
-      assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
-      thoughtSteps={{ onOptions: (item) => void openDecisionOptions(item), optionTitles: (item) => optionsOfThought(item).map((o) => o.title) }}
-      onPreviewTruth={previewTruth} onCompareIfApproved={() => setCompare({ mode: 'pending', scopeNodeId: waitScope.nodeId })}
-      proposals={{ originOf,
-        together: (id) => { const u = togetherPlan.find((x) => x.includes(id)); return u?.filter((x) => x !== id); }, onTogether: openTogether,
-        onAccept: handleAcceptProposal, onReplace: handleReplaceWithProposal, onEdit: (o) => openContext(o), onReject: handleRejectProposal,
-        onOpenImport: () => setIsImportOpen(true), onOpenPack: () => setPackTarget({ title: currentWorkspace.name }), onOpenMemory: () => openMemory('memory'),
-      }}
-    />
-  );
+export function HomePage(p: HomePageProps) {
+  const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, waiting, wid, workspaceContexts, openSection } = p;
   // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
   const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, nowDate()), [data.changes, workspaceContexts]);
   const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;
@@ -99,7 +55,7 @@ export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPe
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
-  const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => { setActiveTab('context'); setContextViewMode('doc'); goFocus(id); }} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;
+  const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => openSection(id, { view: 'basis' })} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;
   // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
   // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions §۴۹)
   const recent = latestItemChanges(basisChanges(data?.changes ?? [], workspaceContexts), workspaceContexts).map((c) => ({ id: c.id, objectId: c.objectId, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }));
@@ -164,8 +120,8 @@ export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPe
           {started && (
             <HomeSections
               sections={homeView}
-              waiting={waitingDecisionsNode}
-              waitingScoped={!!waitScope.nodeId}
+              waiting={<WaitingPanel {...p} />}
+              places={<MainSections nodes={nodes} onOpen={(id) => openSection(id)} />}
               truthCount={count.truth}
               tally={stateRows}
               thoughts={openThoughts.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map((t) => ({ id: t.id, text: t.text, at: t.createdAt }))}
@@ -184,7 +140,6 @@ export function HomePage({ openNoteRow, myNotes, pendingExternalWorkspace, setPe
               notice={inheritNotice}
             />
           )}
-          {edited && <OutputEditDialog key={edited.id} output={edited} reasons={stale.find((x) => x.deliverableId === edited.id)?.reasons ?? []} objects={withThoughts} changes={data.changes} onClose={() => setEditing(null)} onSave={handleEditOutput} />}
           {/* calm news, below the to-do and OUTSIDE it: it is not a task, so it is not counted in «همه (N)»; three at a time, the rest open in place */}
           {!started && inheritNotice}
         </div>

@@ -9,7 +9,6 @@
  * The dialog is a separate chunk, loaded the first time it opens. Saving goes through the existing thought path (useNotes).
  */
 
-import { partsInView } from '../../core/thinkingParts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture';
 import { ADD_EVENT, defaultAddKind, dialogOpen, opensAsNote, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
@@ -49,10 +48,10 @@ function useDraft(of: DraftOf, wid: string): [string, (next: string | ((t: strin
   return [draft.wid === wid ? draft.text : readDraft(of, wid), setText];
 }
 
-export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'focusNodeId' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleSaveNote' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'workspaceContexts' | 'thinkingView' | 'thinkingBeside' | 'spaceNode'>;
+export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'hereNode' | 'sectionPlace' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleSaveNote' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'workspaceContexts'>;
 
 
-export function QuickCapture({ createSection, activeTab, data, focusNodeId, handleSaveThought, handleSaveThoughts, handleSaveNote, handleUploadFile, nodes, openContext, setActiveTab, setIsImportOpen, workspaceContexts, thinkingView, thinkingBeside, spaceNode }: QuickCaptureProps) {
+export function QuickCapture({ createSection, activeTab, data, hereNode, sectionPlace, handleSaveThought, handleSaveThoughts, handleSaveNote, handleUploadFile, nodes, openContext, setActiveTab, setIsImportOpen, workspaceContexts }: QuickCaptureProps) {
   const [open, setOpen] = useState(false);
   const wid = data.workspace.id;
   const [text, setText] = useDraft('quickDraft', wid);
@@ -64,15 +63,13 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
   // another space: its own place too. A dialog opened while the space was still loading stays open (closing what she just opened
   // would lose her place); it takes the new space's draft and place
   // … and only then: a refreshed tree or a section opened behind the dialog does not move the place she picked in it
-  useEffect(() => { setNode(defaultSectionFor(focusNodeId, nodes)); }, [wid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setNode(defaultSectionFor(hereNode, nodes)); }, [wid]); // eslint-disable-line react-hooks/exhaustive-deps
   // «ثبت پشت‌سرهم»: one preference for every kind of «افزودن» (src/components/shared/continuousAdd.ts)
   const [continuous, setContinuous] = useContinuous();
   /** opened from a scoped «+ فکر» (the thinking page): locked to «فکر», no switch */
   const [scoped, setScoped] = useState(false);
-  // the section «فکر» is narrowed to is where she is, as the chosen section of «مبنا» is: what she adds shows in the list in front of her
-  const inThinking = activeTab === 'thinking';
-  const inSight = partsInView(thinkingView, thinkingBeside);
-  const here = (inThinking && spaceNode) || defaultSectionFor(focusNodeId, nodes);
+  // the section whose page she is on, or the one the list in front of her is narrowed to: what she adds shows where she stands
+  const here = defaultSectionFor(hereNode, nodes);
   /** the tick she had set when she left for another kind: it comes back with the words */
   const left = useRef<boolean | null>(null);
 
@@ -84,7 +81,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
     if (old.trim()) { setText(old); writeDraft('noteDraft', wid, ''); }
     const back = switched ? left.current : null; // said by the request, not read from the mark on <html>: that one is for the motion, and its own timer takes it away
     left.current = null;
-    setNote(opensAsNote({ asked, draft: back ?? (old.trim() ? true : text.trim() ? note : undefined), notesInView: inThinking && inSight.notes && !inSight.thoughts }));
+    setNote(opensAsNote({ asked, draft: back ?? (old.trim() ? true : text.trim() ? note : undefined), notesInView: activeTab === 'notes' || sectionPlace?.view === 'notes' }));
     if (prefill?.trim()) setText((t) => (t.trim() ? `${t}\n${prefill}` : prefill));
     setOpen(true);
   };
@@ -103,7 +100,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
       else setFileOpen({ nodeId: r.nodeId || here || nodes[0]?.id || '', scoped: !!r.scoped });
     };
     const onN = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyN' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.code !== 'KeyN' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (dialogOpen() || !letterKeysOn()) return;

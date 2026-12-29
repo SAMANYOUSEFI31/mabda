@@ -19,13 +19,13 @@ import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
 import { forgetDeviceData } from '../../services/session';
 import { pathTo } from '../../core/nodeFocus';
-import { labelOf } from '../../core/nodeTree';
+import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { track } from '../../services/usage';
 import { useRef, useState } from 'react';
 import type { BatchProposal } from '../../components/knowledge/KnowledgeBatchDialog';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
-import type { SearchAndFocusScope } from './useSearchAndFocus';
+import type { SearchScope } from './useSearch';
 import type { WorkspaceAssetsScope } from '../workspace/useWorkspaceAssets';
 import type { BoardsScope } from '../canvas/useBoards';
 import type { ThinkingItemsScope } from '../thinking/useThinkingItems';
@@ -37,8 +37,8 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
-export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
-  const { activeTab, appToast, askDeleteNote, attempt, canvasReveal, together, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNotesCreate, handleCanvasActions, handleNoteToKnowledge, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
+export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
+  const { activeTab, appToast, askDeleteNote, attempt, canvasReveal, together, currentWorkspace, data, deliverables, pageFilter, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNotesCreate, handleCanvasActions, handleNoteToKnowledge, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -192,23 +192,14 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     return true;
   };
 
-  const scopedObjects = focusScope ? workspaceContexts.filter((o) => focusScope.has(o.nodeId)) : workspaceContexts;
-  const scopedIds = new Set(scopedObjects.map((o) => o.id));
-  // the map draws a row per section: inside a section only its own subtree has rows (empty rows of the rest of the tree said «0»)
-  const scopedNodes = focusScope ? nodes.filter((n) => focusScope.has(n.id)) : nodes;
-  const scopedNotes = focusScope ? (data?.notes ?? []).filter((n) => focusScope.has(n.nodeId)) : (data?.notes ?? []);
-  const scopedDeliverables = focusScope ? deliverables.filter((d) => d.usedContext.some((u) => scopedIds.has(u.id))) : deliverables;
-  /** shown by EVERY view that is limited to the section we are inside (thinking list, both canvases): where we are, and a one-tap way out */
-  const scopeChip = focusSection && (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs" data-testid="focus-scope-chip">
-      <span className="body-sm flex min-w-space-0 items-start gap-inline-xs text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span><span>داخل بخش «<SectionPath wrap path={pathTo(nodes, focusSection.id).map((c) => c.label)} />»؛ فقط همین بخش و زیربخش‌هایش دیده می‌شود.</span></span>
-      <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={() => goFocus(null)}>خروج از بخش</Button>
-    </div>
-  );
+  /** the map of «مبنا» inside the section its page is narrowed to: only that section's own subtree has rows (empty rows of the rest of the tree
+   *  said «0»). The board of «فکر» is always the whole space */
+  const branch = pageFilter.nodeId ? new Set(pageFilter.own ? [pageFilter.nodeId] : subtreeIds(nodes, pageFilter.nodeId)) : null;
+  const inBranch = (nodeId: string) => !branch || branch.has(nodeId);
+  const branchObjects = workspaceContexts.filter((o) => inBranch(o.nodeId)), branchIds = new Set(branchObjects.map((o) => o.id));
+  const scoped = { objects: branchObjects, nodes: nodes.filter((n) => inBranch(n.id)), notes: (data?.notes ?? []).filter((n) => inBranch(n.nodeId)), deliverables: branch ? deliverables.filter((d) => d.usedContext.some((u) => branchIds.has(u.id))) : deliverables };
   const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter, onPendingShown?: (on: boolean) => void) => (
     <div className="flex flex-col gap-stack-sm">
-    {/* «مبنا» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
-    {mode === 'thinking' && scopeChip}
     <PageSuspense minHeight="75vh"><ContextCanvas
       mode={mode}
       filter={filter}
@@ -228,11 +219,11 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
         toast.show({ intent: 'success', message: `بخش «${r.node.label}» ساخته شد و ${formatNumber(r.moved)} مورد به آن رفت.` });
         return true;
       } : undefined}
-              nodes={scopedNodes}
-              objects={scopedObjects}
+              nodes={mode === 'truth' ? scoped.nodes : nodes}
+              objects={mode === 'truth' ? scoped.objects : workspaceContexts}
               relationships={data?.relationships ?? []}
-              deliverables={scopedDeliverables}
-              notes={scopedNotes}
+              deliverables={mode === 'truth' ? scoped.deliverables : deliverables}
+              notes={mode === 'truth' ? scoped.notes : data?.notes ?? []}
               thoughts={thinking}
               canvas={data?.canvas ?? { decisions: [], free: [] }}
               reviewIds={reviewIdSet}
@@ -257,7 +248,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onAcceptReview={(id) => handleAcceptReview(id, true)}
               onOpenObject={(obj) => openContext(obj)}
               onOpenAssets={() => setActiveTab('assets')}
-              empty={<BasisEmpty nodes={nodes} focusNodeId={focusSection?.id} onAdd={(nodeId) => openContext(null, nodeId)} />}
+              empty={<BasisEmpty nodes={nodes} focusNodeId={pageFilter.nodeId} onAdd={(nodeId) => openContext(null, nodeId)} />}
               onAddKnowledge={() => openContext(null)}
   /></PageSuspense>
     </div>
@@ -266,5 +257,5 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** the top bar's one action: «افزودن», on every page, as the phone bar's centre tile is (one face, one place; color.md «سه نقش تأکید»).
    *  A page's own way to make its own things («جریان کار تازه» in «خروجی‌ها») stays in that page, scoped and secondary. */
   const pageAction: { label: string; icon: IconName; onClick: () => void } = { label: 'افزودن', icon: 'Plus', onClick: () => requestAdd({ kind: defaultAddKind(activeTab) }) };
-  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, scopeChip, renderCanvas, pageAction };
+  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, renderCanvas, pageAction };
 }

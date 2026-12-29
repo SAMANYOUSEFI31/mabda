@@ -32,7 +32,7 @@ const OWN_ROWS: Record<string, string> = {
   // lists to go by
   'shared/MentionTextarea.tsx · *': 'what can be inserted in a text',
   'knowledge/ContextTreeDocView.tsx · فهرست بخش‌ها': 'the sections to go to',
-  'knowledge/ContextTreeDocView.tsx · بخش‌های میانی': 'the sections to go to',
+  'section/SectionCrumbs.tsx · بخش‌های میانی مسیر': 'the sections to go to',
   'knowledge/DocReader.tsx · فهرست سند': 'the parts to go to',
   'reading/ReadTogether.tsx · چه چیزی را بخوانی؟': 'the labels and sections to read',
 };

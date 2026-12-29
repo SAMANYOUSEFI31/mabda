@@ -22,11 +22,11 @@ import type { AppCoreScope } from '../shell/useAppCore';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
 import type { ThinkingItemsScope } from '../thinking/useThinkingItems';
 import type { KnowledgeScope } from '../knowledge/useKnowledge';
-import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
+import type { SearchScope } from '../shell/useSearch';
 
 export type HomeScope = ReturnType<typeof useHome>;
 
-export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
+export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchScope) {
   const { aiRequest, attempt, contradictions, currentWorkspace, data, dueThoughts, dueDecisions, handlePatchObject, isPacksOpen, openContext, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;

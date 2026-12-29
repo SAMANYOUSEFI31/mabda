@@ -15,8 +15,6 @@ interface Props {
   sections: Sections;
   /** «منتظر تو»: the decisions themselves, decided in place (WaitingDecisions; decisions §۸۳) */
   waiting?: React.ReactNode;
-  /** opened on one section's waiting items: draw the decisions even when that section has none (its empty state says so) */
-  waitingScoped?: boolean;
   /** confirmed truths in this space (UX-05: none yet → «settle one thought») */
   truthCount: number;
   /** «در این فضا»: the space counted by state (src/core/spaceTally.ts), each row a way to where they are */
@@ -38,6 +36,8 @@ interface Props {
   onCompare?: () => void;
   /** calm news (not a task, so not in the to-do): after the to-do */
   notice?: React.ReactNode;
+  /** the main sections, where no sidebar shows them (a phone): under what waits, over the margin (§۱۷۷) */
+  places?: React.ReactNode;
 }
 
 /** the margin sits beside the text from this width of host (the same 54rem as `.mb-margin__row` in components.css) */
@@ -59,7 +59,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, onCompare, notes, recent, notice }) => {
+export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, onCompare, notes, recent, notice, places }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -120,7 +120,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   ) : null;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
-    {(beside || sections.empty || !!first || waitingScoped || !!notice || sections.waiting.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
+    {(beside || sections.empty || !!first || !!notice || sections.waiting.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
           {sections.empty && !first ? (
@@ -145,7 +145,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
             </section>
           ) : (
             <>
-              {(sections.waiting.length > 0 || waitingScoped) && waiting}
+              {sections.waiting.length > 0 && waiting}
               {first}
             </>
           )}
@@ -153,6 +153,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
         </div>
       </MarginItem>
     </MarginList>}
+    {places}
     {!beside && margin && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
     </div>
   );

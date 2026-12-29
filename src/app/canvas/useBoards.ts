@@ -21,7 +21,7 @@ import { impactAhead } from '../../core/impactEngine';
 import { togetherSteps, wouldAsk } from '../../core/decisionGraph';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
-import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
+import type { SearchScope } from '../shell/useSearch';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
 
 export type BoardsScope = ReturnType<typeof useBoards>;
@@ -33,7 +33,7 @@ export const replaceAsk = (title: string, reach: { items: string[]; outputs: num
   confirmLabel: 'جایگزینی',
 });
 
-export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
+export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
   const { ai, attempt, together, data, deliverables, openContext, ahead, showImpact, showNow, toast, wid, workspaceContexts } = p;
   /** what a new text for this item would leave behind, for the question asked before it */
   const reachOfChange = (id: string) => ({

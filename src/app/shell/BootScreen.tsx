@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import { BottomNav, ErrorState, NavItem, PageSkeleton, Skeleton } from '../../ui';
+import { DESTINATIONS, DESTINATION_FA, destinationOf } from '../../components/shell/destinations';
 import type { AppScope } from '../shared';
 
 export type BootScreenProps = Pick<AppScope, 'activeTab' | 'boot' | 'currentWorkspaceId' | 'loadError' | 'reload' | 'startup'>;
@@ -44,7 +45,7 @@ const noop = () => {};
  * the top bar and the bottom bar), so nothing moves when the space arrives: only the page area fills in.
  */
 export function ShellSkeleton({ activeTab }: { activeTab: string }) {
-  const here = activeTab === 'workstreams' ? 'assets' : activeTab;
+  const here = destinationOf(activeTab);
   const docked = (() => {
     const wide = window.matchMedia('(min-width: 1280px)').matches, roomy = window.matchMedia('(min-width: 1024px)').matches;
     let pref: string | null = null;
@@ -54,16 +55,16 @@ export function ShellSkeleton({ activeTab }: { activeTab: string }) {
   let width: number | null = null;
   try { const v = Number(localStorage.getItem('mabda.sidebar.width')); width = v > 0 ? v : null; } catch { /* optional */ }
   return (
-    <div className="mb-shell flex min-h-screen flex-col bg-surface-page text-text-default md:flex-row pb-space-24 md:pb-space-0" aria-busy="true">
+    <div className="mb-shell flex min-h-screen flex-col bg-surface-page text-text-default md:flex-row pb-space-40 md:pb-space-0" aria-busy="true">
       {docked ? (
         <aside aria-hidden="true" className="sticky top-space-0 hidden h-screen w-sidebar shrink-0 flex-col gap-stack-lg border-e border-border-default bg-surface-sunken p-inset-lg md:flex" style={width ? { inlineSize: `${width}px` } : undefined}>
           <Skeleton width="70%" /><Skeleton variant="rect" width="100%" height="var(--space-10)" />
-          <nav inert aria-hidden="true" className="mb-sidebar__nav flex flex-col gap-stack-xs"><NavItem icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem icon="Thought" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem icon="BookOpen" label="مبنا" selected={here === 'context'} onClick={noop} /><NavItem icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
+          <nav inert aria-hidden="true" className="mb-sidebar__nav flex flex-col gap-stack-xs">{DESTINATIONS.map((d) => <NavItem key={d.id} icon={d.icon} label={DESTINATION_FA[d.id]} selected={here === d.id} onClick={noop} />)}</nav>
         </aside>
       ) : (
         <aside aria-hidden="true" className="mb-rail sticky top-space-0 hidden h-screen shrink-0 flex-col items-center gap-stack-md border-e border-border-default bg-surface-sunken py-inset-lg md:flex">
           <Skeleton variant="circle" width="var(--space-8)" height="var(--space-8)" />
-          <nav inert aria-hidden="true" className="mb-rail__nav flex w-full flex-col"><NavItem compact icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem compact icon="Thought" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem compact icon="BookOpen" label="مبنا" selected={here === 'context'} onClick={noop} /><NavItem compact icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
+          <nav inert aria-hidden="true" className="mb-rail__nav flex w-full flex-col">{DESTINATIONS.map((d) => <NavItem key={d.id} compact icon={d.icon} label={DESTINATION_FA[d.id]} selected={here === d.id} onClick={noop} />)}</nav>
         </aside>
       )}
       <div className="flex-1 flex flex-col min-w-space-0">
@@ -75,11 +76,7 @@ export function ShellSkeleton({ activeTab }: { activeTab: string }) {
         </main>
       </div>
       <div inert aria-hidden="true" className="contents">
-        <BottomNav fixed label="منوی پایینی موبایل" className="md:hidden" value={here} onChange={noop} items={[
-          { id: 'home', label: 'خانه', icon: 'House' }, { id: 'thinking', label: 'فکر', icon: 'Thought' },
-          { id: 'capture', label: 'افزودن', icon: 'Plus', action: true },
-          { id: 'context', label: 'مبنا', icon: 'BookOpen' }, { id: 'assets', label: 'خروجی‌ها', icon: 'Package' },
-        ]} />
+        <BottomNav fixed label="منوی پایینی موبایل" className="md:hidden" value={here} onChange={noop} items={DESTINATIONS.map((d) => ({ id: d.id, label: DESTINATION_FA[d.id], icon: d.icon }))} />
       </div>
     </div>
   );

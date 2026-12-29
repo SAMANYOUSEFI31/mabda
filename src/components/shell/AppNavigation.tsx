@@ -11,8 +11,11 @@ import { PURPOSE_LABEL } from '../../core/specs';
 import type { IconName, MenuItem, ThemePref } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { useOwnsSamples, useSession } from '../../app/shell/SessionGate';
+import { NodePicker } from '../structure/NodePicker';
+import { DESTINATIONS, DESTINATION_FA, destinationOf } from './destinations';
+import { SectionTree } from './SectionTree';
+import type { TreeNode } from '../../types';
 import { PeopleDialog } from '../workspace/PeopleDialog';
-import { defaultAddKind, requestAdd } from '../../core/addRequest';
 import { prefersReducedMotion } from '../../ui/motion';
 
 
@@ -44,9 +47,11 @@ interface AppNavigationProps {
   contextCount: number;
   deliverablesCount: number;
   /** what waits in «فکر»: suggestions, drafts, open thoughts */
-  /** open a section of «منبع» (null = the whole source) */
-  onOpenSection: (id: string | null) => void;
-  /** «افزودن»: the one global entry (patterns.md §۳), at the head of the sidebar on a computer, the ink tile of the phone bar */
+  nodes: TreeNode[];
+  /** the section whose page she is on: no destination of the bars is current there (decisions §۱۷۷) */
+  sectionId?: string;
+  onOpenSection: (id: string) => void;
+  /** «افزودن»: the one global entry (patterns.md §۳), at the head of the sidebar on a computer, the round ink button above the phone's bar */
   addAction?: { label: string; onClick: () => void };
 }
 
@@ -54,8 +59,8 @@ interface AppNavigationProps {
 /** the shortcut as each platform writes it: «⌘K» on Apple (HIG), «Ctrl+K» elsewhere (Microsoft Style Guide: keys joined by +) */
 const SEARCH_KEYS = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl+K';
 /**
- * Shell navigation: four destinations (خانه، فکر، حقیقت، خروجی‌ها; decisions §۲۷). «خروجی‌ها» = what you build with (جریان‌های کار) + what you built (دارایی‌ها). The sidebar lists PLACES, never views or actions:
- * only «منبع» has places inside it (its top-level sections), shown while it is active; views switch on the page itself. Everything that is not daily work lives in the one «حساب کاربری» menu,
+ * Shell navigation: five destinations, each the whole space (خانه، یادداشت، فکر، مبنا، خروجی‌ها; decisions §۱۷۶). The sidebar lists PLACES, never views or
+ * actions: the five, then the sections of the space, each with a page of its own (§۱۷۷); views switch on the page itself. Everything that is not daily work lives in the one «حساب کاربری» menu,
  * which is also the only place the plan is shown.
  */
 /** each space says what kind it is in the picker (navigation.md «انتخابگر فضا») */
@@ -184,7 +189,9 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const toggleButton = (
     <IconButton icon="PanelRight" label={docked || overlay ? 'باریک کردن نوار کناری' : 'باز کردن نوار کناری'} aria-expanded={docked || overlay} aria-keyshortcuts={"Control+\\ Meta+\\"} variant="ghost" onClick={toggleDock} />
   );
-  const inOutputs = activeTab === 'assets' || activeTab === 'workstreams';
+  const here = destinationOf(activeTab);
+  const sectionsBtn = useRef<HTMLDivElement>(null);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
   const sideGlide = useNavGlide<HTMLElement>();
   const railGlide = useNavGlide<HTMLElement>();
   const ai = useAiStatus();
@@ -280,16 +287,14 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
       </div>
 
       {/* the only part that scrolls (navigation.md): vertical only, never sideways */}
-      <nav ref={sideGlide.ref} className="mb-sidebar__nav mb-nav-glided flex min-h-space-0 flex-1 flex-col gap-stack-xs" aria-label="بخش‌های اصلی نرم‌افزار">
+      <div className="mb-sidebar__nav flex min-h-space-0 flex-1 flex-col gap-stack-lg">
+      <nav ref={sideGlide.ref} className="mb-nav-glided flex flex-col gap-stack-xs" aria-label="بخش‌های اصلی نرم‌افزار">
           {sideGlide.glide}
-          <NavItem icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
           {/* counters only for «منتظر تو» (navigation.md): a destination never shows how much it holds */}
-          <NavItem icon="Thought" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
-          {/* places only (navigation.md). «مبنا» lists no sections under it: the page's own «بخش» control chooses one, on every
-              device (a phone has no sidebar), so a second list here was the same choice twice (round 4, the user: cognitive load) */}
-          <NavItem icon="BookOpen" label="مبنا" selected={activeTab === 'context'} onClick={() => { go('context'); p.onOpenSection(null); }} />
-          <NavItem icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />
+          {DESTINATIONS.map((d) => <NavItem key={d.id} icon={d.icon} label={DESTINATION_FA[d.id]} selected={here === d.id} onClick={() => go(d.id)} />)}
       </nav>
+      <SectionTree key={currentWorkspace.id} nodes={p.nodes} current={p.sectionId} onOpen={(id) => { setOverlay(false); p.onOpenSection(id); }} />
+      </div>
 
       <div className="shrink-0 border-t border-border-default pt-inset-lg">
         <Menu
@@ -343,11 +348,11 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           <div role="separator" className="w-space-6 border-t border-border-default" />
           <nav ref={railGlide.ref} className="mb-rail__nav mb-nav-glided flex min-h-space-0 w-full flex-1 flex-col overflow-y-auto" aria-label="بخش‌های اصلی نرم‌افزار">
             {railGlide.glide}
-            <NavItem compact icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
-            <NavItem compact icon="Thought" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
-            <NavItem compact icon="BookOpen" label="مبنا" selected={activeTab === 'context'} onClick={() => go('context')} />
-            <NavItem compact icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />
+            {DESTINATIONS.map((d) => <NavItem key={d.id} compact icon={d.icon} label={DESTINATION_FA[d.id]} selected={here === d.id} onClick={() => go(d.id)} />)}
           </nav>
+          {/* the sections have no room as a tree here: the same picker every form uses, from a button of its own (a tool, not a sixth place) */}
+          {p.nodes.length > 0 && <div ref={sectionsBtn} className="w-full"><NavItem compact icon="FolderTree" label="بخش‌ها" selected={!!p.sectionId} expanded={sectionsOpen} onClick={() => setSectionsOpen((o) => !o)} /></div>}
+          <NodePicker open={sectionsOpen} onClose={() => setSectionsOpen(false)} anchor={sectionsBtn} title="به کدام بخش می‌روی؟" nodes={p.nodes} value={p.sectionId ?? ''} onPick={(id) => { setSectionsOpen(false); p.onOpenSection(id); }} />
           <Menu label="حساب کاربری" side="top" trigger={<IconButton icon="User" label={accountLine ? `حساب کاربری، ${accountLine}` : 'حساب کاربری'} variant="ghost" />} items={accountItems} />
         </aside>
       )}
@@ -387,22 +392,23 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
         <div className="flex flex-col gap-stack-xs">{accountItems.map(drawerRow)}</div>
       </Dialog>
 
-      {/* Mobile bottom navigation: four destinations and «ثبت» in the middle (the account drawer is the button in the top bar) */}
+      {/* «افزودن» on a phone: five places fill the bar, so the one act stands above it at the thumb's corner. The end of every page keeps
+          room for it (AppShell), and it steps aside with the top bar while she reads down, so it covers nothing she is reading (§۱۷۶) */}
+      {p.addAction && (
+        <button type="button" data-testid="quick-capture-fab" data-away={(topAway && under.bottom) || undefined} aria-label={p.addAction.label} onFocus={() => setTopAway(false)} onClick={p.addAction.onClick} className="mb-add md:hidden">
+          <Icon name="Plus" size="xl" />
+        </button>
+      )}
+
+      {/* Mobile bottom navigation: the five destinations (the account drawer is the button in the top bar) */}
       <BottomNav
         fixed
         under={under.bottom}
         className="md:hidden"
         label="منوی پایینی موبایل"
-        value={activeTab === 'workstreams' ? 'assets' : activeTab}
-        onChange={(id) => (id === 'capture' ? requestAdd({ kind: defaultAddKind(activeTab) }) : go(id))}
-        items={[
-          { id: 'home', label: 'خانه', icon: 'House' },
-          { id: 'thinking', label: 'فکر', icon: 'Thought' },
-          // capture lives in the bar itself: always reachable, and it never floats over the page
-          { id: 'capture', label: 'افزودن', icon: 'Plus', action: true, testId: 'quick-capture-fab' },
-          { id: 'context', label: 'مبنا', icon: 'BookOpen' },
-          { id: 'assets', label: 'خروجی‌ها', icon: 'Package' },
-        ]}
+        value={here}
+        onChange={(id) => go(id)}
+        items={DESTINATIONS.map((d) => ({ id: d.id, label: DESTINATION_FA[d.id], icon: d.icon }))}
       />
     </>
   );

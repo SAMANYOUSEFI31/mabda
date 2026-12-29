@@ -20,10 +20,8 @@ import { isExpired } from '../../core/validity';
 import { reviewReason } from '../../core/decisionGraph';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { ContextObject, ContextRelationship, Note, StoredFile, TreeNode } from '../../types';
-import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFocus';
 import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
-import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, primaryDepth, sectionPath, sectionNumbers, labelOf } from '../../core/nodeTree';
 import { Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
@@ -38,8 +36,8 @@ import { SaidText } from '../shared/Names';
 import { bySection, inSection } from '../../core/truthFilter';
 import { listNames } from '../../core/said';
 
-/** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): `openCount` the section alone (its own row), `openCounts` its whole
- *  sub-tree (a closed «زیربخش‌ها» card) — docs/decisions/roots.md ر۷ */
+/** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter), of the section alone: its sub-sections have rows of their own —
+ *  docs/decisions/roots.md ر۷ */
 export interface SectionCounts { thoughts: number; waiting: number }
 
 interface ContextTreeDocViewProps {
@@ -57,9 +55,10 @@ interface ContextTreeDocViewProps {
   /** THE «قدیمی» with its reason (decisionGraph.needsReview): the marker and the margin say what Home and «فکر» say */
   reviews?: Map<string, ReviewNeed>;
   nodes: TreeNode[];
-  /** the section we are «inside» (null = the whole tree); the parent keeps it in history so the back button works */
-  focusId?: string | null;
-  onFocus?: (id: string | null) => void;
+  /** only this section, with its sub-sections unless `own`; absent = the whole tree. `page`: it is that section's own page */
+  branch?: { nodeId: string; own?: boolean; page?: boolean };
+  /** a section's name opens its own page (decisions §۱۷۷) */
+  onOpenSection: (id: string) => void;
   notes: Note[];
   files: StoredFile[];
   onSelectObject: (obj: ContextObject) => void;
@@ -67,17 +66,16 @@ interface ContextTreeDocViewProps {
   onNodeAction: (state: NonNullable<NodeDialogState>) => void;
   onChatWithNode: (nodeId: string) => void;
   onReadNode: (nodeId: string) => void;
-  openCounts?: Map<string, SectionCounts>;
   onShowEffect: (nodeId: string) => void;
   /** the ids of what is in force at a node (own, from above, everywhere) — the summary sentence */
   effectIds: (nodeId: string) => string[];
-  /** what of this section (its whole sub-tree) is still in «فکر»: its open thoughts, and what waits for her decision */
+  /** what of this section alone is still in «فکر»: its open thoughts, and what waits for her decision */
   openCount: (nodeId: string) => SectionCounts;
-  /** opens «فکر» on this section with the kinds a counter counted, so it lists exactly that */
-  /** `own`: «فقط همین بخش» (a section's own counter); default the whole sub-tree */
+  /** opens this section's page on the kinds a counter counted, so it lists exactly that. `own`: «فقط X» (a section's own counter);
+   *  default with its sub-sections */
   onOpenThinking: (nodeId: string, kinds?: SpaceKind[], own?: boolean) => void;
   onNewThought: (nodeId: string) => void;
-  /** a section's notes, in «فکر» (decisions §۸۴); `write`: its new note's field takes the focus */
+  /** a section's notes, on its own page (decisions §۱۷۷) */
   onOpenNotes: (nodeId: string) => void;
   /** grey examples (starter / template): displayed, never part of knowledge */
   samples: ContextObject[];
@@ -104,8 +102,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const shownObjects = showPast ? objects.filter((o) => o.status !== 'Archived') : activeObjects;
   /** «پیش‌تر» → the two texts side by side */
   const [compare, setCompare] = useState<{ before: ContextObject; after: ContextObject } | null>(null);
-  // entering / leaving a section moves focus to its heading: keyboard and screen-reader users land IN the new place (Alt+↑ and the arrows keep working)
-  useEffect(() => { if (!props.focusId) return; const t = requestAnimationFrame(() => document.getElementById(`node-${props.focusId}`)?.focus({ preventScroll: true })); return () => cancelAnimationFrame(t); }, [props.focusId]);
   // «مبنا» answers at once: the first two main sections (what fills the first screen) are drawn with the page, the rest right after,
   // in a transition the browser can interrupt for a click or a key. Drawing all 34 sections of the sample at once held the page for
   // 180–220ms on a desktop and about 900ms on a mid-range phone, with no answer to the press (INP)
@@ -199,6 +195,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const numbers = sectionNumbers(nodes, formatNumber);
   const renderNode = (node: TreeNode, depth: number, focused = false): React.ReactNode => {
     // a section's own number (nodeTree.sectionNumbers, shared with «سند», §۱۳۰): the same when one section is open alone
+    const onPage = focused && !!props.branch?.page;
     const path = focused ? '' : numbers.get(node.id) ?? '';
     // its own items, then the ones that are also here (§۸۷): one item each, its home first in the list of its home section
     const nodeObjects = [...shownObjects.filter((o) => o.nodeId === node.id), ...shownObjects.filter((o) => o.nodeId !== node.id && o.alsoIn?.includes(node.id))];
@@ -213,8 +210,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);
 
     return (
-      <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'mb-section--sub border-s border-border-subtle' : ''}`} aria-labelledby={`node-${node.id}`}>
-        <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
+      <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'mb-section--sub border-s border-border-subtle' : ''}`} {...(onPage ? { 'aria-label': node.label } : { 'aria-labelledby': `node-${node.id}` })}>
+        {/* on the section's own page the page's title is this heading, and its acts are there */}
+        {!onPage && <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
           <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
             <span className="label tabular-nums text-text-subtlest">{path}</span>
             {/* the title opens its section, at every width, and is the ONLY way there: a «رفتن به بخش» button beside it (and a «⋯» row
@@ -222,9 +220,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 own page, and an empty branch, are where «افزودن زیربخش» is a visible step. A real button in the heading, so the
                 heading stays the section's name and the jump target */}
             <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">
-              {!focused && props.onFocus
-                ? <button type="button" className="mb-section-head__go" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onFocus!(node.id)}>{node.label}<Icon name="ChevronLeft" size="sm" className="mb-section-head__go-icon" /></button>
-                : node.label}
+              <button type="button" className="mb-section-head__go" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onOpenSection(node.id)}>{node.label}<Icon name="ChevronLeft" size="sm" className="mb-section-head__go-icon" /></button>
             </h3>
             {/* what the section is for: beside its name, and on a phone on a line of its own under it, filled or empty */}
             {node.description && <span className="body-sm w-full text-text-subtle sm:w-auto"><span className="hidden sm:inline">(</span>{node.description}<span className="hidden sm:inline">)</span></span>}
@@ -258,7 +254,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             />
             </span>
           </div>
-        </div>
+        </div>}
 
         {invite && (
           // a branch without established truth gets a quiet dashed row, without hiding its samples, proposals or notes
@@ -338,23 +334,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             )}
           </>
 
-        {focused
-          ? (
-            // the section the page is about is where its structure is built: «زیربخش» is a visible step under its sub-sections, at
-            // every width (it was the 10th row of «⋯», unreachable without knowing it is there). The long tree keeps it in «⋯» only
-            <div className="flex flex-col gap-stack-sm">
-              {kids.length > 0 && <SubSections summaries={childSummaries(nodes, activeObjects, (id) => props.openCounts?.get(id)?.thoughts ?? 0, props.staleIds ?? new Set(), node.id)} onOpen={(id) => props.onFocus?.(id)} />}
-              <div><Button variant="ghost" size="sm" iconStart="SubSection" onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button></div>
-            </div>
-          )
-          : (kids.length > 0 && <div className="flex flex-col gap-stack-lg">{kids.map((k) => renderNode(k, depth + 1))}</div>)}
+        {kids.length > 0 && !(focused && props.branch?.own) && <div className="flex flex-col gap-stack-lg">{kids.map((k) => renderNode(k, depth + 1))}</div>}
       </section>
     );
   };
 
-  // «از بالا به اینجا می‌رسد» in a focused section: closed by default, and closed again when another section is focused
-  const [aboveOpen, setAboveOpen] = useState(false);
-  useEffect(() => { setAboveOpen(false); }, [props.focusId]);
   const compareDialog = (
     <Dialog open={!!compare} onClose={() => setCompare(null)} size="md" title="پیش‌تر و اکنون" description={compare ? `«${compare.after.title}»` : undefined}
       footer={<><Button variant="ghost" data-cancel onClick={() => setCompare(null)}>بستن</Button><Button variant="secondary" onClick={() => { const o = compare!.after; setCompare(null); props.onSelectObject(o); }}>تاریخچهٔ کامل</Button></>}>
@@ -365,7 +349,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   // «N مورد یک نگاه می‌خواهد» (§۱۰۹): the items of this view whose own mark is not the plain diamond (قدیمی، تناقض، پیشنهاد، a draft of
   // hers, a date that passed), in the tree's order under their section's name; the tree itself was the only way to find them, by scrolling
   const [lookOnly, setLookOnly] = useState(false);
-  const inScope = inSection(nodes, props.focusId);
+  const { branch } = props;
+  const inScope = inSection(nodes, branch?.nodeId, branch?.own);
   const pool = props.only ? props.only.objects.filter(inScope) : activeObjects.filter(inScope);
   const toLook = pool.filter((o) => needsLook(o, displayState(o, conflictWith, props.reviews)));
   const looking = lookOnly && toLook.length > 0;
@@ -374,7 +359,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     <EmptyState kind="filtered" title="با این فیلترها چیزی نیست" action={<Button variant="secondary" onClick={props.only.onClear}>پاک کردن فیلترها</Button>} />
   ) : (looking || props.only) && (
     <div className="flex flex-col gap-stack-xl" data-testid="truth-look-list">
-      {bySection(nodes, looking ? toLook : pool, props.focusId).map((g) => (
+      {bySection(nodes, looking ? toLook : pool, branch?.nodeId, branch?.own).map((g) => (
         <section key={g.node.id} className="flex flex-col gap-stack-sm" aria-label={g.node.label}>
           <h3 className="label text-text-default">{g.node.label}</h3>
           <div className="mb-items-host"><MarginList className="mb-margin--inline">{g.items.map((o) => card(o, g.node.id))}</MarginList></div>
@@ -382,29 +367,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
       ))}
     </div>
   );
-  const focusNode = props.focusId ? nodes.find((n) => n.id === props.focusId) : undefined;
-  if (focusNode && props.onFocus) {
-    const path = pathTo(nodes, focusNode.id);
-    const above = fromAbove(nodes, objects, props.relationships ?? [], focusNode.id, nowDate());
-    return (
-      <section className="focus-scope flex flex-col gap-stack-lg" data-testid="focused-section" onKeyDown={(e: React.KeyboardEvent) => { if (e.altKey && e.key === 'ArrowUp' && !e.nativeEvent.isComposing) { e.preventDefault(); props.onFocus!(path.length > 1 ? path[path.length - 2].id : null); } }}>
-        <FocusBar path={path} onGo={(id) => props.onFocus!(id)} />
-        {compareDialog}
-        <div key={focusNode.id} className="focus-enter flex flex-col gap-stack-lg">
-          {/* the section's view tools are ONE row, like the structure's own toolbar (research س۲، س۳): what reaches it from above (a
-              disclosure) and the past (a filter). They were two blocks and a framed card, and pushed the section's title to y≈600 at 390 */}
-          {above.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-inline-sm border-b border-border-default pb-inset-sm">
-              {above.length > 0 ? <Button size="sm" variant="ghost" iconStart={aboveOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={aboveOpen} aria-controls="from-above" onClick={() => setAboveOpen((v) => !v)}>از بالا به اینجا می‌رسد ({formatNumber(above.length)})</Button> : <span />}
-            </div>
-          )}
-          {above.length > 0 && aboveOpen && <FromAbove items={above} onOpen={(o) => props.onSelectObject(o)} />}
-          {lookFilter}
-          {lookList || renderNode(focusNode, 0, true)}
-        </div>
-      </section>
-    );
-  }
+  const top = branch && nodes.find((n) => n.id === branch.nodeId);
+  if (top) return (
+    <section className="flex flex-col gap-stack-lg" aria-label={`مبنای ${top.label}`} data-testid="basis-branch">
+      {lookFilter}
+      {lookList || renderNode(top, 0, true)}
+      {compareDialog}
+    </section>
+  );
   return (
     // no frame around the tree: the knowledge cards are the only raised surface, so «raised = recorded» reads at a glance
     <section className="flex flex-col gap-stack-lg" aria-label="ساختار مبنا">
@@ -480,77 +450,3 @@ const OutlineBar: React.FC<{ nodes: TreeNode[]; counts: Map<string, number> }> =
     </div>
   );
 };
-
-/** the path, always one tap from any level up; on a narrow screen a long path shows «…» and the hidden levels are in a menu */
-const FocusBar: React.FC<{ path: Array<{ id: string; label: string }>; onGo: (id: string | null) => void }> = ({ path, onGo }) => {
-  const { shown, hidden } = abbreviate(path);
-  const parent = path.length > 1 ? path[path.length - 2].id : null;
-  const crumb = 'body-sm inline-flex min-h-touch min-w-touch items-center justify-center rounded-control-sm px-inset-xs text-text-subtle hover:bg-interaction-hover';
-  return (
-    <div data-sticky="secondary" className="focus-bar flex items-center gap-inline-sm" data-testid="focus-bar">
-      <IconButton icon="ArrowRight" label={parent ? 'برگشت به بخش بالاتر' : 'برگشت به همهٔ بخش‌ها'} variant="secondary" onClick={() => onGo(parent)} />
-      <nav aria-label="مسیر بخش" className="min-w-space-0 flex-1">
-        <ol className="flex flex-wrap items-center gap-inline-xs">
-          <li><button type="button" className={crumb} onClick={() => onGo(null)}>همه</button></li>
-          {shown.map((c, i) => (
-            <React.Fragment key={c.id}>
-              {i === 1 && hidden.length > 0 && (
-                <li className="flex items-center gap-inline-xs"><Icon name="ChevronLeft" size="sm" className="text-icon-subtle" />
-                  <Menu label="بخش‌های میانی" trigger={<IconButton icon="Ellipsis" label="بخش‌های میانی مسیر" size="sm" />} items={hidden.map((h) => ({ label: h.label, onSelect: () => onGo(h.id) }))} />
-                </li>
-              )}
-              <li className="flex items-center gap-inline-xs"><Icon name="ChevronLeft" size="sm" className="text-icon-subtle" />
-                {i === shown.length - 1
-                  ? <span aria-current="page" className="label px-inset-xs text-text-default">{c.label}</span>
-                  : <button type="button" className={crumb} onClick={() => onGo(c.id)}>{c.label}</button>}
-              </li>
-            </React.Fragment>
-          ))}
-        </ol>
-      </nav>
-    </div>
-  );
-};
-
-/** unlike a folder, a section inherits from above: shown calmly, closed by default, each with where it comes from */
-const FromAbove: React.FC<{ items: ReturnType<typeof fromAbove>; onOpen: (o: ContextObject) => void }> = ({ items, onOpen }) => (
-  <section id="from-above" className="rounded-control border border-border-subtle bg-surface-sunken px-inset-md py-inset-xs" aria-label="از بالا به اینجا می‌رسد" data-testid="from-above">
-    <ul className="flex flex-col">
-      {items.map(({ item, fromLabel }) => (
-        <li key={item.object.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-          <button type="button" className="body inline-flex min-h-touch items-center text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpen(item.object)}>{item.object.title}</button>
-          <span className="caption text-text-subtle">{item.origin === 'global' ? ORIGIN_FA.global : `از «${fromLabel}»`}</span>
-        </li>
-      ))}
-    </ul>
-  </section>
-);
-
-/** sub-sections as cards with calm counters; one tap goes in */
-const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOpen: (id: string) => void }> = ({ summaries, onOpen }) => (
-  <section className="flex flex-col gap-stack-sm" aria-label="زیربخش‌ها">
-    <h4 className="label text-text-default">زیربخش‌ها ({formatNumber(summaries.length)})</h4>
-    <ul className="grid grid-cols-1 gap-inline-lg md:grid-cols-2" onKeyDown={(e) => {
-      // ↑ ↓ (and Home / End) move between sub-sections without Tab; Enter / Space goes in (it is a button)
-      const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
-      if (!keys.includes(e.key) || e.nativeEvent.isComposing) return;
-      const list = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-testid="sub-section"]'));
-      const i = list.indexOf(document.activeElement as HTMLButtonElement);
-      if (i < 0) return;
-      e.preventDefault();
-      list[e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
-    }}>
-      {summaries.map((s) => (
-        <li key={s.node.id}>
-          <button type="button" data-testid="sub-section" onClick={() => onOpen(s.node.id)} className="flex min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised p-inset-lg text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
-            <span className="flex min-w-space-0 flex-col gap-stack-xs">
-              <span className="headline text-text-default">{s.node.label}</span>
-              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} مورد{s.openThoughts ? `، ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? `، ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? `، ${formatNumber(s.subSections)} زیربخش` : ''}</span>
-            </span>
-            <Icon name="ChevronLeft" size="md" className="shrink-0 text-icon-subtle" />
-          </button>
-        </li>
-      ))}
-    </ul>
-  </section>
-);

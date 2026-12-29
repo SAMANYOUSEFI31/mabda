@@ -13,7 +13,7 @@ import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
-import { ALL, filterCounts, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
+import { ALL, filterCounts, inBranch, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
 import { byTextAge, textFits } from '../../core/outputText';
 import { Button, Checkbox, EmptyState, PageEnd, Select, formatNumber } from '../../ui';
 
@@ -56,6 +56,8 @@ interface AssetLibraryProps {
   /** the empty page's one action (the page header carries it once there is something) */
   emptyAction?: React.ReactNode;
   emptyDescription?: React.ReactNode;
+  /** on a section's own page: the outputs of that section and no others, with the way to the whole space's */
+  within?: { nodeId: string; own: boolean; onWhole: () => void };
   /** the global search points at one asset: show it among all and scroll to it */
   focus?: { id: string; n: number } | null;
 }
@@ -89,6 +91,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onDelete,
   onLinkBasis,
   onRead,
+  within,
   emptyAction,
   emptyDescription,
 }) => {
@@ -108,8 +111,10 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
     return () => clearTimeout(t);
   }, [focus]);
 
-  const all = useMemo(() => byTextAge(deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt)), [deliverables, currentWorkspace.id]);
-  const places = useMemo(() => new Map(all.map((d) => [d.id, outputPlace(d, allContextObjects, nodes)])), [all, allContextObjects, nodes]);
+  const mine = useMemo(() => byTextAge(deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt)), [deliverables, currentWorkspace.id]);
+  const { nodeId: branch, own } = within ?? {};
+  const places = useMemo(() => new Map(mine.map((d) => [d.id, outputPlace(d, allContextObjects, nodes)] as const).filter(([, at]) => !branch || inBranch(at, nodes, branch, own))), [mine, allContextObjects, nodes, branch, own]);
+  const all = useMemo(() => mine.filter((d) => places.has(d.id)), [mine, places]);
   const filters = useMemo(() => outputFilters([...places.values()], nodes), [places, nodes]);
   // a choice that is no longer there (its last output left, the section is gone) is no filter
   const at = filters.sections.some((x) => x.value === section) ? section : ALL;
@@ -128,7 +133,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
     ...(tagged !== ALL ? [{ id: 'label', label: `برچسب: ${tagged}`, onRemove: () => setLabel(ALL) }] : []),
   ];
   // «the only output» is about the space, not about what a filter leaves: narrowing the list opens nothing by itself
-  const isOpen = (id: string) => opened[id] ?? all.length === 1;
+  const isOpen = (id: string) => opened[id] ?? mine.length === 1;
   const card = (del: GeneratedDeliverable, reasonAbove = false) => (
     <div key={del.id} id={`asset-${del.id}`} tabIndex={-1} className="doc-anchor flex flex-col gap-stack-sm">
       <ContextReplayCard
@@ -165,10 +170,10 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
 
   return (
     <div className="flex flex-col gap-stack-lg">
-      {(filters.sections.length > 0 || filters.labels.length > 0 || behind.length > 0) && <>
+      {((!within && filters.sections.length > 0) || filters.labels.length > 0 || behind.length > 0) && <>
         <ListFilters slotId="outputs-filter-slot" title="فیلتر خروجی‌ها" active={chips.length + (narrowed ? 1 : 0)} shown={live.length} onClear={clearFilters} testId="outputs">
           <div className="flex flex-col gap-stack-lg">
-            {filters.sections.length > 0 && <Select label="کدام بخش؟" value={at} onChange={(e) => setSection(e.target.value)}
+            {!within && filters.sections.length > 0 && <Select label="کدام بخش؟" value={at} onChange={(e) => setSection(e.target.value)}
               options={[{ value: ALL, label: `همهٔ بخش‌ها (${formatNumber(counts.allSections)})` }, ...counts.sections.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
             {filters.labels.length > 0 && <Select label="کدام برچسب؟" value={tagged} onChange={(e) => setLabel(e.target.value)}
               options={[{ value: ALL, label: `همهٔ برچسب‌ها (${formatNumber(counts.allLabels)})` }, ...counts.labels.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
@@ -182,6 +187,8 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
       </>}
       {all.length > 0 && live.length === 0 ? (
         <EmptyState kind="filtered" title="با این فیلترها خروجی‌ای نیست" action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />
+      ) : live.length === 0 && within ? (
+        <EmptyState title="در این بخش خروجی‌ای نیست" action={mine.length > 0 ? <Button variant="ghost" onClick={within.onWhole}>خروجی‌های کل فضا</Button> : undefined} />
       ) : live.length === 0 ? (
         <EmptyState
           figure="outputs"

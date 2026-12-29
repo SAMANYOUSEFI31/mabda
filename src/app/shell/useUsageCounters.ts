@@ -10,11 +10,11 @@ import { impactMessage } from '../../core/impactEngine';
 import { track } from '../../services/usage';
 import { useEffect } from 'react';
 import type { AppCoreScope } from './useAppCore';
-import type { SearchAndFocusScope } from './useSearchAndFocus';
+import type { SearchScope } from './useSearch';
 
 export type UsageCountersScope = ReturnType<typeof useUsageCounters>;
 
-export function useUsageCounters(p: AppCoreScope & SearchAndFocusScope) {
+export function useUsageCounters(p: AppCoreScope & SearchScope) {
   const { activeTab, aiRequest, contextViewMode, data, isContextModalOpen, isImportOpen, isMemoryOpen, isOnboardingOpen, isPacksOpen, paletteOpen, setSelectedSpecId, toast } = p;
   // ── local usage counters (a feature KEY only, never data; src/core/usage.ts) ──
   useEffect(() => { track(`view.${activeTab}`); }, [activeTab]);
@@ -32,7 +32,7 @@ export function useUsageCounters(p: AppCoreScope & SearchAndFocusScope) {
   const firstOwnSpec = data?.specs[0]?.id;
   useEffect(() => { if (data?.workspace.id) setSelectedSpecId(firstOwnSpec ?? enabledLibrary[0]?.id ?? ''); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.workspace.id, firstOwnSpec]);
-  const contradictions: Contradiction[] = p.contradictions; // computed once (useSearchAndFocus): the same list everywhere
+  const contradictions: Contradiction[] = p.contradictions; // computed once (useSearch): the same list everywhere
 
   const showImpact = (impact: ImpactInfo) => {
     const said = impactMessage(impact);

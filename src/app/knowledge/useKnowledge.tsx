@@ -16,14 +16,14 @@ import { affectPlan, restsOn } from '../../core/relationPlan';
 import { monitorActs } from '../metrics/monitorActs';
 import { track } from '../../services/usage';
 import type { AppCoreScope } from '../shell/useAppCore';
-import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
+import type { SearchScope } from '../shell/useSearch';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
 import { impactMessage } from '../../core/impactEngine';
 
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
-export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { activeTab, attempt, together, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
+export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope) {
+  const { activeTab, attempt, together, contextViewMode, data, hereNode, openContext, openSection, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -32,7 +32,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     // looking at the truth canvas: Ctrl/⌘K to an item SHOWS it there (the inspector has «باز کردن»); anywhere else it opens
     if (hit.kind === 'object' && activeTab === 'context' && contextViewMode === 'canvas') { setCanvasReveal({ id: hit.id, n }); return; }
     if (hit.kind === 'object') { const o = workspaceContexts.find((x) => x.id === hit.id); if (o) openContext(o); return; }
-    if (hit.kind === 'node') { setActiveTab('context'); setContextViewMode('doc'); goFocus(hit.id); return; }
+    if (hit.kind === 'node') { openSection(hit.id); return; }
     if (hit.kind === 'note') {
       const nodeId = (data?.notes ?? []).find((x) => x.id === hit.id)?.nodeId;
       if (!nodeId) return;
@@ -41,20 +41,20 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }
     if (hit.kind === 'thought') { openThought(hit.id); return; }
-    if (hit.kind === 'file') { const nodeId = (data?.files ?? []).find((x) => x.id === hit.id)?.nodeId; setActiveTab('context'); setContextViewMode('doc'); if (nodeId) { goFocus(nodeId); revealWhenThere(`node-${nodeId}`); } return; }
+    if (hit.kind === 'file') { const nodeId = (data?.files ?? []).find((x) => x.id === hit.id)?.nodeId; if (nodeId) openSection(nodeId, { view: 'notes', own: true }); else setFilesOpen(true); return; }
     switch (hit.id) {
-      case 'record': openContext(null, focusNodeId ?? undefined); break;
+      case 'record': openContext(null, hereNode); break;
       // the same «افزودن» as the top bar (فکر · حقیقت · فایل), after the palette has closed
       case 'thought': setTimeout(() => requestAdd({ kind: 'thought', named: true }), 120); break;
       case 'note': setTimeout(() => requestAdd({ kind: 'note' }), 120); break;
       case 'changes': setAllChangesOpen(true); break;
-      case 'compare': setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }); break;
+      case 'compare': setCompare({ mode: 'week', scopeNodeId: hereNode }); break;
       case 'batch-knowledge': setIsBatchOpen(true); break;
       case 'go-notes': openNotes(); break;
       case 'go-thinking': openThinkingSpace(); break;
       case 'go-archive': setArchiveOpen(true); break;
       case 'go-thinking-canvas': setThinkingView('canvas'); setActiveTab('thinking'); break;
-      case 'ai-request': setAiRequest({ scopeNodeId: focusNodeId ?? (activeTab === 'thinking' ? spaceNode ?? '' : '') }); break;
+      case 'ai-request': setAiRequest({ scopeNodeId: hereNode ?? '' }); break;
       case 'go-home': setActiveTab('home'); break;
       case 'go-context': setActiveTab('context'); setContextViewMode('doc'); break;
       case 'go-doc': setActiveTab('context'); setContextViewMode('read'); break;

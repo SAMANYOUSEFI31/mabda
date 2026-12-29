@@ -3,9 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { nowMs } from '../../core/clock';
-import type { ThinkingView } from '../../core/thinkingParts';
-import type { ReadScope } from '../../core/readTogether';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { FileQuotaInfo, WorkspaceState } from '../../types/state';
 import type { NodeDialogState } from '../../components/structure/NodeDialogs';
@@ -20,12 +17,13 @@ import { useAiStatus } from '../../services/aiStatus';
 import { ownNotes } from '../../core/noteRecord';
 import { textInHand } from '../../services/freshBuild';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { pageHistory, useToast, type ToastApi } from '../../ui';
-import { switchPage } from '../../ui/pageTransition';
+import { useToast, type ToastApi } from '../../ui';
+import { docAnchor, usePlace } from './usePlace';
 import { errText } from '../shared';
 import { refusedForGood } from '../../core/notStored';
 import type { TellHere } from '../../core/notStored';
 import type { WaitingGroup } from '../../core/homeActions';
+import type { Landing } from '../../core/place';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { LogView, type Asked } from '../../core/changeLogView';
 import { SpaceView } from '../../core/spaceView';
@@ -282,89 +280,18 @@ export function useAppCore() {
   };
 
   // UI state
-  const tabHistory = (from: string, to: string) => pageHistory.write(() => {
-    const st = pageHistory.state<{ tab: string; mbOverlay: boolean; node: unknown }>();
-    const plain = st.mbOverlay === undefined && st.node === undefined;
-    // back to the start: the entry «خانه» left is the start (inside a section or under a dialog, this entry just says «خانه»). The page
-    // itself has already turned, so the step is a quiet one
-    if (to === 'home') { if (st.tab && st.tab !== 'home') { if (plain) pageHistory.backQuietly(); else pageHistory.replace({ tab: 'home' }); } return; }
-    // a dialog that sends to a page is closing: its entry becomes the page's (it would otherwise be a stale step of back)
-    if (from === 'home' && !st.mbOverlay) pageHistory.push({ tab: to });
-    else pageHistory.replace({ tab: to });
-  });
   const [selectedSpecId, setSelectedSpecId] = useState<string>('main_positioning');
-  // the page is in the history (Android «Principles of navigation»: one fixed start, and back = up): «خانه» is the start; going
-  // from it to another page adds ONE entry, moving between the other pages replaces that entry (no trap of tabs to back out of),
-  // so the system's back from any page lands on «خانه» and from «خانه» leaves. A reload keeps the page it was on
-  // a document address (#o-<object> / #n-<section>, «پیوند این بخش») opens «حقیقت › سند» at it: a pasted link, or one typed into
-  // the address bar, had landed on «خانه» (no page in the history entry)
-  const docAnchor = () => { try { return /^#[on]-/.test(window.location.hash) && !(window.history.state as { tab?: unknown } | null)?.tab; } catch { return false; } };
-  const tabOfHistory = () => { try { const t = (window.history.state as { tab?: unknown } | null)?.tab; return typeof t === 'string' ? t : docAnchor() ? 'context' : 'home'; } catch { return 'home'; } };
-  const [activeTab, setTab] = useState<string>(tabOfHistory);
-  // every change of page goes through one door, so it moves the same way wherever it starts (motion.md «رفتن بین صفحه‌ها»)
-  // the page we are going to, set at once: a second call for the same page in the same click (a section link asks for «مبنا» and
-  // then for its place) must not start a second fade over the first
-  const goingTo = useRef(activeTab);
-  // where she was on each page of each space (taste-review.md «جای اسکرول»): a page she comes BACK to from the bars or a shortcut
-  // opens where she left it, like a tab bar on iOS and Android; anywhere else (a link to a place, a new destination) opens at its top
-  const scrollMemo = useRef(new Map<string, number>());
-  const scrollTarget = useRef(0);
-  const widRef = useRef(currentWorkspaceId);
-  widRef.current = currentWorkspaceId;
-  // «خواندن با هم» (§۱۳۳): a page over the one she is on, not a destination: it has its own step in the history (back leaves it, a reload
-  // keeps it), the tab under it stays the one she came from, and she returns to the line she left
-  const readingOfHistory = () => { try { return (window.history.state as { reading?: ReadScope } | null)?.reading ?? null; } catch { return null; } };
-  const [reading, setReading] = useState<ReadScope | null>(readingOfHistory);
-  const readingNow = useRef(reading); readingNow.current = reading;
-  const readingFrom = useRef(0);
-  const showReading = (r: ReadScope | null, y: number) => { switchPage(() => setReading(r)); let tries = 0; const go = () => { window.scrollTo({ top: y }); if (tries++ < 12 && (Math.abs(window.scrollY - y) > 2 || tries < 4)) requestAnimationFrame(go); }; requestAnimationFrame(go); };
-  const openReading = (r: ReadScope) => {
-    const already = !!readingNow.current; if (!already) readingFrom.current = window.scrollY;
-    pageHistory.write(() => { const state = { ...pageHistory.state(), reading: r }; if (already) pageHistory.replace(state); else pageHistory.push(state); });
-    showReading(r, 0);
-  };
-  // another space has its own labels and sections
-  const readingIn = useRef(currentWorkspaceId);
-  useEffect(() => { if (readingIn.current && readingIn.current !== currentWorkspaceId && readingNow.current) setReading(null); readingIn.current = currentWorkspaceId; }, [currentWorkspaceId]);
-  const closeReading = () => pageHistory.write(pageHistory.back);
-  const setActiveTab = useCallback((tab: string, opts?: { restore?: boolean; fromHistory?: boolean }) => {
-    if (readingNow.current && !opts?.fromHistory) {
-      readingNow.current = null; switchPage(() => setReading(null));
-      if (tab === goingTo.current) pageHistory.write(() => pageHistory.replace({ ...pageHistory.state(), reading: undefined }, window.location.href));
-    }
-    if (tab === goingTo.current) return;
-    if (!opts?.fromHistory) tabHistory(goingTo.current, tab);
-    // the page on screen is the one last shown (a page still being built is not on screen yet)
-    scrollMemo.current.set(`${widRef.current}:${tabSeen.current}`, window.scrollY);
-    scrollTarget.current = opts?.restore ? scrollMemo.current.get(`${widRef.current}:${tab}`) ?? 0 : 0;
-    goingTo.current = tab;
-    switchPage(() => setTab(tab));
-  }, []);
+  const { activeTab, sectionPlace, setActiveTab, openSection, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading } = usePlace(currentWorkspaceId);
   const [contextViewMode, setContextViewMode] = useState<'doc' | 'read' | 'table' | 'canvas'>(() => (docAnchor() ? 'read' : 'doc'));
-  // «فکر» is its own destination (not a view of the truth): a list to review and decide, and a canvas to think on
-  const [thinkingView, setThinkingView] = useState<ThinkingView>('list');
-  /** its thoughts and notes stand side by side now (the page has the room and says so: ThinkingParts, §۱۷۴) */
-  const [thinkingBeside, setThinkingBeside] = useState(false);
-  /** a link has just opened a part of «فکر»: it lands on that part, also when both are on the page (ThinkingPage forgets it) */
-  const [thinkingLanding, setThinkingLanding] = useState<{ noteId?: string } | undefined>(undefined);
+  /** «فکر»: a list to review and decide, and a board to think on */
+  const [thinkingView, setThinkingView] = useState<'list' | 'canvas'>('list');
+  /** what a link asked the page it opens for, once: the kinds of thought it counted, the closed ones, one note, one group of «منتظر تو».
+   *  A new object each time, so the same ask twice still applies; the page forgets it as soon as it has done it */
+  const [landing, setLanding] = useState<Landing | undefined>(undefined);
   /** a new value makes the truth map show what is on its way (the thinking space asks «اگر همه را تأیید کنم؟») */
   const [previewNonce, setPreviewNonce] = useState(0);
-  // switching a view never moves the page (layout.md «بی‌جابه‌جایی»): the title, the view switch and «افزودن» stay where they are,
-  // as in «فکر». (It used to scroll to the canvas, when the canvas sat below panels that are gone.)
-  // a new destination opens at its top (the scroll of the previous page must not carry over)
-  // before the new page is painted (layout effect), so it never shows for a frame at the old page's offset. A long page is built
-  // in parts (the truth's sections arrive a frame later): until it is tall enough, try again for a few frames
-  const tabSeen = useRef(activeTab);
-  useLayoutEffect(() => {
-    if (tabSeen.current === activeTab) return;
-    tabSeen.current = activeTab;
-    const y = scrollTarget.current;
-    let tries = 0;
-    const go = () => { window.scrollTo({ top: y }); if (Math.abs(window.scrollY - y) > 2 && tries++ < 12) requestAnimationFrame(go); };
-    go();
-  }, [activeTab]);
   // an error she has had time to read was about the page it happened on: it does not follow her to the next (overlays.md «پیام گذرا»)
-  useEffect(() => { toast.settle(); }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { toast.settle(); }, [activeTab, sectionPlace]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedContextObject, setSelectedContextObject] = useState<ContextObject | null>(null);
   const [isContextModalOpen, setIsContextModalOpen] = useState(false);
   const [modalDefaultNodeId, setModalDefaultNodeId] = useState('');
@@ -405,49 +332,40 @@ export function useAppCore() {
 
   const nodes = data?.nodes ?? [];
   const workspaceContexts = data?.objects ?? [];
-  // the old «گفتگو» destination: it left the navigation; anything that still points to it lands in «درخواست برای AI»
+  useEffect(() => { const on = () => { if (docAnchor()) setContextViewMode('read'); }; window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
+  // the section she is in is gone (deleted, or an address of another space): the one it was under, or «خانه»
+  const above = useRef<string | undefined>(undefined);
   useEffect(() => {
-    const on = () => { const r = readingOfHistory(); if (JSON.stringify(r) !== JSON.stringify(readingNow.current)) showReading(r, r ? 0 : readingFrom.current); if (docAnchor()) setContextViewMode('read'); setActiveTab(tabOfHistory(), { restore: true, fromHistory: true }); };
-    window.addEventListener('popstate', on);
-    return () => window.removeEventListener('popstate', on);
-  }, [setActiveTab]);
+    if (!sectionPlace || data?.workspace.id !== currentWorkspaceId) return;
+    const node = data.nodes.find((n) => n.id === sectionPlace.nodeId);
+    if (node) { above.current = node.parentId; return; }
+    const up = data.nodes.find((n) => n.id === above.current);
+    goPlace(up ? { tab: 'section', section: { nodeId: up.id, view: 'summary', own: false } } : { tab: 'home' }, { instead: true });
+  }, [sectionPlace, data, currentWorkspaceId, goPlace]);
+  // the old «گفتگو» destination: it left the navigation; anything that still points to it lands in «درخواست برای AI»
   useEffect(() => { if (activeTab === 'chat') { setActiveTab('home'); setAiRequest({ scopeNodeId: chatScope ?? '' }); } }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── notes ──────────────────────────────────────────────────────────────────────────────────────
   // «فضای فکر» (thoughts that are not truth yet) and «فکر تازه»
   const [thoughtDialog, setThoughtDialog] = useState<{ nodeId?: string; initialKind?: ThoughtKind; initialAbout?: AboutTarget[]; initialText?: string } | null>(null);
-  const [spaceNode, setSpaceNode] = useState<string | undefined>(undefined);
-  // «فقط همین بخش» (a section's own counter opened it) or, by default, the section with its sub-sections
-  const [spaceOwn, setSpaceOwn] = useState(false);
-  /** what «فکر» opens on: a section, and (from a count that names a kind, Home's «۳ پیشنهاد منتظر تأیید») that kind ticked in its
-   *  filter, so the number she tapped is the list she lands on. A new object each time, so the same ask twice still applies */
-  const [spaceKinds, setSpaceKinds] = useState<{ kinds: SpaceKind[]; closed?: boolean } | undefined>(undefined);
-  // «منتظر تو» lives on Home (decisions §۸۳): a count that names it opens Home, scoped to the section it was counted in
-  const [waitScope, setWaitScope] = useState<{ nodeId?: string; own?: boolean; group?: { id: WaitingGroup; n: number } }>({});
-  const openWaiting = (nodeId?: string, own = false, group?: WaitingGroup) => { setWaitScope({ nodeId, own, group: group && { id: group, n: nowMs() } }); setActiveTab('home'); };
-  // a scope that a link brought (a section's count, «مرور») belongs to that visit: leaving Home, or going to another space, ends
-  // it, so «خانه» from the bar is the whole space again. She did not choose it as a filter, so it must not outlive its errand (§۹۸)
-  useEffect(() => { if (activeTab !== 'home') setWaitScope((s) => (s.nodeId || s.group ? {} : s)); }, [activeTab]);
-  // a section belongs to one space: the old one's scopes would empty the new space's lists. The first space of a visit is not a move
-  // (a link to a section, #node=…, has just set its scope)
-  const scopedSpace = useRef(currentWorkspaceId);
-  useEffect(() => {
-    const from = scopedSpace.current;
-    scopedSpace.current = currentWorkspaceId;
-    if (!from || from === currentWorkspaceId) return;
-    setWaitScope((s) => (s.nodeId || s.group ? {} : s)); setSpaceNode(undefined); setSpaceOwn(false);
-  }, [currentWorkspaceId]);
-  /** the section a link opened «فکر» on; the same rule, but a filter she sets there herself stays (useSearchAndFocus ends it) */
-  const linkedSpace = useRef<string | undefined>(undefined);
+  /** the section she is looking at now: its page, or the one the list on the screen is narrowed to by hand; what she adds goes there */
+  const hereNode = sectionPlace?.nodeId ?? pageFilter.nodeId;
+  const known = (nodeId?: string) => !!nodeId && nodes.some((n) => n.id === nodeId);
+  /** what waits for her: the whole space's on «خانه», one section's on its own page (decisions §۱۷۷) */
+  const openWaiting = (nodeId?: string, own = false, group?: WaitingGroup) => {
+    setLanding({ group });
+    if (nodeId && known(nodeId)) openSection(nodeId, { own }); else setActiveTab('home');
+  };
+  /** thoughts: a section's on its own page, else the whole space's */
   const openThinkingSpace = (nodeId?: string, kinds?: SpaceKind[], own = false, closed = false) => {
     if (kinds?.includes('waiting')) { openWaiting(nodeId, own); return; }
-    linkedSpace.current = nodeId; linkedNotes.current = false; setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [], closed }); setThinkingView('list'); setThinkingLanding({}); setActiveTab('thinking');
+    setLanding({ kinds: kinds ?? [], closed }); setThinkingView('list');
+    if (nodeId && known(nodeId)) openSection(nodeId, { view: 'thoughts', own }); else setActiveTab('thinking');
   };
-  /** the notes were opened by a link: that view ends with the visit, as its section does (§۹۸), so «فکر» from the bar is the thoughts */
-  const linkedNotes = useRef(false);
-  /** a section's notes, or every note: their view in «فکر» (decisions §۸۴, §۱۲۵), one way there from everywhere that shows a note */
+  /** notes: one of them, among all; a section's, on its own page */
   const openNotes = (nodeId?: string, noteId?: string) => {
-    linkedSpace.current = nodeId; linkedNotes.current = activeTab !== 'thinking'; setSpaceNode(nodeId); setSpaceOwn(!!nodeId); setThinkingView('notes'); setThinkingLanding({ noteId }); setActiveTab('thinking');
+    setLanding({ noteId });
+    if (nodeId && !noteId && known(nodeId)) openSection(nodeId, { view: 'notes', own: true }); else setActiveTab('notes');
   };
 
   // ── removal (docs/current/product/removal.md): archive comes back, delete for good does not ──
@@ -487,5 +405,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, thinkingBeside, setThinkingBeside, thinkingLanding, setThinkingLanding, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, sectionPlace, setActiveTab, openSection, pageFilter, setPageFilter, hereNode, landing, setLanding, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, openThinkingSpace, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }
