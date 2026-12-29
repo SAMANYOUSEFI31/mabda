@@ -8,7 +8,7 @@ import type { ContextObject, ExpectationVerdict } from '../../types';
 import type { ExpectationRow } from '../../core/metrics';
 import { asksVerdict, suggestVerdict } from '../../core/metrics';
 import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/metricsText';
-import { Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution } from '../../ui';
+import { Button, FormScope, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution } from '../../ui';
 import { clearOnceSaved } from '../../core/saveFlow';
 
 interface Props {
@@ -44,7 +44,8 @@ export const DueItems: React.FC<Props> = ({ decisions, onOutcome, onTooEarly, ex
             const due = o.record?.reviewOn ?? o.record?.metricExpectation?.by;
             const note = text[o.id] ?? '';
             return (
-              <div key={o.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
+              <FormScope key={o.id}>
+              <div className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                   <span className="label text-text-default">{o.title}</span>
                   {due && <Caution>موعد {formatJalaliDate(due)}</Caution>}
@@ -75,6 +76,7 @@ export const DueItems: React.FC<Props> = ({ decisions, onOutcome, onTooEarly, ex
                   </div>
                 )}
               </div>
+              </FormScope>
             );
           })}
         </div>

@@ -8,6 +8,7 @@ import type { IconName } from './Icon.tsx';
 import { formatNumber } from './format.ts';
 import { IconButton } from './Button.tsx';
 import { UiText } from './privacy.tsx';
+import { useStandsStill } from './formWait.ts';
 
 type ForceState = 'hover' | 'active' | 'focus';
 type Size = 'sm' | 'md' | 'lg';
@@ -55,7 +56,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   endAction?: ReactNode;
 }
 
-export function TextField({ personal, label, hint, error, required, disabled, id, forceState, className, type = 'text', size = 'md', iconStart, iconEnd, endAction, ...rest }: TextFieldProps) {
+export function TextField({ personal, label, hint, error, required, disabled, id, forceState, className, type = 'text', size = 'md', iconStart, iconEnd, endAction, readOnly, ...rest }: TextFieldProps) {
+  const still = useStandsStill();
   const auto = useId();
   const fid = id || auto;
   return (
@@ -63,7 +65,7 @@ export function TextField({ personal, label, hint, error, required, disabled, id
       <span className={cx('mb-inputwrap', iconStart && 'has-start', (iconEnd || endAction) && 'has-end')}>
         {iconStart && <Icon name={iconStart} size="md" className="mb-inputwrap__icon is-start" />}
         <input
-          id={fid} type={type} disabled={disabled} aria-required={required || undefined} data-force={forceState}
+          id={fid} type={type} disabled={disabled} readOnly={readOnly || still} data-still={still || undefined} aria-required={required || undefined} data-force={forceState}
           aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
           className={cx('mb-field__input', 'body', SIZE_CLS[size])} {...rest}
         />
@@ -105,7 +107,8 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   pasteShape?: PasteShape;
 }
 
-export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, pasteShape, onPaste, ref, autoGrow, ...rest }: TextareaProps) {
+export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, pasteShape, onPaste, ref, autoGrow, readOnly, ...rest }: TextareaProps) {
+  const still = useStandsStill();
   const auto = useId();
   const fid = id || auto;
   const [typed, setLen] = useState(String(value ?? defaultValue ?? '').length);
@@ -122,10 +125,10 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
   return (
     <FieldShell id={fid} personal={personal} label={label} aria-required={required || undefined} hint={hint} error={error} disabled={disabled} className={className} counter={counter} labelEnd={labelEnd}>
       <textarea
-        ref={setRef} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
+        ref={setRef} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} readOnly={readOnly || still} data-still={still || undefined} aria-required={required || undefined}
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
         onChange={(e) => { setLen(e.target.value.length); onChange?.(e); }}
-        onPaste={(e) => { if (pasteShape && pasteShaped(e, pasteShape)) return; onPaste?.(e); }}
+        onPaste={(e) => { if (still) return; if (pasteShape && pasteShaped(e, pasteShape)) return; onPaste?.(e); }}
         className="mb-field__input mb-field__input--multi body" {...rest}
       />
       {below}

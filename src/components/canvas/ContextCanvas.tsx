@@ -16,6 +16,7 @@ import { ACTS } from '../../core/itemActions';
 import { noteState } from '../../core/noteRecord';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import { ChangeSectionDialog } from '../shared/ChangeSectionDialog';
+import { useNoteEdit } from '../thinking/useNoteEdit';
 import { useThoughtMenu } from '../thinking/useThoughtMenu';
 import type { ThoughtActs } from '../thinking/useThoughtMenu';
 import { laneOf, moveEffect } from '../../core/canvasModel';
@@ -83,7 +84,7 @@ export interface CanvasProps {
   onCreateNotes: (list: Array<{ content: string; x: number; y: number }>) => Promise<boolean>;
   /** what a gesture does, and its «واگرد»: all of it or none (§۱۵۴) */
   onActions: (actions: CanvasAction[]) => Promise<boolean>;
-  onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean | void>;
+  onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean>;
   onDeleteNote: (id: string) => Promise<void>;
   onNoteToKnowledge: (id: string, type: ContextType) => Promise<void>;
   /** a card that is a thought goes by the thought's own way, the same as in «فکر»: then it closes there too (§۹۳) */
@@ -601,7 +602,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [anchorId, setAnchorId] = useState('');
   const [newNote, setNewNote] = useState<{ content: string; nodeId: string; x: number; y: number } | null>(null);
   const [toKnowledge, setToKnowledge] = useState<SceneItem | null>(null);
-  const [editing, setEditing] = useState<{ id: string; text: string; base?: string } | null>(null);
+  const noteEdit = useNoteEdit(async (e) => (e.noteId ? p.onUpdateNote(e.noteId, e.text, e.base) : false)), editing = noteEdit.editing;
   const [noteDrag, setNoteDrag] = useState<{ id: string; x: number; y: number } | null>(null);
 
   // the thinking canvas opens ON the tray («تازه‌ها»): what has no place yet is what she came to deal with
@@ -924,7 +925,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     setFromItems({ label, parentId: shared.size === 1 ? [...shared][0] : '' });
   };
   const { menu: thoughtMenu, edit: editThought, dialogs: thoughtDialogs } = useThoughtMenu(p.thoughtActs, { options: p.onThoughtOptions, toBasis: (t) => setToKnowledge(scene.items.find((i) => i.thought?.key === t.key) ?? null), changeSection: (t) => openMoveTo(scene.items.find((i) => i.thought?.key === t.key)) });
-  const editCard = (it: SceneItem) => (it.thought ? editThought(it.thought) : setEditing({ id: it.id, text: cardEditText(it, p.notes), base: p.notes.find((n) => n.id === it.noteId)?.updatedAt }));
+  const editCard = (it: SceneItem) => (it.thought ? editThought(it.thought) : noteEdit.start({ id: it.id, noteId: it.noteId, text: cardEditText(it, p.notes), base: p.notes.find((n) => n.id === it.noteId)?.updatedAt }));
   const openMoveTo = (it?: SceneItem) => setMoveTo(it ?? null);
   /** the same line she draws with the mouse, from this card: then she picks the other one */
   const connectFromHere = (objectId: string) => { setConnectMode(true); setConnectFrom(objectId); setSelection([`o:${objectId}`]); };
@@ -1248,9 +1249,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   const at = inGroup ? { ...at0, x: at0.x + groupDrag!.dx, y: at0.y + groupDrag!.dy } : at0;
                   const common = { lod, k: view.k, selected: selSet.has(i.id), dimmed: false, draggable: dragEnabled, onSelect: select, onFocus: (it: SceneItem) => { if (document.activeElement?.matches(':focus-visible')) reveal(it.x, it.y, it.w, it.h); }, /* keyboard focus only: a tap that pans the card away mid-press would land its click on the empty stage (§۴۸) */ onKey: onCardKey };
                   if (i.kind === 'note') {
-                    return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text } : undefined} dragging={noteDrag?.id === i.id} onPointerDown={startDrag} onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })}
-                      onEdit={editCard} onEditText={(text) => setEditing((cur) => (cur ? { ...cur, text } : cur))}
-                      onSave={async () => { if (!editing) return; const ok = i.noteId ? await p.onUpdateNote(i.noteId, editing.text, editing.base) : false; if (ok !== false) setEditing(null); }} onCancel={() => setEditing(null)} onConvert={setToKnowledge} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
+                    return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text, saving: editing.saving } : undefined} dragging={noteDrag?.id === i.id} onPointerDown={startDrag} onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })}
+                      onEdit={editCard} onEditText={noteEdit.write}
+                      onSave={() => void noteEdit.save()} onCancel={noteEdit.cancel} onConvert={setToKnowledge} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
                   }
                   return <CanvasItemCard key={i.id} item={at} {...common} neighbour={neighbours.has(i.id)} dragging={noteDrag?.id === i.id} tint={colorFacet && i.facet ? FACET_TINT[facetNames.indexOf(i.facet) % FACET_TINT.length] : undefined}
                     dimmed={focusSet.size > 0 && !showAllEdges && !focusSet.has(i.id) && !neighbours.has(i.id)} onPeek={i.kind === 'object' ? onPeek : undefined} onOpen={(it) => { const o = it.objectId ? objectById.get(it.objectId) : undefined; if (o) p.onOpenObject(o); else if (it.kind === 'asset' || it.kind === 'assets') p.onOpenAssets(); }}

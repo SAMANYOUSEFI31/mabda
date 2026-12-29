@@ -53,7 +53,9 @@
      darker under the pointer and while dragged. No arrow buttons, no track colour.
    Chromium and Safari draw it from ::-webkit-scrollbar (which they ignore once scrollbar-color is set, so that is kept for the
    others); Firefox gets the standard thin bar in the same colour, with no track inset (it has no way to say one). */
-@media (min-width: 768px), (pointer: fine) { html { scrollbar-gutter: stable; } } /* phones draw overlay bars that take no room; a narrow desk window (or 200% zoom) still has a classic bar */
+/* Safari's engine says it knows scrollbar-gutter and holds no place for the window's own bar: there the lane itself is always present
+   (it is drawn only while scrolling, below), so a short page and a long one are equally wide. On <body>, whose overflow is the window's */
+@media (min-width: 768px), (pointer: fine) { html { scrollbar-gutter: stable; } body { overflow-y: scroll; } } /* phones draw overlay bars that take no room; a narrow desk window (or 200% zoom) still has a classic bar */
 .mb-dialog__body { scrollbar-gutter: stable; }
 /* the sidebar's rows keep the search field's width: no gutter is held for a bar that only appears in a very short window
    (shared edges, Gestalt). When it does appear, the rows narrow once by its width; nothing else moves. */

@@ -74,6 +74,6 @@ Node 22 و Bun لازم است: `bun install` و بعد `bun run dev`. بی هی
 | `bun run screens` | تصویر ۳۹۰ و ۱۲۸۰، روشن و تیره، با ممیزی خودکار (`docs/current/operations/screens.md`) |
 | `bun run docs:pack` | سندهای جاری در یک فایل برای یک AI دیگر، در دو اندازه: هسته و کامل |
 
-CI (`.github/workflows/check.yml`) سه دروازه، `bench` و `test:guards` را روی هر PR اجرا می‌کند و تست‌ها را روی Postgres هم تکرار می‌کند. تست‌ها با `node:test` نوشته و با `tsx` اجرا می‌شوند.
+CI (`.github/workflows/check.yml`) سه دروازه، `bench` و `test:guards` را روی هر PR اجرا می‌کند، تست‌ها را روی Postgres و نگهبان‌ها را در موتور سافاری هم تکرار می‌کند. تست‌ها با `node:test` نوشته و با `tsx` اجرا می‌شوند.
 
 بسته‌های بیرونی جدا بررسی می‌شوند (`.github/workflows/dependencies.yml`): هر هفته، و روی PRی که خودشان را عوض می‌کند. اگر قرمز شد، `bun audit fix` و بعد همان سه دروازه.

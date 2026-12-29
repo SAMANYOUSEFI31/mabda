@@ -63,7 +63,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose, clearOnceSaved } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { useOwnClose, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { REACH_WORD, KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -279,7 +279,13 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const leave = leaveRef ?? own;
   const out = <A extends unknown[]>(fn?: (...a: A) => void) => fn && ((...a: A) => { if (leave.current) leave.current(() => fn(...a)); else fn(...a); });
   /** a button that acts on the item at once and closes the form («بایگانی»، «انتقال»، …): unsaved writing in the form asks first */
-  const aside = (act: () => unknown) => () => { if (leave.current) leave.current(() => { void act(); }); else void act(); };
+  const ownClose = useOwnClose(onClose);
+  // until the item's answer comes the words here stand still, and it closes this form only (§۱۵۹)
+  const [acting, setActing] = useState(false);
+  const aside = (act: (close: () => void) => unknown) => () => {
+    const go = async () => { setActing(true); try { await act(ownClose()); } finally { setActing(false); } };
+    if (leave.current) leave.current(() => { void go(); }); else void go();
+  };
   const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onChangeSection = out(onChangeSectionRaw)!, onOpenNote = out(onOpenNoteRaw);
   const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
@@ -508,22 +514,22 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     // dropped network keeps it open with her text, under the error, ready to save again. Before, it closed first and the text was lost
     const asDraft = confirmedEdit && !applyNow && (textChanged || !!object?.draft);
     const reason = isEditing && reasonAllowed(object!.status) && editReason.trim() ? editReason.trim() : undefined;
-    setSaving(true); setSaveFailed(false);
+    setSaving(true); setSaveFailed(false); const close = ownClose();
     void saveThenClose(
       () => onSave(updated, { ...extra, ...(isEditing ? { shownAt: object!.updatedAt } : {}), ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}) }),
-      goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : onClose,
+      goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : close,
     ).then((r) => { setSaving(false); if (r.ok) dropUnsent(); else setSaveFailed(true); });
   };
 
   const addLabel = 'افزودن به مبنا';
   const proposeMany = async () => {
     if (!onProposeBatch || !batch.lines.length || saving) return;
-    setSaving(true);
+    setSaving(true); const close = ownClose();
     try {
       const n = batch.lines.length;
       await clearOnceSaved(() => onProposeBatch(batch.proposals()), () => {
         dropUnsent();
-        if (goesOn) onAgain!(batch.node || nodeId, n, switchable); else onClose();
+        if (goesOn) onAgain!(batch.node || nodeId, n, switchable); else close();
       });
     } finally { setSaving(false); }
   };
@@ -543,6 +549,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       onClose={onClose}
       onDiscard={dropUnsent}
       leaveRef={leave}
+      waiting={acting}
       size="md"
       steady={switchable || goesOn}
       dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen)}
@@ -684,8 +691,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 {replaces && <BeforeAfter before={replaces.content} after={object.content} />}
                 <WaitingAside item={object} replaces={replaces ?? undefined} objects={allObjects} nodes={nodes} relationships={relationships ?? []} />
                 <div className="flex flex-wrap gap-inline-sm">
-                  <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async () => { if (await (replaces ? onDecideProposal.replace(object, replaces.id) : onDecideProposal.accept(object))) onClose(); })}>{replaces ? 'جایگزینی' : 'تأیید'}</Button>
-                  <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async () => { if (await onDecideProposal.reject(object)) onClose(); })}>رد کردن</Button>
+                  <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async (close) => { if (await (replaces ? onDecideProposal.replace(object, replaces.id) : onDecideProposal.accept(object))) close(); })}>{replaces ? 'جایگزینی' : 'تأیید'}</Button>
+                  <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async (close) => { if (await onDecideProposal.reject(object)) close(); })}>رد کردن</Button>
                 </div>
               </div>
             </Alert>
@@ -715,9 +722,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               )}
               {!onDraft && <BeforeAfter before={object.content} after={object.draft.content} />}
               <div className="flex flex-wrap gap-inline-sm">
-                {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async () => { if (await onApproveDraft(object)) onClose(); })}>جایگزینی</Button>}
+                {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async (close) => { if (await onApproveDraft(object)) close(); })}>جایگزینی</Button>}
                 {!onDraft && <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={continueDraft}>ادامهٔ ویرایش پیش‌نویس</Button>}
-                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async () => { if (await onRejectDraft(object)) onClose(); })}>رد کردن</Button>}
+                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async (close) => { if (await onRejectDraft(object)) close(); })}>رد کردن</Button>}
               </div>
             </div>
           </Alert>
@@ -897,7 +904,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                   {/* the sections are said just above; here only the red lines the move brings or leaves */}
                   {promote.to !== 'global' && !unchanged && <MoveEffectNote said={itemsMoveEffect([object], promote.to, allObjects, nodes, relationships ?? [], nowDate()).redLines} />}
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
-                  <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async () => { if (await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() })) onClose(); })}>انتقال</Button></div>
+                  <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async (close) => { if (await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() })) close(); })}>انتقال</Button></div>
                 </div>
               );
             })()}

@@ -15,6 +15,7 @@ import type { StatusIntent } from './Display.tsx';
 import { findsAll } from '../core/persianFold';
 import { isDialogActivityKey } from '../core/activity';
 import type { DialogActivityKey } from '../core/activity';
+import { FormWait, FormWaitSaid, useFormWait } from './formWait.ts';
 
 /* ---------------- Dialog ---------------- */
 export interface DialogProps {
@@ -44,6 +45,8 @@ export interface DialogProps {
   /** set by the dialog while it is open: another way out of the form (a link to another item) goes through the same question as ×,
    *  so what she wrote is never dropped or carried along unasked */
   leaveRef?: { current: ((go: () => void) => void) | null };
+  /** an answer is on its way that no `loading` button in this dialog shows: the words in it stand still until then (formWait.ts) */
+  waiting?: boolean;
   /** one of a family of dialogs she switches between (the three kinds of «افزودن»): the same height on wide screens, so switching
    *  never moves or resizes the box; a switch (marked on <html data-add-switch>) plays no exit or enter */
   steady?: boolean;
@@ -110,7 +113,8 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false, leaveRef }: DialogProps) {
+export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false, leaveRef, waiting = false }: DialogProps) {
+  const wait = useFormWait(waiting);
   const panel = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
@@ -330,6 +334,7 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
           </div>
           {description && <p id={`${id}-d`} className="mb-dialog__desc body-sm">{description}</p>}
         </div>
+        <FormWaitSaid waiting={wait.waiting} />
         {children && <div className="mb-dialog__body" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}><DialogFootContext.Provider value={false}>{children}</DialogFootContext.Provider></div>}
         {/* no form is saved over a date it could not read: one rule here, by role (the main action), as Ctrl/⌘+Enter above */}
         {footer && <div className="mb-dialog__foot" onClickCapture={(e) => { if ((e.target as Element).closest('.mb-btn--primary') && stopAtUnreadDate(panel.current?.querySelector(':scope > .mb-dialog__body'))) { e.preventDefault(); e.stopPropagation(); } }}><DialogFootContext.Provider value={true}>{footer}</DialogFootContext.Provider></div>}
@@ -340,7 +345,7 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
     <Dialog open={asking} onClose={() => setAsking(false)} alert size="sm" activityKey="discard" title="تغییرها دور ریخته شود؟" description="آنچه نوشته‌ای و ذخیره نشده از دست می‌رود."
       footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); (goTo.current ?? onClose)(); }}>دور ریختن</Button><Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
   ) : null;
-  return inline ? node : <>{createPortal(node, document.body)}{discard}</>;
+  return <><FormWait.Provider value={wait}>{inline ? node : createPortal(node, document.body)}</FormWait.Provider>{discard}</>;
 }
 
 /* ---------------- Toast ---------------- */

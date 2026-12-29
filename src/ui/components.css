@@ -339,7 +339,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    kept on the side the control is drawn on, which is the page's end, not the text's (attribute selectors: :dir() is rewritten by the build) */
 [dir=rtl] .mb-inputwrap:has(.mb-inputwrap__action) .mb-field__input[dir=ltr],[dir=ltr] .mb-inputwrap:has(.mb-inputwrap__action) .mb-field__input[dir=rtl]{padding-inline-end:var(--inset-md);padding-inline-start:calc(var(--inset-xs) + var(--button-height-sm) + var(--inline-sm))}
 .mb-field__input--sm{min-block-size:var(--field-height-sm)}.mb-field__input--lg{min-block-size:var(--field-height-lg)}
-.mb-field__input:read-only:not(:disabled):not(select):not(button){background:var(--surface-sunken);border-color:var(--border-default)}
+.mb-field__input:read-only:not([data-still]):not(:disabled):not(select):not(button){background:var(--surface-sunken);border-color:var(--border-default)}
 .mb-field__input--multi{padding-block:var(--inset-sm);resize:vertical;min-block-size:calc(var(--field-height-md) * 2);line-height:var(--line-height-relaxed)}
 /* a numbered list in a Persian text counts in Persian digits (۱. ۲. ۳.), in an English one in Latin; the Markdown under it keeps
    ASCII digits, the only ones CommonMark reads as a list (MarkdownImpl, markdownEdit.ts) */

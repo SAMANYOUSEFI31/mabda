@@ -5,7 +5,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, Thought, ThoughtKind, TreeNode } from '../../types';
-import { Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
+import { Button, Checkbox, Dialog, SegmentedControl, formatNumber, useOwnClose } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThoughtKindPicker } from './ThoughtKindPicker';
 import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '../../core/thoughts';
@@ -37,7 +37,7 @@ interface Props {
   thoughts: Thought[];
   /** the draft lives in the caller: closing with Esc never loses what she typed */
   text: string;
-  onTextChange: (text: string) => void;
+  onTextChange: (text: string | ((now: string) => string)) => void;
   /** the section she is in right now ('' = none): the default place */
   node: string;
   onNodeChange: (id: string) => void;
@@ -136,9 +136,10 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
     requestAnimationFrame(() => { const t = box.current?.querySelector('textarea'); if (t) { t.focus(); t.setSelectionRange(r.caret, r.caret); } });
   };
 
+  const ownClose = useOwnClose(onClose, open);
   const save = async () => {
     if (!text.trim() || busy) return;
-    setBusy(true);
+    setBusy(true); const close = ownClose();
     try {
       let ok: boolean;
       if (split) {
@@ -155,11 +156,11 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       if (!ok) return; // the error toast («دوباره») is already shown and the draft stays
       savedInOpen.current = true;
       setSaved((n) => n + count);
-      onTextChange('');
+      onTextChange((now) => (now === text ? '' : now)); // left meanwhile and written on: those words are not stored yet
       setMode(null);
       setEdits(NO_ROW_EDITS);
       setKindTouched(false);
-      if (continuous) focusBox(); else onClose();
+      if (continuous) focusBox(); else close();
     } finally { setBusy(false); }
   };
 

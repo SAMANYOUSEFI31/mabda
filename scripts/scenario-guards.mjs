@@ -3,6 +3,7 @@
  * Regression guards (docs/decisions §۵۳): each UX point that was decided by principle gets an executable check, so a later
  * change cannot quietly undo it (Home's «جزئیات بیشتر» did, between #92 and #95). REAL server + temp SQLite, the sample space.
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-guards.mjs
+ * ENGINE=webkit runs the same guards in Safari's engine (docs/decisions §۱۵۷): CI does both. It is that engine on Linux, not an iPhone.
  * A guard that fails names the decision it protects.
  *
  * What a guard is NOT (user, 2026-11-20; docs/decisions/README.md «قاعدهٔ این دفتر»): a lock. Each guard checks the GOAL or invariant of a
@@ -11,7 +12,7 @@
  * the reason, then update the guard. It never means «revert». Audits judge a decision on principle; that it has a guard is no
  * argument for keeping it.
  */
-import { chromium } from 'playwright';
+import * as engines from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,12 +28,27 @@ const dir = mkdtempSync(join(tmpdir(), 'mabda-guards-'));
 const PORT = 3121;
 const BASE = `http://127.0.0.1:${PORT}`;
 const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
+const ENGINE = process.env.ENGINE ?? 'chromium', SAFARI = ENGINE === 'webkit';
+/** the wheel. A phone in Safari's engine has none: there the page is moved by the same steps the wheel gives */
+const wheel = async (page, dy) => { if (!SAFARI) return page.mouse.wheel(0, dy); for (let i = 1; i <= 6; i++) { await page.evaluate((d) => window.scrollBy({ top: d, behavior: 'instant' }), dy / 6); await settled(page); } };
+/** a finger on the screen. Only Chromium lets a test move a real one; elsewhere the page is told the same events, which scrolls nothing by itself */
+const finger = async (ctx, page) => {
+  if (!SAFARI) {
+    const cdp = await ctx.newCDPSession(page);
+    return (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  }
+  let last = [0, 0];
+  return (type, x = last[0], y = last[1]) => { last = [x, y]; return page.evaluate(([name, clientX, clientY]) => {
+    const on = name === 'pointerdown' ? (window.__held = document.elementFromPoint(clientX, clientY)) : window.__held;
+    on.dispatchEvent(new PointerEvent(name, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: name === 'pointermove' ? -1 : 0, buttons: name === 'pointerup' ? 0 : 1, clientX, clientY }));
+  }, [{ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[type], x, y]); };
+};
 const step = (m) => console.log('•', m);
 const failures = [];
 /** what it was waiting for and on which line of this file: «Timeout» alone cannot be looked into when it only happens in CI */
 const whereOf = (e) => [/waiting for .*/.exec(e.message)?.[0], /scenario-guards\.mjs:\d+:\d+/.exec(e.stack ?? '')?.[0]].filter(Boolean).join(' · ');
 /** what stood on the page when a guard gave up: taken as its context closes, printed only for a red one */
-let lastScene = '';
+let lastScene = '', lastPage;
 const sceneOf = () => JSON.stringify({
   title: document.querySelector('main h1')?.textContent,
   chosen: [...document.querySelectorAll('[role=radio][aria-checked=true]')].map((r) => r.textContent.trim()),
@@ -45,19 +61,24 @@ const noteEvents = () => {
   addEventListener('mabda:add', (e) => say(`add ${e.detail?.kind}`), true); addEventListener('mabda:dialog', (e) => say(`dialog ${e.detail?.dialogKey} ${e.detail?.open ? 'open' : 'closed'}`));
   addEventListener('popstate', () => say('popstate'), true); addEventListener('click', (e) => say(`click ${e.target?.closest?.('button')?.textContent?.trim().slice(0, 24) ?? e.target?.tagName}`), true);
 };
-const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
+const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await fn(); console.log('  ✓', name); } catch (e) { lastScene ||= await lastPage?.evaluate(sceneOf).catch(() => '') ?? ''; failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
 
 let browser;
+const launch = (more) => engines[ENGINE].launch(SAFARI ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'], ...more });
 const open = async (width, height) => {
   const mobile = width < 768;
-  const ctx = await browser.newContext({ viewport: { width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
+  // Safari's engine draws the window's bar and counts it out of the page (layout.md); 12px more give the page the same room as in Chromium, whose bar is hidden here
+  const ctx = await browser.newContext({ viewport: { width: SAFARI && !mobile ? width + 12 : width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
   // the dev server sends every module by itself; past 250 the browser stops noting requests, and guards read the space's id from them
   await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await ctx.addInitScript(noteEvents);
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); lastPage = page;
   const close = ctx.close.bind(ctx); ctx.close = async () => { lastScene = await Promise.race([page.evaluate(sceneOf).catch(() => ''), new Promise((r) => setTimeout(r, 2000, ''))]); await close(); };
   // some guards read the space's address from the page's own requests; the browser keeps 250 of them, fewer than a dev page's modules
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
+  // in a right-to-left page Safari's engine on Linux keeps the window's bar on the left, and a test's mouse is placed from the window's edge, not the page's:
+  // it would be one bar beside where the test says. A real mouse has no such gap: the page is told the place the pointer is over
+  if (SAFARI && !mobile) { const move = page.mouse.move.bind(page.mouse); page.mouse.move = async (x, y, how) => move(x + await page.evaluate(() => innerWidth - document.documentElement.clientWidth), y, how); }
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByText(/^خانه: /).waitFor();
   return { ctx, page };
@@ -106,7 +127,7 @@ const box = (page, sel) => page.locator(sel).first().evaluate((e) => { const r =
 
 try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  browser = await launch();
 
   step('§۱۰۹ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
   for (const width of [390, 1280]) {
@@ -116,13 +137,14 @@ try {
     const cards = page.locator('#waiting-body-reviews li', { has: page.getByRole('button', { name: 'هنوز درست است' }) });
     await guard(`[${width}] §۱۰۹ Home and «خروجی‌ها» agree on how many outputs are behind: what Home leaves out, both say`, async () => {
       const num = (t) => Number((t.match(/[۰-۹]+/)?.[0] ?? '0').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+      await reviews.waitFor(); // the page's name stands before its rows
       const row = page.locator('button[aria-controls=waiting-body-outputs]');
       const [name, why] = await row.count() ? [await row.innerText(), (await row.innerText()).split(/\.\s*/)[1] ?? ''] : ['', ''];
       const home = num(name), left = num(why);
       await nav(page, 'خروجی‌ها');
-      const detail = page.getByTestId('outputs-behind-detail');
+      await page.getByTestId('outputs-behind').waitFor(); const detail = page.getByTestId('outputs-behind-detail');
       const elsewhere = await detail.count() ? num(await detail.innerText()) : 0;
-      assert.equal(num(await page.getByTestId('outputs-behind').innerText()), home + elsewhere);
+      const here = num(await page.getByTestId('outputs-behind').innerText()); assert.equal(here, home + elsewhere, `«خروجی‌ها» says ${here}; Home ${home} and ${elsewhere} it leaves out`);
       if (home) assert.equal(left, elsewhere, 'Home does not say how many it left out');
       await nav(page, 'خانه');
     });
@@ -248,6 +270,25 @@ try {
     await ctx.close();
   }
 
+  await guard('[1360] a box that opens over the page does not move it, on a short page and a long one; and no letter after a half-space is lost', async () => {
+    // with the window's real bar: Playwright hides it in Chromium
+    const hidden = browser; browser = await launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const { ctx, page } = await open(1360, 1000);
+    try {
+      await sample(page); await nav(page, 'فکر');
+      const edge = () => page.evaluate(() => Math.round(document.querySelector('main h1').getBoundingClientRect().right)); const seen = {};
+      for (const view of ['فکرها', 'یادداشت‌ها']) {
+        await radio(page, view); seen[view] = await edge();
+        await page.getByRole('button', { name: 'افزودن' }).first().click(); await page.getByRole('dialog').waitFor(); await settled(page); seen[`${view} + box`] = await edge();
+        await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      }
+      assert.equal(new Set(Object.values(seen)).size, 1, JSON.stringify(seen));
+      // every letter after a half-space is drawn: the word is as wide as its two halves (src/ui/fonts.css)
+      const [word, halves] = await page.evaluate(() => { const wide = (t) => { const s = document.createElement('span'); s.style.cssText = 'position:absolute;font-size:100px;white-space:nowrap'; s.textContent = t; document.body.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; }; return [wide('می\u200cرود'), wide('می') + wide('رود')]; });
+      assert.ok(Math.abs(word - halves) < 5, `«می‌رود» is ${word} wide, its halves ${halves}`);
+    } finally { await browser.close(); browser = hidden; }
+  });
+
   step('§۵۳ ۶–۷ · Structure, whole tree: the outline bar shows in a one-root space, at every width, and names the path');
   for (const width of [390, 768, 1280]) {
     const { ctx, page } = await open(width);
@@ -279,7 +320,7 @@ try {
     await sample(page);
     await nav(page, 'مبنا'); await radio(page, 'سند');
     // with no section chosen («بخش: همهٔ بخش‌ها») the document is the whole source of truth
-    await settled(page);
+    await page.locator('nav.doc-outline [aria-current=location]').waitFor(); await settled(page);
     for (const y of [1200, 2600, 4000]) {
       await scrollTo(page, y);
       await guard(`[1280 @${y}] the lit outline item is the section being read`, async () => {
@@ -417,12 +458,85 @@ try {
     await a.page.locator('button[form=context-detail-form]').click();
     await a.page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
     await bp.locator('#context-content').fill('متن تب دوم که نباید گم شود');
+    // if this one is ever red, the test's own typing did not arrive; if only the guard below is, the product lost her words
+    await guard('the second tab\'s words are in the box before it is saved', async () => assert.equal(await bp.locator('#context-content').inputValue(), 'متن تب دوم که نباید گم شود'));
     await bp.locator('button[form=context-detail-form]').click();
     await guard('the second tab\'s dialog stays open with its text and says so', async () => {
       await bp.getByText('ذخیره نشد؛ متن تو همین‌جا مانده است').waitFor({ timeout: 5000 });
-      assert.equal(await bp.locator('#context-content').inputValue(), 'متن تب دوم که نباید گم شود');
+      const kept = await bp.locator('#context-content').inputValue(); assert.equal(kept, 'متن تب دوم که نباید گم شود', `the box holds «${kept.slice(0, 40)}»`);
     });
     await a.ctx.close();
+  }
+
+  step('§۱۵۹ · words written while an answer is on its way are never taken and then dropped (goal: what the box accepts is kept)');
+  {
+    const { ctx, page } = await open(1280); await sample(page); await nav(page, 'مبنا'); await radio(page, 'ساختار');
+    const box = page.locator('#context-content'), row = (name) => page.getByRole('button', { name }).first();
+    const ACT = /\/api\/workspaces\/[^/]+\/(objects|together)/, act = (r) => ACT.test(r.url()) && r.request().method() !== 'GET';
+    const slow = (answer) => { let left = 1; return page.route(ACT, async (r) => { if (r.request().method() === 'GET' || left-- <= 0) return r.fallback(); await wait(1500); return answer ? answer(r) : r.continue(); }); };
+    const newer = (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'conflict', message: 'این مورد جای دیگری عوض شده است (آزمون)' } }) });
+    await guard('written after «ذخیره» while the line is slow: the stored text is all that the box ever held', async () => {
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متن پیش از ذخیره');
+      const sent = page.waitForResponse(act, { timeout: 8000 }).then((r) => r.text(), () => ''); await slow();
+      await page.locator('button[form=context-detail-form]').click(); await box.focus(); await page.keyboard.type(' و ادامه', { delay: 20 });
+      const held = await box.inputValue(), stored = await sent;
+      await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }); await page.unrouteAll();
+      assert.ok(stored.includes(JSON.stringify(held)), `the box took words that were not stored, and closed over them: «${held}»`);
+    });
+    await guard('a decision that comes back «newer elsewhere» does not put another text over words written meanwhile', async () => {
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await slow(newer);
+      const was = await box.inputValue(); await page.getByRole('dialog').getByRole('button', { name: 'رد کردن' }).click(); await box.focus(); await page.keyboard.type('نوشتهٔ میان راه', { delay: 20 });
+      const held = await box.inputValue(); await page.getByText('جای دیگری عوض شده است (آزمون)').first().waitFor({ timeout: 5000 }); await settled(page); await page.unrouteAll();
+      assert.ok(held === was || (await box.inputValue()).includes('نوشتهٔ میان راه'), 'the words she wrote gave way to the stored text');
+    });
+    await guard('an answer that comes after the form was left does not close or change the next form', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متن فرم اول'); await slow();
+      const sent = page.waitForResponse(act, { timeout: 8000 });
+      await page.locator('button[form=context-detail-form]').click(); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' });
+      await page.locator('main .mb-items-host [class*=mb-card]').filter({ hasNotText: 'لحن پاسخ به مشتری' }).first().click(); await box.waitFor(); await box.fill('متن فرم دوم'); await sent; await wait(600); await page.unrouteAll();
+      assert.equal(await box.count() ? await box.inputValue() : '(closed)', 'متن فرم دوم');
+    });
+    await guard('while it waits the box keeps the focus and its look; an answer that never comes sets the form free, with the words in it', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متنی که جوابش نمی‌آید'); await box.focus();
+      const look = () => box.evaluate((e) => { const c = getComputedStyle(e); return [document.activeElement === e, e.selectionStart, c.backgroundColor, c.borderColor, c.color, e.offsetHeight].join(); });
+      await wait(400); const was = await look(); await page.route(ACT, (r) => (r.request().method() === 'GET' ? r.fallback() : undefined)); // held for good
+      await page.clock.install(); await page.keyboard.press('Control+Enter'); await page.waitForFunction(() => document.querySelector('#context-content').readOnly, null, { timeout: 3000 });
+      await page.clock.runFor(1000); await page.getByRole('status').filter({ hasText: 'در انتظار جواب سرور' }).waitFor({ state: 'attached', timeout: 3000 }); assert.equal(await look(), was, 'the box moved, lost the focus or changed its look');
+      for (let i = 0; i < 30 && await box.evaluate((e) => e.readOnly); i++) { await page.clock.runFor(10_000); await wait(60); }
+      assert.equal(await box.evaluate((e) => e.readOnly), false, 'the form is still locked after five minutes'); assert.equal(await box.inputValue(), 'متنی که جوابش نمی‌آید');
+      await page.getByText('معلوم نیست ذخیره شد').first().waitFor({ timeout: 5000 }); await page.clock.resume(); await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+    await guard('a key that lands in the very moment after «ذخیره»: the box is still by then, in a note and in a form, and the answer closes it', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      // the press and the key in one go: between them only what the page does before it lets the next event in
+      const pressAndType = (button, field) => button.evaluate(async (b, f) => { f.focus(); b.click(); for (let i = 0; i < 20; i++) await Promise.resolve(); const was = f.value; document.execCommand('insertText', false, ' و'); return f.value === was; }, field);
+      await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');
+      await notes.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click(); await page.getByLabel('متن یادداشت').fill('کلید دیررس'); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await notes.locator('li').filter({ hasText: 'کلید دیررس' }).first().getByRole('button', { name: 'ویرایش یادداشت' }).click();
+      const field = notes.getByRole('textbox', { name: 'ویرایش یادداشت' }); await field.fill('کلید دیررس، دوباره');
+      const still = await pressAndType(notes.getByRole('button', { name: 'ذخیره', exact: true }), await field.elementHandle());
+      await field.waitFor({ state: 'detached', timeout: 5000 }); assert.ok(still, 'the note took a key after the press');
+      await nav(page, 'مبنا'); await radio(page, 'ساختار'); await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('کلید دیررس در فرم'); await settled(page);
+      assert.ok(await pressAndType(page.locator('button[form=context-detail-form]'), await box.elementHandle()), 'the form took a key after the press'); await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
+    });
+    await guard('a note edited in its own place: the same, and the answer does not close another note she opened meanwhile', async () => {
+      if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
+      await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');
+      for (const n of ['یک', 'دو']) { await notes.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click(); await page.getByLabel('متن یادداشت').fill(`کند ${n}`); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' }); }
+      const row = (n) => notes.locator('li').filter({ hasText: `کند ${n}` }).first(), field = notes.getByRole('textbox', { name: 'ویرایش یادداشت' });
+      const late = () => { let left = 1; return page.route(/\/api\/workspaces\/[^/]+\/notes\//, async (r) => { if (r.request().method() === 'GET' || left-- <= 0) return r.fallback(); await wait(1500); return r.continue(); }); };
+      const press = async () => { const answered = page.waitForResponse((r) => /\/notes\//.test(r.url()) && r.request().method() !== 'GET', { timeout: 8000 }); await notes.getByRole('button', { name: 'ذخیره', exact: true }).click(); return { answered }; };
+      await row('یک').getByRole('button', { name: 'ویرایش یادداشت' }).click(); await field.fill('کند یک، دوباره'); await late();
+      const first = await press(); await field.focus(); await page.keyboard.type(' و ادامه', { delay: 20 }); const held = await field.inputValue();
+      const stored = await (await first.answered).text(); await field.waitFor({ state: 'detached', timeout: 5000 }); await page.unrouteAll();
+      assert.ok(stored.includes(JSON.stringify(held)), `the box took words that were not stored: «${held}»`);
+      await row('یک').getByRole('button', { name: 'ویرایش یادداشت' }).click(); await field.fill('کند یک، سوم'); await late();
+      const second = await press(); await row('دو').getByRole('button', { name: 'ویرایش یادداشت' }).click(); await field.fill('نوشتهٔ یادداشت دوم'); await second.answered; await wait(500); await page.unrouteAll();
+      assert.equal(await field.count() ? await field.inputValue() : '(closed)', 'نوشتهٔ یادداشت دوم');
+    });
+    await ctx.close();
   }
 
   step('§۵۳ ۱۱ · a saved template has a way back');
@@ -710,12 +824,12 @@ try {
     await nav(page, 'مبنا'); await radio(page, 'ساختار');
     const read = () => page.evaluate(() => ({ away: document.querySelector('header[data-sticky=app]').hasAttribute('data-away'), bar: Math.round(document.querySelector('header[data-sticky=app]').getBoundingClientRect().bottom), outline: Math.round(document.querySelector('[data-testid=structure-outline]').getBoundingClientRect().top) }));
     await guard('[390×740] down: the top bar is away and «فهرست» takes its place; up: the bar is back and «فهرست» is under it', async () => {
-      await page.mouse.wheel(0, 1400);
+      await wheel(page, 1400);
       await page.waitForFunction(() => document.querySelector('header[data-sticky=app]')?.hasAttribute('data-away'));
       await page.waitForTimeout(400); // the bars travel together for duration-base
       let r = await read();
       assert.ok(r.bar <= 0 && r.outline === 0, `down: bar ends at ${r.bar}, «فهرست» at ${r.outline}`);
-      await page.mouse.wheel(0, -120);
+      await wheel(page, -120);
       await page.waitForFunction(() => !document.querySelector('header[data-sticky=app]')?.hasAttribute('data-away'));
       await page.waitForTimeout(400);
       r = await read();
@@ -728,7 +842,7 @@ try {
   {
     const { ctx, page } = await open(390); await sample(page);
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500); // pages and views load ahead while idle (warmChunks)
-    const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // a mid-range phone
+    const cdp = SAFARI ? undefined : await ctx.newCDPSession(page); await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // a mid-range phone (only Chromium can be slowed down)
     await guard('[390, CPU ×4] the bottom bar marks «حقیقت» on the press (≤150ms in the dev build), before the page is built', async () => {
       const r = await page.evaluate(() => new Promise((done) => {
         const b = [...document.querySelectorAll('nav[aria-label="منوی پایینی موبایل"] button')].find((x) => x.textContent.includes('مبنا'));
@@ -747,7 +861,7 @@ try {
       assert.ok(r.marked !== null && r.marked <= 150, `marked after ${Math.round(r.marked)}ms`);
       assert.ok(r.page !== null && r.marked <= r.page, `the page (${Math.round(r.page)}ms) came before the mark (${Math.round(r.marked)}ms)`);
     });
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('مبنا:'));
     await guard('[390] the views of «حقیقت» and «فکر», each opened for the first time: no frame with «در حال بار شدن» and never an empty page', async () => {
       const watch = (label) => page.evaluate((label) => new Promise((done) => {
@@ -818,7 +932,7 @@ try {
         const a = g.getBoundingClientRect(), b = c.getBoundingClientRect();
         return Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right));
       });
-      await page.locator('[role=dialog] [role=radiogroup][aria-label="نوع"]').waitFor({ timeout: 3000 });
+      await page.locator('[role=dialog] [role=radiogroup][aria-label="نوع"]').waitFor({ timeout: 10_000 }); // the first opening brings the form's modules from the dev server, one by one
       await wait(1200); // the opening has ended: what is measured now is where it rests
       const d = await off();
       assert.ok(d !== null && d < 1, `the key rests ${d}px off the chosen kind`);
@@ -1094,7 +1208,7 @@ try {
     }
   });
   await guard('«افزودن» pressed while a closed box is still leaving opens the box, also after two boxes in a row (the leaving copy is never taken for an open dialog); and with every box closed the page is free', async () => {
-    for (const width of [1280, 390]) {
+    for (const width of [1360, 390]) { // not 1280: in Safari's engine the side menu may change there while a box is open (layout.md)
       const { ctx, page } = await open(width);
       try {
         await sample(page); await nav(page, 'فکر');
@@ -1458,13 +1572,14 @@ try {
       await page.reload({ waitUntil: 'networkidle' });
       await nav(page, 'فکر'); await radio(page, 'بوم');
       const onPage = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=canvas-stage] [data-item-id]')].map((e) => [e.dataset.itemId, e.style.transform || `${e.style.left},${e.style.top}`]).sort());
-      const seen = await onPage();
+      await page.locator('[data-testid=canvas-stage] [data-item-id]').nth(ids.length - 1).waitFor();
+      let seen = await onPage(); for (let k = 0; k < 20; k++) { await wait(100); const now = await onPage(); if (JSON.stringify(now) === JSON.stringify(seen)) break; seen = now; } // the board is where it settles
       const tidy = async () => { await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'بیشتر' }).click(); await page.getByRole('menuitem', { name: 'مرتب کردن' }).click(); };
       // the second act of the list is for a note that is not there: the refusal is the server's own
       await page.route('**/together', async (route) => { const sent = route.request().postDataJSON(); assert.ok(sent.acts.length > 1); sent.acts[1].path = sent.acts[1].path.replace(/[^/]+$/, 'gone'); await route.continue({ postData: JSON.stringify(sent) }); }, { times: 1 });
       await tidy();
       await page.getByText(/هیچ‌کدام از موردها ذخیره نشد/).first().waitFor();
-      assert.deepEqual(await places(), was, 'a part of the board moved'); assert.deepEqual(await onPage(), seen, 'the page shows a move that was not stored');
+      assert.deepEqual(await places(), was, 'a part of the board moved'); await settled(page); assert.deepEqual(await onPage(), seen, 'the page shows a move that was not stored');
       await tidy();
       await page.getByText('مرتب شد: هر بخش').first().waitFor();
       assert.notDeepEqual(await places(), was);
@@ -1725,7 +1840,7 @@ try {
         const pivot = await place(0, 0);
         for (let i = 1; i <= 24; i++) {
           const x = x0 + (x1 - x0) * i / 24, y = y0 + (y1 - y0) * i / 24; await page.mouse.move(x, y); await page.waitForTimeout(16);
-          if (i % 6 === 0) { await page.waitForTimeout(40); const [qx, qy] = await where(); // the compass keeps its fixed point, so it is under the hand by its direction
+          if (i % 6 === 0) { await page.waitForTimeout(40); await settled(page); const [qx, qy] = await where(); // the compass keeps its fixed point, so it is under the hand by its direction
             const off = part === 'compass' ? Math.abs(Math.sin(Math.atan2(qy - pivot[1], qx - pivot[0]) - Math.atan2(y - pivot[1], x - pivot[0]))) * 90 : Math.hypot(qx - x, qy - y);
             assert.ok(off < 3, `${name}: ${Math.round(off)}px away from the hand`); }
         }
@@ -1746,6 +1861,8 @@ try {
     try {
       await sample(page);
       const end = page.locator('main .mb-page-end .mb-figure'), played = new Set();
+      // a page still taking its height moves the end away under a scroll that had reached it (Safari's engine does not hold the place): there means there, and still
+      const toEnd = () => page.waitForFunction(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); }, null, { timeout: 5000 });
       for (const [name, view] of [['خانه'], ['فکر', 'فکرها'], ['فکر', 'یادداشت‌ها'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
         await nav(page, name); if (view) await page.locator('main [role=radio]', { hasText: view }).first().click(); await page.waitForTimeout(700);
         const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
@@ -1753,7 +1870,7 @@ try {
         if (!(await end.count())) continue;
         assert.ok(await end.evaluate((f) => f.getBoundingClientRect().top > innerHeight), `${name}: it is seen without going there`);
         assert.equal(await end.getAttribute('data-play'), played.has(name) ? 'rest' : 'wait', `${name}: it plays once, and not before she is there`);
-        await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' }));
+        await toEnd();
         if (!played.has(name)) await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'run', null, { timeout: 3000 });
         played.add(name);
         await end.evaluate((f, n) => {
@@ -1767,20 +1884,19 @@ try {
         const body = end.locator('[data-body]').last();
         const poses = () => end.evaluate((f) => [...f.querySelectorAll('[data-body]')].map((b) => b.getAttribute('transform') ?? b.style.transform).join());
         const middle = async () => { const r = await body.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-        const was = await poses(); let at = await middle();
+        await toEnd(); const was = await poses(); let at = await middle();
         if (width > 768) {
-          await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 24, at.y + 40, { steps: 6 }); await page.mouse.up();
-          assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
+          await page.mouse.move(at.x, at.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(at.x + 4 * i, at.y + 40 * i / 6); await settled(page); } await page.mouse.up(); // as slow as a hand: a frame between two moves
+          await settled(page); assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
         } else {
-          const cdp = await ctx.newCDPSession(page);
+          const send = await finger(ctx, page);
           const swipe = async (dx, dy) => {
-            const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
             await send('touchStart', at.x, at.y); for (let i = 1; dx || dy ? i <= 8 : false; i++) { await send('touchMove', at.x + dx * i / 8, at.y + dy * i / 8); await settled(page); } await send('touchEnd');
           };
           const top = await page.evaluate(() => scrollY); await swipe(0, 120);
-          await page.waitForFunction((t) => scrollY < t - 40, top, { timeout: 3000 });
+          if (!SAFARI) await page.waitForFunction((t) => scrollY < t - 40, top, { timeout: 3000 });
           assert.equal(await poses(), was, `${name}: a finger that scrolls moved it`);
-          await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' })); await settled(page); at = await middle();
+          await toEnd(); at = await middle();
           await swipe(0, 0); await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play !== 'rest', null, { timeout: 3000 });
         }
       }
@@ -2788,8 +2904,9 @@ try {
         const onBoard = page.locator('.canvas-card', { hasText: 'تخفیف عمده' }).first(); await onBoard.scrollIntoViewIfNeeded();
         if (width > 640) await onBoard.click({ button: 'right' });
         else { // a finger held on the card
-          const b = await onBoard.boundingBox(), cdp = await ctx.newCDPSession(page), at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at }); await wait(900); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          const b = await onBoard.boundingBox(), send = await finger(ctx, page);
+          await send('touchStart', b.x + b.width / 2, b.y + b.height / 2); await wait(900); await send('touchEnd');
+          if (SAFARI) await wait(800); // the finger here is told, not real: no click of its own follows, so the moment in which the board drops one must pass
         }
         await page.getByRole('menuitem', { name: /^تأیید/ }).click();
         await says(dialog()); await shot('3-canvas'); await close();
@@ -3338,10 +3455,12 @@ try {
         await tap(); await page.getByRole('menu').waitFor({ state: 'detached' }); await settled(page);
         assert.equal(await here(), was, 'the tap that closed the menu also pressed what was under it');
         await page.getByRole('button', { name: /^حساب کاربری/ }).locator('visible=true').first().tap(); const sheet = page.getByRole('dialog'); await sheet.waitFor(); await quiet(page);
-        const pull = (dy) => page.locator('.mb-dialog__body').last().evaluate(async (el, dy) => {
-          const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 40; const at = (yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy }); const send = (type, touches) => el.dispatchEvent(new TouchEvent(type, { touches, bubbles: true, cancelable: true }));
+        const pull = (dy) => page.locator('.mb-dialog__body').last().evaluate(async (el, [dy, safari]) => {
+          const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 40; const at = (yy) => ({ identifier: 1, target: el, clientX: x, clientY: yy });
+          // Safari's engine lets no script make a touch: there it is a plain event that carries the same fingers
+          const send = (type, touches) => el.dispatchEvent(safari ? Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches, changedTouches: touches, targetTouches: touches }) : new TouchEvent(type, { touches: touches.map((t) => new Touch(t)), bubbles: true, cancelable: true }));
           send('touchstart', [at(y)]); for (let i = 1; i <= 10; i++) { send('touchmove', [at(y + (dy * i) / 10)]); await new Promise((r) => requestAnimationFrame(r)); } send('touchend', []);
-        }, dy);
+        }, [dy, SAFARI]);
         await pull(24); await wait(400); assert.equal(await sheet.count(), 1, 'a small slip of the finger closed it');
         await pull(400); await sheet.waitFor({ state: 'detached' }); assert.equal(await here(), was);
       });

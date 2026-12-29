@@ -68,3 +68,23 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: regression guards
         run: bun run test:guards
+
+  # the same guards in Safari's engine, for the phones that have nothing else (docs/decisions §۱۵۷)
+  guards-safari:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4  # the same as the Dockerfile
+      - run: bun install --frozen-lockfile
+      - name: browser for the guards
+        run: npx playwright install --with-deps webkit
+      - name: regression guards
+        run: bun run test:guards
+        env:
+          ENGINE: webkit

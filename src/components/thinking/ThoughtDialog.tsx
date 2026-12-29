@@ -10,7 +10,7 @@ import { DuplicateNotice, kindNote } from '../shared/CaptureNotes';
 import { logUi } from '../../services/activity';
 import { composeThought, guessThoughtKind } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
-import { Button, Checkbox, Dialog, formatNumber } from '../../ui';
+import { Button, Checkbox, Dialog, formatNumber, useOwnClose } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
 import { THOUGHT_WORD, defaultSplit, hasSeveralLines, relabel, thoughtLabel } from '../../core/typedKind';
@@ -95,10 +95,12 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   // a kind given on opening (initialKind) is chosen: this effect runs in the same commit as the opening one, before `touched` is true, and used to overwrite it with the guess from the still-empty text
   useEffect(() => { if (!touched) setKind(typed?.label.kind ?? (initialKind || guessThoughtKind(text))); }, [text, touched, initialKind]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const ownClose = useOwnClose(onClose, open);
   const save = async () => {
     if (busy) return; // a second Ctrl/⌘+Enter while saving: the button is disabled then, the shortcut must be too
     // closing, or — with «ثبت پشت‌سرهم» — an empty box for the next one, in the same place and about the same things
-    const done = (n: number) => { savedInOpen.current = true; if (continuous) { setSaved((c) => c + n); fresh(); } else onClose(); };
+    const close = ownClose();
+    const done = (n: number) => { savedInOpen.current = true; if (continuous) { setSaved((c) => c + n); fresh(); } else close(); };
     if (batch && onSaveMany) {
       const notes = composeThoughtBatch(rows.map((r) => ({ ...r, text: `${r.text} ${tokens}`.trim() })));
       if (!notes.length) return;
