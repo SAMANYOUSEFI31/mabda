@@ -18,6 +18,7 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { limits } from './limits.mjs';
 import { misfitsIn } from './misfits.mjs';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -61,7 +62,9 @@ const noteEvents = () => {
   addEventListener('mabda:add', (e) => say(`add ${e.detail?.kind}`), true); addEventListener('mabda:dialog', (e) => say(`dialog ${e.detail?.dialogKey} ${e.detail?.open ? 'open' : 'closed'}`));
   addEventListener('popstate', () => say('popstate'), true); addEventListener('click', (e) => say(`click ${e.target?.closest?.('button')?.textContent?.trim().slice(0, 24) ?? e.target?.tagName}`), true);
 };
-const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await fn(); console.log('  ✓', name); } catch (e) { lastScene ||= await lastPage?.evaluate(sceneOf).catch(() => '') ?? ''; failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
+/** a guard that never ends fails by its name; steps between two guards that never end stop the run, and say after which one */
+const within = limits((why) => { console.log('  ✗', why, '\n== guards: FAILED, the rest did not run'); try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } process.exit(1); });
+const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await within(name, fn); console.log('  ✓', name); } catch (e) { lastScene ||= await lastPage?.evaluate(sceneOf).catch(() => '') ?? ''; failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
 
 let browser;
 const launch = (more) => engines[ENGINE].launch(SAFARI ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'], ...more });
@@ -1440,8 +1443,13 @@ try {
       // she is down the thoughts with two ticked: the page narrows
       const row = part('list').locator('li').filter({ hasText: `فکر پهن 5 ${id}` }); const boxes = part('list').locator('.think-pick input');
       await boxes.nth(9).click(); await boxes.nth(8).click(); await row.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 2)); await settled(page);
-      await wide(false); assert.deepEqual(await shown(), [true, false]);
-      assert.ok(Math.abs((await row.boundingBox()).y) < 60, 'the row she was reading went away'); assert.equal(await part('list').locator('.think-pick input:checked').count(), 2);
+      // Safari then scrolls to what has the focus by itself, sometimes only after a frame or two: here in every engine, and always that late
+      await page.evaluate(() => { window.itsOwnScroll = new Promise((done) => { const o = new MutationObserver(() => { if (document.querySelector('[data-beside]')) return; o.disconnect(); let n = 3; const frame = () => (n-- ? requestAnimationFrame(frame) : (window.scrollBy(0, -400), done())); frame(); }); o.observe(document.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['data-beside'] }); }); });
+      await wide(false); await page.evaluate(() => window.itsOwnScroll); await settled(page); assert.deepEqual(await shown(), [true, false]);
+      const at = (await row.boundingBox()).y; assert.ok(Math.abs(at) < 60, `the row she was reading went away: it is at ${Math.round(at)}`);
+      // and once she moves, the page is hers
+      await page.keyboard.press('Shift'); await page.evaluate(() => window.scrollBy({ top: -300, behavior: 'instant' })); await settled(page); assert.ok((await row.boundingBox()).y > 200, 'the page is held against her own scroll');
+      assert.equal(await part('list').locator('.think-pick input:checked').count(), 2);
       await wide(true); assert.equal(await part('list').locator('.think-pick input:checked').count(), 2);
       // half-written words in an open note: the page narrows onto the notes, and the words are there
       const w = await openNote(page, part('notes').locator('li').filter({ hasText: `یادداشت پهن ${id}` })); await w.getByRole('button', { name: 'ویرایش یادداشت' }).click();
@@ -3338,12 +3346,23 @@ try {
     await api(B.id, 'POST', '/notes', { nodeId: root[B.id], content: '[ایده] چراغ راهرو' });
     const { ctx, page } = await open(1280);
     const go = async (w) => { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(w.name) }).first().click(); await page.getByRole('button', { name: `فضا: ${w.name}` }).first().waitFor(); };
-    /** the server stores the act; its answer waits until `release()` */
-    const holdAnswer = async (url) => { let release; const gate = new Promise((r) => { release = r; }); let came; const stored = new Promise((r) => { came = r; }); await page.route(url, async (route) => { if (route.request().method() === 'GET') return route.continue(); const response = await route.fetch(); came(); await gate; await route.fulfill({ response }); }); return { stored, release: () => { const done = page.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes('ws_late_a')); release(); return done; } }; };
+    /** her next act in the first space (the one that speaks of `about`) is stored; its answer waits until `release()`. Whatever address the
+     *  page sends it to: an act on its own and several in one press go different ways (§۱۵۴), and that is not what these guards are about */
+    const holdAnswer = async (about = '') => {
+      let release, came, held; const gate = new Promise((r) => { release = r; }), stored = new Promise((r) => { came = r; });
+      const here = `**/api/workspaces/${A.id}/**`;
+      const hold = async (route) => {
+        const q = route.request();
+        if (held || q.method() === 'GET' || !`${q.url()} ${q.postData() ?? ''}`.includes(about)) return route.fallback();
+        held = q; const response = await route.fetch(); came(); await gate; await route.fulfill({ response });
+      };
+      await page.route(here, hold);
+      return { stored, release: async () => { const done = page.waitForResponse((r) => r.request() === held); release(); await done; await page.unroute(here, hold); } };
+    };
     try {
       await go(A); await nav(page, 'فکر');
       await guard('an answer that comes after she left the space changes nothing in the other one, and says which space it was', async () => {
-        const held = await holdAnswer('**/set-aside');
+        const held = await holdAnswer('set-aside');
         const row = page.getByRole('listitem').filter({ hasText: 'دفتر سبز' }).first();
         await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
         await page.getByRole('menuitem', { name: 'کنار گذاشتن' }).click();
@@ -3354,7 +3373,6 @@ try {
         assert.equal(await page.locator('main').getByText('دفتر آبی').count(), 0, 'a thought of the first space in the second');
         assert.ok(await page.getByText('در «فضای اول»: کنار گذاشته شد').count(), 'the message does not say which space');
         assert.ok(await page.locator('main').getByText('چراغ راهرو').count(), 'the second space keeps its own');
-        await page.unroute('**/set-aside');
       });
       await guard('«واگرد» of the space she left goes there first, so what came back is seen', async () => {
         await page.getByRole('region', { name: 'اعلان‌ها' }).getByRole('button', { name: 'واگرد' }).first().click();
@@ -3475,24 +3493,22 @@ try {
         await go(B); await go(A); await nav(page, 'فکر');
         const { thoughts } = await api(A.id, 'GET', '/state'), first = thoughts.find((t) => t.text.includes('پیام اول شب'));
         const aside = async (title) => { await page.getByRole('menu').waitFor({ state: 'detached' }); await page.getByRole('listitem').filter({ hasText: title }).first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کنار گذاشتن' }).click(); };
-        const held = await holdAnswer(`**/thoughts/${first.id}/set-aside`);
+        const held = await holdAnswer(first.id);
         await aside('پیام اول شب'); await held.stored;
         await aside('پیام آخر شب'); await page.locator('main').getByRole('listitem').filter({ hasText: 'پیام آخر شب' }).waitFor({ state: 'detached' });
         await held.release();
         await page.locator('main').getByRole('listitem').filter({ hasText: 'پیام اول شب' }).waitFor({ state: 'detached' });
         assert.equal(await page.locator('main').getByRole('listitem').filter({ hasText: 'پیام آخر شب' }).count(), 0, 'the older answer put the list as it was over the newer one');
-        await page.unroute(`**/thoughts/${first.id}/set-aside`);
         await page.reload(); await page.locator('main').getByText('دفتر سبز').first().waitFor(); // its two messages would be in the way of the next guards
       });
       /** a thought of the first space set aside, answered only after she is in the second */
       const lateSetAside = async (title) => {
         await go(A); await nav(page, 'فکر');
-        const held = await holdAnswer('**/set-aside');
+        const held = await holdAnswer('set-aside');
         await page.getByRole('listitem').filter({ hasText: title }).first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
         await page.getByRole('menuitem', { name: 'کنار گذاشتن' }).click();
         await held.stored; await go(B); await page.getByText('چراغ راهرو').first().waitFor(); await held.release();
         await page.getByText('در «فضای اول»: کنار گذاشته شد').first().waitFor();
-        await page.unroute('**/set-aside');
       };
       await guard('«واگرد» of the space she left never takes her away from what she is writing', async () => {
         await lateSetAside('دفتر سبز');
@@ -3521,7 +3537,7 @@ try {
         const o = (await api(A.id, 'POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت پایه', content: 'صد تومان', nodeId: root[A.id] })).object;
         await api(A.id, 'PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true });
         await page.reload(); await page.getByRole('button', { name: /^فضا: / }).first().waitFor(); await go(A); await nav(page, 'خانه');
-        const held = await holdAnswer('**/draft/approve');
+        const held = await holdAnswer('draft/approve');
         await page.getByRole('button', { name: /^پیش‌نویس‌ها/ }).first().click();
         await page.locator('main').getByRole('button', { name: 'جایگزینی' }).first().click();
         await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'جایگزینی' }).last().click();
@@ -3530,7 +3546,6 @@ try {
         await held.release(); await wait(800);
         assert.equal(await page.locator('[inert][aria-busy="true"]').count(), 0, 'the page takes no click');
         await page.getByText(`خانه: ${B.name}`).waitFor();
-        await page.unroute('**/draft/approve');
       });
       await guard('«واگرد» of a space deleted meanwhile says so and leaves her where she is', async () => {
         await lateSetAside('دفتر آبی');
