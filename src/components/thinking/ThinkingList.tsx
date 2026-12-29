@@ -9,6 +9,7 @@ import type { ContextObject, TreeNode } from '../../types';
 import { convertedTo } from '../../core/thinkingMarkers';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { promotionTypesForThought } from '../../core/thoughts';
+import { needsAnswer } from '../../core/answering';
 import { aboutTargets, stripAbout } from '../../core/thoughtAbout';
 import { hasMarkdown } from '../../core/answerStructure';
 import { AssumptionActions } from './AssumptionActions';
@@ -46,7 +47,7 @@ interface Props {
   inlineReview?: boolean;
   /** the orders among these thoughts (decisionOrder.decisionRuns, §۱۱۴): `items` already stand in it */
   runs?: Pick<DecisionRuns, 'place' | 'together' | 'waitsFor'>;
-  /** the list goes by the day each was written, so each says its day (§۱۷۳) */
+  /** the list goes by the day each was written, so each says its day (§۱۷۴) */
   day?: boolean;
 }
 
@@ -106,7 +107,9 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
               {!done && onOptions && it.kind === 'open_decision' && (it.id || it.noteId) && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{acts.optionCount(it) ? `گزینه‌ها (${formatNumber(acts.optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
               {/* an assumption reaches «مبنا» only by its review («درست بود», §۵۸): it has no promotion types */}
-              {!done && promotionTypesForThought(it.kind).length > 0 && (
+              {/* a question or an open decision goes by its answer: the button opens the form, where the kind is chosen too (§۱۷۲) */}
+              {!done && needsAnswer(it.kind) && it.id && <Button size="sm" variant="secondary" iconStart={ACTS.toBasis.icon} aria-haspopup="dialog" onClick={() => void run(it, promotionTypesForThought(it.kind)[0])}>{ACTS.toBasis.label}</Button>}
+              {!done && !needsAnswer(it.kind) && promotionTypesForThought(it.kind).length > 0 && (
                 <Menu
                   label="انتقال فکر به مبنا"
                   align="end"

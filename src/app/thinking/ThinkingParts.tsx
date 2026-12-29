@@ -49,7 +49,7 @@ const rowInSight = (part: HTMLElement | null) => {
 };
 
 /**
- * Thoughts and notes, side by side or one at a time (decisions §۱۷۳). Both arrangements are the same two parts in the same places of the
+ * Thoughts and notes, side by side or one at a time (decisions §۱۷۴). Both arrangements are the same two parts in the same places of the
  * tree: a part once shown stays (hidden, not gone), so turning a tablet or folding the side bar never loses an open note, a selection or
  * words half written. With less room the part she was last in stays in sight, at the row she was reading.
  */

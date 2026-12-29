@@ -79,7 +79,7 @@ export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, options
               fullWidth="phone"
               value={beside && !canvas ? 'list' : thinkingView}
               onChange={(id) => switchPage(() => setThinkingView(id as typeof thinkingView))}
-              // both on one page: the choice is between them and the canvas (§۱۷۳)
+              // both on one page: the choice is between them and the canvas (§۱۷۴)
               items={[
                 ...(beside ? [{ id: 'list', label: 'فکرها و یادداشت‌ها', icon: 'Thought' as const }] : [{ id: 'list', label: open ? `فکرها (${formatNumber(open)})` : 'فکرها', icon: 'Thought' as const }, { id: 'notes', label: myNotes.length ? `یادداشت‌ها (${formatNumber(myNotes.length)})` : 'یادداشت‌ها', icon: 'StickyNote' as const }]),
                 { id: 'canvas', label: 'بوم', icon: 'Presentation' },

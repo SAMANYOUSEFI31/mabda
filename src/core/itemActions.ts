@@ -98,8 +98,8 @@ export type ActOf<K extends ItemKind> = (typeof ITEM_ACTS)[K][number]['acts'][nu
 export interface ItemState {
   /** `settles`: it can go to «مبنا» as it is (an assumption only by its review, §۵۸) · `choice`: an open decision · `plain`: nothing but words, so a note can hold all of it (noteRecord.onlyWords) · `relied`: an assumption she works on, which requests carry */
   thought: { open: boolean; settles: boolean; choice: boolean; plain: boolean; relied: boolean };
-  /** `whole`: all of it could be one thought (noteRecord.wholeNote) */
-  note: { whole: boolean; earlier: boolean };
+  /** `whole`: all of it could be one thought (noteRecord.wholeNote) · `asks`: nothing but thoughts, with an open question among them: each goes to «مبنا» on its own (§۱۷۲) */
+  note: { whole: boolean; earlier: boolean; asks?: boolean };
   basis: { confirmed: boolean; monitored: boolean };
   /** `managed`: Mabda's own (frozen) AI can write it again */
   output: { stale: boolean; managed: boolean; critique: boolean; linked: boolean; earlier: boolean };
@@ -117,7 +117,7 @@ export const WHEN: { [K in ItemKind]: { [A in ActOf<K>]?: (s: ItemState[K]) => b
     // requests are built on an assumption she works on: it is reviewed («غلط بود»، «دیگر رویش کار نمی‌کنم»), never dropped in silence
     setAside: (s) => s.open && !s.relied,
   },
-  note: { toThought: (s) => s.whole, versions: (s) => s.earlier },
+  note: { toBasis: (s) => !s.asks, toThought: (s) => s.whole, versions: (s) => s.earlier },
   // a thought about an item stands on what is settled; a proposal is answered instead
   basis: { thinkAbout: (s) => s.confirmed, stopMonitor: (s) => s.monitored },
   output: {

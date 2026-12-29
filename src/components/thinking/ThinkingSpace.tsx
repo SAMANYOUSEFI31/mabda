@@ -112,7 +112,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   useEffect(() => { if (p.closedOpen && !closed.length) p.onClosedOpenChange(false); }, [p.closedOpen, closed.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const narrowed = dueOnly && due.length > 0 && !onClosed;
   // the open decisions that rest on each other stand together, in their order (§۱۱۴), and what waits for something elsewhere comes last
-  // the newest written first (§۱۷۳), as the notes are
+  // the newest written first (§۱۷۴), as the notes are
   const listed = useMemo(() => newestWritten(narrowed ? due : view.thoughts), [narrowed, due, view.thoughts]);
   const runs = useMemo(() => decisionRuns(listed.flatMap((t) => (t.id ? [t.id] : [])), p.order ?? { stages: [] }), [listed, p.order]);
   const shownThoughts = useMemo(() => { const at = new Map(runs.order.map((id, i) => [id, i])); return [...listed].sort((a, b) => (at.get(a.id ?? '') ?? at.size) - (at.get(b.id ?? '') ?? at.size)); }, [listed, runs]);
@@ -171,7 +171,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {(labelNames.length > 0 || label) && <Select label="کدام برچسب؟" value={label} onChange={(e) => setLabel(e.target.value)} options={[{ value: '', label: 'همهٔ برچسب‌ها' }, ...[...new Set([...labelNames, ...(label ? [label] : [])])].map((l) => ({ value: l, label: l }))]} />}
     </div>
   );
-  // under the heading it narrows, so beside the notes the two headings stand level (§۱۷۳); with nothing left under it, on its own: the way back
+  // under the heading it narrows, so beside the notes the two headings stand level (§۱۷۴); with nothing left under it, on its own: the way back
   const attention = !onClosed && <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />;
   return (
     // the list fills the page frame, like every page's content (decisions §۵۳ ۹): a 680 column at the start of a wide frame left

@@ -343,7 +343,7 @@ export function useAppCore() {
   const [contextViewMode, setContextViewMode] = useState<'doc' | 'read' | 'table' | 'canvas'>(() => (docAnchor() ? 'read' : 'doc'));
   // «فکر» is its own destination (not a view of the truth): a list to review and decide, and a canvas to think on
   const [thinkingView, setThinkingView] = useState<ThinkingView>('list');
-  /** its thoughts and notes stand side by side now (the page has the room and says so: ThinkingParts, §۱۷۳) */
+  /** its thoughts and notes stand side by side now (the page has the room and says so: ThinkingParts, §۱۷۴) */
   const [thinkingBeside, setThinkingBeside] = useState(false);
   /** a link has just opened a part of «فکر»: it lands on that part, also when both are on the page (ThinkingPage forgets it) */
   const [thinkingLanding, setThinkingLanding] = useState<{ noteId?: string } | undefined>(undefined);

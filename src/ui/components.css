@@ -36,7 +36,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @media (min-width:40rem){
   .mb-row-actions{flex:none;flex-wrap:nowrap;block-size:1lh}
   /* …and beside it only while the text keeps a line worth reading: the ROW settles it by its own width (it wraps), not the window, so a
-     thought with two long steps in a narrow column has its text whole and the steps under it, at the same end edge (decisions §۱۷۳) */
+     thought with two long steps in a narrow column has its text whole and the steps under it, at the same end edge (decisions §۱۷۴) */
   .mb-row-text{flex:1 1 16rem;min-inline-size:0}
   .mb-row-text ~ .mb-row-actions{margin-inline-start:auto}
 }
@@ -982,7 +982,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    (206px apart at 1024 with the rail; decisions §۴۹) */
 @container mb-frame (max-width: 53.98rem){ .mb-page-frame > *{max-inline-size:var(--container-prose)} }
 /* «فکر» with room for both: thoughts and notes side by side (ThinkingParts.tsx decides, by the page's own width). The thoughts are the part with
-   something to do, so they take the larger share. One page scrolls, not each column (decisions §۱۷۳) */
+   something to do, so they take the larger share. One page scrolls, not each column (decisions §۱۷۴) */
 /* a part of «فکر» that waits for its turn keeps the layout it had (a long list is not laid out again on every press of the switch); out of
    sight, of Tab and of a screen reader like `hidden`; a browser without this does not draw it at all */
 @layer components{ .mb-part[data-waiting]{display:none} @supports (content-visibility:hidden){.mb-part[data-waiting]{display:block;content-visibility:hidden}} }

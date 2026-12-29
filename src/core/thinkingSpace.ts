@@ -166,7 +166,7 @@ export function notesInScope(notes: Note[], nodes: TreeNode[], nodeId?: string, 
   const scope = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
   return notes.filter((n) => !scope || scope.has(n.nodeId)).sort((x, y) => Number(isPendingNote(y.id)) - Number(isPendingNote(x.id)) || y.createdAt.localeCompare(x.createdAt));
 }
-/** the files kept in the same place (§۱۷۳); one with no section belongs to the whole space alone */
+/** the files kept in the same place (§۱۷۴); one with no section belongs to the whole space alone */
 export function filesInScope<F extends { nodeId?: string }>(files: F[], nodes: TreeNode[], nodeId?: string, own = false): F[] {
   const scope = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
   return files.filter((f) => !scope || (!!f.nodeId && scope.has(f.nodeId)));

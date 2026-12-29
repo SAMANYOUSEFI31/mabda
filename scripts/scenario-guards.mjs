@@ -116,10 +116,10 @@ const nav = async (page, name) => {
   await page.waitForFunction(() => !document.querySelector('main')?.innerText.includes('در حال بار شدن')); await settled(page);
 };
 const BOTH = 'فکرها و یادداشت‌ها';
-/** a note is its first words in the list; its text, and everything done to it, is in the window it opens (§۱۷۳) */
+/** a note is its first words in the list; its text, and everything done to it, is in the window it opens (§۱۷۴) */
 const noteWindow = (page) => page.getByRole('dialog').filter({ has: page.getByTestId('note-reader') });
 const openNote = async (page, row) => { if (!(await noteWindow(page).count())) await row.locator('[role=button]').first().click(); const w = noteWindow(page); await w.waitFor(); return w; };
-/** beside the thoughts a new text is a thought until she says otherwise (§۱۷۳); on the notes alone the tick is set already (§۱۴۴) */
+/** beside the thoughts a new text is a thought until she says otherwise (§۱۷۴); on the notes alone the tick is set already (§۱۴۴) */
 const addNote = async (page, text) => {
   await page.getByRole('button', { name: 'افزودن', exact: true }).first().click(); const d = page.getByRole('dialog'), tick = d.getByRole('checkbox', { name: /^یادداشت است/ });
   await tick.waitFor(); if (!(await tick.isChecked())) await tick.click();
@@ -127,7 +127,7 @@ const addNote = async (page, text) => {
 };
 const closeNote = async (page) => { await noteWindow(page).getByRole('button', { name: 'بستن' }).first().click(); await noteWindow(page).waitFor({ state: 'detached' }); };
 const radio = async (page, name) => {
-  // «فکر» with room for both has one key for its two lists (§۱۷۳); without it each has its own, with its number
+  // «فکر» with room for both has one key for its two lists (§۱۷۴); without it each has its own, with its number
   const both = ['فکرها', 'یادداشت‌ها'].includes(name) && await page.getByRole('radio', { name: BOTH, exact: true }).count();
   const r = page.locator('[role=radio]').filter({ hasText: new RegExp(`^${both ? BOTH : name}(?: \\([۰-۹٬]+\\))?$`) }).first();
   await r.evaluate((n) => n.click());
@@ -1122,7 +1122,7 @@ try {
       const notes = page.getByTestId('thinking-notes');
       await notes.getByText('یادداشت نگهبان ۸۴').waitFor();
       assert.equal(await notes.locator('ul[aria-label="یادداشت‌ها"] > li').count(), at.count, 'exactly that section\'s notes');
-      // with room for both they stand beside the thoughts, narrowed to the same section (§۱۷۳)
+      // with room for both they stand beside the thoughts, narrowed to the same section (§۱۷۴)
       assert.equal(await page.getByRole('radio', { name: BOTH, exact: true }).getAttribute('aria-checked'), 'true');
       // the section is the one filter; without it every note is there, in the same view
       await page.getByTestId('thinking-active-filters').getByRole('button').first().click();
@@ -1308,7 +1308,7 @@ try {
         const field = page.getByLabel('متن یادداشت'); await field.waitFor();
         assert.equal(await field.inputValue(), minutes, 'the words stay when it is ticked');
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click();
-        // on a phone the notes are another view, and the news leads there; beside the thoughts the note is in sight already (§۱۷۳)
+        // on a phone the notes are another view, and the news leads there; beside the thoughts the note is in sight already (§۱۷۴)
         if (width < 768) await page.getByRole('button', { name: 'دیدن', exact: true }).click();
         await page.getByTestId('thinking-notes').getByText(`صورت‌جلسهٔ نگهبان ${id}`).waitFor();
         if (width < 768) { await radio(page, 'فکرها'); await page.getByTestId('thinking-active-filters').getByRole('button').first().click(); }
@@ -1375,7 +1375,7 @@ try {
         await add(); await box.waitFor(); assert.equal(await box.locator('textarea').inputValue(), 'پیش‌نویس قدیمی'); assert.equal(await tick.isChecked(), true);
         await box.locator('textarea').fill(''); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
         // on the notes: ticked, said by the title, and the new one is in the list in front of her
-        // (beside the thoughts it is a thought until she says: §۱۷۳)
+        // (beside the thoughts it is a thought until she says: §۱۷۴)
         await radio(page, 'یادداشت‌ها'); const beside = width >= 768; await add(); await tick.waitFor(); assert.equal(await tick.isChecked(), !beside); if (beside) await tick.click(); await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor();
         await box.locator('textarea').fill(`یادداشت تازهٔ ${id}`); await box.getByRole('button', { name: 'افزودن یادداشت' }).click();
         await page.getByTestId('thinking-notes').getByText(`یادداشت تازهٔ ${id}`).waitFor(); await page.getByText('یادداشت ثبت شد.').first().waitFor();
@@ -1392,7 +1392,7 @@ try {
       } finally { await ctx.close(); }
     }
   });
-  await guard('§۱۷۳ · with room for both, thoughts and notes stand side by side; with less, one at a time: a narrower page keeps the row, the ticks, an open note and its half-written words; a link lands on its part in both', async () => {
+  await guard('§۱۷۴ · with room for both, thoughts and notes stand side by side; with less, one at a time: a narrower page keeps the row, the ticks, an open note and its half-written words; a link lands on its part in both', async () => {
     const { ctx, page } = await open(1280);
     try {
       await sample(page); await nav(page, 'فکر'); const id = Date.now(); await addNote(page, `یادداشت پهن ${id}\nخط دوم`);
@@ -3766,6 +3766,38 @@ try {
         await page.getByRole('button', { name: /^حساب کاربری/ }).locator('visible=true').first().click(); await page.getByRole('menuitem', { name: 'بایگانی' }).click();
         const row = page.getByTestId('archive-knowledge').locator('li', { hasText: held.title }); await row.getByText('برگرداندن به').first().waitFor(); await row.getByRole('button', { name: /^برگرداندن(?! به)/ }).last().click();
         await becomes('it did not come back to a living section', (st) => { const o = st.objects.find((x) => x.id === held.id); return o.status === 'Confirmed' && st.nodes.some((n) => n.id === o.nodeId); });
+      });
+    });
+
+    await guard('daily · §۱۷۲ a question goes to «مبنا» by its answer, from the list and from the board; the closed question says it, an older one claims none', async () => {
+      const ask = async (words) => (await api('POST', '/notes', { nodeId, content: `[سؤال] ${words}` })).thoughts.find((t) => t.text === words);
+      const first = await ask('دانه را آسیاب‌شده هم بفرستیم؟'), second = await ask('بسته‌بندی را چه کسی می‌زند؟');
+      const items = async (t) => (await state()).objects.filter((o) => o.source?.thoughtId === t.id);
+      const answerIt = async (page, q, words) => {
+        const form = page.getByRole('dialog'); await form.getByTestId('asked').getByText(q.text).waitFor();
+        assert.equal(await page.locator('#context-content').inputValue(), '', 'the question stands as its own answer');
+        await page.locator('#context-content').fill(words); const save = page.locator('.mb-dialog__foot .mb-btn--primary').last(); await save.click();
+        await page.locator('#context-kind-error').waitFor(); assert.equal((await items(q)).length, 0, 'a kind was chosen for her');
+        await form.getByRole('radiogroup', { name: 'نوع' }).getByText('واقعیت', { exact: true }).click(); await save.click(); await form.waitFor({ state: 'detached' });
+        await becomes('the answer is not what was stored', (st) => st.objects.some((o) => o.source?.thoughtId === q.id && o.content === words && o.status === 'Confirmed'));
+      };
+      await inSpace(390, async (page) => {
+        await nav(page, 'فکر'); const row = page.locator('main [data-knowledge]').filter({ hasText: first.text }).first();
+        await row.getByRole('button', { name: 'به مبنا', exact: true }).click(); await answerIt(page, first, 'فقط دانهٔ کامل می‌فرستیم');
+        // taken back: the question is open, the item is gone, and her words are in the form, not lost; closing it asks first
+        await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click(); await page.getByTestId('asked').waitFor();
+        assert.deepEqual([(await items(first)).length, await page.locator('#context-content').inputValue()], [0, 'فقط دانهٔ کامل می‌فرستیم']);
+        await page.keyboard.press('Escape'); await page.getByRole('alertdialog').waitFor(); await page.keyboard.press('Escape'); await page.getByRole('alertdialog').waitFor({ state: 'detached' });
+        await page.locator('.mb-dialog__foot .mb-btn--primary').last().click(); await page.getByRole('dialog').waitFor({ state: 'detached' });
+        await row.waitFor({ state: 'detached' }); await page.getByRole('button', { name: /^فکرهای بسته/ }).first().click();
+        assert.match(await page.locator('main li').filter({ hasText: first.text }).getByTestId('answer').innerText(), /فقط دانهٔ کامل می‌فرستیم/);
+      });
+      // beside everything the guards before this one left on the board: at a fixed place it stood under a card of theirs, or out of sight
+      await api('PUT', `/canvas/free/items/${second.sourceNoteId}`, { x: Math.max(0, ...(await state()).canvas.free.map((i) => i.x ?? 0)) + 300, y: 40 });
+      await inSpace(1280, async (page) => {
+        await nav(page, 'فکر'); await radio(page, 'بوم'); await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
+        await page.getByTestId('canvas-stage').locator(`[data-item-id*="${second.sourceNoteId}"]`).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
+        await answerIt(page, second, 'علی بسته‌بندی را می‌زند');
       });
     });
 

@@ -53,7 +53,7 @@ interface Props {
 }
 
 /**
- * One note, whole, with everything that is done to it (decisions §۱۷۳). In the list a note is its first words, enough to know which one it is;
+ * One note, whole, with everything that is done to it (decisions §۱۷۴). In the list a note is its first words, enough to know which one it is;
  * its text opens here at any length, so a long one never pushes the others or the thoughts beside it down the page.
  */
 export const NoteReader: React.FC<Props> = ({ note: n, onClose, acts, nodes, thoughts, objects, onOpenObject }) => {

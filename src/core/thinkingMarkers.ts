@@ -53,7 +53,7 @@ export interface NoteThinkingItem extends ThinkingItem {
   /** «برچسب»ها (decisions §۱۰۵) */
   facets?: string[];
   aboutNodeIds?: string[];
-  /** the day it was written: the list goes by it, newest first (§۱۷۳) */
+  /** the day it was written: the list goes by it, newest first (§۱۷۴) */
   createdAt?: string;
   /** an assumption she works on («رویش کار می‌کنم»), and when it is looked at again (Thought.workingSince / reviewBy) */
   workingSince?: string;

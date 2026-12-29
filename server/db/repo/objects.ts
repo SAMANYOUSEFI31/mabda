@@ -20,6 +20,8 @@ import type { ContextChange, ContextObject, ContextType, ExpectationVerdict, Gen
 import { isSampleNote } from '../sampleIds.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { toBasis } from '../../../src/core/noteDraft.ts';
+import { askAnswer, isAnswer, needsAnswer } from '../../../src/core/answering.ts';
+import { holdsQuestion } from '../../../src/core/noteRecord.ts';
 
 export const objectsMethods = {
   setDraft(this: Repo, s: Scope, id: string, draft: ObjectDraft | null) {
@@ -157,7 +159,7 @@ export const objectsMethods = {
     if (input.source?.kind === 'mcp') throw new RepoError('invalid', 'این نوع منشأ فقط برای خواندن داده‌های تاریخی پشتیبانی می‌شود.');
     noAssumption(input);
     input = { ...input, nodeId: this.placeNode(s, input.nodeId) };
-    if (!input.title.trim()) throw new RepoError('invalid', 'عنوان لازم است.');
+    if (!input.title.trim() && !input.source?.thoughtId) throw new RepoError('invalid', 'عنوان لازم است.');
     if (!CONTEXT_TYPES.includes(input.type)) throw new RepoError('invalid', 'نوع باید واقعیت، مشاهده، تصمیم، اصل یا خط قرمز باشد؛ خروجی‌ها در مبنا نیستند.');
     if (!input.provenance) throw new RepoError('invalid', 'هیچ Objectی بدون منبع (provenance) ذخیره نمی‌شود.');
     this.assertRoom(s.userId, (input.title.length + String(input.content ?? '').length) * 2); // the object and its first version
@@ -169,8 +171,12 @@ export const objectsMethods = {
       if (opts.byHand && promotedThought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
       if (promotedThought.kind === 'assumption' && input.type !== 'Fact') throw new RepoError('invalid', 'فرض فقط به‌صورت واقعیت به مبنا می‌رود.');
       if (promotedThought.kind === 'open_decision' && input.type !== 'Decision') throw new RepoError('invalid', 'تصمیم باز فقط به‌صورت تصمیم به دانش می‌رود.');
+      const asks = needsAnswer(promotedThought.kind);
+      if (asks && !isAnswer(promotedThought.text, String(input.content ?? ''))) throw new RepoError('invalid', askAnswer(promotedThought.kind as 'question' | 'open_decision', String(input.content ?? '')));
+      const { asked: _said, ...given } = input.source!;
       const source = {
-        ...input.source!,
+        ...given,
+        ...(asks ? { asked: true as const } : {}),
         kind: promotedThought.sourceNoteId ? 'note' as const : 'user' as const,
         thoughtId: promotedThought.id,
         ...(promotedThought.sourceNoteId ? { noteId: promotedThought.sourceNoteId } : {}),
@@ -181,6 +187,7 @@ export const objectsMethods = {
       // an assumption made into knowledge is a plain fact (a suggestion until she approves it): no fact is ever flagged «فرض»
       input = { ...input, status: opts.byHand ? 'Confirmed' : 'Proposed', source };
     }
+    if (!input.title.trim()) throw new RepoError('invalid', 'عنوان لازم است.');
     // a person never claims `Sample`; knowledge made from one of Mabda's example notes is Mabda's example too (sampleIds.ts)
     if (input.provenance === 'Sample') input = { ...input, provenance: 'User Input' };
     if (input.provenance === 'User Input' && input.source?.noteId && isSampleNote(this.getNote(s, input.source.noteId))) input = { ...input, provenance: 'Sample' };
@@ -204,6 +211,12 @@ export const objectsMethods = {
     if ('noteId' in from) {
       const note = this.getNote(s, from.noteId);
       if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
+      // a row that only keeps thoughts, with an open question among them: one is that question itself; several go one by one (§۱۷۲)
+      const held = this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === note.id);
+      if (holdsQuestion(note, held)) {
+        if (held.length === 1) return this.toBasis(s, { thoughtId: held[0].id }, type, opts);
+        throw new RepoError('invalid', 'در این فکرها سؤال یا تصمیم باز هست. هر کدام را جدا از «فکرها» به مبنا ببر.');
+      }
       return this.createObject(s, toBasis({ note }, type as ContextType, form) as ObjectInput, opts.meta);
     }
     const thought = this.getThought(s, from.thoughtId);
@@ -305,7 +318,7 @@ export const objectsMethods = {
       const fromThought = cur.source?.thoughtId ? this.getThought(s, cur.source.thoughtId) : undefined;
       if (fromThought && !fromThought.refutedAt) {
         if (cur.status === 'Proposed' && next.status === 'Archived' && fromThought.status === 'resolved' && fromThought.resolvedObjectId === id) this.reopenThought(s, fromThought.id);
-        else if (cur.status === 'Archived' && next.status === 'Proposed' && fromThought.status === 'open') this.resolveThought(s, fromThought.id, { objectId: id });
+        else if (cur.status === 'Archived' && next.status === 'Proposed' && fromThought.status === 'open') this.resolveThought(s, fromThought.id, { objectId: id, again: true });
       }
       return this.getObjectAny(s, id)!; // as it is stored, never as it was put together here: the draft this ended is gone, the section is the one the writer gave
     })());

@@ -31,6 +31,8 @@ export interface ObjectSource {
   noteId?: string;
   /** stable Thought identity when this object was promoted from a persisted Thought */
   thoughtId?: string;
+  /** `quote` is the question (or open decision) this item was written as the answer to; only the server says so (core/answering.ts) */
+  asked?: true;
   lineKey?: string;
   /** kind 'asset': the output it was taken from, and which pieces of its text (hashes), so the output says «در مبنا» by them (core/outputParts.ts) */
   outputId?: string;

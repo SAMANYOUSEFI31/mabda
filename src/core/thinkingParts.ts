@@ -1,5 +1,5 @@
 /**
- * What of «فکر» is on the page (decisions §۱۷۳). Thoughts and notes are two things (§۱۱۵) on one page where there is room for both, and
+ * What of «فکر» is on the page (decisions §۱۷۴). Thoughts and notes are two things (§۱۱۵) on one page where there is room for both, and
  * two views, one at a time, where there is not. Everything that opens a view, or asks what is in sight, asks this rule: a link says
  * which part it is about, and the page's room decides how much is beside it. Pure.
  */

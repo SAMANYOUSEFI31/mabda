@@ -79,7 +79,7 @@ const NewNote: React.FC<{ wid: string; nodeId: string; objects: ContextObject[];
 };
 
 /**
- * «یادداشت‌ها» of «فکر»: «what did I keep, and where is it?» (decisions §۱۲۵, §۱۷۳). A view of its own, or the column beside the thoughts where the page
+ * «یادداشت‌ها» of «فکر»: «what did I keep, and where is it?» (decisions §۱۲۵, §۱۷۴). A view of its own, or the column beside the thoughts where the page
  * has room. The only filter is the section, and it only takes rows away: a note has no kind and no label (§۱۰۵). One list with the
  * files, the newest first, each with its section and its day (§۱۴۶). A row is the text's first words; a press opens it whole.
  */

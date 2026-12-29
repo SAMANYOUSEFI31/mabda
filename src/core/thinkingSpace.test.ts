@@ -173,7 +173,7 @@ test('§۱۴۶ notes in «فکر»: one list, the newest written first, whatever
   assert.deepEqual(ids(notesInScope(notes, nodes, 'a', true)), ['n1', 'n0'], '«فقط همین بخش»');
   assert.deepEqual(notesInScope([], nodes, 'b'), []);
   const files = [{ id: 'fa', nodeId: 'a' }, { id: 'f2', nodeId: notes.find((n) => n.id === 'n2')!.nodeId }, { id: 'f0' }];
-  assert.deepEqual([filesInScope(files, nodes), filesInScope(files, nodes, 'a'), filesInScope(files, nodes, 'a', true)].map((l) => l.map((f) => f.id)), [['fa', 'f2', 'f0'], ['fa', 'f2'], ['fa']], '§۱۷۳ files keep the same sections; one with none is the whole space\'s');
+  assert.deepEqual([filesInScope(files, nodes), filesInScope(files, nodes, 'a'), filesInScope(files, nodes, 'a', true)].map((l) => l.map((f) => f.id)), [['fa', 'f2', 'f0'], ['fa', 'f2'], ['fa']], '§۱۷۴ files keep the same sections; one with none is the whole space\'s');
   const onItsWay = { ...notes[0], id: `${PENDING_NOTE}1`, createdAt: '2025-01-01' }; // the clock that dated it is behind
   assert.equal(notesInScope([...notes, onItsWay], nodes)[0].id, onItsWay.id, 'a note on its way is the last one written');
 });
