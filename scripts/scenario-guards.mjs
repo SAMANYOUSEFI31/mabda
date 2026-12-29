@@ -3679,7 +3679,8 @@ try {
         await row.waitFor({ state: 'detached' }); await page.getByRole('button', { name: /^فکرهای بسته/ }).first().click();
         assert.match(await page.locator('main li').filter({ hasText: first.text }).getByTestId('answer').innerText(), /فقط دانهٔ کامل می‌فرستیم/);
       });
-      await api('PUT', `/canvas/free/items/${second.sourceNoteId}`, { x: 80, y: 80 });
+      // beside everything the guards before this one left on the board: at a fixed place it stood under a card of theirs, or out of sight
+      await api('PUT', `/canvas/free/items/${second.sourceNoteId}`, { x: Math.max(0, ...(await state()).canvas.free.map((i) => i.x ?? 0)) + 300, y: 40 });
       await inSpace(1280, async (page) => {
         await nav(page, 'فکر'); await radio(page, 'بوم'); await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
         await page.getByTestId('canvas-stage').locator(`[data-item-id*="${second.sourceNoteId}"]`).first().click({ button: 'right' }); await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
