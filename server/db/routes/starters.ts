@@ -15,18 +15,18 @@ import { BLANK_START } from '../../../src/core/specs.ts';
 import type { Scope } from '../repo.ts';
 
 export function registerStartersRoutes(ctx: RouteContext): void {
-  const { repo, router, scopeOf, body, wrap, userOf } = ctx;
+  const { repo, on, scopeOf, body, wrap, userOf } = ctx;
   /** remove the examples (all, or only those of some nodes) */
-  router.post('/workspaces/:wid/samples/delete', wrap((req, res) => {
+  on('POST /workspaces/:wid/samples/delete', wrap((req, res) => {
     const s = scopeOf(req);
     const ids = Array.isArray(body(req).nodeIds) ? (body(req).nodeIds as unknown[]).map(String) : undefined;
     res.json({ removed: repo.deleteSamples(s, ids), state: () => ({ samples: repo.listSampleObjects(s) }) });
   }));
-  router.get('/templates', wrap((req, res) => { res.json({ templates: repo.listTemplates(userOf(req)) }); }));
-  router.delete('/templates/:id', wrap((req, res) => { const template = repo.listTemplates(userOf(req)).find((t) => t.id === req.params.id); repo.deleteTemplate(userOf(req), req.params.id); res.json({ ok: true, template }); }));
-  router.post('/workspaces/:wid/templates/restore', wrap((req, res) => { const s = scopeOf(req); const t = body(req).template as { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string }; if (!t?.id) throw new RepoError('invalid', 'قالب نامعتبر است.'); repo.saveTemplate(s, t.kind, t.name, t.payload, t.createdAt, t.id); res.json({ templates: repo.listTemplates(userOf(req)) }); }));
+  on('GET /templates', wrap((req, res) => { res.json({ templates: repo.listTemplates(userOf(req)) }); }));
+  on('DELETE /templates/:id', wrap((req, res) => { const template = repo.listTemplates(userOf(req)).find((t) => t.id === req.params.id); repo.deleteTemplate(userOf(req), req.params.id); res.json({ ok: true, template }); }));
+  on('POST /workspaces/:wid/templates/restore', wrap((req, res) => { const s = scopeOf(req); const t = body(req).template as { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string }; if (!t?.id) throw new RepoError('invalid', 'قالب نامعتبر است.'); repo.saveTemplate(s, t.kind, t.name, t.payload, t.createdAt, t.id); res.json({ templates: repo.listTemplates(userOf(req)) }); }));
   /** save a node (with its sub-tree and knowledge) or a custom workstream as the user's own template */
-  router.post('/workspaces/:wid/templates', wrap((req, res) => {
+  on('POST /workspaces/:wid/templates', wrap((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     if (b.kind === 'node') {
@@ -40,7 +40,7 @@ export function registerStartersRoutes(ctx: RouteContext): void {
     } else throw new RepoError('invalid', 'نوع قالب نامعتبر است.');
   }));
   /** bring a template in: a node template → child nodes + grey examples under `parentId`; a workstream template → a custom workstream */
-  router.post('/workspaces/:wid/templates/:id/apply', wrap((req, res) => {
+  on('POST /workspaces/:wid/templates/:id/apply', wrap((req, res) => {
     const s = scopeOf(req);
     const t = repo.listTemplates(userOf(req)).find((x) => x.id === req.params.id);
     if (!t) throw new RepoError('not_found', 'قالب پیدا نشد.');
@@ -57,7 +57,7 @@ export function registerStartersRoutes(ctx: RouteContext): void {
    * shop branch into a personal space, a health record into a family one. It comes in as ONE section (`asSection`), with its
    * grey examples only when she asks for them. «بدون قالب» is not a template to bring.
    */
-  router.post('/workspaces/:wid/start-templates/:id/apply', wrap((req, res) => {
+  on('POST /workspaces/:wid/start-templates/:id/apply', wrap((req, res) => {
     const s = scopeOf(req);
     const t = ALL_START_TEMPLATES.find((x) => x.id === req.params.id && x.id !== BLANK_START.id);
     if (!t) throw new RepoError('not_found', 'قالب پیدا نشد.');

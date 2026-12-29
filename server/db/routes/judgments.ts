@@ -9,8 +9,8 @@ import { newId } from '../repo.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerJudgmentsRoutes(ctx: RouteContext): void {
-  const { repo, ai, router, scopeOf, body, wrapAsync, userOf, today } = ctx;
-  router.post('/workspaces/:wid/gap/judge', wrapAsync(async (req, res, store) => {
+  const { repo, ai, on, scopeOf, body, wrapAsync, userOf, today } = ctx;
+  on('POST /workspaces/:wid/gap/judge', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const ids = Array.isArray(body(req).objectIds) ? (body(req).objectIds as unknown[]).map(String) : [];
     const have = repo.listJudgments(s);

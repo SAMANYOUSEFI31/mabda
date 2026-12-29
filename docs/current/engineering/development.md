@@ -40,7 +40,7 @@ CI (`.github/workflows/check.yml`) سه دروازه، `bench` و `test:guards` 
 
 | چه عوض شد | چه قرمز می‌شود | یعنی |
 | --- | --- | --- |
-| مسیر `/api` | `server/db/routes.manifest.test.ts` | فهرست و ترتیب مسیرها قرارداد است؛ `routes.manifest.json` را همراهش عوض کن |
+| مسیر `/api` | `server/db/routes.manifest.test.ts` | فهرست و ترتیب مسیرها قرارداد است؛ `routes.manifest.json` و ردیفش در `src/core/contract.ts` را همراهش عوض کن |
 | هر دستور SQL | `server/db/userScope.test.ts` | بی شرط `user_id` است. برای درگاه پایگاه، آزمون‌ها را روی Postgres هم اجرا کن |
 | جدول یا ستون دارای متن کاربر | `server/db/purgeTrace.test.ts` · `server/db/workspaceBackup.test.ts` | حذف دائمی ردی می‌گذارد، یا پشتیبان فضا آن را برنمی‌گرداند |
 | ستون `…_id` تازه، یا هر حذف و جابه‌جایی | `server/db/links.test.ts` · همهٔ آزمون‌های سرور | پیوندی به چیزی می‌رسد که دیگر نیست. پیام: `an act leaves a link to nothing` |

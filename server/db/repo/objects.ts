@@ -228,7 +228,7 @@ export const objectsMethods = {
   },
 
   /** Edit in place. title / content / type changes bump `version`; status or node moves do not. */
-  updateObject(this: Repo, s: Scope, id: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'provenance' | 'slotKey' | 'reach' | 'validUntil'>> & { status?: ContextState; reach?: unknown; validUntil?: unknown; observedOn?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown; facets?: unknown; alsoIn?: unknown; examples?: unknown; /** keep a change of the text as a DRAFT (only for Confirmed knowledge); the approved text stays the truth */ asDraft?: boolean }, meta?: ChangeMeta): { object: ContextObject; impact: ImpactResult } {
+  updateObject(this: Repo, s: Scope, id: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'provenance' | 'slotKey'>> & { status?: ContextState; reach?: unknown; validUntil?: unknown; observedOn?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown; facets?: unknown; alsoIn?: unknown; examples?: unknown; /** keep a change of the text as a DRAFT (only for Confirmed knowledge); the approved text stays the truth */ asDraft?: boolean }, meta?: ChangeMeta): { object: ContextObject; impact: ImpactResult } {
     const cur = this.getObjectAny(s, id); // an example can be edited: writing over it makes it the user's own
     if (!cur) throw new RepoError('not_found', 'Context پیدا نشد.');
     noAssumption(patch);

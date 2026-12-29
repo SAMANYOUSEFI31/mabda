@@ -14,21 +14,26 @@ function handler(file: string, marker: string): string {
   const s = read(file);
   const at = s.indexOf(marker);
   if (at < 0) return '';
-  const next = s.indexOf('router.', at + marker.length);
+  const next = s.indexOf('\n  on(', at + marker.length);
   return s.slice(at, next < 0 ? undefined : next);
 }
-const clientCall = (fn: string) => read('src/services/dataApi.ts').split('\n').filter((l) => l.trimStart().startsWith(`${fn}:`)).join('\n');
+/** the page's call: its own line, or the row of the contract it is written against (src/core/contract.ts) */
+function clientCall(fn: string): string {
+  const line = read('src/services/dataApi.ts').split('\n').find((l) => l.trimStart().startsWith(`${fn}:`)) ?? '';
+  const row = line.match(/Sent<'([^']+)'>/)?.[1];
+  return row ? line + read('src/core/contract.ts').split('\n  \'').find((r) => r.startsWith(`${row}'`)) : line;
+}
 
 /** [what she would lose, server file, route marker, dataApi function; none = no page sends this write (only the sample builder does), and that is checked too] */
 const WRITES: Array<[string, string, string, string | undefined]> = [
-  ['متن دانش', 'server/db/routes/objects.ts', "router.patch('/workspaces/:wid/objects/:id'", 'updateObject'],
+  ['متن دانش', 'server/db/routes/objects.ts', "on('PATCH /workspaces/:wid/objects/:id'", 'updateObject'],
   ['تأیید پیش‌نویس', 'server/db/routes/objects.ts', "draft/approve'", 'approveDraft'],
-  ['رد پیش‌نویس', 'server/db/routes/objects.ts', "router.delete('/workspaces/:wid/objects/:id/draft'", 'rejectDraft'],
+  ['رد پیش‌نویس', 'server/db/routes/objects.ts', "on('DELETE /workspaces/:wid/objects/:id/draft'", 'rejectDraft'],
   ['جایگزینی دانش', 'server/db/routes/objects.ts', "objects/:id/supersede'", undefined],
   ['جایگزینی با پیشنهاد', 'server/db/routes/canvas.ts', "objects/:id/replace'", 'replaceWith'],
-  ['متن یادداشت', 'server/db/routes/notes-thoughts.ts', "router.patch('/workspaces/:wid/notes/:id'", 'updateNote'],
+  ['متن یادداشت', 'server/db/routes/notes-thoughts.ts', "on('PATCH /workspaces/:wid/notes/:id'", 'updateNote'],
   ['متن فکر', 'server/db/routes/notes-thoughts.ts', "thoughts/:id/revise'", 'reviseThought'],
-  ['نام و توضیح بخش', 'server/db/routes/nodes.ts', "router.patch('/workspaces/:wid/nodes/:id'", 'renameNode'],
+  ['نام و توضیح بخش', 'server/db/routes/nodes.ts', "on('PATCH /workspaces/:wid/nodes/:id'", 'renameNode'],
   ['فهرست وابستگی‌ها', 'server/db/routes/canvas.ts', "objects/:id/dependencies'", 'setDependencies'],
   ['خروجی (نام و متن)', 'server/db/routes/outputs.ts', "deliverables/:id'", 'saveDeliverable'],
 ];
@@ -40,7 +45,7 @@ export function runB8(): FamilyResult {
   const w = aspect('قفل ۴۰۹ روی نوشتن‌های جایگزین‌کننده');
   for (const [what, file, marker, fn] of WRITES) {
     const server = /expect/i.test(handler(file, marker));
-    const client = fn ? /expected/i.test(clientCall(fn)) : !read('src/services/dataApi.ts').includes(`/${marker.replace(/^.*\/|'$/g, '')}\``);
+    const client = fn ? /expected/i.test(clientCall(fn)) : !read('src/services/dataApi.ts').includes(marker);
     w.add(what, server && client ? 'right' : 'false', `server ${server ? '✓' : '✗'} client ${client ? '✓' : '✗'}`);
   }
   const b = aspect('برچسب دکمه ≤ ۳ واژه (بازشونده ≤ ۶)');

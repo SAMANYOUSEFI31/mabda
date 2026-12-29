@@ -10,7 +10,7 @@
  * the one in this request's own address, so no act reaches another.
  */
 import type { Request, RequestHandler } from 'express';
-import type { RouteContext } from './context.ts';
+import { door, Misfit, type RouteContext } from './context.ts';
 import { RepoError } from '../repo.ts';
 import { JOINS, type JoinHandler } from '../writeBoundary.ts';
 import type { DoneAct } from '../../activity.ts';
@@ -22,7 +22,7 @@ const splitPath = (path: string) => path.split('/').slice(1);
 const NOT_AN_ACT = 'این کار را نمی‌شود با کارهای دیگر یک‌جا انجام داد.';
 
 export function registerTogetherRoutes(ctx: RouteContext): void {
-  const { repo, router, scopeOf, body, wrap } = ctx;
+  const { repo, router, on, scopeOf, body, wrap } = ctx;
   let table: Known[] | undefined;
   /** the routes of a space in the order they are matched, read once from the router itself: no second list of addresses to keep */
   const known = () => (table ??= (router.stack as unknown as Array<{ route?: { path: string; stack: Array<{ method: string; handle: RequestHandler }> } }>)
@@ -35,7 +35,7 @@ export function registerTogetherRoutes(ctx: RouteContext): void {
     try { return { name: `${hit.method} ${hit.path}`, run: hit.run, params: Object.fromEntries(hit.parts.flatMap((p, i) => (p.startsWith(':') ? [[p.slice(1), decodeURIComponent(parts[i])]] : []))) }; } catch { throw new RepoError('invalid', NOT_AN_ACT); }
   };
 
-  router.post(`${SPACE}/together`, wrap((req, res) => {
+  on('POST /workspaces/:wid/together', wrap((req, res) => {
     const s = scopeOf(req);
     const acts = (Array.isArray(body(req).acts) ? body(req).acts : []) as unknown[];
     if (!acts.length) throw new RepoError('invalid', 'کاری برای انجام نیامد.');
@@ -56,6 +56,7 @@ export function registerTogetherRoutes(ctx: RouteContext): void {
           if (typeof made !== 'string') throw new RepoError('invalid', NOT_AN_ACT);
           sent[field] = made;
         }
+        door(route, sent);
         const one = Object.create(req, { method: { value: act.method }, params: { value: { ...params, wid: s.workspaceId } }, query: { value: {} }, body: { value: sent } }) as Request;
         const { own, state } = run(one, res);
         const { impact: _part, ...rest } = own;
@@ -63,6 +64,7 @@ export function registerTogetherRoutes(ctx: RouteContext): void {
         said.push({ name: route, body: sent, id: params.id, own: rest });
         if (state) { states.delete(run); states.set(run, state); }
       } catch (e) {
+        if (e instanceof Misfit) throw new Misfit(e.route, e.field, i);
         if (e instanceof RepoError) throw new RepoError(e.code, e.message, i);
         throw e;
       }

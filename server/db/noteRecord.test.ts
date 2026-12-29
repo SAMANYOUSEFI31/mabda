@@ -139,7 +139,7 @@ test('erased for good with the item it said: its own row goes too, with its firs
   purgeObject(repo, s, o.id, { thoughts: copies.thoughts.map((t) => t.id) });
   assert.deepEqual(hers(f), [], 'nothing comes back to sight as a note');
   assert.deepEqual(repo.listThoughts(s, { includeResolved: true }).map((t) => [t.text, t.sourceState]), [['رنگ تازهٔ بسته', undefined]]);
-  assert.ok(!JSON.stringify(repo.db.tables().map((t) => db.prepare(`SELECT * FROM "${t}"`).all())).match(/۴۸۲۱|4821/), 'no trace in any table');
+  assert.ok(!JSON.stringify(repo.db.tables().map((t) => db.prepare(`SELECT * FROM "${t}"`).all())).match(/۴۸۲۱|(?<![\w-])4821(?![\w-])/), 'no trace in any table'); // a random id may hold these digits
 });
 
 // ── decisions §۱۱۰: what is a note is what she wrote as a note ──

@@ -12,6 +12,7 @@ export const SERVER_FORMS: readonly string[] = [
   'INSERT OR REPLACE: no primary key known for *', 'unsupported trigger: *', 'the sample builder never calls the AI (*)', 'life sample: no * thought containing *',
   'models.json: tier * needs at least one candidate model', 'models.json: tier * is missing effort *', 'models.json: بخش intelligence نیست',
   'createIntelligence: store یا db لازم است', 'پیکربندی لایهٔ هوش نامعتبر است:*', 'ترکیب نامعتبر:*', 'پیشنهاد پیدا نشد.', 'budgetTokens باید مثبت باشد',
+  '$ request of another shape: $',
   'kavenegar # #', 'kavenegar #',
   // SQLite
   'UNIQUE constraint failed: @', 'NOT NULL constraint failed: @', 'CHECK constraint failed: @', 'CHECK constraint failed: *', 'FOREIGN KEY constraint failed',

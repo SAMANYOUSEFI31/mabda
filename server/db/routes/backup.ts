@@ -4,6 +4,7 @@
  */
 import { tehranDay } from '../../../src/core/tehranDate.ts';
 import express from 'express';
+import type { Response } from 'express';
 import type { RouteContext } from './context.ts';
 import { exportWorkspace, restoreWorkspace } from '../workspaceBackup.ts';
 
@@ -19,17 +20,17 @@ export function backupDisposition(name: string, slug: string | undefined, day: s
 }
 
 export function registerBackupRoutes(ctx: RouteContext): void {
-  const { repo, clock, router, scopeOf, wrap, userOf } = ctx;
-  router.get('/workspaces/:wid/backup', wrap((req, res) => {
+  const { repo, clock, on, scopeOf, body, wrap, userOf } = ctx;
+  on('GET /workspaces/:wid/backup', wrap((req, res) => {
     const s = scopeOf(req);
     const b = exportWorkspace(repo, s, clock());
     res.setHeader('Content-Disposition', backupDisposition(b.workspace.name, b.workspace.slug, tehranDay(b.exportedAt)));
     res.setHeader('Cache-Control', 'no-store');
-    res.json(b);
+    (res as unknown as Response).json(b); // a file she keeps, not an answer the page reads
   }));
   // a backup with files can be larger than an ordinary request (server/app.ts lets this path through its 10 MB parser)
-  router.post('/backup/restore', express.json({ limit: '60mb' }), wrap((req, res) => {
-    const workspace = restoreWorkspace(repo, userOf(req), req.body?.backup, clock());
+  on('POST /backup/restore', express.json({ limit: '60mb' }), wrap((req, res) => {
+    const workspace = restoreWorkspace(repo, userOf(req), body(req).backup, clock());
     res.json({ workspace, workspaces: repo.listWorkspaces(userOf(req)) });
   }));
 }

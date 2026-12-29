@@ -10,7 +10,7 @@ import { buildCanvasModel, moveEffect, rankBetween } from '../../../src/core/can
 import { needsReview } from '../../../src/core/decisionGraph.ts';
 
 export function registerCanvasRoutes(ctx: RouteContext): void {
-  const { repo, router, scopeOf, body, metaOf, wrap, wrapJoin, stale } = ctx;
+  const { repo, on, scopeOf, body, metaOf, wrap, wrapJoin, stale } = ctx;
   const LANES: Lane[] = ['thinking', 'confirmed'];
   const canvasBundle = (s: Scope) => ({
     objects: repo.listObjects(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), notes: repo.listNotes(s), stale: stale(s),
@@ -19,7 +19,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   });
   const reviewIdsOf = (s: Scope) => new Set(needsReview(repo.listObjects(s), repo.listRelationships(s), repo.listChanges(s)).keys());
 
-  router.post('/workspaces/:wid/canvas/decisions/move', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/canvas/decisions/move', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     const obj = repo.getObject(s, String(b.objectId ?? ''));
@@ -47,10 +47,10 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     }
     return { own: { object: repo.getObject(s, obj.id) }, state: () => canvasBundle(s) };
   }));
-  router.post('/workspaces/:wid/canvas/decisions/reset', wrapJoin((req, res) => { const s = scopeOf(req); repo.clearCanvas(s, 'decisions'); return { own: {}, state: () => canvasBundle(s) }; }));
+  on('POST /workspaces/:wid/canvas/decisions/reset', wrapJoin((req, res) => { const s = scopeOf(req); repo.clearCanvas(s, 'decisions'); return { own: {}, state: () => canvasBundle(s) }; }));
 
   /** a line between two cards = a typed Relation; only the types docs/current/product/domain-rules.md allows by hand */
-  router.post('/workspaces/:wid/canvas/connect', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/canvas/connect', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     const from = String(b.fromId ?? ''), to = String(b.toId ?? '');
@@ -65,7 +65,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   }));
 
   // free-thinking zone: Notes with coordinates. Notes are never injected into a model; «تبدیل به قلم دانش» makes a PROPOSED object.
-  router.post('/workspaces/:wid/canvas/free/notes', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/canvas/free/notes', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
     const text = String(b.content ?? '').trim();
@@ -74,37 +74,37 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     repo.saveCanvasItem(s, 'free', `note:${note.id}`, { x: Number(b.x) || 0, y: Number(b.y) || 0 });
     return { own: { note }, state: () => canvasBundle(s) };
   }));
-  router.put('/workspaces/:wid/canvas/free/items/:id', wrapJoin((req, res) => {
+  on('PUT /workspaces/:wid/canvas/free/items/:id', wrapJoin((req, res) => {
     const s = scopeOf(req);
     if (!repo.getNote(s, req.params.id)) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
     repo.saveCanvasItem(s, 'free', `note:${req.params.id}`, { x: Number(body(req).x) || 0, y: Number(body(req).y) || 0 });
     return { own: {}, state: () => ({ canvas: { decisions: repo.listCanvasItems(s, 'decisions'), free: repo.listCanvasItems(s, 'free') } }) };
   }));
   // a card (a real object) placed in the free space: only where it is DRAWN is stored; the object itself is untouched
-  router.put('/workspaces/:wid/canvas/free/objects/:id', wrapJoin((req, res) => {
+  on('PUT /workspaces/:wid/canvas/free/objects/:id', wrapJoin((req, res) => {
     const s = scopeOf(req);
     if (!repo.getObject(s, req.params.id)) throw new RepoError('not_found', 'Context پیدا نشد.');
     repo.saveCanvasItem(s, 'free', `obj:${req.params.id}`, { x: Number(body(req).x) || 0, y: Number(body(req).y) || 0 });
     return { own: {}, state: () => ({ canvas: { decisions: repo.listCanvasItems(s, 'decisions'), free: repo.listCanvasItems(s, 'free') } }) };
   }));
-  router.delete('/workspaces/:wid/canvas/free/objects/:id', wrapJoin((req, res) => {
+  on('DELETE /workspaces/:wid/canvas/free/objects/:id', wrapJoin((req, res) => {
     const s = scopeOf(req);
     repo.removeCanvasItem(s, 'free', `obj:${req.params.id}`);
     return { own: {}, state: () => ({ canvas: { decisions: repo.listCanvasItems(s, 'decisions'), free: repo.listCanvasItems(s, 'free') } }) };
   }));
-  router.post('/workspaces/:wid/canvas/free/reset', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/canvas/free/reset', wrapJoin((req, res) => {
     const s = scopeOf(req);
     repo.listNotes(s).forEach((n, i) => repo.saveCanvasItem(s, 'free', `note:${n.id}`, { x: (i % 4) * 260, y: Math.floor(i / 4) * 150 }));
     return { own: {}, state: () => canvasBundle(s) };
   }));
-  router.post('/workspaces/:wid/canvas/free/notes/:id/to-knowledge', wrap((req, res) => {
+  on('POST /workspaces/:wid/canvas/free/notes/:id/to-knowledge', wrap((req, res) => {
     const s = scopeOf(req);
     const object = repo.toBasis(s, { noteId: req.params.id }, body(req).type);
     res.json({ object, state: () => canvasBundle(s) });
   }));
 
   /** accept a proposal AND replace an existing object with it (the old one becomes Superseded, never deleted) */
-  router.post('/workspaces/:wid/objects/:id/replace', wrap((req, res) => {
+  on('POST /workspaces/:wid/objects/:id/replace', wrap((req, res) => {
     const s = scopeOf(req);
     const winner = repo.getObject(s, req.params.id);
     if (!winner) throw new RepoError('not_found', 'Context پیدا نشد.');
@@ -118,7 +118,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const r = repo.supersedeBy(s, loserId, winner.id, metaOf(body(req), { kind: 'superseded' }));
     res.json({ impact: r.impact, state: () => ({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) }) });
   }));
-  router.put('/workspaces/:wid/objects/:id/dependencies', wrapJoin((req, res) => {
+  on('PUT /workspaces/:wid/objects/:id/dependencies', wrapJoin((req, res) => {
     const s = scopeOf(req);
     const list = Array.isArray(body(req).dependsOn) ? (body(req).dependsOn as unknown[]).filter((x): x is string => typeof x === 'string') : null;
     if (!list) throw new RepoError('invalid', 'فهرست وابستگی‌ها لازم است.');
@@ -129,17 +129,17 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     return { own: {}, state: () => ({ relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) }) };
   }));
   /** «برای این بخش کنار بگذار»: this object (in a sub-node) switches an ancestor-node object off for its sub-tree. A reason is required. */
-  router.post('/workspaces/:wid/objects/:id/overrides', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/objects/:id/overrides', wrapJoin((req, res) => {
     const s = scopeOf(req);
     repo.setOverride(s, req.params.id, String(body(req).targetId ?? ''), metaOf(body(req)));
     return { own: {}, state: () => ({ relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) }) };
   }));
-  router.post('/workspaces/:wid/objects/:id/overrides/remove', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/objects/:id/overrides/remove', wrapJoin((req, res) => {
     const s = scopeOf(req);
     repo.removeOverride(s, req.params.id, String(body(req).targetId ?? ''), metaOf(body(req)));
     return { own: {}, state: () => ({ relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) }) };
   }));
-  router.post('/workspaces/:wid/objects/:id/review-accept', wrapJoin((req, res) => {
+  on('POST /workspaces/:wid/objects/:id/review-accept', wrapJoin((req, res) => {
     const s = scopeOf(req);
     // «هنوز درست است» is said about the text she read
     const read = body(req).expectedUpdatedAt;

@@ -10,15 +10,15 @@ import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 
 export function registerThreadsRoutes(ctx: RouteContext): void {
-  const { repo, ai, router, scopeOf, body, wrapAsync, deps } = ctx;
-  router.post('/workspaces/:wid/threads/:nodeId/turn', wrapAsync(async (req, res, store) => {
+  const { repo, ai, on, scopeOf, body, wrapAsync, deps } = ctx;
+  on('POST /workspaces/:wid/threads/:nodeId/turn', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     if (!deps.sourceFor) throw new RepoError('invalid', 'منبع Context برای گفتگوی متمرکز تنظیم نشده است.');
     const node = repo.listNodes(s).find((n) => n.id === req.params.nodeId);
     if (!node) throw new RepoError('not_found', 'بخش پیدا نشد.');
     const message = String(body(req).message ?? '').trim();
     if (!message) throw new RepoError('invalid', 'پیام خالی است.');
-    const history = (Array.isArray(body(req).history) ? body(req).history : []).filter((m: any) => m && typeof m.content === 'string').map((m: any) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
+    const history = (body(req).history ?? []).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
     const ctx = deps.sourceFor(s.userId).forChat(s.workspaceId, { scopeNodeId: node.id, message, threadOnly: true });
     const ctl = new AbortController();
     res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });
@@ -37,11 +37,11 @@ export function registerThreadsRoutes(ctx: RouteContext): void {
   }));
 
   /** end of the thread: a short summary is saved as a note on the node (notes are never injected into the model) */
-  router.post('/workspaces/:wid/threads/:nodeId/finish', wrapAsync(async (req, res, store) => {
+  on('POST /workspaces/:wid/threads/:nodeId/finish', wrapAsync(async (req, res, store) => {
     const s = scopeOf(req);
     const node = repo.listNodes(s).find((n) => n.id === req.params.nodeId);
     if (!node) throw new RepoError('not_found', 'بخش پیدا نشد.');
-    const transcript = (Array.isArray(body(req).transcript) ? body(req).transcript : []).filter((m: any) => m && typeof m.content === 'string').map((m: any) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
+    const transcript = body(req).transcript.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
     if (!transcript.length) throw new RepoError('invalid', 'گفتگویی برای خلاصه کردن نیست.');
     const ctl = new AbortController();
     res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });

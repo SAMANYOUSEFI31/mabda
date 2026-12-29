@@ -503,8 +503,8 @@ test('a route that waits outside stores through `store`, so its act is remembere
   const NO_KEY = ['/bootstrap', '/demo/life/reset', '/workspaces/:wid/imports/parse', '/workspaces/:wid/memory/document/preview'];
   const dir = new URL('./routes/', import.meta.url);
   const bare: string[] = [];
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) for (const part of readFileSync(new URL(f, dir), 'utf8').split(/\n(?= {2}router\.)/)) {
-    const path = /^ {2}router\.\w+\('([^']+)'.*wrapAsync\(async/.exec(part)?.[1];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) for (const part of readFileSync(new URL(f, dir), 'utf8').split(/\n(?= {2}on\()/)) {
+    const path = /^ {2}on\('\w+ ([^']+)'.*wrapAsync\(async/.exec(part)?.[1];
     if (path && !/\bstore\(|, store\)/.test(part)) bare.push(path);
     if (path) assert.ok(!part.includes('repo.transaction('), `${path}: a transaction beside \`store\` does not remember the act`);
   }
@@ -522,4 +522,48 @@ test('a group is weighed once: labelling many items does not weigh the whole spa
   repo.listObjects = ((...a: Parameters<typeof list>) => { whole++; return list(...a); }) as typeof repo.listObjects;
   const cost = (k: number) => { whole = 0; repo.withImpact(S, () => { for (const id of ids.slice(0, k)) repo.updateObject(S, id, { facets: [`ب${whole}${k}`] }); return null; }); return whole; };
   try { const one = cost(1), all = cost(12); assert.ok(one > 0); assert.ok(all - one <= 11, `one item reads the space ${one} times, twelve ${all}`); } finally { db.close(); }
+});
+
+/** each field of what the page sends, once left out and once of another kind */
+const spoilt = (body: Record<string, unknown>): Array<[string, Record<string, unknown>]> => Object.keys(body).flatMap((k) => {
+  const { [k]: was, ...rest } = body;
+  const wrong = [null, 7, 'x', [7], { x: 1 }].filter((v) => (Array.isArray(v) ? 'list' : v === null ? 'null' : typeof v) !== (Array.isArray(was) ? 'list' : typeof was));
+  return [[`بی ${k}`, rest], ...wrong.map((v): [string, Record<string, unknown>] => [`${k}: ${JSON.stringify(v)}`, { ...body, [k]: v }])];
+});
+test('a request that lost a field or carries another kind of thing is a refusal, never a fault, and a refusal stores nothing (§۱۵۶)', async () => {
+  const quiet = console.error; console.error = () => undefined;
+  const wrong: string[] = [];
+  try {
+    for (const [name, prepare] of Object.entries({ ...ACTS, ...LOOKS })) {
+      const t = await boot();
+      const [, , sample] = prepare(t);
+      if (sample && !(sample instanceof FormData)) for (const i of spoilt(sample as Record<string, unknown>).keys()) {
+        const [method, path, body] = prepare(t);
+        const [what, sent] = spoilt(body as Record<string, unknown>)[i] ?? [];
+        if (!sent) continue;
+        const before = dump(t.db);
+        const r = await t.call(method, path, sent);
+        if (r.status >= 500) wrong.push(`${name} | ${what}: ${r.status}`);
+        else if (r.status >= 400 && JSON.stringify(before) !== JSON.stringify(dump(t.db))) wrong.push(`${name} | ${what}: refused, but something was stored`);
+        if (r.status < 400 && /^(DELETE \/workspaces\/ws_studio$|POST \/account)/.test(`${method} ${path}`)) break;
+      }
+      t.close();
+    }
+  } finally { console.error = quiet; }
+  assert.deepEqual(wrong, []);
+});
+test('a request the table turns away is reported by its act and its field, never by what stood in it, also from inside a list (§۱۵۶)', async () => {
+  const quiet = console.error; console.error = () => undefined;
+  const t = await boot();
+  try {
+    const at = '/workspaces/ws_studio';
+    const alone = await t.call('PATCH', `${at}/notes/n1`, { content: { secret: 'راز من' } });
+    const listed = await t.call('POST', `${at}/together`, { acts: [{ method: 'POST', path: '/notes', body: { nodeId: 'x', content: ['راز من'] } }] });
+    for (const r of [alone, listed]) { assert.equal(r.status, 400); assert.match(r.json.error.message, /ذخیره نشد.*کپی.*صفحه را تازه کن/); }
+    assert.equal(listed.json.error.act, 0);
+    assert.equal((await t.call('POST', `${at}/objects/arrange`, { items: [{ id: ['راز من'] }] })).status, 400);
+    const said = t.db.prepare('SELECT * FROM client_errors').all() as Array<{ message: string }>;
+    assert.deepEqual(said.map((r) => r.message).sort(), ['PATCH request of another shape: content', 'POST request of another shape: content', 'POST request of another shape: items_id']);
+    assert.doesNotMatch(JSON.stringify(said), /راز/);
+  } finally { console.error = quiet; t.close(); }
 });

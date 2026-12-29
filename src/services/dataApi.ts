@@ -9,34 +9,9 @@ import type {
 } from '../types';
 import type { ImportParseResult, PackInfo, CostReportRowInfo, UsageInfo, CoachQuota, CoachResultInfo, FileChargeInfo, FileQuotaInfo, ImpactInfo, ProcessedFile, WorkspaceState } from '../types/state';
 import { KINDS_VERSION } from '../core/kinds';
+import { addressOf, type ActName, type Answered, type ParamsOf, type PurgePicks, type Sent, type Together } from '../core/contract';
 /** one item of a group that is labelled or moved together: only its place and labels, from the copy she saw */
 export interface ArrangeItem { id: string; facets?: string[] | null; nodeId?: string; alsoIn?: string[] | null; expectedUpdatedAt?: string }
-/** what she ticked: the places that lose the words too */
-export type PurgePicks = Record<'notes' | 'thoughts' | 'sessions' | 'deliverables' | 'items', string[]>;
-/** what an erase for good would touch (server/db/removal.ts → purgeImpact) */
-export interface PurgeImpactInfo {
-  title: string; status: string; versions: number; changes: number; relationships: number;
-  /** its monitor and every number go with it */
-  monitor: { numbers: number } | null;
-  usedIn: Array<{ id: string; title: string }>;
-  /** thoughts that were only ABOUT it or became it: they stay and say «منبع حذف‌شده» */
-  pointers: { thoughtsAbout: number; thoughtsConverted: number };
-  /** where else its words are (server/db/purgeCopies.ts). `sure` = ticked from the start: only these words would go */
-  copies: {
-    notes: Array<{ id: string; nodeLabel: string; lines: number; earlier: number; sure: boolean }>;
-    /** `origin`: the living item it became, whose quote of it goes with it */
-    thoughts: Array<{ id: string; nodeLabel: string; status: string; sure: boolean; origin?: string }>;
-    sessions: Array<{ id: string; title: string }>;
-    /** `now`: today's text says it, so the whole output goes; else only its earlier versions lose the lines */
-    deliverables: Array<{ id: string; title: string; now: boolean; earlier: number; sure: boolean }>;
-    /** other items that say it only in their past */
-    items: Array<{ id: string; title: string }>;
-    files: Array<{ id: string; name: string }>;
-    stays: Array<{ kind: 'item' | 'template' | 'request' | 'section' | 'number' | 'record'; name?: string }>;
-  };
-  /** the mark of what she was shown: sent back with the last press, so nothing newer than it is erased */
-  seen: string;
-}
 import type { UsageSummary } from '../types/ai';
 import { getUserId } from './apiClient';
 import { SIGNED_OUT_EVENT } from './session';
@@ -133,6 +108,18 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
   }
 }
 
+type AskOptions = CallOptions & { query?: string };
+/**
+ * A request under its name in the contract (src/core/contract.ts): what is sent and what is answered are that row's, the same row the
+ * server answers under. This file only says which of them each act of the page is.
+ */
+function ask<K extends ActName>(name: K, params: ParamsOf<K>, ...rest: object extends Sent<K> ? [sent?: Sent<K>, opts?: AskOptions] : [sent: Sent<K>, opts?: AskOptions]): Promise<Answered<K>> {
+  const [sent, { query, ...opts } = {} as AskOptions] = rest;
+  const { method, path } = addressOf(name, params);
+  const empty = sent === undefined || (!(sent instanceof FormData) && Object.keys(sent as object).length === 0);
+  return call<Answered<K>>(method, query ? `${path}?${query}` : path, !empty ? sent : method === 'GET' || method === 'DELETE' ? undefined : {}, {}, opts);
+}
+
 async function send<T>(method: string, path: string, body: unknown, extraHeaders: Record<string, string>, opts: CallOptions): Promise<T> {
   const ms = opts.timeoutMs ?? (body instanceof FormData || DOCUMENT_PATH.test(path) ? REQUEST_TIMEOUT_MS.document : REQUEST_TIMEOUT_MS.normal);
   const g = deadline(ms, opts.signal);
@@ -184,8 +171,6 @@ async function send<T>(method: string, path: string, body: unknown, extraHeaders
 let writingDown: Array<{ method: string; path: string; body?: unknown }> | undefined;
 /** `name`: what she calls this one, said if it is the one that could not be stored. Gives the id of what it will make, for the acts after it */
 export type AddAct = (name: string, act: () => Promise<unknown>) => (made: 'object' | 'metric' | 'note') => string;
-/** what each act answered with, in order */
-export type Together = { acts: Array<{ object?: ContextObject; note?: Note; metric?: import('../types').Metric; undoId?: string }>; impact: ImpactInfo };
 
 async function together(workspaceId: string, write: (add: AddAct) => void): Promise<Together> {
   const names: string[] = [];
@@ -204,7 +189,7 @@ async function together(workspaceId: string, write: (add: AddAct) => void): Prom
     return (what) => { const id = clientId('made'); made.set(id, [at, what]); return id; };
   });
   if (!list.length) return { acts: [], impact: { count: 0, items: [], assets: [] } };
-  try { return await call<Together>('POST', `${ws(workspaceId)}/together`, { acts: list }); } catch (e) {
+  try { return await ask('POST /workspaces/:wid/together', { wid: workspaceId }, { acts: list }); } catch (e) {
     if (!(e instanceof DataApiError) || e.act === undefined || list.length < 2) throw e;
     throw new DataApiError(`«${names[e.act]}»: ${e.message} ${NONE_STORED}`, e.status, e.retryable, e.code, e.outcome, e.act, e.question);
   }
@@ -245,11 +230,6 @@ export function clearLegacyData(workspaceIds: string[]) {
   for (const id of workspaceIds) localStorage.removeItem(`mabda_chat_sessions_${id}`);
 }
 
-/**
- * An act whose answer is only that it was stored. The lists of the space are never read from an answer: what an act did comes with every
- * one of them alike (`changed`, docs/decisions §۱۵۵), so no type here names a list, and none can be written into the page by hand.
- */
-export type Stored = object;
 export type TesterGroup = 'tester' | 'internal' | 'assisted';
 export interface PersonInfo { id: string; name: string; role: 'tester'; group?: TesterGroup; createdAt: string; disabledAt?: string; lastSeenAt?: string; consentedAt?: string; consentVersion?: number; hasLink: boolean; /** masked (0912•••6789) */ phone?: string; hasPassword?: boolean; joinedVia?: 'invite' | 'signup' }
 export interface ErrorReportInfo { id: string; userId: string; source: 'client' | 'server'; name: string; message: string; stack?: string; path?: string; createdAt: string }
@@ -286,190 +266,171 @@ export const dataApi = {
   /** BETA-01: the whole workspace as one file (server/db/workspaceBackup.ts); a link, so the browser saves it itself */
   backupUrl: (id: string) => `/api${ws(id)}/backup`,
   /** a backup file comes back as a NEW workspace next to the others (never over one) */
-  restoreBackup: (backup: unknown) => call<{ workspace: Workspace; workspaces: Workspace[] }>('POST', '/backup/restore', { backup }, {}, { timeoutMs: REQUEST_TIMEOUT_MS.document }),
+  restoreBackup: (backup: unknown) => ask('POST /backup/restore', {}, { backup }, { timeoutMs: REQUEST_TIMEOUT_MS.document }),
   async bootstrap(): Promise<Workspace[]> {
     const legacy = readLegacyData();
-    const r = await call<{ workspaces: Workspace[]; imported: unknown }>('POST', '/bootstrap', legacy ? { legacy } : {});
+    const r = await ask('POST /bootstrap', {}, legacy ? { legacy } : {});
     if (legacy && r.imported && !(r.imported as { skipped?: boolean }).skipped) clearLegacyData(legacy.workspaces?.map((w) => w.id) ?? []);
     else if (legacy && (r.imported as { skipped?: boolean } | null)?.skipped) clearLegacyData(legacy.workspaces?.map((w) => w.id) ?? []);
     return r.workspaces;
   },
-  state: (id: string) => call<WorkspaceState>('GET', `${ws(id)}/state`),
-  saveWorkspace: (w: Workspace) => call<Workspace>('PUT', ws(w.id), w),
+  state: (id: string) => ask('GET /workspaces/:wid/state', { wid: id }),
+  saveWorkspace: (w: Workspace) => ask('PUT /workspaces/:wid', { wid: w.id }, w),
 
-  createNodeFromItems: (id: string, input: { parentId?: string; label: string; notes: string[]; thoughts: string[]; objects: string[] }) => call<{ node: TreeNode; moved: number }>('POST', `${ws(id)}/nodes/from-items`, input),
-  createNode: (id: string, input: { parentId?: string; label: string; description?: string }) => call<{ node: TreeNode }>('POST', `${ws(id)}/nodes`, input),
-  renameNode: (id: string, nodeId: string, patch: { label?: string; description?: string; expectedLabel?: string; expectedDescription?: string }) => call<Stored>('PATCH', `${ws(id)}/nodes/${nodeId}`, patch),
-  moveNode: (id: string, nodeId: string, parentId: string, index?: number, reason?: string) => call<Stored>('POST', `${ws(id)}/nodes/${nodeId}/move`, { parentId, index, ...(reason ? { reason } : {}) }),
+  createNodeFromItems: (id: string, input: Sent<'POST /workspaces/:wid/nodes/from-items'>) => ask('POST /workspaces/:wid/nodes/from-items', { wid: id }, input),
+  createNode: (id: string, input: Sent<'POST /workspaces/:wid/nodes'>) => ask('POST /workspaces/:wid/nodes', { wid: id }, input),
+  renameNode: (id: string, nodeId: string, patch: Sent<'PATCH /workspaces/:wid/nodes/:id'>) => ask('PATCH /workspaces/:wid/nodes/:id', { wid: id, id: nodeId }, patch),
+  moveNode: (id: string, nodeId: string, parentId: string, index?: number, reason?: string) => ask('POST /workspaces/:wid/nodes/:id/move', { wid: id, id: nodeId }, { parentId, index, ...(reason ? { reason } : {}) }),
   deleteNode: (id: string, nodeId: string, transferTo?: string, mode: 'move' | 'archive' = 'move') =>
-    call<{ removal: { id: string; label: string } }>('DELETE', `${ws(id)}/nodes/${nodeId}?mode=${mode}${transferTo ? `&transferTo=${encodeURIComponent(transferTo)}` : ''}`),
+    ask('DELETE /workspaces/:wid/nodes/:id', { wid: id, id: nodeId }, {}, { query: `mode=${mode}${transferTo ? `&transferTo=${encodeURIComponent(transferTo)}` : ''}` }),
   /** «واگرد»: a node removal is undone on the server (the sections, what moved, what was archived) */
-  undoRemoval: (id: string, removalId: string) => call<Stored>('POST', `${ws(id)}/removals/${removalId}/undo`, {}),
-  dismissRemoval: (id: string, removalId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/removals/${removalId}`),
-  archive: (id: string) => call<{ objects: ContextObject[]; restoreTo?: Record<string, string>; supersededBy?: Record<string, { id: string; title: string; active: boolean; /** «برگرداندن» puts the old text as a draft on it (a version), else it comes back as a suggestion */ draft?: boolean }>; removals: Array<{ id: string; kind: string; label: string; createdAt: string }>; deliverables: GeneratedDeliverable[] }>('GET', `${ws(id)}/archive`),
-  restoreObject: (id: string, objectId: string, nodeId?: string) => call<{ object: ContextObject; /** what she got back: the item as a truth or a suggestion, or its old text as a draft on the truth in force */ as: 'truth' | 'proposal' | 'draft'; impact: ImpactInfo }>('POST', `${ws(id)}/objects/${objectId}/restore`, nodeId ? { nodeId } : {}),
-  purgeImpact: (id: string, objectId: string) => call<{ impact: PurgeImpactInfo }>('GET', `${ws(id)}/objects/${objectId}/purge-impact`),
-  purgeObject: (id: string, objectId: string, copies: PurgePicks, seen: string) =>
-    call<{ purged: string; scrubbed: Record<keyof PurgePicks, number> }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies, seen }),
-  archiveDeliverable: (id: string, did: string) => call<Stored>('POST', `${ws(id)}/deliverables/${did}/archive`, {}),
-  restoreDeliverable: (id: string, did: string) => call<Stored>('POST', `${ws(id)}/deliverables/${did}/restore`, {}),
+  undoRemoval: (id: string, removalId: string) => ask('POST /workspaces/:wid/removals/:id/undo', { wid: id, id: removalId }),
+  dismissRemoval: (id: string, removalId: string) => ask('DELETE /workspaces/:wid/removals/:id', { wid: id, id: removalId }),
+  archive: (id: string) => ask('GET /workspaces/:wid/archive', { wid: id }),
+  restoreObject: (id: string, objectId: string, nodeId?: string) => ask('POST /workspaces/:wid/objects/:id/restore', { wid: id, id: objectId }, nodeId ? { nodeId } : {}),
+  purgeImpact: (id: string, objectId: string) => ask('GET /workspaces/:wid/objects/:id/purge-impact', { wid: id, id: objectId }),
+  purgeObject: (id: string, objectId: string, copies: PurgePicks, seen: string) => ask('DELETE /workspaces/:wid/objects/:id/permanent', { wid: id, id: objectId }, { confirm: true, copies, seen }),
+  archiveDeliverable: (id: string, did: string) => ask('POST /workspaces/:wid/deliverables/:id/archive', { wid: id, id: did }),
+  restoreDeliverable: (id: string, did: string) => ask('POST /workspaces/:wid/deliverables/:id/restore', { wid: id, id: did }),
   /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */
-  textVersions: (id: string, kind: TextOwner, ownerId: string) => call<{ versions: TextVersion[] }>('GET', `${ws(id)}/versions/${kind}/${ownerId}`),
-  clearTextVersions: (id: string, kind: TextOwner, ownerId: string) => call<{ versions: TextVersion[] }>('DELETE', `${ws(id)}/versions/${kind}/${ownerId}`),
-  putTextVersionsBack: (id: string, kind: TextOwner, ownerId: string, versions: TextVersion[]) => call<{ versions: TextVersion[] }>('POST', `${ws(id)}/versions/${kind}/${ownerId}`, { versions }),
-  deleteDeliverable: (id: string, did: string) => call<{ versions: TextVersion[] }>('DELETE', `${ws(id)}/deliverables/${did}`),
-  archiveWorkspace: (id: string, archive: boolean) => call<{ workspaces: Workspace[] }>('POST', `${ws(id)}/archive`, { archive }),
-  deleteWorkspace: (id: string, confirmName?: string) => call<{ removed: number; workspaces: Workspace[] }>('DELETE', ws(id), { confirmName }),
+  textVersions: (id: string, kind: TextOwner, ownerId: string) => ask('GET /workspaces/:wid/versions/:kind/:id', { wid: id, kind, id: ownerId }),
+  clearTextVersions: (id: string, kind: TextOwner, ownerId: string) => ask('DELETE /workspaces/:wid/versions/:kind/:id', { wid: id, kind, id: ownerId }),
+  putTextVersionsBack: (id: string, kind: TextOwner, ownerId: string, versions: TextVersion[]) => ask('POST /workspaces/:wid/versions/:kind/:id', { wid: id, kind, id: ownerId }, { versions }),
+  deleteDeliverable: (id: string, did: string) => ask('DELETE /workspaces/:wid/deliverables/:id', { wid: id, id: did }),
+  archiveWorkspace: (id: string, archive: boolean) => ask('POST /workspaces/:wid/archive', { wid: id }, { archive }),
+  deleteWorkspace: (id: string, confirmName?: string) => ask('DELETE /workspaces/:wid', { wid: id }, { confirmName }),
   /** «حذف همهٔ داده‌ها»: every row of this user in every table */
-  deleteAccountData: (confirm: string) => call<{ removed: number; workspaces: Workspace[] }>('POST', '/account/delete-all', { confirm }),
-  restoreNote: (id: string, note: Note, position?: { x?: number; y?: number }) => call<{ note: Note }>('POST', `${ws(id)}/notes/restore`, { note, position }),
-  restoreSavedPack: (id: string, pack: import('../types').SavedPack) => call<{ pack: import('../types').SavedPack }>('POST', `${ws(id)}/saved-packs/restore`, { pack }),
-  restoreTemplate: (id: string, template: { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string }) => call<{ templates: unknown[] }>('POST', `${ws(id)}/templates/restore`, { template }),
+  deleteAccountData: (confirm: string) => ask('POST /account/delete-all', {}, { confirm }),
+  restoreNote: (id: string, note: Note, position?: { x?: number; y?: number }) => ask('POST /workspaces/:wid/notes/restore', { wid: id }, { note, position }),
+  restoreSavedPack: (id: string, pack: import('../types').SavedPack) => ask('POST /workspaces/:wid/saved-packs/restore', { wid: id }, { pack }),
+  restoreTemplate: (id: string, template: { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string }) => ask('POST /workspaces/:wid/templates/restore', { wid: id }, { template }),
 
-  createObject: (id: string, input: { /** written with the item, in one act: what it rests on, and what rests on it */ dependsOn?: string[]; affects?: string[]; type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; assumption?: boolean; reviewBy?: string; record?: import('../types').DecisionRecord; facets?: string[]; examples?: import('../types').RedlineExample[]; observedOn?: string }) =>
-    call<{ object: ContextObject }>('POST', `${ws(id)}/objects`, input),
-  updateObject: (id: string, objectId: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey'>> & { reach?: ContextObject['reach'] | null; validUntil?: string | null; assumption?: boolean; reviewBy?: string | null; record?: import('../types').DecisionRecord | null; facets?: string[] | null; alsoIn?: string[] | null; examples?: import('../types').RedlineExample[] | null; reason?: string; asDraft?: boolean; expectedUpdatedAt?: string }) =>
-    call<{ object: ContextObject; impact: ImpactInfo }>('PATCH', `${ws(id)}/objects/${objectId}`, patch),
+  createObject: (id: string, input: Sent<'POST /workspaces/:wid/objects'>) => ask('POST /workspaces/:wid/objects', { wid: id }, input),
+  updateObject: (id: string, objectId: string, patch: Sent<'PATCH /workspaces/:wid/objects/:id'>) => ask('PATCH /workspaces/:wid/objects/:id', { wid: id, id: objectId }, patch),
   /** several items labelled or moved together: all or none (decisions §۱۱۳) */
-  arrangeObjects: (id: string, items: ArrangeItem[]) => call<{ objects: ContextObject[] }>('POST', `${ws(id)}/objects/arrange`, { items }),
+  arrangeObjects: (id: string, items: ArrangeItem[]) => ask('POST /workspaces/:wid/objects/arrange', { wid: id }, { items }),
   /** `expectedUpdatedAt`: the version whose draft she read; the server refuses without it */
-  approveDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject; impact: ImpactInfo }>('POST', `${ws(id)}/objects/${objectId}/draft/approve`, { expectedUpdatedAt }),
-  rejectDraft: (id: string, objectId: string, expectedUpdatedAt: string) => call<{ object: ContextObject }>('DELETE', `${ws(id)}/objects/${objectId}/draft`, { expectedUpdatedAt }),
+  approveDraft: (id: string, objectId: string, expectedUpdatedAt: string) => ask('POST /workspaces/:wid/objects/:id/draft/approve', { wid: id, id: objectId }, { expectedUpdatedAt }),
+  rejectDraft: (id: string, objectId: string, expectedUpdatedAt: string) => ask('DELETE /workspaces/:wid/objects/:id/draft', { wid: id, id: objectId }, { expectedUpdatedAt }),
 
   /** `as: 'note'`: written as a note, whatever its text looks like (without it the server reads it from the text) */
-  createNote: (id: string, nodeId: string, content: string, as?: 'note') => call<{ note: Note }>('POST', `${ws(id)}/notes`, { nodeId, content, ...(as ? { as } : {}) }),
-  updateNote: (id: string, noteId: string, content: string, expectedUpdatedAt?: string) => call<{ note: Note }>('PATCH', `${ws(id)}/notes/${noteId}`, { content, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
-  deleteNote: (id: string, noteId: string, removeThoughts = false) => call<{ ok: true; note?: Note; position?: { x?: number; y?: number }; keptThoughts: number; removedThoughts: number }>('DELETE', `${ws(id)}/notes/${noteId}${removeThoughts ? '?thoughts=remove' : ''}`),
-  extractDeliverable: (id: string, deliverableId: string) => call<{ created: ContextObject[]; found: number; skipped: number }>('POST', `${ws(id)}/deliverables/${deliverableId}/extract`, {}),
-  extractNote: (id: string, noteId: string) => call<{ created: ContextObject[]; usage: UsageSummary }>('POST', `${ws(id)}/notes/${noteId}/extract`, {}),
+  createNote: (id: string, nodeId: string, content: string, as?: 'note') => ask('POST /workspaces/:wid/notes', { wid: id }, { nodeId, content, ...(as ? { as } : {}) }),
+  updateNote: (id: string, noteId: string, content: string, expectedUpdatedAt?: string) => ask('PATCH /workspaces/:wid/notes/:id', { wid: id, id: noteId }, { content, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
+  deleteNote: (id: string, noteId: string, removeThoughts = false) => ask('DELETE /workspaces/:wid/notes/:id', { wid: id, id: noteId }, {}, { query: removeThoughts ? 'thoughts=remove' : '' }),
+  extractDeliverable: (id: string, deliverableId: string) => ask('POST /workspaces/:wid/deliverables/:id/extract', { wid: id, id: deliverableId }),
+  extractNote: (id: string, noteId: string) => ask('POST /workspaces/:wid/notes/:id/extract', { wid: id, id: noteId }),
 
-  saveDeliverable: (id: string, d: GeneratedDeliverable & { versions?: TextVersion[] }, expectedUpdatedAt?: string) => call<{ deliverable: GeneratedDeliverable }>('PUT', `${ws(id)}/deliverables/${d.id}`, { ...d, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
-  addLedger: (id: string, e: LedgerEntry) => call<{ entry: LedgerEntry }>('POST', `${ws(id)}/ledger`, e),
-  saveSession: (id: string, s: ChatSession) => call<{ session: ChatSession }>('PUT', `${ws(id)}/sessions/${s.id}`, s),
-  deleteSession: (id: string, sessionId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/sessions/${sessionId}`),
-  saveSpec: (id: string, s: WorkstreamSpec) => call<{ spec: WorkstreamSpec }>('PUT', `${ws(id)}/specs/${s.id}`, s),
+  saveDeliverable: (id: string, d: GeneratedDeliverable & { versions?: TextVersion[] }, expectedUpdatedAt?: string) => ask('PUT /workspaces/:wid/deliverables/:id', { wid: id, id: d.id }, { ...d, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
+  addLedger: (id: string, e: LedgerEntry) => ask('POST /workspaces/:wid/ledger', { wid: id }, e),
+  saveSession: (id: string, s: ChatSession) => ask('PUT /workspaces/:wid/sessions/:id', { wid: id, id: s.id }, s),
+  deleteSession: (id: string, sessionId: string) => ask('DELETE /workspaces/:wid/sessions/:id', { wid: id, id: sessionId }),
+  saveSpec: (id: string, s: WorkstreamSpec) => ask('PUT /workspaces/:wid/specs/:id', { wid: id, id: s.id }, s),
 
-  judgeAmbiguity: (id: string, objectIds: string[]) => call<Stored>('POST', `${ws(id)}/gap/judge`, { objectIds }),
-  judgeContradictions: (id: string, objectIds?: string[]) => call<{ judged: number; limited: boolean }>('POST', `${ws(id)}/contradictions/judge`, objectIds ? { objectIds } : {}),
-  resolveContradiction: (id: string, input: { aId: string; bId: string; action: 'keep'; keepId: string } | { aId: string; bId: string; action: 'separate'; moveId: string; nodeId: string } | { aId: string; bId: string; action: 'unseparate'; moveId: string; nodeId: string; removeException?: boolean; previous?: { conflict: boolean; reason: string } } | { aId: string; bId: string; action: 'unkeep'; undoId: string }) =>
-    call<{ impact: ImpactInfo; undoId?: string; exception?: { byId: string; targetId: string; added: boolean } }>('POST', `${ws(id)}/contradictions/resolve`, input),
-  changeLog: (id: string, f: { objectId?: string } = {}) => call<{ changes: import('../types').ContextChange[] }>('GET', `${ws(id)}/changes/log${f.objectId ? `?objectId=${encodeURIComponent(f.objectId)}` : ''}`),
-  replaceWith: (id: string, proposalId: string, input: { replacesId: string; reason?: string; expectedUpdatedAt?: string; expectedProposalUpdatedAt?: string }) =>
-    call<{ impact: ImpactInfo }>('POST', `${ws(id)}/objects/${proposalId}/replace`, input),
-  resetDemo: () => call<{ workspaces: Workspace[]; workspaceId: string }>('POST', '/demo/reset', {}),
-  canvasMove: (id: string, input: { objectId: string; lane: string; nodeId?: string; beforeId?: string; afterId?: string; reason?: string; confirmBackward?: boolean }) => call<{ object?: ContextObject }>('POST', `${ws(id)}/canvas/decisions/move`, input),
-  canvasReset: (id: string) => call<Stored>('POST', `${ws(id)}/canvas/decisions/reset`, {}),
-  canvasConnect: (id: string, input: { fromId: string; toId: string; type: 'depends_on' | 'supersedes'; reason?: string; confirmed?: boolean }) => call<Stored>('POST', `${ws(id)}/canvas/connect`, input),
-  freeNoteCreate: (id: string, input: { content: string; x: number; y: number; nodeId?: string }) => call<{ note: Note }>('POST', `${ws(id)}/canvas/free/notes`, input),
-  noteMoveNode: (id: string, noteId: string, nodeId: string) => call<{ note: import('../types').Note }>('POST', `${ws(id)}/notes/${noteId}/move-node`, { nodeId }),
-  freeNoteMove: (id: string, noteId: string, x: number, y: number) => call<Stored>('PUT', `${ws(id)}/canvas/free/items/${noteId}`, { x, y }),
-  freeObjectPlace: (id: string, objectId: string, x: number, y: number) => call<Stored>('PUT', `${ws(id)}/canvas/free/objects/${objectId}`, { x, y }),
-  freeObjectRemove: (id: string, objectId: string) => call<Stored>('DELETE', `${ws(id)}/canvas/free/objects/${objectId}`),
-  freeReset: (id: string) => call<Stored>('POST', `${ws(id)}/canvas/free/reset`, {}),
-  freeNoteToKnowledge: (id: string, noteId: string, type: ContextType) => call<{ object: ContextObject }>('POST', `${ws(id)}/canvas/free/notes/${noteId}/to-knowledge`, { type }),
-  setOverride: (id: string, objectId: string, targetId: string, reason: string) => call<Stored>('POST', `${ws(id)}/objects/${objectId}/overrides`, { targetId, reason }),
-  removeOverride: (id: string, objectId: string, targetId: string, reason?: string) => call<Stored>('POST', `${ws(id)}/objects/${objectId}/overrides/remove`, { targetId, reason }),
+  judgeAmbiguity: (id: string, objectIds: string[]) => ask('POST /workspaces/:wid/gap/judge', { wid: id }, { objectIds }),
+  judgeContradictions: (id: string, objectIds?: string[]) => ask('POST /workspaces/:wid/contradictions/judge', { wid: id }, objectIds ? { objectIds } : {}),
+  resolveContradiction: (id: string, input: Sent<'POST /workspaces/:wid/contradictions/resolve'>) => ask('POST /workspaces/:wid/contradictions/resolve', { wid: id }, input),
+  changeLog: (id: string, f: { objectId?: string } = {}) => ask('GET /workspaces/:wid/changes/log', { wid: id }, {}, { query: f.objectId ? `objectId=${encodeURIComponent(f.objectId)}` : '' }),
+  replaceWith: (id: string, proposalId: string, input: Sent<'POST /workspaces/:wid/objects/:id/replace'>) => ask('POST /workspaces/:wid/objects/:id/replace', { wid: id, id: proposalId }, input),
+  resetDemo: () => ask('POST /demo/reset', {}),
+  canvasMove: (id: string, input: Sent<'POST /workspaces/:wid/canvas/decisions/move'>) => ask('POST /workspaces/:wid/canvas/decisions/move', { wid: id }, input),
+  canvasReset: (id: string) => ask('POST /workspaces/:wid/canvas/decisions/reset', { wid: id }),
+  canvasConnect: (id: string, input: Sent<'POST /workspaces/:wid/canvas/connect'>) => ask('POST /workspaces/:wid/canvas/connect', { wid: id }, input),
+  freeNoteCreate: (id: string, input: Sent<'POST /workspaces/:wid/canvas/free/notes'>) => ask('POST /workspaces/:wid/canvas/free/notes', { wid: id }, input),
+  noteMoveNode: (id: string, noteId: string, nodeId: string) => ask('POST /workspaces/:wid/notes/:id/move-node', { wid: id, id: noteId }, { nodeId }),
+  freeNoteMove: (id: string, noteId: string, x: number, y: number) => ask('PUT /workspaces/:wid/canvas/free/items/:id', { wid: id, id: noteId }, { x, y }),
+  freeObjectPlace: (id: string, objectId: string, x: number, y: number) => ask('PUT /workspaces/:wid/canvas/free/objects/:id', { wid: id, id: objectId }, { x, y }),
+  freeObjectRemove: (id: string, objectId: string) => ask('DELETE /workspaces/:wid/canvas/free/objects/:id', { wid: id, id: objectId }),
+  freeReset: (id: string) => ask('POST /workspaces/:wid/canvas/free/reset', { wid: id }),
+  freeNoteToKnowledge: (id: string, noteId: string, type: ContextType) => ask('POST /workspaces/:wid/canvas/free/notes/:id/to-knowledge', { wid: id, id: noteId }, { type }),
+  setOverride: (id: string, objectId: string, targetId: string, reason: string) => ask('POST /workspaces/:wid/objects/:id/overrides', { wid: id, id: objectId }, { targetId, reason }),
+  removeOverride: (id: string, objectId: string, targetId: string, reason?: string) => ask('POST /workspaces/:wid/objects/:id/overrides/remove', { wid: id, id: objectId }, { targetId, reason }),
   /** «واگرد» of «به حقیقت»: the just-made truth goes as if never made; its thought is open again (decisions §۶۴) */
   /** `linked`: the links the same form wrote with the item, so they are not «something since» */
-  undoCreate: (id: string, objectId: string, linked?: string[]) => call<Stored>('POST', `${ws(id)}/objects/${objectId}/undo-create`, linked?.length ? { linked } : {}),
-  convertThinkingItem: (id: string, thoughtId: string, type: ContextObject['type'], /** what the form says, when she went through it */ form?: Partial<import('../types').ContextDraft>, ties?: { dependsOn: string[]; affects: string[] }) => call<{ object: ContextObject }>('POST', `${ws(id)}/thoughts/${thoughtId}/promote`, { type, ...(form ? { form } : {}), ...ties }),
-  reviseThought: (id: string, thoughtId: string, text: string, expectedUpdatedAt?: string, nodeId?: string, facets?: string[]) => call<{ thought: import('../types').Thought; revisions: import('../types').ThoughtRevision[]; note?: Note }>('POST', `${ws(id)}/thoughts/${thoughtId}/revise`, { text, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(nodeId !== undefined ? { nodeId } : {}), ...(facets ? { facets } : {}) }),
+  undoCreate: (id: string, objectId: string, linked?: string[]) => ask('POST /workspaces/:wid/objects/:id/undo-create', { wid: id, id: objectId }, linked?.length ? { linked } : {}),
+  convertThinkingItem: (id: string, thoughtId: string, type: ContextObject['type'], /** what the form says, when she went through it */ form?: Partial<import('../types').ContextDraft>, ties?: { dependsOn: string[]; affects: string[] }) => ask('POST /workspaces/:wid/thoughts/:id/promote', { wid: id, id: thoughtId }, { type, ...(form ? { form } : {}), ...ties }),
+  reviseThought: (id: string, thoughtId: string, text: string, expectedUpdatedAt?: string, nodeId?: string, facets?: string[]) => ask('POST /workspaces/:wid/thoughts/:id/revise', { wid: id, id: thoughtId }, { text, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(nodeId !== undefined ? { nodeId } : {}), ...(facets ? { facets } : {}) }),
   /** an assumption: «رویش کار می‌کنم» on / off, or its review date (docs/decisions §۵۸) */
-  setAssumptionWork: (id: string, thoughtId: string, input: { working?: boolean; reviewBy?: string | null }) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/working`, input),
+  setAssumptionWork: (id: string, thoughtId: string, input: Sent<'POST /workspaces/:wid/thoughts/:id/working'>) => ask('POST /workspaces/:wid/thoughts/:id/working', { wid: id, id: thoughtId }, input),
   /** the review of an assumption: «درست بود» (a fact), «غلط بود» (closed), «هنوز زود است» (a new date) */
-  reviewAssumption: (id: string, thoughtId: string, input: { verdict: 'right' | 'wrong' | 'later'; note?: string; reviewBy?: string }) => call<{ thought: import('../types').Thought; object?: ContextObject }>('POST', `${ws(id)}/thoughts/${thoughtId}/review`, input),
-  reclassifyThought: (id: string, thoughtId: string, kind: import('../types').ThoughtKind | null) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/reclassify`, { kind }),
-  deriveThought: (id: string, input: { parentIds: string[]; nodeId: string; kind: import('../types').ThoughtKind | null; text: string }) => call<{ thought: import('../types').Thought; derivedFrom: string[] }>('POST', `${ws(id)}/thoughts/derive`, input),
-  thoughtHistory: (id: string, thoughtId: string) => call<import('../types').ThoughtHistoryReport>('GET', `${ws(id)}/thoughts/${thoughtId}/history`),
-  updateThoughtAbout: (id: string, thoughtId: string, targets: Array<{ kind: 'object' | 'node'; id: string }>) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/about`, { targets }),
-  splitThought: (id: string, thoughtId: string, children: Array<{ text: string; kind: import('../types').ThoughtKind; nodeId?: string }>) => call<{ parent: import('../types').Thought; children: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/split`, { children }),
+  reviewAssumption: (id: string, thoughtId: string, input: Sent<'POST /workspaces/:wid/thoughts/:id/review'>) => ask('POST /workspaces/:wid/thoughts/:id/review', { wid: id, id: thoughtId }, input),
+  reclassifyThought: (id: string, thoughtId: string, kind: import('../types').ThoughtKind | null) => ask('POST /workspaces/:wid/thoughts/:id/reclassify', { wid: id, id: thoughtId }, { kind }),
+  deriveThought: (id: string, input: Sent<'POST /workspaces/:wid/thoughts/derive'>) => ask('POST /workspaces/:wid/thoughts/derive', { wid: id }, input),
+  thoughtHistory: (id: string, thoughtId: string) => ask('GET /workspaces/:wid/thoughts/:id/history', { wid: id, id: thoughtId }),
+  updateThoughtAbout: (id: string, thoughtId: string, targets: Array<{ kind: 'object' | 'node'; id: string }>) => ask('POST /workspaces/:wid/thoughts/:id/about', { wid: id, id: thoughtId }, { targets }),
+  splitThought: (id: string, thoughtId: string, children: Array<{ text: string; kind: import('../types').ThoughtKind; nodeId?: string }>) => ask('POST /workspaces/:wid/thoughts/:id/split', { wid: id, id: thoughtId }, { children }),
   /** what an open decision rests on: the same relation as an item's (§۱۱۴) */
-  setThoughtDependencies: (id: string, thoughtId: string, dependsOn: string[], expectedDependsOn?: string[]) => call<Stored>('PUT', `${ws(id)}/thoughts/${thoughtId}/dependencies`, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
-  anchorDecisionNote: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; note?: import('../types').Note }>('POST', `${ws(id)}/thoughts/${thoughtId}/decision-note`, {}),
-  noteToThought: (id: string, noteId: string) => call<{ note: Note; was: Note; thought: import('../types').Thought }>('POST', `${ws(id)}/notes/${noteId}/to-thought`, {}),
-  undoNoteToThought: (id: string, was: Note, thoughtId: string) => call<{ note: Note }>('POST', `${ws(id)}/notes/${was.id}/to-thought/undo`, { note: was, thoughtId }),
-  keepThoughtAsNote: (id: string, thoughtId: string) => call<{ note: Note; thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/keep-as-note`, {}),
-  setAsideThought: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/set-aside`, {}),
-  reopenThought: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/reopen`, {}),
-  resolveThought: (id: string, thoughtId: string, resolution: { objectId?: string; nodeId?: string }) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/resolve`, resolution),
-  splitNote: (id: string, noteId: string) => call<{ created: TreeNode[] }>('POST', `${ws(id)}/notes/${noteId}/split`, {}),
-  noteOutcome: (id: string, objectId: string, text: string, verdict?: import('../types').ExpectationVerdict, asObservation = false) => call<{ change: import('../types').ContextChange; object?: ContextObject }>('POST', `${ws(id)}/objects/${objectId}/outcome`, { text, ...(verdict ? { verdict } : {}), ...(asObservation ? { asObservation: true } : {}) }),
-  createMetric: (id: string, m: { name?: string; unit: string; direction: import('../types').MetricDirection; target?: number; objectId?: string; cadence?: import('../types').MetricCadence }) => call<{ metric: import('../types').Metric }>('POST', `${ws(id)}/metrics`, m),
+  setThoughtDependencies: (id: string, thoughtId: string, dependsOn: string[], expectedDependsOn?: string[]) => ask('PUT /workspaces/:wid/thoughts/:id/dependencies', { wid: id, id: thoughtId }, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
+  anchorDecisionNote: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/decision-note', { wid: id, id: thoughtId }),
+  noteToThought: (id: string, noteId: string) => ask('POST /workspaces/:wid/notes/:id/to-thought', { wid: id, id: noteId }),
+  undoNoteToThought: (id: string, was: Note, thoughtId: string) => ask('POST /workspaces/:wid/notes/:id/to-thought/undo', { wid: id, id: was.id }, { note: was, thoughtId }),
+  keepThoughtAsNote: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/keep-as-note', { wid: id, id: thoughtId }),
+  setAsideThought: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/set-aside', { wid: id, id: thoughtId }),
+  reopenThought: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/reopen', { wid: id, id: thoughtId }),
+  resolveThought: (id: string, thoughtId: string, resolution: { objectId?: string; nodeId?: string }) => ask('POST /workspaces/:wid/thoughts/:id/resolve', { wid: id, id: thoughtId }, resolution),
+  splitNote: (id: string, noteId: string) => ask('POST /workspaces/:wid/notes/:id/split', { wid: id, id: noteId }),
+  noteOutcome: (id: string, objectId: string, text: string, verdict?: import('../types').ExpectationVerdict, asObservation = false) => ask('POST /workspaces/:wid/objects/:id/outcome', { wid: id, id: objectId }, { text, ...(verdict ? { verdict } : {}), ...(asObservation ? { asObservation: true } : {}) }),
+  createMetric: (id: string, m: Sent<'POST /workspaces/:wid/metrics'>) => ask('POST /workspaces/:wid/metrics', { wid: id }, m),
   /** «پایش»: change a monitor (unit, cadence, target …) or link a number made earlier to a truth (`objectId`) */
-  updateMetric: (id: string, metricId: string, m: { unit?: string; direction?: import('../types').MetricDirection; target?: number | null; objectId?: string; cadence?: import('../types').MetricCadence | null }) => call<{ metric: import('../types').Metric }>('PUT', `${ws(id)}/metrics/${metricId}`, m),
-  archiveMetric: (id: string, metricId: string) => call<Stored>('POST', `${ws(id)}/metrics/${metricId}/archive`, {}),
-  restoreMetric: (id: string, metricId: string) => call<Stored>('POST', `${ws(id)}/metrics/${metricId}/restore`, {}),
-  addMeasurement: (id: string, m: { metricId: string; value: number }) => call<{ measurement: import('../types').Measurement }>('POST', `${ws(id)}/measurements`, m),
-  addMeasurements: (id: string, entries: Array<{ metricId: string; value: number }>, at?: string) => call<Stored>('POST', `${ws(id)}/measurements/batch`, { entries, ...(at ? { at } : {}) }),
-  addMeasurementsCsv: (id: string, text: string) => call<{ added: number; errors: Array<{ line: number; text: string; reason: string }> }>('POST', `${ws(id)}/measurements/csv`, { text }),
-  confirmMeasurement: (id: string, measurementId: string) => call<Stored>('POST', `${ws(id)}/measurements/${measurementId}/confirm`, {}),
-  removeMeasurement: (id: string, measurementId: string) => call<Stored>('DELETE', `${ws(id)}/measurements/${measurementId}`),
-  restoreMeasurement: (id: string, measurement: import('../types').Measurement) => call<Stored>('POST', `${ws(id)}/measurements/restore`, { measurement }),
-  listSavedPacks: (id: string) => call<{ packs: Array<import('../types').SavedPack & { tokens: number; counts: Record<string, number> }> }>('GET', `${ws(id)}/saved-packs`),
-  createSavedPack: (id: string, p: { name: string; instruction: string; selection: import('../types').PackSelection; kind?: import('../core/aiRequest').RequestKind; template?: string }) => call<{ pack: import('../types').SavedPack }>('POST', `${ws(id)}/saved-packs`, p),
-  updateSavedPack: (id: string, packId: string, p: { name: string; instruction: string; selection: import('../types').PackSelection; kind?: import('../core/aiRequest').RequestKind; template?: string }) => call<{ pack: import('../types').SavedPack }>('PUT', `${ws(id)}/saved-packs/${packId}`, p),
-  deleteSavedPack: (id: string, packId: string) => call<{ ok: boolean; pack?: import('../types').SavedPack }>('DELETE', `${ws(id)}/saved-packs/${packId}`),
-  aiRequest: (id: string, input: { kind: import('../core/aiRequest').RequestKind; request: string; scopeNodeId?: string; scopeNodeIds?: string[]; withChildren?: boolean; facets?: string[]; tokenBudget?: number; extraIds?: string[]; excludeIds?: string[]; thoughtIds?: string[]; packId?: string; record?: boolean; replaces?: string }) => call<import('../core/aiRequest').AiRequestResult & { packId: string; recorded: boolean }>('POST', `${ws(id)}/ai-requests`, input),
-  renderSavedPack: (id: string, packId: string) => call<{ markdown: string; tokens: number; counts: Record<string, number>; explain: import('../core/scopeExplain').Explain }>('GET', `${ws(id)}/saved-packs/${packId}/render`),
+  updateMetric: (id: string, metricId: string, m: Sent<'PUT /workspaces/:wid/metrics/:id'>) => ask('PUT /workspaces/:wid/metrics/:id', { wid: id, id: metricId }, m),
+  archiveMetric: (id: string, metricId: string) => ask('POST /workspaces/:wid/metrics/:id/archive', { wid: id, id: metricId }),
+  restoreMetric: (id: string, metricId: string) => ask('POST /workspaces/:wid/metrics/:id/restore', { wid: id, id: metricId }),
+  addMeasurement: (id: string, m: Sent<'POST /workspaces/:wid/measurements'>) => ask('POST /workspaces/:wid/measurements', { wid: id }, m),
+  addMeasurements: (id: string, entries: Array<{ metricId: string; value: number }>, at?: string) => ask('POST /workspaces/:wid/measurements/batch', { wid: id }, { entries, ...(at ? { at } : {}) }),
+  addMeasurementsCsv: (id: string, text: string) => ask('POST /workspaces/:wid/measurements/csv', { wid: id }, { text }),
+  confirmMeasurement: (id: string, measurementId: string) => ask('POST /workspaces/:wid/measurements/:id/confirm', { wid: id, id: measurementId }),
+  removeMeasurement: (id: string, measurementId: string) => ask('DELETE /workspaces/:wid/measurements/:id', { wid: id, id: measurementId }),
+  restoreMeasurement: (id: string, measurement: import('../types').Measurement) => ask('POST /workspaces/:wid/measurements/restore', { wid: id }, { measurement }),
+  listSavedPacks: (id: string) => ask('GET /workspaces/:wid/saved-packs', { wid: id }),
+  createSavedPack: (id: string, p: Sent<'POST /workspaces/:wid/saved-packs'>) => ask('POST /workspaces/:wid/saved-packs', { wid: id }, p),
+  updateSavedPack: (id: string, packId: string, p: Sent<'PUT /workspaces/:wid/saved-packs/:id'>) => ask('PUT /workspaces/:wid/saved-packs/:id', { wid: id, id: packId }, p),
+  deleteSavedPack: (id: string, packId: string) => ask('DELETE /workspaces/:wid/saved-packs/:id', { wid: id, id: packId }),
+  aiRequest: (id: string, input: Sent<'POST /workspaces/:wid/ai-requests'>) => ask('POST /workspaces/:wid/ai-requests', { wid: id }, input),
+  renderSavedPack: (id: string, packId: string) => ask('GET /workspaces/:wid/saved-packs/:id/render', { wid: id, id: packId }),
   /** the copy of a saved request: its text, and the record its answer is bound to */
-  copySavedPack: (id: string, packId: string) => call<{ packId: string; markdown: string }>('POST', `${ws(id)}/saved-packs/${packId}/copy`, {}),
-  previewSavedPack: (id: string, p: { instruction: string; selection: import('../types').PackSelection; kind?: import('../core/aiRequest').RequestKind; template?: string }) => call<{ markdown: string; tokens: number; chars: number; counts: Record<string, number>; explain: import('../core/scopeExplain').Explain }>('POST', `${ws(id)}/saved-packs/preview`, p),
-  deleteSamples: (id: string, nodeIds?: string[]) => call<{ removed: number }>('POST', `${ws(id)}/samples/delete`, nodeIds ? { nodeIds } : {}),
-  listTemplates: () => call<{ templates: Array<{ id: string; kind: 'node' | 'workstream'; name: string; createdAt: string }> }>('GET', '/templates'),
-  saveTemplate: (id: string, t: { kind: 'node' | 'workstream'; sourceId: string; name: string }) => call<{ id: string }>('POST', `${ws(id)}/templates`, t),
-  applyTemplate: (id: string, templateId: string, parentId?: string) => call<{ added?: number; spec?: WorkstreamSpec }>('POST', `${ws(id)}/templates/${templateId}/apply`, { parentId }),
-  applyStartTemplate: (id: string, templateId: string, parentId: string | undefined, withSamples: boolean) => call<{ added: number; rootId?: string }>('POST', `${ws(id)}/start-templates/${templateId}/apply`, { parentId, withSamples }),
-  deleteTemplate: (templateId: string) => call<{ ok: boolean; template?: { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string } }>('DELETE', `/templates/${templateId}`),
-  setDependencies: (id: string, objectId: string, dependsOn: string[], expectedDependsOn?: string[]) => call<Stored>('PUT', `${ws(id)}/objects/${objectId}/dependencies`, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
-  acceptReview: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ change: import('../types').ContextChange; object?: ContextObject }>('POST', `${ws(id)}/objects/${objectId}/review-accept`, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
-  importMemory: (id: string, input: { text: string; sourceLabel: string; mode?: 'text' | 'memory' }) => call<{ created: ContextObject[]; found: number; skipped: number; truncated: boolean }>('POST', `${ws(id)}/memory/import`, input),
-  threadTurn: (id: string, nodeId: string, input: { message: string; history: Array<{ role: string; content: string }> }) =>
-    call<{ blocks: import('../types/ai').ContentBlock[]; markdown: string; created: ContextObject[] }>('POST', `${ws(id)}/threads/${encodeURIComponent(nodeId)}/turn`, input),
-  threadFinish: (id: string, nodeId: string, transcript: Array<{ role: string; content: string }>) =>
-    call<{ note: Note }>('POST', `${ws(id)}/threads/${encodeURIComponent(nodeId)}/finish`, { transcript }),
-  coachQuota: (id: string) => call<CoachQuota>('GET', `${ws(id)}/coach/quota`),
-  coach: (id: string, input: { scope: 'onboarding' | 'node'; nodeId: string; text: string; history?: Array<{ role: 'user' | 'coach'; content: string }> }) =>
-    call<{ result: CoachResultInfo; quota: CoachQuota }>('POST', `${ws(id)}/coach`, input),
+  copySavedPack: (id: string, packId: string) => ask('POST /workspaces/:wid/saved-packs/:id/copy', { wid: id, id: packId }),
+  previewSavedPack: (id: string, p: Sent<'POST /workspaces/:wid/saved-packs/preview'>) => ask('POST /workspaces/:wid/saved-packs/preview', { wid: id }, p),
+  deleteSamples: (id: string, nodeIds?: string[]) => ask('POST /workspaces/:wid/samples/delete', { wid: id }, nodeIds ? { nodeIds } : {}),
+  listTemplates: () => ask('GET /templates', {}),
+  saveTemplate: (id: string, t: Sent<'POST /workspaces/:wid/templates'>) => ask('POST /workspaces/:wid/templates', { wid: id }, t),
+  applyTemplate: (id: string, templateId: string, parentId?: string) => ask('POST /workspaces/:wid/templates/:id/apply', { wid: id, id: templateId }, { parentId }),
+  applyStartTemplate: (id: string, templateId: string, parentId: string | undefined, withSamples: boolean) => ask('POST /workspaces/:wid/start-templates/:id/apply', { wid: id, id: templateId }, { parentId, withSamples }),
+  deleteTemplate: (templateId: string) => ask('DELETE /templates/:id', { id: templateId }),
+  setDependencies: (id: string, objectId: string, dependsOn: string[], expectedDependsOn?: string[]) => ask('PUT /workspaces/:wid/objects/:id/dependencies', { wid: id, id: objectId }, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
+  acceptReview: (id: string, objectId: string, expectedUpdatedAt?: string) => ask('POST /workspaces/:wid/objects/:id/review-accept', { wid: id, id: objectId }, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+  importMemory: (id: string, input: Sent<'POST /workspaces/:wid/memory/import'>) => ask('POST /workspaces/:wid/memory/import', { wid: id }, input),
+  threadTurn: (id: string, nodeId: string, input: Sent<'POST /workspaces/:wid/threads/:nodeId/turn'>) => ask('POST /workspaces/:wid/threads/:nodeId/turn', { wid: id, nodeId }, input),
+  threadFinish: (id: string, nodeId: string, transcript: Array<{ role: string; content: string }>) => ask('POST /workspaces/:wid/threads/:nodeId/finish', { wid: id, nodeId }, { transcript }),
+  coachQuota: (id: string) => ask('GET /workspaces/:wid/coach/quota', { wid: id }),
+  coach: (id: string, input: Sent<'POST /workspaces/:wid/coach'>) => ask('POST /workspaces/:wid/coach', { wid: id }, input),
 
-  createPack: (id: string, input: { specId?: string; deliverableId?: string; nodeId?: string }) => call<PackInfo>('POST', `${ws(id)}/packs`, input),
+  createPack: (id: string, input: Sent<'POST /workspaces/:wid/packs'>) => ask('POST /workspaces/:wid/packs', { wid: id }, input),
   /** undefined = there is no such record; a read that failed throws, so no caller can take one for the other */
-  getPack: (id: string, packId: string) => call<{ pack: { id: string; title: string; request?: { kind: import('../core/aiRequest').RequestKind; request: string; scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[]; replaces?: string }; refs?: Array<{ id: string; version: number }> } }>('GET', `${ws(id)}/packs/${encodeURIComponent(packId)}`).then((r) => r.pack).catch(noRecord),
-  listPacks: (id: string) => call<{ packs: Array<{ id: string; title: string; tokens: number; createdAt: string; replaces?: string }> }>('GET', `${ws(id)}/packs`).then((r) => r.packs),
-  parseImport: (id: string, input: { text: string; packId?: string }) => call<ImportParseResult>('POST', `${ws(id)}/imports/parse`, input),
+  getPack: (id: string, packId: string) => ask('GET /workspaces/:wid/packs/:id', { wid: id, id: packId }).then((r) => r.pack).catch(noRecord),
+  listPacks: (id: string) => ask('GET /workspaces/:wid/packs', { wid: id }).then((r) => r.packs),
+  parseImport: (id: string, input: Sent<'POST /workspaces/:wid/imports/parse'>) => ask('POST /workspaces/:wid/imports/parse', { wid: id }, input),
 
-  usage: (id: string) => call<UsageInfo>('GET', `${ws(id)}/usage`),
-  featureUsage: () => call<{ rows: Array<{ feature: string; count: number; lastAt: string }> }>('GET', '/admin/usage'),
-  costReport: (month?: string) => call<{ month: string; rows: CostReportRowInfo[] }>('GET', `/admin/cost-report${month ? `?month=${month}` : ''}`),
+  usage: (id: string) => ask('GET /workspaces/:wid/usage', { wid: id }),
+  featureUsage: () => ask('GET /admin/usage', {}),
+  costReport: (month?: string) => ask('GET /admin/cost-report', {}, {}, { query: month ? `month=${month}` : '' }),
 
   previewDocument: (id: string, input: { file: File } | { text: string; name?: string }) => {
-    if ('file' in input) { const form = new FormData(); form.set('file', input.file); return call<DocumentPreviewInfo>('POST', `${ws(id)}/memory/document/preview`, form); }
-    return call<DocumentPreviewInfo>('POST', `${ws(id)}/memory/document/preview`, input);
+    if ('file' in input) { const form = new FormData(); form.set('file', input.file); return ask('POST /workspaces/:wid/memory/document/preview', { wid: id }, form); }
+    return ask('POST /workspaces/:wid/memory/document/preview', { wid: id }, input);
   },
-  importDocument: (id: string, input: { name: string; text: string; chunks: Array<{ text: string; section?: string }> }) => call<DocumentImportResult>('POST', `${ws(id)}/memory/document`, input),
+  importDocument: (id: string, input: Sent<'POST /workspaces/:wid/memory/document'>) => ask('POST /workspaces/:wid/memory/document', { wid: id }, input),
 
-  fileQuota: (id: string) => call<FileQuotaInfo>('GET', `${ws(id)}/files/quota`),
+  fileQuota: (id: string) => ask('GET /workspaces/:wid/files/quota', { wid: id }),
   uploadFile: (id: string, file: File, nodeId?: string) => {
     const form = new FormData();
     form.set('file', file);
     if (nodeId) form.set('nodeId', nodeId);
-    return call<{ file: StoredFile; charge: FileChargeInfo; period: string; policy: 'ok' | 'blocked' }>('POST', `${ws(id)}/files`, form);
+    return ask('POST /workspaces/:wid/files', { wid: id }, form);
   },
-  fileText: (id: string, fileId: string) => call<{ text: string }>('GET', `${ws(id)}/files/${fileId}/text`),
-  processFile: (id: string, fileId: string) => call<ProcessedFile>('POST', `${ws(id)}/files/${fileId}/process`, {}),
-  moveFile: (id: string, fileId: string, nodeId: string) => call<{ file: StoredFile }>('POST', `${ws(id)}/files/${fileId}/move`, { nodeId }),
-  deleteFile: (id: string, fileId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/files/${fileId}`),
+  fileText: (id: string, fileId: string) => ask('GET /workspaces/:wid/files/:id/text', { wid: id, id: fileId }),
+  processFile: (id: string, fileId: string) => ask('POST /workspaces/:wid/files/:id/process', { wid: id, id: fileId }),
+  moveFile: (id: string, fileId: string, nodeId: string) => ask('POST /workspaces/:wid/files/:id/move', { wid: id, id: fileId }, { nodeId }),
+  deleteFile: (id: string, fileId: string) => ask('DELETE /workspaces/:wid/files/:id', { wid: id, id: fileId }),
 };
 
-/** «سند به یادداشت‌ها»: the preview of the notes a document would become (nothing is saved) and the commit */
-export interface DocumentPreviewInfo {
-  name: string;
-  text: string;
-  hash: string;
-  chars: number;
-  chunks: import('../core/docImportEdit').ImportChunk[];
-  headings: string[];
-  duplicate?: { fileId: string; name: string; importedAt: string; noteCount: number };
-}
-export interface DocumentImportResult { duplicate: boolean; file: StoredFile; notes: Note[]; thoughts: import('../types').Thought[]; nodes: TreeNode[] }
-
 export type { WorkspaceState, ImpactInfo };
+export type { DocumentImportResult, DocumentPreviewInfo, PurgeImpactInfo, PurgePicks, Stored, Together } from '../core/contract';

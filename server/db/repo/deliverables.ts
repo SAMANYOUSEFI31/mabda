@@ -6,7 +6,7 @@
 import type { Repo } from './index.ts';
 import { among, RepoError, Scope, claimId } from './shared.ts';
 import type { AnsweredChange, GeneratedDeliverable } from '../../../src/types/index.ts';
-import type { PackRequest } from './packs.ts';
+import type { PackRequest } from '../../../src/core/contract.ts';
 import { textOf } from '../../../src/core/outputText.ts';
 import { outputVersion } from './textVersions.ts';
 import { LABELS_PER_ITEM, cleanLabel } from '../../../src/core/labels.ts';
