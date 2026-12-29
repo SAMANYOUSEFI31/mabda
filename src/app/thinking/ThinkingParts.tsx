@@ -72,7 +72,10 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
     if (!settled.current) { go(); return; }
     if (now && last.current === 'notes') onTurned();
     flushSync(go);
-    if (seen?.li.isConnected) window.scrollBy(0, seen.li.getBoundingClientRect().top - seen.top);
+    const putBack = () => { if (seen?.li.isConnected) window.scrollBy(0, seen.li.getBoundingClientRect().top - seen.top); };
+    putBack();
+    // Safari then brings what has the focus to the middle of the window by itself (a box ticked a few rows up): she is reading, not there
+    requestAnimationFrame(putBack);
   });
   // where the row was before the width changed. By the time the change is heard the rows have already been laid out anew, and Safari does not
   // hold the page still over that as other browsers do; so it is noted after every scroll and every change, never in the frame of a new width,
