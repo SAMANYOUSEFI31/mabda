@@ -147,7 +147,7 @@ async function startServer() {
     console.log(`Mabda server is running at http://0.0.0.0:${PORT} [mode: ${isDev ? 'dev' : 'prod'}]`);
   });
 
-  // A host stops the old process with SIGTERM on every deploy and restart. Stop taking new
+  // A host (Render, Liara, Docker…) stops the old process with SIGTERM on every deploy and restart. Stop taking new
   // requests, let the ones in flight finish, then close the database (SQLite writes its WAL back; the Postgres worker
   // ends its connection). A request that hangs does not hold the deploy: after 10 s the process exits anyway.
   const shutdown = (signal: string) => {

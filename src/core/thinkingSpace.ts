@@ -17,7 +17,7 @@ import { isStale, isActiveContext } from './contextStatus';
 import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode } from '../types';
 import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
-import { subtreeIds } from './nodeTree';
+import { flatten, subtreeIds } from './nodeTree';
 import { isPendingNote } from './pendingNote';
 import { thoughtInScope } from './thoughtAbout';
 import { contradictionGroups } from './contradictionGroups';

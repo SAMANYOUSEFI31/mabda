@@ -33,7 +33,7 @@ export interface AppOptions {
   publicOrigin?: string;
   /** where the whole-database backups live (none for an in-memory database) */
   backupDir?: string;
-  /** how many proxies stand in front of the server (default 1: the host's own). A CDN in front adds one; a wrong number makes every
+  /** how many proxies stand in front of the server (default 1: Render's). A CDN in front adds one; a wrong number makes every
    *  visitor look like one address, so the sign-in limit would lock everyone out at once (`MABDA_PROXY_HOPS`) */
   proxyHops?: number;
   /** the build that runs, told to the owner (server/buildInfo.ts) */
@@ -49,7 +49,7 @@ export const proxyHopsFrom = (v: string | undefined): number => { const n = Numb
 export function createApp(db: SqlLike, opts: AppOptions = {}) {
   const app = express();
   const mode: AuthMode = opts.auth ?? { mode: 'local' };
-  // the host's proxy terminates HTTPS: trust exactly the proxies in front (usually one), so req.ip / req.secure are the visitor's
+  // the host's proxy terminates HTTPS: trust exactly the proxies in front (Render: one), so req.ip / req.secure are the visitor's
   app.set('trust proxy', opts.proxyHops ?? 1);
   app.disable('x-powered-by');
   // express reads NODE_ENV itself, and unset means development to it: its own error page would then show the stack

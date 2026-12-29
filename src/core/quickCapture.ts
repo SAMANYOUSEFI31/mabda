@@ -86,3 +86,9 @@ export function findNearDuplicate(text: string, thoughts: Thought[], objects: Co
 export function defaultSectionFor(currentNodeId: string | null | undefined, nodes: TreeNode[]): string {
   return currentNodeId && nodes.some((n) => n.id === currentNodeId) ? currentNodeId : '';
 }
+
+/** رویدادی که هر جای برنامه (مثلاً پالت فرمان) برای باز کردن ثبت سریع می‌فرستد */
+export const QUICK_CAPTURE_EVENT = 'mabda:quick-capture';
+export function requestQuickCapture(text?: string): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(QUICK_CAPTURE_EVENT, { detail: { text } }));
+}

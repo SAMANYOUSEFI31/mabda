@@ -145,9 +145,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     }));
   };
 
-  /** Save one chat block as an asset (Markdown). The AI cost was already recorded with the chat turn.
-   *  Kept on purpose with no caller: it is part of the managed AI, which is frozen, not removed (docs/decisions/later.md). It gets
-   *  its button back if that decision opens the chat again, and goes with the rest of the managed AI if it ends it. */
+  /** Save one chat block as an asset (Markdown). The AI cost was already recorded with the chat turn. */
   const handleSaveBlockAsAsset = async (block: ContentBlock, source: { title: string; plan?: AiPlan; usage?: UsageSummary; usedContext?: UsedContextRef[] }) => {
     const now = nowDate().toISOString();
     const asset: GeneratedDeliverable = {
@@ -166,8 +164,6 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     };
     if (await persistDeliverable(asset)) toast.show({ intent: 'success', message: 'در خروجی‌ها ذخیره شد (Markdown).' });
   };
-
-  void handleSaveBlockAsAsset;
 
   const handleIncrementChatCount = () => {
     const day = tehranDay();
