@@ -12,6 +12,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { limits } from './limits.mjs';
 import { misfitsIn } from './misfits.mjs';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,7 +23,8 @@ const failures = [];
 // each guard has its own people and its own browser context, so they run side by side
 const running = [];
 const guard = (name, fn) => { running.push(check(name, fn)); };
-const check = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', e.message.split('\n').slice(0, 4).join('\n    ')); } };
+const within = limits((why) => { console.log('  ✗', why); try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } process.exit(1); });
+const check = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await within(name, fn); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', e.message.split('\n').slice(0, 4).join('\n    ')); } };
 
 const PASS = 'yek-ramz-e-boland-1', FIRST = 'رازِ نفر اول', DRAFT = 'فکر نیمه‌تمام نفر اول';
 let browser, n = 0;
