@@ -515,7 +515,7 @@ try {
       // the press and the key in one go: between them only what the page does before it lets the next event in
       const pressAndType = (button, field) => button.evaluate(async (b, f) => { f.focus(); b.click(); for (let i = 0; i < 20; i++) await Promise.resolve(); const was = f.value; document.execCommand('insertText', false, ' و'); return f.value === was; }, field);
       await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');
-      await notes.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click(); await page.getByLabel('متن یادداشت').fill('کلید دیررس'); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.getByRole('button', { name: 'افزودن', exact: true }).first().click(); await page.getByLabel('متن یادداشت').fill('کلید دیررس'); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' });
       await notes.locator('li').filter({ hasText: 'کلید دیررس' }).first().getByRole('button', { name: 'ویرایش یادداشت' }).click();
       const field = notes.getByRole('textbox', { name: 'ویرایش یادداشت' }); await field.fill('کلید دیررس، دوباره');
       const still = await pressAndType(notes.getByRole('button', { name: 'ذخیره', exact: true }), await field.elementHandle());
@@ -526,7 +526,7 @@ try {
     await guard('a note edited in its own place: the same, and the answer does not close another note she opened meanwhile', async () => {
       if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
       await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها'); const notes = page.getByTestId('thinking-notes');
-      for (const n of ['یک', 'دو']) { await notes.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click(); await page.getByLabel('متن یادداشت').fill(`کند ${n}`); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' }); }
+      for (const n of ['یک', 'دو']) { await page.getByRole('button', { name: 'افزودن', exact: true }).first().click(); await page.getByLabel('متن یادداشت').fill(`کند ${n}`); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' }); }
       const row = (n) => notes.locator('li').filter({ hasText: `کند ${n}` }).first(), field = notes.getByRole('textbox', { name: 'ویرایش یادداشت' });
       const late = () => { let left = 1; return page.route(/\/api\/workspaces\/[^/]+\/notes\//, async (r) => { if (r.request().method() === 'GET' || left-- <= 0) return r.fallback(); await wait(1500); return r.continue(); }); };
       const press = async () => { const answered = page.waitForResponse((r) => /\/notes\//.test(r.url()) && r.request().method() !== 'GET', { timeout: 8000 }); await notes.getByRole('button', { name: 'ذخیره', exact: true }).click(); return { answered }; };
