@@ -12,6 +12,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { SqlLike } from '../db/sql/types.ts';
 import { Accounts, AuthError, OWNER_ID, sha256 } from './accounts.ts';
 import type { Account, Role, SessionVia } from './accounts.ts';
+import { isClarityId } from '../../src/core/activity.ts';
 import { OWNER_NOTICE_VERSION } from '../../src/core/ownerNotice.ts';
 import { installSignIn } from './signin.ts';
 import type { SignInOptions } from './signin.ts';
@@ -130,7 +131,7 @@ const sameSecret = (a: string, b: string) => crypto.timingSafeEqual(Buffer.from(
  */
 export const clarityProjectId = (): string | undefined => {
   const v = process.env.CLARITY_PROJECT_ID?.trim();
-  return v && /^[a-z0-9]{6,16}$/i.test(v) ? v : undefined;
+  return isClarityId(v) ? v : undefined;
 };
 const toUser = (a: Account & { via?: SessionVia }): RequestUser => ({
   id: a.id, role: a.role, name: a.name, consented: a.role === 'owner' || (a.consentVersion ?? 0) >= OWNER_NOTICE_VERSION,
