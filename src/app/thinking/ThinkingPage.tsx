@@ -54,7 +54,7 @@ export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, options
       const part = area.current?.querySelector<HTMLElement>(`[data-part=${thinkingView === 'notes' ? 'notes' : 'list'}]`);
       if (!part || document.querySelector('[data-arrived]')) return; // one thought is on its way into sight by itself (openThought)
       if (y) window.scrollTo({ top: 0 });
-      part.focus({ preventScroll: true });
+      if (!part.contains(document.activeElement)) part.focus({ preventScroll: true }); // already writing in it: the words are not taken from under her
     }, 60);
   }, [thinkingLanding]); // eslint-disable-line react-hooks/exhaustive-deps
   // §۷۶/§۸۳: the canvas is for arranging thoughts; what waits for a decision is decided on Home. The canvas names that group with

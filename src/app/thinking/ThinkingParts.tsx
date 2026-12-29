@@ -62,7 +62,7 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
   const both = besideEachOther({ room, ...has });
   const el = useRoom<HTMLDivElement>(BESIDE_ROOM, (now) => {
     if (now === room) return;
-    const seen = rowInSight(parts[last.current].current);
+    const was = kept.current, seen = was && was.y === window.scrollY && was.li.isConnected ? was : rowInSight(parts[last.current].current);
     const go = () => { setRoom(now); if (besideEachOther({ room: now, ...has }) !== beside) onBeside(!beside); if (!now && last.current !== view) onView(last.current); };
     // the first look is inside React's own commit; the later ones come from the observer, and the row must be put back before the paint
     if (!settled.current) { go(); return; }
@@ -70,6 +70,24 @@ export const ThinkingParts: React.FC<Props> = ({ view, onView, has, beside, onBe
     flushSync(go);
     if (seen?.li.isConnected) window.scrollBy(0, seen.li.getBoundingClientRect().top - seen.top);
   });
+  // where the row was before the width changed. By the time the change is heard the rows have already been laid out anew, and Safari does not
+  // hold the page still over that as other browsers do; so it is noted after every scroll and every change, never in the frame of a new width
+  const kept = useRef<{ li: HTMLElement; top: number; y: number } | undefined>(undefined), noted = useRef({ frame: 0, width: 0 });
+  const note = useRef(() => {
+    cancelAnimationFrame(noted.current.frame);
+    noted.current.frame = requestAnimationFrame(() => {
+      const width = el.current?.clientWidth ?? 0;
+      if (width !== noted.current.width) { noted.current.width = width; note.current(); return; }
+      const row = rowInSight(parts[last.current].current);
+      kept.current = row && { ...row, y: window.scrollY };
+    });
+  });
+  useEffect(() => { note.current(); });
+  useEffect(() => {
+    const now = () => note.current(), frames = noted.current;
+    window.addEventListener('scroll', now, { passive: true });
+    return () => { window.removeEventListener('scroll', now); cancelAnimationFrame(frames.frame); };
+  }, []);
   const settled = useRef(false);
   useEffect(() => { settled.current = true; }, []);
   // the first note written, or the last one gone
