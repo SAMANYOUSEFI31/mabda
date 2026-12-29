@@ -2464,7 +2464,7 @@ try {
         await nav(page, 'مبنا'); await radio(page, 'جدول');
         const wrap = page.locator('.mb-table-wrap'); await wrap.waitFor();
         const names = () => wrap.evaluate((w) => [...w.querySelectorAll('thead th')].map((h) => h.innerText.trim()));
-        assert.equal((await names()).length, 6, 'every column is there at every width');
+        assert.equal((await names()).length, 5, 'every column is there at every width'); // one fewer since §۱۶۴: where a text came from is not said
         const sizes = await wrap.evaluate((w) => { const c = (s) => w.querySelector(s).offsetWidth; return { name: c('td.is-name'), one: w.querySelectorAll('thead th')[3].offsetWidth, more: w.scrollWidth - w.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; });
         assert.ok(sizes.page <= 0, 'the page scrolls sideways');
         if (width >= 1280) { assert.ok(sizes.more <= 1, 'a wide page scrolls its table'); assert.ok(sizes.name > sizes.one); }
