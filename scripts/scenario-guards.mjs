@@ -1008,9 +1008,9 @@ try {
         await row(say('سوم')).waitFor();
         await row(say('سوم')).getByRole('button', { name: /کارهای|بیشتر/ }).first().click(); await page.getByRole('menuitem', { name: /تاریخچه/ }).click();
         const path = page.getByTestId('thought-path'); await path.waitFor();
-        assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «نوشته شد»');
-        await path.getByRole('button', { name: /^نوشته شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
-        await path.getByRole('button', { name: /^نوشته شد/ }).click();
+        assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «ثبت شد»');
+        await path.getByRole('button', { name: /^ثبت شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
+        await path.getByRole('button', { name: /^ثبت شد/ }).click();
         assert.equal(await path.getByTestId('diff-summary').count(), 0, 'one line per event: no text until a row is opened');
         await path.getByRole('button', { name: /^متنش ۲ بار عوض شد/ }).click();
         await path.getByRole('button', { name: /^متنش عوض شد/ }).last().click();
@@ -2823,9 +2823,9 @@ try {
         await box.getByText('دویست تومان').first().waitFor();
         await api('PATCH', `/objects/${o.id}`, { content: 'سیصد تومان', asDraft: true, expectedUpdatedAt: first.updatedAt });
         // the tab was away and came back: what is behind the dialog is read again, the dialog still shows what she was reading
-        const again = page.waitForResponse((r) => r.url().endsWith('/state'));
+        const readAgain = page.waitForResponse((r) => r.url().endsWith('/state')); // listened for before it is asked: the answer can come before the next line
         await page.evaluate(() => { const real = Date.now; const flip = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; flip('hidden'); Date.now = () => real() + 60_000; flip('visible'); Date.now = real; });
-        await again;
+        await readAgain;
         await box.getByRole('button', { name: 'جایگزینی' }).first().click();
         await page.getByRole('alertdialog').or(page.getByRole('dialog').last()).getByRole('button', { name: 'جایگزینی' }).last().click();
         await page.getByText('پس چیزی تأیید یا رد نشد').first().waitFor();
@@ -2966,7 +2966,8 @@ try {
       });
       await guard('a save whose own reading again fails: the page stays, and says it may be behind', async () => {
         await api(A.id, 'PATCH', `/objects/${hours.id}`, { content: 'از نه تا هشت و نیم', asDraft: true });
-        await comeBack(); await page.waitForLoadState('networkidle');
+        // the read itself is waited for: «networkidle» is already true when it has not been sent yet, and the form then opened without the draft
+        const fresh = page.waitForResponse((r) => r.url().endsWith('/ws_late_a/state')); await comeBack(); await (await fresh).finished(); await settled(page);
         await openHours();
         const read = await holdRead(true);
         await page.getByRole('dialog').getByRole('button', { name: /^جایگزینی/ }).first().click();

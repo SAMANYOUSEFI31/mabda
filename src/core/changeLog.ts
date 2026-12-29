@@ -61,6 +61,12 @@ export function isBaselineChange(c: Pick<ContextChange, 'kind' | 'after'>): bool
   return c.kind === 'created' || c.kind === 'imported' || c.kind === 'proposal_accepted' || c.kind === 'review_accepted' || (c.kind === 'edited' && (isContentChange(c) || (!!c.after && 'dependsOn' in c.after)));
 }
 
+/** why something is in another section when its own was removed: one sentence for an item and for a thought (decisions §۱۶۳). Where it went is not in it: the row's own line names that */
+export const sectionGone = (from: string, withSubsections = false): string =>
+  `بخش «${from}» ${withSubsections ? 'با زیربخش‌هایش بایگانی شد' : 'حذف شد'}`;
+/** the undo of a removal, said with the removal's own name */
+export const broughtBack = (removal: string): string => `${removal} — برگردانده شد.`;
+
 const REASON_TAIL = /\n*\[دلیل جایگزینی: ([\s\S]*)\]\s*$/;
 /**
  * Old versions of the app glued the replacement reason to the END of the object's text («[دلیل جایگزینی: …]»).
@@ -72,9 +78,10 @@ export function splitSupersedeReason(content: string): { content: string; reason
   return { content: content.slice(0, m.index), reason: m[1].trim() };
 }
 
+/** «imported» says no more than «created»: where a text came from is hers to know (decisions §۱۶۳) */
 export const CHANGE_KIND_FA: Record<ContextChangeKind, string> = {
   created: 'ثبت شد', edited: 'ویرایش شد', status_changed: 'وضعیت عوض شد', superseded: 'جایگزین شد', archived: 'بایگانی شد',
-  proposal_accepted: 'پیشنهاد تأیید شد', proposal_rejected: 'پیشنهاد رد شد', contradiction_resolved: 'تناقض حل شد', imported: 'وارد شد', review_accepted: 'بدون تغییر پذیرفته شد', outcome_noted: 'نتیجه ثبت شد', node_from_note: 'بخش از یادداشت ساخته شد', node_restored: 'بخش برگشت', purged: 'یک مورد حذف دائمی شد', node_deleted: 'بخش حذف شد', node_moved: 'بخش جابه‌جا شد',
+  proposal_accepted: 'پیشنهاد تأیید شد', proposal_rejected: 'پیشنهاد رد شد', contradiction_resolved: 'تناقض حل شد', imported: 'ثبت شد', review_accepted: 'بدون تغییر پذیرفته شد', outcome_noted: 'نتیجه ثبت شد', node_from_note: 'بخش از یادداشت ساخته شد', node_restored: 'بخش برگشت', purged: 'یک مورد حذف دائمی شد', node_deleted: 'بخش حذف شد', node_moved: 'بخش جابه‌جا شد',
   metric_created: 'پایش ثبت شد', metric_edited: 'پایش ویرایش شد', metric_archived: 'پایش بایگانی شد', metric_restored: 'پایش برگشت', measurement_added: 'عدد ثبت شد', measurement_proposed: 'عدد پیشنهاد شد', measurement_removed: 'عدد حذف شد',
 };
 export const ACTOR_FA: Record<ContextChangeActor, string> = { user: 'خودت', mcp: 'ابزار دیگر', chat: 'گفتگو', coach: 'مربی دانش', import: 'ورود', system: 'سامانه' };
