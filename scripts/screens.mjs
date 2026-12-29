@@ -23,6 +23,7 @@ const TABS = [
   { id: 'home', label: 'خانه' },
   { id: 'context', label: 'مبنا', desktopLabel: 'مبنا' },
   { id: 'assets', label: 'خروجی‌ها' },
+  { id: 'notes', label: 'یادداشت' },
   { id: 'thinking', label: 'فکر' },
 ];
 
@@ -37,7 +38,7 @@ const audit = () => {
   const lapis = getComputedStyle(document.documentElement).getPropertyValue('--button-primary-bg').trim();
   const probe = document.createElement('i'); probe.style.background = lapis; document.body.append(probe);
   const lapisRgb = getComputedStyle(probe).backgroundColor; probe.remove();
-  out.primaries = [...document.querySelectorAll('.mb-btn--primary, .mb-bottomnav .is-action .mb-bottomnav__icon')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[inert]') && getComputedStyle(e).backgroundColor === lapisRgb; }).length;
+  out.primaries = [...document.querySelectorAll('.mb-btn--primary, [data-testid=quick-capture-fab]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[inert]') && getComputedStyle(e).backgroundColor === lapisRgb; }).length;
   const de = document.documentElement;
   if (de.scrollWidth > de.clientWidth + 1) {
     const wide = [...document.querySelectorAll('body *')].filter((e) => (e.getBoundingClientRect().right > de.clientWidth + 1 || e.getBoundingClientRect().left < -1) && e.getBoundingClientRect().width > 0 && !e.closest('[data-testid=canvas-stage]')).slice(0, 3).map((e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''}[${(e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 20)}]`);

@@ -16,6 +16,7 @@ import { KIND_ORDER, kindWord } from '../src/core/kinds';
 import { openDatabase } from '../server/db/database';
 import { indexRow } from './decisionsIndex';
 import { buildPack, PACK_FILE } from './docs-pack';
+import { DESTINATION_FA } from '../src/components/shell/destinations';
 import { CORE, FOLDER_MAPS, linksOf, LIVE, mapRows, MAPS, packedDocs, read } from './docsMap';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
@@ -157,8 +158,7 @@ test('every § cited from the decision ledger is in it', () => {
 
 // the third destination was renamed twice while navigation.md still said «منبع»
 test('the docs name the destinations as the app does', () => {
-  const app = read('src/components/shell/AppNavigation.tsx');
-  const names = ['home', 'thinking', 'context', 'assets'].map((id) => app.match(new RegExp(`id: '${id}', label: '([^']+)'`))?.[1]);
+  const names = Object.values(DESTINATION_FA);
   assert.ok(read('docs/current/design/system/navigation.md').includes(`**${names.join(' · ')}**`), `navigation.md should say ${names.join(' · ')}`);
   assert.ok(read('CLAUDE.md').includes(names.join(' · ')), `CLAUDE.md should say ${names.join(' · ')}`);
   assert.ok(names.every((n) => read('docs/current/product/product.md').includes(`| **${n}** |`)), 'product.md should have a row for each destination');

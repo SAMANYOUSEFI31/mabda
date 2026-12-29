@@ -25,7 +25,7 @@ const start = async () => {
   return base;
 };
 const OUT = process.env.SCREENS_OUT || 'docs/screens';
-const VIEWS = [['home', 'خانه', 'خانه'], ['context', 'مبنا', 'مبنا'], ['thinking', 'فکر', 'فکر'], ['assets', 'خروجی‌ها', 'خروجی‌ها']];
+const VIEWS = [['home', 'خانه', 'خانه'], ['context', 'مبنا', 'مبنا'], ['notes', 'یادداشت', 'یادداشت'], ['thinking', 'فکر', 'فکر'], ['assets', 'خروجی‌ها', 'خروجی‌ها']];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 const STATE = /\/api\/workspaces\/[^/]+\/state/;
 
@@ -157,7 +157,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
       document.addEventListener('focusin', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName)) setTimeout(() => { kb = true; t.dispatchEvent(new Event('resize')); }, 30); });
     });
     const kp = await kctx.newPage(); await kp.goto(BASE, { waitUntil: 'networkidle' }); await kp.waitForTimeout(1200);
-    await kp.locator('.mb-bottomnav__item.is-action').click(); await kp.waitForTimeout(700);
+    await kp.locator('[data-testid=quick-capture-fab]').click(); await kp.waitForTimeout(700);
     await kp.locator('[role=dialog] textarea').first().focus(); await kp.waitForTimeout(700);
     // the keyboard itself is drawn as a plain block over the bottom part, so the picture shows what is left to see
     await kp.evaluate(() => { const k = document.createElement('div'); k.setAttribute('aria-hidden', 'true'); k.textContent = 'صفحه‌کلید'; Object.assign(k.style, { position: 'fixed', insetInline: '0', insetBlockEnd: '0', blockSize: `${innerHeight - 450}px`, background: 'GrayText', color: 'Canvas', display: 'grid', placeItems: 'center', zIndex: '2147483647', font: '600 16px sans-serif' }); document.body.append(k); });
