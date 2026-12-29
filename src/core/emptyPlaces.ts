@@ -8,7 +8,7 @@ import { isActiveContext } from './contextStatus';
 import { placesOf } from './effectiveContext';
 import { subtreeIds } from './nodeTree';
 import type { ScopeSeeds } from './packScope';
-import { FENCE_LINE } from './lineShape';
+import { fenceReader } from './lineShape';
 
 /**
  * The sections of a request that hold nothing of «مبنا»: the picked ones (with their sub-sections when those are read too), or for the
@@ -33,18 +33,19 @@ const RULE = /^\s*(?:[-*_]\s*){3,}$/;
 export function emptyHeadings(markdown: string): string[] {
   const out: string[] = [];
   let open: { level: number; name: string; first: boolean } | null = null;
-  let any = false, fenced = false;
+  let any = false;
+  const codeAt = fenceReader();
   const close = () => { if (open && open.name && !open.first) out.push(open.name); open = null; };
   for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
     if (!line.trim()) continue;
-    if (FENCE_LINE.test(line)) { fenced = !fenced; open = null; any = true; continue; }
-    const h = fenced ? null : HEADING.exec(line);
+    const code = codeAt(line);
+    const h = code ? null : HEADING.exec(line);
     if (h) {
       const now = open as { level: number } | null;
       if (now && h[1].length > now.level) open = null; else close();
       open = { level: h[1].length, name: h[2].replace(/[*_`]/g, '').trim(), first: !any };
       any = true;
-    } else if (fenced || !RULE.test(line)) { open = null; any = true; }
+    } else if (code || !RULE.test(line)) { open = null; any = true; }
   }
   close();
   return out;

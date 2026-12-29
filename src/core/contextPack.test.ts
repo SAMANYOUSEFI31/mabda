@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contextTypeOf, isContextKind, parseByHeadings, unwrapFence } from './answerParser';
+import { contextTypeOf, isContextKind, parseByHeadings } from './answerParser';
+import { unwrapFence } from './lineShape';
 import { buildContextPack, PACK_MARKER_RE } from './contextPack';
 import { DEFAULT_TREE_NODES, WORKSTREAM_SPECS } from './specs';
 import type { ContextObject } from '../types';

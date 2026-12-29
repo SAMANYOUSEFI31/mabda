@@ -1,6 +1,6 @@
 import { formatNumber } from '../ui/format';
 import { rowCells } from './tableRow';
-import { FENCE_LINE, TABLE_LINE } from './lineShape';
+import { fenceReader, TABLE_LINE } from './lineShape';
 
 const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
 const cells = (row: string): string[] => rowCells(row).filter(Boolean);
@@ -13,10 +13,10 @@ const cells = (row: string): string[] => rowCells(row).filter(Boolean);
  */
 export function markdownPlain(md: string): string {
   const out: string[] = [];
-  let fence = false;
+  const codeAt = fenceReader();
   for (const raw of md.replace(/\r/g, '').split('\n')) {
-    if (FENCE_LINE.test(raw)) { fence = !fence; continue; }
-    if (fence) { if (raw.trim()) out.push(raw.trim()); continue; }
+    const code = codeAt(raw);
+    if (code) { if (code === 'in' && raw.trim()) out.push(raw.trim()); continue; }
     let l = raw.trim();
     if (!l) { out.push(''); continue; }
     if (TABLE_RULE.test(l)) continue; // a table's rule line
@@ -54,11 +54,11 @@ export const markdownGlance = (md: string): string => foldLines(markdownExcerpt(
 export function sayTables(md: string): string {
   const lines = md.replace(/\r/g, '').split('\n');
   const out: string[] = [];
-  let fence = false;
+  const codeAt = fenceReader();
   for (let i = 0; i < lines.length; i++) {
-    if (FENCE_LINE.test(lines[i])) fence = !fence;
+    const code = codeAt(lines[i]);
     const rule = lines[i + 1]?.trim() ?? '';
-    if (fence || !lines[i].includes('|') || !rule.includes('|') || !TABLE_RULE.test(rule)) { out.push(lines[i]); continue; }
+    if (code || !lines[i].includes('|') || !rule.includes('|') || !TABLE_RULE.test(rule)) { out.push(lines[i]); continue; }
     const columns = cells(lines[i]);
     let end = i + 2;
     while (end < lines.length && lines[end].includes('|')) end++;

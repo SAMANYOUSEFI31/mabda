@@ -19,7 +19,7 @@ import type { ContextType } from '../types';
 import { normalizeFa } from './contextEngine';
 import { foldList } from './persianFold';
 import { rowCells } from './tableRow';
-import { FENCE_LINE, TABLE_LINE } from './lineShape';
+import { fenceReader, TABLE_LINE } from './lineShape';
 export { KIND_WORD as TYPE_CHIP_FA } from './kinds'; // the chip word of a kind: the one table (src/core/kinds.ts)
 
 const PROHIBITION = foldList(['ممنوع است', 'ممنوع اند', 'ممنوع هستند', 'ممنوعه است', 'ممنوعه اند', 'ممنوع می باشد', 'مجاز نیست', 'مجاز نیستند', 'مجاز نیستیم', 'مجاز نمی باشد', 'اجازه نداریم', 'اجازه نمی دهیم', 'اجازه نمیدهیم', 'قدغن است', 'قدغن اند', 'غدغن است']);
@@ -171,12 +171,11 @@ const cutUntil160 = (row: string): string[] => row.split('|');
 /** `old`: the title the same text gave before §۱۱۲ (no «…», one word was enough), which the items saved until then still have */
 function titleFrom(text: string, old: boolean, cellsIn: (row: string) => string[] = rowCells): string {
   const lines = text.replace(/\r/g, '').split('\n');
-  let fence = false;
+  const codeAt = fenceReader();
   const prose: string[] = [];
   const header: string[] = [];
   for (const l of lines) {
-    if (FENCE_LINE.test(l)) { fence = !fence; continue; }
-    if (fence) continue;
+    if (codeAt(l)) continue;
     if (TABLE_RULE.test(l) && l.includes('-')) continue;
     if (TABLE_LINE.test(l)) { if (!header.length) header.push(cellsIn(l).map((c) => plainLine(c)).filter(Boolean).join('، ')); continue; }
     const p = plainLine(l);
