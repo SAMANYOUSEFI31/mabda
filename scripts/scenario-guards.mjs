@@ -1400,14 +1400,17 @@ try {
         const parts = [`قیمت ${id} ثابت می‌ماند`, 'تا آخر فصل', 'فرم سفارش کوتاه‌تر شود', 'هر هفته یک خبرنامه'], text = parts.join('\n\n'); await field.fill(text);
         await box.getByRole('button', { name: CUT }).click(); const row = box.getByTestId('answer-block'), kindOfRow = (i) => row.nth(i).getByLabel('چیست؟');
         await row.nth(3).waitFor(); assert.equal(await box.getByRole('button', { name: 'ثبت ۴ مورد' }).count(), 1);
-        await box.getByRole('button', { name: /^ادغام با قبلی/ }).first().click(); await box.getByText('۳ مورد', { exact: true }).waitFor();
+        await box.getByRole('button', { name: /^ادغام با قبلی/ }).first().click(); await box.getByText('همهٔ ۳ مورد', { exact: true }).waitFor();
         assert.match(await row.first().innerText(), new RegExp(`${parts[0]}[\\s\\S]*${parts[1]}`), 'the words or their order changed');
+        // one kind for all of them, and back as they were
+        const every = box.getByTestId('for-all').getByLabel('نوع همه'); await every.selectOption('note'); assert.deepEqual([await kindOfRow(0).inputValue(), await kindOfRow(2).inputValue()], ['note', 'note']);
+        await box.getByRole('button', { name: 'برگرداندن نوع قبلی' }).click(); assert.equal(await kindOfRow(2).inputValue(), 'thought', 'what she set for all is not taken back');
         // two kinds: nothing is merged until she says which
         await kindOfRow(1).selectOption('note'); await kindOfRow(2).selectOption('decision');
         await box.getByRole('button', { name: /^ادغام با قبلی/ }).last().click(); const ask = box.getByTestId('merge-ask'); await ask.waitFor(); assert.equal(await row.count(), 3, 'one kind won by itself');
         await ask.getByRole('button', { name: 'انصراف' }).click();
         // back to the text and in again; then the text is changed: the rows are still hers
-        const kinds = async () => [await row.count(), await kindOfRow(0).inputValue(), await kindOfRow(1).inputValue(), await kindOfRow(2).inputValue()], was = await kinds(), into = async () => { await box.getByRole('button', { name: 'برگشت به ۳ مورد' }).click(); await row.nth(2).waitFor(); };
+        const kinds = async () => [await row.count(), await kindOfRow(0).inputValue(), await kindOfRow(1).inputValue(), await kindOfRow(2).inputValue()], was = await kinds(), into = async () => { await box.getByRole('button', { name: 'برگشت به مرور' }).click(); await row.nth(2).waitFor(); };
         await box.getByRole('button', { name: 'برگشت به متن' }).click(); await field.waitFor(); assert.equal(await field.inputValue(), text); await into(); assert.deepEqual(await kinds(), was);
         await box.getByRole('button', { name: 'برگشت به متن' }).click(); await field.fill(`${text}\n\nیک بند دیگر`); await into(); assert.deepEqual(await kinds(), was, 'a change of the text took her rows');
         await box.getByText('هر خط یک مورد', { exact: true }).click(); await box.getByText(/موردهایی را که چیده‌ای/).waitFor(); assert.deepEqual(await kinds(), was, 'it was cut again unasked'); await box.getByRole('button', { name: 'همین بماند' }).click();
@@ -1421,7 +1424,11 @@ try {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
-        await sample(page); await page.evaluate(() => window.dispatchEvent(new CustomEvent('mabda:add', { detail: {} }))); const box = page.getByRole('dialog'), kind = kindOf(box); await box.locator('textarea').fill('یک جمله');
+        await sample(page); await page.evaluate(() => window.dispatchEvent(new CustomEvent('mabda:add', { detail: {} }))); const box = page.getByRole('dialog'), kind = kindOf(box);
+        // a long text is read in the free room before it is cut; the way to cut it and the save button stay in sight
+        await box.locator('textarea').first().waitFor(); await settled(page); const words = box.locator('textarea').first(), tall = async () => (await words.boundingBox()).height, one = await tall(); await words.fill(Array.from({ length: 60 }, (_, i) => `خط ${i}`).join('\n')); await settled(page);
+        assert.ok(await tall() > one * 1.25, 'the box does not take the free room'); assert.ok(await box.evaluate((d) => { const b = d.querySelector('.mb-dialog__body'); return b.scrollHeight <= b.clientHeight + 1; }), 'the box pushes what follows it out of sight');
+        await words.fill('یک جمله'); await settled(page); assert.ok(Math.abs(await tall() - one) < 2, 'the box stays tall over one sentence');
         if (width < 768) {
           await page.setViewportSize({ width, height: 460 });
           for (const k of ['فکر', 'یادداشت', 'مبنا', 'خروجی']) {
@@ -3134,7 +3141,12 @@ try {
       const copied = async (n) => { await page.waitForFunction((k) => window.__copied.length >= k, n); return page.evaluate((k) => window.__copied[k - 1], n); };
       const outputs = async () => (await api('GET', '/state')).deliverables;
       const idsOf = (d) => d.usedContext.map((u) => `${u.id}@${u.version}`).join();
+      let pasted = false;
       const bring = async (request, text) => {
+        if (!pasted) { // she pastes first and looks for the way afterwards: while a request waits, it is in sight beside the cut
+          pasted = true; await page.evaluate(() => window.dispatchEvent(new CustomEvent('mabda:add', { detail: { kind: 'thought', fresh: true } }))); await dialog().locator('textarea').first().fill('یک\nدو');
+          await dialog().getByRole('button', { name: 'پاسخ یک درخواست', exact: true }).waitFor(); await dialog().getByRole('button', { name: CUT }).waitFor(); await dialog().locator('textarea').first().fill(''); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
+        }
         await page.getByRole('main').getByRole('button', { name: ANSWER }).first().click(); // «ثبت پاسخ», beside the copied request
         await dialog().locator('textarea').first().fill(`${request.match(/<!-- mabda-pack:\S+ -->/)[0]}\n## خروجی: ${text}\n${text}`);
         await dialog().getByTestId('request-field').waitFor();
@@ -3291,6 +3303,9 @@ try {
         // the second one is refused; the fourth is stored and its answer dropped, every time it is asked
         await page.route('**/notes', async (route) => { if (route.request().method() !== 'POST') return route.continue(); const sent = route.request().postDataJSON(); if (sent.content === words[1]) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 'bad', message: 'پذیرفته نشد (آزمون)' } }) }); if (sent.content !== words[3]) return route.continue(); await route.fetch(); return route.abort('connectionreset'); });
         const box = await writeNote(words.join('\n')); await box.getByRole('button', { name: CUT }).click(); await box.getByText('هر خط یک مورد', { exact: true }).click();
+        // with no way to the server the first one says so and the others are not even tried
+        let asked = 0; const down = async (route) => { if (route.request().method() !== 'POST') return route.fallback(); asked += 1; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'busy', message: 'سرور شلوغ است (آزمون)' } }) }); };
+        await page.route('**/notes', down); await box.getByRole('button', { name: 'ثبت ۴ مورد' }).click(); await box.getByText('سرور شلوغ است (آزمون)').waitFor(); await box.getByRole('button', { name: 'ثبت ۴ مورد' }).waitFor(); assert.equal(asked, 1, 'every item is sent into the same trouble'); await page.unroute('**/notes', down);
         await box.getByRole('button', { name: 'ثبت ۴ مورد' }).click(); await box.locator('[data-state=unknown]').waitFor({ timeout: 20000 });
         const row = box.getByTestId('answer-block'); assert.equal(await row.count(), 2, `only what is not stored for sure stays: ${(await box.innerText()).replace(/\s+/g, ' ')}`); assert.equal(await row.first().getByRole('alert').count(), 1, 'the refused one does not say why');
         assert.deepEqual(await stored(), [words[0], words[2], words[3]].sort());
