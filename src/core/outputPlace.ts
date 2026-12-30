@@ -7,15 +7,11 @@
  * Where an output belongs (decisions §۱۰۵). The same two means as the rest of the product, «بخش» and «برچسب», and no third one of
  * its own. It is read from what is already recorded, never guessed from the words:
  *   1. what she said herself on the output («بخش و برچسب»), when she did;
- *   2. the request it came from: the sections she picked there. A request for the whole space is «کل فضا»;
- *   3. with no such record: the home sections of the items it was built from. A red line or a principle that holds everywhere is in
- *      every request, so it says nothing about where this one belongs and is not counted.
- * A section that is gone is never shown; when every section she picked in the request is gone, rule 3 speaks. Pure.
+ *   2. legacy outputs without an explicit choice still show the sections picked in their request.
+ * Supports never establish placement, and a section that is gone is never shown.
  */
 import type { ContextObject, GeneratedDeliverable, TreeNode } from '../types';
 import { ancestorIds, flatten, subtreeIds, treeIndent } from './nodeTree';
-import { builtFrom } from './outputTaken';
-import { reachOf } from './effectiveContext';
 import { labelsOf, sameLabels } from './labels';
 
 export interface OutputPlace {
@@ -28,24 +24,13 @@ type Out = Pick<GeneratedDeliverable, 'usedContext' | 'nodeIds' | 'facets' | 'ma
 type Basis = Pick<ContextObject, 'id' | 'type' | 'nodeId' | 'reach'>;
 
 /** what the records say, before anything she said herself */
-export function recordedPlace(d: Out, objects: readonly Basis[], nodes: TreeNode[]): OutputPlace {
+export function recordedPlace(d: Out, _objects: readonly Basis[], nodes: TreeNode[]): OutputPlace {
   const there = new Set(nodes.map((n) => n.id));
   const facets = d.madeFrom?.facets ?? [];
   const asked = d.madeFrom?.nodeIds;
   if (asked && !asked.length) return { kind: 'whole', nodeIds: [], facets };
   const picked = [...new Set(asked ?? [])].filter((id) => there.has(id));
-  if (picked.length) return { kind: 'sections', nodeIds: picked, facets };
-  const byId = new Map(objects.map((o) => [o.id, o]));
-  const homes = new Set<string>();
-  for (const ref of builtFrom(d.usedContext)) {
-    const o = byId.get(ref.id);
-    if (o && reachOf(o) === 'global') continue;
-    const home = o?.nodeId ?? ref.nodeId;
-    if (home && there.has(home)) homes.add(home);
-  }
-  // the tree's order, so the same sections always read the same way
-  const nodeIds = flatten(nodes).map((x) => x.node.id).filter((id) => homes.has(id));
-  return { kind: nodeIds.length ? 'sections' : 'none', nodeIds, facets };
+  return { kind: picked.length ? 'sections' : 'none', nodeIds: picked, facets };
 }
 
 export function outputPlace(d: Out, objects: readonly Basis[], nodes: TreeNode[]): OutputPlace {
@@ -56,11 +41,11 @@ export function outputPlace(d: Out, objects: readonly Basis[], nodes: TreeNode[]
   return { kind: nodeIds.length ? 'sections' : 'none', nodeIds, facets };
 }
 
-/** what to store for a choice she made: only what differs from the records, so an untouched output keeps following them */
+/** An explicit membership remains explicit even if it matches the request. A label-only edit does not change membership. */
 export function chosenPlace(d: Out, choice: { nodeIds: string[]; facets: string[] }, objects: readonly Basis[], nodes: TreeNode[]): Pick<GeneratedDeliverable, 'nodeIds' | 'facets'> {
   const auto = recordedPlace(d, objects, nodes);
   return {
-    nodeIds: sameLabels(choice.nodeIds, auto.nodeIds) ? undefined : choice.nodeIds,
+    nodeIds: sameLabels(choice.nodeIds, outputPlace(d, objects, nodes).nodeIds) ? d.nodeIds : choice.nodeIds,
     facets: sameLabels(choice.facets, auto.facets) ? undefined : choice.facets,
   };
 }

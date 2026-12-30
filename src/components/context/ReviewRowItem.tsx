@@ -20,7 +20,7 @@ import { splitKind } from '../../core/answerStructure';
 import { emptyHeadings } from '../../core/emptyPlaces';
 import { cutAt, noteText, rawImportTitle, splitLines } from '../../core/importFlow';
 import { kindWord } from '../../core/kinds';
-import { defaultNodeId, labelOf } from '../../core/nodeTree';
+import { labelOf } from '../../core/nodeTree';
 import { clipWords } from '../../core/said';
 import { stripAbout } from '../../core/thoughtAbout';
 import { todayIso } from '../../core/tehranDate';
@@ -109,11 +109,10 @@ export const ReviewRowItem: React.FC<Props> = ({ row, mapping: m, choice: c, nod
     ...(truths.length ? [{ value: UPDATE_OTHER, label: m.targetId ? 'متن تازه برای موردی دیگر…' : 'متن تازه برای یک مورد موجود…' }] : []),
     ...(m.action === 'ignore' || c.action === 'ignore' ? [{ value: 'ignore', label: ACTION_FA.ignore }] : []),
   ];
-  const fallback = defaultNodeId(nodes);
   const hasPlace = isAsset ? !replaces : !!c && c.action === 'new';
   // why this was chosen sits with what it explains: a new item's reason is about its section, any other is about what happens to it
   const ofSection = !!m && m.action === 'new' && c?.action === 'new';
-  const offers = ofSection && c && !isAsset ? [...new Set([m!.hintNodeId, m!.altNodeId])].filter((id): id is string => !!id && id !== (c.nodeId || fallback)) : [];
+  const offers = ofSection && c && !isAsset ? [...new Set([m!.hintNodeId, m!.altNodeId])].filter((id): id is string => !!id && id !== c.nodeId) : [];
   const quiet = !m || isAsset || !!c?.pick || (ofSection && (m.basis === 'none' || (m.hintNodeId ? offers.length === 0 : false)));
   const emptyParts = isAsset ? [...new Set(emptyHeadings(row.markdown))] : [];
   const more: MenuItem[] = [
@@ -150,8 +149,8 @@ export const ReviewRowItem: React.FC<Props> = ({ row, mapping: m, choice: c, nod
       <div className="flex flex-col gap-stack-sm" data-testid="block-mapping">
         <div className="flex flex-wrap items-center gap-inline-sm">
           <span><Select label={<span className="sr-only">چیست؟</span>} size="sm" value={row.kind === 'paragraph' ? 'thought' : row.kind} onChange={(e) => acts.change(row.id, { kind: e.target.value as ParsedKind, kindGuessed: false, why: undefined })} options={KIND_OPTIONS} /></span>
-          {hasPlace && <NodePlaceChip prefix="در: " nodes={nodes} value={c?.nodeId || (isAsset ? '' : fallback)} marks={!isAsset && fallback ? { [fallback]: 'پیش‌فرض' } : undefined} onChange={(v) => set({ nodeId: v, ...(v === NEW_SECTION && !c?.newLabel ? { newLabel: row.title.slice(0, 80) } : {}) })} onCreate={onCreateSection}
-            extra={[...(isAsset ? [{ value: '', label: 'کل فضا' }] : []), ...(c?.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || row.title}»` }] : [])]} />}
+          {hasPlace && <NodePlaceChip prefix="در: " nodes={nodes} value={c?.nodeId ?? ''} onChange={(v) => set({ nodeId: v, ...(v === NEW_SECTION && !c?.newLabel ? { newLabel: row.title.slice(0, 80) } : {}) })} onCreate={onCreateSection}
+            extra={[{ value: '', label: 'بی‌بخش' }, ...(c?.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || row.title}»` }] : [])]} />}
           {c && actions.length > 1 && <span className="min-w-space-0"><Select label={<span className="sr-only">چه شود؟</span>} size="sm" value={c.pick ? UPDATE_OTHER : c.action} options={actions}
             onChange={(e) => set(e.target.value === UPDATE_OTHER ? { action: 'update', pick: true } : { action: e.target.value as MapAction, pick: false })} /></span>}
         </div>

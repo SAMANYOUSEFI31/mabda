@@ -88,7 +88,7 @@ export const thoughtsMethods = {
     if (!input.text.trim()) throw new RepoError('invalid', 'متن فکر لازم است.');
     if (input.working && input.kind !== 'assumption') throw new RepoError('invalid', 'فقط روی یک فرض می‌شود «رویش کار می‌کنم» زد.');
     if (input.reviewBy !== undefined && !DATE.test(input.reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
-    this.requireNode(s, input.nodeId);
+    if (input.nodeId) this.requireNode(s, input.nodeId);
     if (input.sourceNoteId && !this.getNote(s, input.sourceNoteId)) throw new RepoError('not_found', 'یادداشت منبع پیدا نشد.');
     const at = input.at ?? now();
     const thought: Thought = {
@@ -226,7 +226,7 @@ export const thoughtsMethods = {
     if (!text.trim()) throw new RepoError('invalid', 'متن فکر لازم است.');
     const nextNodeId = opts?.nodeId !== undefined ? opts.nodeId : cur.nodeId;
     const moved = opts?.nodeId !== undefined && nextNodeId !== cur.nodeId;
-    if (moved) this.requireNode(s, nextNodeId);
+    if (moved && nextNodeId) this.requireNode(s, nextNodeId);
     const at = now();
     const textChanged = lineHash(cur.text) !== lineHash(text);
     this.db.transaction(() => {
@@ -289,7 +289,7 @@ export const thoughtsMethods = {
     if (!parents.length) throw new RepoError('invalid', 'فکر تازه باید دست‌کم یک فکر مبدأ داشته باشد.');
     const parentThoughts = parents.map((id) => this.getThought(s, id));
     if (parentThoughts.some((t) => !t)) throw new RepoError('not_found', 'یکی از فکرهای مبدأ پیدا نشد.');
-    this.requireNode(s, input.nodeId);
+    if (input.nodeId) this.requireNode(s, input.nodeId);
     return this.db.transaction(() => {
       const child = this.insertThought(s, { nodeId: input.nodeId, kind: input.kind, text: input.text });
       const at = now();
@@ -516,7 +516,7 @@ export const thoughtsMethods = {
     const item = parseThinking(content)[0];
     if (!item) throw new RepoError('invalid', 'متن این تصمیم خالی است.');
     this.assertRoom(s.userId, content.length * 2);
-    const nodeId = this.placeNode(s, cur.nodeId);
+    const nodeId = cur.nodeId;
     const at = now();
     const note: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: true, createdAt: at, updatedAt: at };
     this.db.transaction(() => {
@@ -542,7 +542,7 @@ export const thoughtsMethods = {
   moveThoughtToNode(this: Repo, s: Scope, id: string, nodeId: string): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
-    this.requireNode(s, nodeId);
+    if (nodeId) this.requireNode(s, nodeId);
     if (cur.nodeId === nodeId) return cur;
     const at = now();
     changeThought(this.db, s, id, { nodeId, updatedAt: at }, { event: 'moved', before: cur.nodeId, after: nodeId });

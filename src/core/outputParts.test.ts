@@ -121,7 +121,7 @@ test('an item taken out is not among what the text was made from: not offered, n
   const objects = [item('a'), plan];
   assert.deepEqual(basisToOffer(source, [d], objects).map((o) => o.id), ['a']);
   const nodes = ['n', 'p'].map((id, i) => ({ id, workspaceId: 'w', label: id, parentId: null, order: i })) as never;
-  assert.deepEqual(recordedPlace(d, objects, nodes).nodeIds, ['n']);
+  assert.deepEqual(recordedPlace(d, objects, nodes).nodeIds, [], 'neither supports nor sourced items place an output');
   const prov = provenanceOf({ objectId: 'plan', objects, relationships: [], notes: [], deliverables: [d] });
   assert.deepEqual([prov.links.map((l) => l.kind), prov.counts.outputs], [['source'], 1]);
 });

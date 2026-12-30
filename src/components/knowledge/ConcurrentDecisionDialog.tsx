@@ -11,6 +11,7 @@ import { Alert, Button, Card, Dialog, StatusBadge, TextField, Textarea, TypeBadg
 import { joinNames } from '../../core/said';
 import { clearOnceSaved } from '../../core/saveFlow';
 import { WaitingAside } from './WaitingAside';
+import { approvalPlacement, ProposalPlacementFields, type ApprovalFields, type ApprovalPlacement } from './ProposalApproval';
 
 export interface TogetherEdit { id: string; title: string; content: string }
 
@@ -29,7 +30,7 @@ interface Props {
   onClose: () => void;
   /** the one act of this surface: the edits she made here, then every member that is not truth yet becomes truth (and what was
    *  read again with the others' new text counts as looked at). Rejects (with the step that failed) so the dialog can stay open */
-  onDecide: (ids: string[], edits: TogetherEdit[]) => Promise<boolean>;
+  onDecide: (ids: string[], edits: TogetherEdit[], placements: Record<string, ApprovalPlacement>) => Promise<boolean>;
   /** one member in its own full form (kind, section, links, history); this surface closes first */
   onOpenOne: (id: string) => void;
 }
@@ -47,6 +48,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
   const bonds = useMemo(() => unitBonds(ids, relationships), [ids.join('|'), relationships]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = new Map(objects.map((o) => [o.id, o]));
   const [drafts, setDrafts] = useState<Record<string, { title: string; content: string }>>({});
+  const [fields, setFields] = useState<Record<string, ApprovalFields>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
   // §6). Where every member fits on the screen (most units on a laptop) all are seen at once and nothing changes for her
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
   const refs = useRef(new Map<string, HTMLLIElement>());
-  useEffect(() => { if (open) { setDrafts({}); setEditing(null); setError(null); setSeen(new Set()); } }, [open, anchorId]);
+  useEffect(() => { if (open) { setDrafts({}); setFields({}); setEditing(null); setError(null); setSeen(new Set()); } }, [open, anchorId]);
   useEffect(() => {
     if (!open || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver((entries) => {
@@ -76,13 +78,19 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
   });
   const emptyField = ids.some((id) => drafts[id] && (!drafts[id].title.trim() || !drafts[id].content.trim()));
   const unsettled = ids.filter((id) => byId.get(id)?.status !== 'Confirmed');
+  const proposed = ids.flatMap((id) => { const item = byId.get(id); return item?.status === 'Proposed' ? [item] : []; });
+  const placements = Object.fromEntries(proposed.flatMap((item) => {
+    const placement = approvalPlacement(item, nodes, fields[item.id]);
+    return placement ? [[item.id, placement] as const] : [];
+  }));
+  const ready = Object.keys(placements).length === proposed.length;
   const canDecide = (unsettled.length > 0 || edits.length > 0) && !emptyField;
 
   const decide = async () => {
     const unseen = typeof IntersectionObserver === 'undefined' ? undefined : bonds.find((b) => !seen.has(b.id) && refs.current.has(b.id));
     if (unseen) { const el = refs.current.get(unseen.id)!; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); return; }
     setBusy(true); setError(null);
-    try { await clearOnceSaved(() => onDecide(ids, edits), onClose); } catch { setError('همه با هم تأیید نشدند. آنچه انجام شد ماند؛ دوباره بزن تا بقیه هم انجام شود.'); } finally { setBusy(false); }
+    try { await clearOnceSaved(() => onDecide(ids, edits, placements), onClose); } catch { setError('همه با هم تأیید نشدند. انتخاب‌ها و نوشته‌ها مانده‌اند؛ دوباره امتحان کن.'); } finally { setBusy(false); }
   };
 
   if (!unit || !unit.concurrent) return null;
@@ -92,7 +100,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
       description={unsettled.length || edits.length ? 'هرکدام بر دیگری تکیه دارد؛ کنار هم بخوانشان و با هم تأییدشان کن.' : 'هرکدام بر دیگری تکیه دارد؛ همه با هم تأیید شده‌اند.'}
       footer={<>
         <Button variant="secondary" data-cancel onClick={onClose} disabled={busy}>{canDecide ? 'انصراف' : 'بستن'}</Button>
-        {canDecide && <Button variant="primary" iconStart="Check" loading={busy} onClick={() => void decide()}>تأیید با هم</Button>}
+        {canDecide && <Button variant="primary" iconStart="Check" disabled={!ready} loading={busy} onClick={() => void decide()}>تأیید با هم</Button>}
       </>}
     >
       <div className="flex flex-col gap-stack-lg">
@@ -130,6 +138,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
                       <p className="body whitespace-pre-wrap text-text-default">{d?.content.trim() || o.content}</p>
                     </>
                   )}
+                  {o.status === 'Proposed' && <ProposalPlacementFields proposal={o} nodes={nodes} value={fields[id]} onChange={(next) => setFields((cur) => ({ ...cur, [id]: next }))} />}
                   {restsOn.length > 0 && <p className="body-sm text-text-subtle">تکیه دارد بر {joinNames(restsOn.map(titleOf))}</p>}
                   <WaitingAside item={o} objects={objects} nodes={nodes} relationships={relationships} />
                   <div className="flex flex-wrap items-center gap-inline-xs">

@@ -114,7 +114,8 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
     try {
       track('action.accept-proposal');
       const aside = waitingExceptions(o, workspaceContexts, nodes, data?.relationships ?? []);
-      const impact = await setStatus(o.id, 'Confirmed', reason, o.updatedAt, here);
+      const result = await attempt(() => dataApi.updateObject(wid, o.id, { status: 'Confirmed', nodeId: o.nodeId, reach: o.reach, effectNodeIds: o.effectNodeIds, reason, expectedUpdatedAt: o.updatedAt }), undefined, here);
+      const impact = result?.impact;
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
       if (!impact) return;
@@ -147,7 +148,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
       const old = workspaceContexts.find((x) => x.id === replacesId);
       if (old && !(await askConfirm(replaceAsk(old.title, reachOfChange(replacesId), o.title)))) return;
       const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
-      const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }), undefined, here);
+      const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, nodeId: o.nodeId, reach: o.reach, effectNodeIds: o.effectNodeIds, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }), undefined, here);
       if (!r) return;
       showImpact(r.impact);
       toast.show({ intent: 'success', message: `«${o.title}» جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.` });
@@ -158,7 +159,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
   };
   /** a block of a pasted text → a PROPOSED object (never Confirmed) */
   const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']>; record?: ContextObject['record']; observedOn?: string; dependsOn?: string[] }, tell?: TellHere, act?: string) => {
-    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: p.source.kind === 'user' ? 'User Input' : 'Imported', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.dependsOn ? { dependsOn: p.dependsOn } : {}), ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }, { act }), undefined, tell);
+    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: p.source.kind === 'user' ? 'User Input' : 'Imported', title: p.title, content: p.content, nodeId: p.nodeId, effectNodeIds: [], source: p.source, ...(p.dependsOn ? { dependsOn: p.dependsOn } : {}), ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }, { act }), undefined, tell);
     if (!r) return false;
     // a suggestion that answers one of her thoughts resolves it on the server (the same promotion as «تبدیل»): the thoughts come back too
     return true;

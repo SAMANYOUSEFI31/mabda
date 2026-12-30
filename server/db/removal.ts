@@ -326,7 +326,7 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
   const repActive = !!rep;
   const { status: baseStatus, slotTaken } = comeBackStatus(repo, s, o, before);
   const status: ContextState = repActive ? 'Proposed' : baseStatus;
-  const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : restoreTarget(repo, s, o.nodeId);
+  const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : o.nodeId || status !== 'Proposed' ? restoreTarget(repo, s, o.nodeId) : '';
   const reason = repActive
     ? 'از بایگانی (جایگزین‌شده) به‌عنوان پیشنهاد برگشت تا با نسخهٔ فعلی بررسی شود'
     : slotTaken

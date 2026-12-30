@@ -78,8 +78,8 @@ export function storedWhole(wid: string, id: string, text: string, again = false
   const d = draftOf(wid, id);
   if (!d || d.text !== text) return;
   const open = d.review?.rows.filter((r) => r.unknownSince !== undefined && !r.done) ?? [];
-  const { id: _id, at, kind, kindPicked, nodeId, nodePicked } = d;
-  const bare: AddDraft = { id, at, kind, ...(kindPicked ? { kindPicked } : {}), nodeId, ...(nodePicked ? { nodePicked } : {}), text: '' };
+  const { id: _id, at, kind, kindPicked, nodeId, outputNodeIds, nodePicked } = d;
+  const bare: AddDraft = { id, at, kind, ...(kindPicked ? { kindPicked } : {}), nodeId, ...(outputNodeIds ? { outputNodeIds } : {}), ...(nodePicked ? { nodePicked } : {}), text: '' };
   if (open.length) changeDraft(wid, id, () => ({ ...bare, review: { ...d.review!, rows: open, cutFrom: '' } }));
   else if (again) changeDraft(wid, id, () => bare);
   else dropDraft(wid, id);

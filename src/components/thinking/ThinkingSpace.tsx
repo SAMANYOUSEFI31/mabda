@@ -171,7 +171,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   };
   const chips = [
     ...kinds.map((k) => ({ id: k, label: KINDS.find((c) => c.id === k)?.label ?? k, onRemove: () => toggleKind(k) })),
-    ...(p.nodeId && !p.onWhole ? [{ id: 'node', label: scopeWords(p.nodes, p.nodeId, p.own), onRemove: () => p.onNodeChange(undefined) }] : []),
+    ...(p.nodeId !== undefined && !p.onWhole ? [{ id: 'node', label: p.nodeId ? scopeWords(p.nodes, p.nodeId, p.own) : 'بی‌بخش', onRemove: () => p.onNodeChange(undefined) }] : []),
     ...(label ? [{ id: 'label', label: `برچسب: ${label}`, onRemove: () => setLabel('') }] : []),
   ];
   const facets = (
@@ -180,7 +180,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         <legend className="label mb-stack-sm text-text-default">کدام نوع فکر؟</legend>
         {offered.map((c) => <Checkbox key={c.id} label={`${c.label} (${formatNumber(view.counts[c.id])})`} checked={kinds.includes(c.id)} onChange={() => toggleKind(c.id)} />)}
       </fieldset>}
-      {!p.onWhole && <SectionScope nodes={p.nodes} nodeId={p.nodeId} own={p.own} onNodeChange={p.onNodeChange} onOwnChange={p.onOwnChange} />}
+      {!p.onWhole && <SectionScope nodes={p.nodes} nodeId={p.nodeId} own={p.own} unsectioned={pool?.some((t) => !t.nodeId)} onNodeChange={p.onNodeChange} onOwnChange={p.onOwnChange} />}
       {(labelNames.length > 0 || label) && <Select label="کدام برچسب؟" value={label} onChange={(e) => setLabel(e.target.value)} options={[{ value: '', label: 'همهٔ برچسب‌ها' }, ...[...new Set([...labelNames, ...(label ? [label] : [])])].map((l) => ({ value: l, label: l }))]} />}
     </div>
   );
@@ -206,9 +206,9 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {empty && !onClosed && (nothingHere
         // «nothing in this branch» is not «nothing at all»: it says which, with the way to the whole space
         ? <EmptyState title="در این بخش فکر بازی نیست" action={<span className="flex flex-wrap items-center gap-inline-sm">{p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>}{!nothingYet && <Button variant="ghost" onClick={p.onWhole}>فکرهای کل فضا</Button>}</span>} />
-        : nothingYet || (kind === 'all' && !p.nodeId && !label)
+        : nothingYet || (kind === 'all' && p.nodeId === undefined && !label)
         ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
-        : <EmptyState kind="filtered" title={kind === 'all' && !label ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
+        : <EmptyState kind="filtered" title={p.nodeId && kind === 'all' && !label ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
 
       {empty && !onClosed && toClosed && <div className="flex justify-center">{toClosed}</div>}
 

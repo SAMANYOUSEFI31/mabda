@@ -36,9 +36,8 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     if (hit.kind === 'object') { const o = workspaceContexts.find((x) => x.id === hit.id); if (o) openContext(o); return; }
     if (hit.kind === 'node') { openSection(hit.id, hit.section); return; }
     if (hit.kind === 'note') {
-      const nodeId = (data?.notes ?? []).find((x) => x.id === hit.id)?.nodeId;
-      if (!nodeId) return;
-      openNotes(nodeId, hit.id);
+      const note = data?.notes.find((x) => x.id === hit.id);
+      if (note) openNotes(note.nodeId, hit.id);
       return;
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }
@@ -132,7 +131,7 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
       sayWentToTruth(gone.object, [...ties.dependsOn, ...ties.affects]);
       return gone.object;
     }
-    const r = await store(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, ...(draft.observedOn ? { observedOn: draft.observedOn } : {}), record: draft.record, facets: draft.facets, examples: draft.examples, ...ties }));
+    const r = await store(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, effectNodeIds: draft.effectNodeIds, validUntil: draft.validUntil, ...(draft.observedOn ? { observedOn: draft.observedOn } : {}), record: draft.record, facets: draft.facets, examples: draft.examples, ...ties }));
     if (!r) return undefined;
     track('action.record');
     // from her note or her output, by the same «به مبنا»: the same words and the same «واگرد» as every other way there; what it was

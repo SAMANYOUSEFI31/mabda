@@ -83,6 +83,7 @@ export interface AddDraft {
   /** the title of an item of مبنا, or the name of an output, when she wrote one */
   title?: string;
   nodeId: string;
+  outputNodeIds?: string[];
   nodePicked?: boolean;
   /** when the words were last changed (ISO) */
   at: string;

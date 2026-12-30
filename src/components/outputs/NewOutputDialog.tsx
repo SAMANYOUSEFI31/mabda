@@ -18,7 +18,8 @@ import { changeDraft, storedWhole } from '../../services/unsentDrafts';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
-import { AddPlace, packOf, Resumed, useAddWays } from '../shared/AddWays';
+import { packOf, Resumed, useAddWays } from '../shared/AddWays';
+import { OutputSectionsField } from './OutputPlaceDialog';
 
 /**
  * «خروجی» of «افزودن» (decisions §۱۷۸, §۱۸۸): a text of her own, kept as an output. It needs no thought, no item and no request, and claims none.
@@ -41,6 +42,7 @@ export const NewOutputDialog: React.FC<{
   onSaveInPieces?: () => void;
 }> = ({ wid, draft, scoped, resumed, nodes, deliverables, knownLabels, onCreateSection, onClose, onDrop, onSave, onSaved, onSaveInPieces }) => {
   const { text, basis } = draft, name = draft.title ?? '';
+  const sections = draft.outputNodeIds ?? (draft.nodeId ? [draft.nodeId] : []);
   const change = (c: Partial<AddDraft>) => changeDraft(wid, draft.id, c);
   const labels = useLabelDraft(undefined, knownLabels);
   const [busy, setBusy] = useState(false);
@@ -73,7 +75,7 @@ export const NewOutputDialog: React.FC<{
       }
       const over = bound?.packReplaces ? deliverables.find((d) => d.id === bound!.packReplaces && !d.archivedAt) : undefined;
       // one draft makes one output: sent again after an answer that never came, also after a refresh, it is the same one (§۱۸۷)
-      const d = outputFrom({ id: `del_own_${draft.id}`, wid, title: name.trim() || titleFromMarkdown(content), content, nodeId: draft.nodeId, facets: labels.final(), file: draft.file, ...(basis ? { basis } : {}), at: nowDate().toISOString() }, bound, over);
+      const d = outputFrom({ id: `del_own_${draft.id}`, wid, title: name.trim() || titleFromMarkdown(content), content, nodeIds: sections, facets: labels.final(), file: draft.file, ...(basis ? { basis } : {}), at: nowDate().toISOString() }, bound, over);
       const r = await saveThenClose(async () => (await onSave(d)) || undefined, () => { storedWhole(wid, draft.id, text); leave(); });
       if (!r.ok) setFailed('ثبت نشد؛ متنت همین‌جاست. دوباره امتحان کن.'); else onSaved(d, !!over);
     } finally { setBusy(false); }
@@ -81,9 +83,8 @@ export const NewOutputDialog: React.FC<{
   return (
     <Dialog open onClose={busy ? undefined : onClose} size={basis ? 'lg' : 'md'} activityKey="output_add" title={!scoped ? 'افزودن' : 'افزودن خروجی'} steady={!basis}
       description={basis ? `پیش‌نویس نشست هم سر جایش می‌ماند.${basis.length ? ` این خروجی بر پایهٔ ${formatNumber(basis.length)} مورد مبنا ثبت می‌شود، با همان نسخه‌ای که کنار این فکر داری.` : ''}` : 'متنی که برای استفاده یا فرستادن آماده کرده‌ای.'}
-      dirty={text.trim() !== start.current.trim() || !!name.trim() || labels.final().length > 0} keeps={!basis && (!!text.trim() || !!name.trim())} onDiscard={onDrop}
-      footer={<><Button variant="ghost" data-cancel className={basis ? undefined : 'hidden md:inline-flex'} disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim()} onClick={() => void save()}>{target ? 'به‌روزرسانی خروجی' : 'افزودن خروجی'}</Button>
-        {!target && <div className="mb-dialog__foot-row flex flex-wrap items-center gap-inline-sm"><AddPlace nodes={nodes} value={draft.nodeId} none={pack ? 'جای درخواستش' : 'کل فضا'} onChange={(nodeId) => change({ nodeId, nodePicked: true })} onCreate={onCreateSection} /></div>}</>}>
+      dirty={text.trim() !== start.current.trim() || !!name.trim() || labels.final().length > 0 || !!draft.outputNodeIds} keeps={!basis && (!!text.trim() || !!name.trim())} onDiscard={onDrop}
+      footer={<><Button variant="ghost" data-cancel className={basis ? undefined : 'hidden md:inline-flex'} disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim()} onClick={() => void save()}>{target ? 'به‌روزرسانی خروجی' : 'افزودن خروجی'}</Button></>}>
       <div className="flex flex-col gap-stack-md">
         {!scoped && !basis && <AddKindSwitch wid={wid} draft={draft} />}
         <Resumed on={resumed && !!text.trim()} onLeave={onClose} />
@@ -91,6 +92,7 @@ export const NewOutputDialog: React.FC<{
         <div ref={words}><MentionTextarea label="متن" structure="full" rows={basis ? 8 : 6} grow value={text} onValueChange={(t) => change({ text: t })} objects={[]} placeholder="بنویس یا بچسبان" under={basis ? undefined : ways.row} /></div>
         {!basis && ways.below}
         {!target && <TextField label="نام" value={name} personal placeholder={suggested || 'از خط اول متن'} onChange={(e) => change({ title: e.target.value || undefined })} />}
+        {!target && <OutputSectionsField nodes={nodes} nodeIds={sections} onChange={(outputNodeIds) => change({ outputNodeIds })} onCreate={onCreateSection} />}
         {!target && <LabelField value={labels} />}
       </div>
     </Dialog>

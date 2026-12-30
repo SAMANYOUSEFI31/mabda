@@ -986,6 +986,13 @@ export const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE thoughts ADD COLUMN work_session TEXT');
     },
   },
+  {
+    version: 45,
+    name: 'context_objects.effect_nodes: separate effect from storage without rewriting existing records',
+    up(db) {
+      db.exec('ALTER TABLE context_objects ADD COLUMN effect_nodes TEXT');
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -97,7 +97,7 @@ export const POINTS: Readonly<Record<string, readonly string[]>> = {
   context_changes: ['id', 'object_id', 'kind', 'actor', 'before', 'after', 'at'],
   context_judgments: ['object_id', 'kind', 'created_at'],
   context_object_versions: ['object_id', 'type', 'created_at'],
-  context_objects: ['id', 'type', 'status', 'provenance', 'node_id', 'superseded_by_id', 'created_at', 'updated_at', 'source', 'slot_key', 'reach', 'valid_until', 'review_by', 'decision_record', 'observed_on', 'also_in'],
+  context_objects: ['id', 'type', 'status', 'provenance', 'node_id', 'superseded_by_id', 'created_at', 'updated_at', 'source', 'slot_key', 'reach', 'valid_until', 'review_by', 'decision_record', 'observed_on', 'also_in', 'effect_nodes'],
   context_packs: ['id', 'spec_id', 'deliverable_id', 'refs', 'created_at', 'request'],
   context_relationships: ['id', 'source_id', 'target_id', 'type', 'created_at'],
   contradiction_judgments: ['pair_key', 'a_id', 'b_id', 'resolution', 'created_at'],

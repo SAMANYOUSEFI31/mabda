@@ -12,6 +12,22 @@ import { Alert, Button, Dialog } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 
+export function OutputSectionsField({ nodes, nodeIds, onChange, onCreate, hint }: {
+  nodes: TreeNode[];
+  nodeIds: string[];
+  onChange: (ids: string[]) => void;
+  onCreate?: (label: string, parentId?: string) => Promise<string | null>;
+  hint?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-stack-xs" role="group" aria-label="بخش‌ها">
+      <NodePickerField label="بخش" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set(nodeIds)} disabledReason="همین حالا این‌جاست" hint={hint} onCreate={onCreate}
+        onChange={(v) => { if (v && !nodeIds.includes(v)) onChange([...nodeIds, v]); }} />
+      {nodeIds.length > 0 && <div className="flex flex-wrap gap-inline-xs">{nodeIds.map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, x)}`} onClick={() => onChange(nodeIds.filter((y) => y !== x))}>{labelOf(nodes, x, x)}</Button>)}</div>}
+    </div>
+  );
+}
+
 /** «بخش و برچسب» of one output (decisions §۱۰۵): it opens on what the records say; what she changes here is hers from then on */
 export const OutputPlaceDialog: React.FC<{
   title: string;
@@ -35,12 +51,8 @@ export const OutputPlaceDialog: React.FC<{
       footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!dirty} onClick={() => void save()}>ذخیره</Button></>}>
       <div className="flex flex-col gap-stack-lg">
         {error && <Alert intent="danger">{error}</Alert>}
-        <div className="flex flex-col gap-stack-xs" role="group" aria-label="بخش‌ها">
-          <NodePickerField label="بخش" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set(nodeIds)} disabledReason="همین حالا این‌جاست"
-            hint={place.kind === 'whole' && !nodeIds.length ? 'این خروجی از کل فضا ساخته شده. اگر مال یک بخش است، انتخابش کن.' : undefined}
-            onChange={(v) => { if (v) setNodeIds((l) => (l.includes(v) ? l : [...l, v])); }} />
-          {nodeIds.length > 0 && <div className="flex flex-wrap gap-inline-xs">{nodeIds.map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, x)}`} onClick={() => setNodeIds((l) => l.filter((y) => y !== x))}>{labelOf(nodes, x, x)}</Button>)}</div>}
-        </div>
+        <OutputSectionsField nodes={nodes} nodeIds={nodeIds} onChange={setNodeIds}
+          hint={place.kind === 'whole' && !nodeIds.length ? 'این خروجی از کل فضا ساخته شده. اگر مال یک بخش است، انتخابش کن.' : undefined} />
         <LabelField value={labels} />
       </div>
     </Dialog>

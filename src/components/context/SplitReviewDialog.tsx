@@ -17,7 +17,7 @@ import { splitBlock } from '../../core/answerStructure';
 import { clientId } from '../../core/ids';
 import { isBlockActionable, outputLands, splitLines } from '../../core/importFlow';
 import { importTextLimitMessage, LIMITS } from '../../core/limits';
-import { defaultNodeId, labelOf } from '../../core/nodeTree';
+import { labelOf } from '../../core/nodeTree';
 import { inForceOf } from '../../core/outputParts';
 import { clipWords } from '../../core/said';
 import { dataApi, DataApiError } from '../../services/dataApi';
@@ -101,8 +101,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
     if (r.choice?.kind === r.kind) return r.choice;
     // the place she gave this row stays when its kind changes; else what the text says outright, else the place of this whole text
     const place = r.choice ? { nodeId: r.choice.nodeId, newLabel: r.choice.newLabel, parentId: r.choice.parentId }
-      : r.kind === 'asset' ? { nodeId: bound?.packId ? '' : draft.nodeId }
-        : m?.newSection ? { nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { nodeId: m?.nodeId || draft.nodeId };
+      : { nodeId: draft.nodeId };
     return { kind: r.kind, action: r.kind === 'asset' ? 'new' : m?.action ?? 'new', ...place, ...(m?.closesThought ? { closes: true } : {}), ...(r.choice?.dependsOn ? { asksBasis: true, dependsOn: r.choice.dependsOn } : {}) };
   };
   useEffect(() => {
@@ -170,7 +169,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
   };
 
   const ready = live.filter((r) => r.unknownSince === undefined && (r.choice?.action !== 'update' || r.choice.pick || !!maps.get(r.id)?.targetId ? isBlockActionable(r, maps.get(r.id), r.choice?.pick ? { ...r.choice, targetId: r.choice.targetId ?? '?' } : r.choice, CAN) : true));
-  const placeOf = (r: ReviewRow) => (r.kind === 'asset' ? r.choice?.nodeId ?? '' : r.choice?.nodeId || defaultNodeId(nodes));
+  const placeOf = (r: ReviewRow) => r.choice?.nodeId ?? '';
   const placed = all.filter((r) => r.choice?.action === 'new' && !(target && r.id === firstOutput)), samePlace = placed.every((r) => r.choice!.nodeId !== NEW_SECTION && placeOf(r) === placeOf(placed[0]));
   const doneRows = rows.filter((r) => r.done), aside = rows.filter((r) => r.removed && !r.done);
   const skipped = live.filter((r) => r.choice?.action === 'duplicate' || r.choice?.action === 'ignore').length;
@@ -180,7 +179,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
   const modes: CutMode[] = ['paragraph', 'line', ...(hasShape(draft.text) || review?.mode === 'shape' ? ['shape' as const] : [])];
   const back = () => showReview(wid, id, false);
   const rowOf = (rowId: string) => rows.find((r) => r.id === rowId);
-  const placeName = (c?: RowChoice) => (c?.nodeId === NEW_SECTION ? `بخش تازه: «${c.newLabel}»` : c?.nodeId ? labelOf(nodes, c.nodeId, '') : labelOf(nodes, defaultNodeId(nodes), 'بخش پیش‌فرض'));
+  const placeName = (c?: RowChoice) => (c?.nodeId === NEW_SECTION ? `بخش تازه: «${c.newLabel}»` : c?.nodeId ? labelOf(nodes, c.nodeId, '') : 'بی‌بخش');
   const see = went.has('waiting') ? { label: 'مرور در «خانه»', go: onOpenWaiting } : went.has('thought') ? { label: 'دیدن فکرها', go: onOpenThinking } : went.has('note') ? { label: 'دیدن یادداشت‌ها', go: onOpenNotes } : went.has('output') ? { label: 'دیدن خروجی‌ها', go: onOpenAssets } : null;
 
   /** two rows that are not of one kind or place: she says which, neither wins by itself (§۱۸۶) */

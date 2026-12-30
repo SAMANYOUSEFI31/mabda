@@ -14,7 +14,7 @@
 import { nowMs } from './clock';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
-import { overrideProblem, placesOf, reachOf } from './effectiveContext';
+import { effectPlacesOf, overrideProblem, reachOf } from './effectiveContext';
 import { canSetAside, isValidKnowledge } from './validity';
 
 export interface GovernanceInput { objects: ContextObject[]; nodes?: TreeNode[]; relationships?: ContextRelationship[]; now?: Date | string | number }
@@ -36,14 +36,15 @@ export function governanceOf(input: GovernanceInput): (a: ContextObject, b: Cont
     const by = byId.get(r.sourceId), target = byId.get(r.targetId);
     if (!by || !target || overrideProblem(by, target, nodes)) continue;
     // a proposal sets nothing aside until it is approved; only the pair itself is not asked as a contradiction, for she already answered it
-    if (by.status === 'Proposed') waiting.set(`${target.id}>${by.id}`, by.nodeId);
+    const branch = effectPlacesOf(by)[0];
+    if (by.status === 'Proposed') waiting.set(`${target.id}>${by.id}`, branch);
     if (!canSetAside(by, now)) continue;
-    offIn.set(target.id, [...(offIn.get(target.id) ?? []), by.nodeId]);
+    offIn.set(target.id, [...(offIn.get(target.id) ?? []), branch]);
   }
   /** is `o` in force at section `nodeId`, for `other`? */
   const governs = (o: ContextObject, nodeId: string, other: ContextObject) => {
     const here = chain(nodeId);
-    if (!placesOf(o).some((p) => here.has(p)) && reachOf(o) !== 'global') return false;
+    if (!effectPlacesOf(o).some((p) => here.has(p)) && reachOf(o) !== 'global') return false;
     const soon = waiting.get(`${o.id}>${other.id}`);
     if (soon && here.has(soon)) return false;
     return !(offIn.get(o.id) ?? []).some((n) => here.has(n));
@@ -53,9 +54,11 @@ export function governanceOf(input: GovernanceInput): (a: ContextObject, b: Cont
     if (!nodes.length) return true; // without the tree nothing is known about places: every valid pair may meet
     const ga = reachOf(a) === 'global', gb = reachOf(b) === 'global';
     if (ga && gb) return true;
-    if (ga) return placesOf(b).some((p) => governs(a, p, b));
-    if (gb) return placesOf(a).some((p) => governs(b, p, a));
-    for (const pa of placesOf(a)) for (const pb of placesOf(b)) {
+    const aPlaces = effectPlacesOf(a).filter((p) => nodes.some((n) => n.id === p));
+    const bPlaces = effectPlacesOf(b).filter((p) => nodes.some((n) => n.id === p));
+    if (ga) return bPlaces.some((p) => governs(a, p, b));
+    if (gb) return aPlaces.some((p) => governs(b, p, a));
+    for (const pa of aPlaces) for (const pb of bPlaces) {
       if (pa === pb) return true;
       if (chain(pb).has(pa) && governs(a, pb, b)) return true; // a is in an ancestor section of b
       if (chain(pa).has(pb) && governs(b, pa, a)) return true;

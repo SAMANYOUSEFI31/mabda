@@ -10,7 +10,6 @@ import { ThoughtKindPicker } from './ThoughtKindPicker';
 import { composeThought, guessThoughtKind } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { THOUGHT_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
-import { defaultNodeId } from '../../core/nodeTree';
 import { findExactDuplicate } from '../../core/quickCapture';
 import { DuplicateNotice, kindNote } from '../shared/CaptureNotes';
 import { logUi } from '../../services/activity';
@@ -110,10 +109,6 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, draft, scoped, resume
     const t = setTimeout(focusBox, 30); return () => clearTimeout(t);
   }, []);
 
-  // there is no «no place» in the data: a thought with no section chosen lands in the default section (the first one). The list says so
-  // by name instead of promising a «تازه‌ها» that does not exist (docs/decisions §۷)
-  const fallback = defaultNodeId(nodes);
-  const shownNode = node || fallback;
   const exact = useMemo(() => (open && !note ? findExactDuplicate(text, thoughts, objects) : null), [open, note, text, thoughts, objects]);
   // with the intelligence layer off the slot is silent; the deterministic «same words» check speaks (DuplicateNotice)
   const slotDup = useSlot('duplicate', text, node, open && !note && !exact);
@@ -124,7 +119,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, draft, scoped, resume
   /** «ثبت پشت‌سرهم»: the box is hers again at once (§۱۷۱) */
   const sendOn = (run: Run, asNote: boolean) => {
     const from = opening.current;
-    void sendAdd({ wid, kind: asNote ? 'note' : 'thought', nodeId: asNote ? shownNode : node, text }, run, () => { if (opening.current === from) setSaved((s) => s + 1); });
+    void sendAdd({ wid, kind: asNote ? 'note' : 'thought', nodeId: node, text }, run, () => { if (opening.current === from) setSaved((s) => s + 1); });
     savedInOpen.current = true;
     storedWhole(wid, draft.id, text, true);
     box.current?.querySelector('textarea')?.focus(); // in the same task as the tap: a phone keeps its keyboard
@@ -134,7 +129,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, draft, scoped, resume
     // the label is a command, not content: «فرض: الف» is saved as the assumption «الف»
     const content = asNote ? text.trim() : composeThought(typed ? typed.rest : text, kind);
     if (!content) return;
-    const run = (quiet?: TellHere) => (asNote ? onSaveNote(shownNode, content, quiet) : onSave(node, content, quiet));
+    const run = (quiet?: TellHere) => (asNote ? onSaveNote(node, content, quiet) : onSave(node, content, quiet));
     // quiet only while the dialog stays open and its footer says it; closing, the toast says where it went (§۴۸)
     if (continuous) { sendOn(run, asNote); return; }
     setBusy(true); const close = ownClose();
@@ -159,7 +154,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, draft, scoped, resume
       // where it goes and «باز بماند» sit by the button they change: never below the fold of the body, nor behind a phone's keyboard (§۱۸۹)
       footer={<><Button variant="ghost" data-cancel className="hidden md:inline-flex" onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim()} onClick={() => void save()} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{note ? 'افزودن یادداشت' : 'افزودن فکر'}</Button>
         <div className="mb-dialog__foot-row flex flex-wrap items-center justify-between gap-inline-sm">
-          <AddPlace nodes={nodes} value={shownNode} onChange={onNodeChange} onCreate={onCreateSection} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />
+          <AddPlace nodes={nodes} value={node} none="بی‌بخش" onChange={onNodeChange} onCreate={onCreateSection} />
           {/* the proof of a save sits in the footer, which is always on screen: in the body it fell below a phone's fold (§۴۸) */}
           <span className="flex flex-wrap items-center gap-inline-sm"><span className="body-sm text-text-subtle" role="status">{savedText}</span><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} /></span>
         </div></>}

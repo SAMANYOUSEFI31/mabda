@@ -93,8 +93,8 @@ export function useRowSave({ wid, draftId, nodes, objects, thoughts, target, on 
         const words = noteText({ title: row.title, markdown: row.kind === 'note' ? row.markdown : m.body }).trim();
         if (row.kind === 'note') { send = (tell) => act.onSaveNote(nodeId, words, tell, row.id); done = 'یادداشت شد'; outcome = 'note'; }
         else if (isThoughtKind(row.kind)) {
-          const kind = thoughtKindOf(row.kind), parents = (m.parentIds ?? []).filter((p) => openThought(p)), home = nodeId || openThought(parents[0])?.nodeId || '';
-          send = (tell) => (parents.length && home ? act.onDeriveThought(parents, home, kind, words, tell, row.id) : act.onSaveThought(nodeId, composeThought(words, kind), tell, row.id));
+          const kind = thoughtKindOf(row.kind), parents = (m.parentIds ?? []).filter((p) => openThought(p));
+          send = (tell) => (parents.length ? act.onDeriveThought(parents, nodeId, kind, words, tell, row.id) : act.onSaveThought(nodeId, composeThought(words, kind), tell, row.id));
           done = 'به «فکر» رفت'; outcome = 'thought';
         } else if (isContextKind(row.kind)) {
           const closes = c.closes ? openThought(m.thoughtId) : undefined;

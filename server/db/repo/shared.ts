@@ -38,7 +38,7 @@ export interface ImpactResult { count: number; /** items that rest on what chang
 export const CONTEXT_TYPES: ContextType[] = KIND_ORDER;
 
 export interface ObjectInput {
-  type: ContextType; /** older copies and imports may still say «Needs Review»: read with readStatus */ status?: ContextState; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; observedOn?: string; assumption?: boolean; reviewBy?: string; record?: DecisionRecord; facets?: string[]; examples?: unknown;
+  type: ContextType; /** older copies and imports may still say «Needs Review»: read with readStatus */ status?: ContextState; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; effectNodeIds?: string[]; validUntil?: string; observedOn?: string; assumption?: boolean; reviewBy?: string; record?: DecisionRecord; facets?: string[]; examples?: unknown;
 }
 
 /** reach / validUntil from client input: only valid values survive (anything else = the default) */
@@ -103,6 +103,7 @@ export const rowToObject = (r: Record<string, unknown>): ContextObject => ({
   provenance: r.provenance as ContextProvenance, title: r.title as string, content: r.content as string, nodeId: r.node_id as string,
   version: r.version as number, ...(r.source ? { source: JSON.parse(r.source as string) as ObjectSource } : {}), ...(r.slot_key ? { slotKey: r.slot_key as string } : {}), ...(r.facets ? { facets: JSON.parse(r.facets as string) as string[] } : {}), ...(r.also_in ? { alsoIn: JSON.parse(r.also_in as string) as string[] } : {}), ...(r.sample ? { sample: true } : {}), ...(r.assumption ? { assumption: true } : {}), ...(r.review_by ? { reviewBy: r.review_by as string } : {}), ...(r.decision_record ? { record: JSON.parse(r.decision_record as string) as DecisionRecord } : {}), ...(r.reach ? { reach: r.reach as ContextObject['reach'] } : {}), ...(r.valid_until ? { validUntil: r.valid_until as string } : {}), ...(r.observed_on ? { observedOn: r.observed_on as string } : {}), ...(r.examples ? { examples: JSON.parse(r.examples as string) as RedlineExample[] } : {}), ...(r.draft ? { [draftWaits(r.status) ? 'draft' : 'heldDraft']: JSON.parse(r.draft as string) as ObjectDraft } : {}), ...(r.superseded_by_id ? { supersededById: r.superseded_by_id as string } : {}),
   createdAt: r.created_at as string, updatedAt: r.updated_at as string,
+  ...(r.effect_nodes ? { effectNodeIds: JSON.parse(r.effect_nodes as string) as string[] } : {}),
 });
 /** the part of a list's question that asks for some rows only (server/db/changeSet.ts); nothing when all are asked for */
 export const among = (column: string, ids?: string[]): { sql: string; args: string[] } => (ids ? { sql: ` AND ${column} IN (${ids.map(() => '?').join(',') || 'NULL'})`, args: ids } : { sql: '', args: [] });

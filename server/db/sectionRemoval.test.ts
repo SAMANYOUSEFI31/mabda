@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
+import { effectPlacesOf } from '../../src/core/effectiveContext.ts';
 import { openDatabase } from './database.ts';
 import { removeNode, undoRemoval } from './removal.ts';
 import { Repo } from './repo.ts';
@@ -44,7 +45,7 @@ type Space = ReturnType<typeof space>;
 /** what she sees: everything but the day a row was last touched */
 const seen = ({ repo }: Space) => {
   const plain = (rows: object[]) => rows.map((r) => ({ ...r, updatedAt: undefined })).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-  return { sections: plain(repo.listNodes(s)), items: plain(repo.listObjects(s).map((o) => (o.alsoIn ? { ...o, alsoIn: [...o.alsoIn].sort() } : o))), thoughts: plain(repo.listThoughts(s, { includeResolved: true })), notes: plain(repo.listNotes(s)), relations: plain(repo.listRelationships(s)) };
+  return { sections: plain(repo.listNodes(s)), items: plain(repo.listObjects(s).map((o) => ({ ...o, alsoIn: o.alsoIn ? [...o.alsoIn].sort() : undefined, effectNodeIds: effectPlacesOf(o) }))), thoughts: plain(repo.listThoughts(s, { includeResolved: true })), notes: plain(repo.listNotes(s)), relations: plain(repo.listRelationships(s)) };
 };
 /** the lines the removal and its undo added, per item and per thought */
 const added = ({ repo }: Space, since: string) => ({

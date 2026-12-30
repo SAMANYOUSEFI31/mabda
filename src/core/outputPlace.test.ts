@@ -15,17 +15,14 @@ test('an output belongs to the sections she picked in its request; a request for
   assert.deepEqual(place(d(['menu'], { madeFrom: { nodeIds: [] } })), { kind: 'whole', nodeIds: [], facets: [] });
 });
 
-test('with no request it is where the items it was built from live; what holds everywhere says nothing about it', () => {
-  assert.deepEqual(place(d(['hotel', 'menu'])).nodeIds, ['guests', 'trip'], 'the tree\'s order, not the order of use');
-  assert.deepEqual(place(d(['menu', 'budget'])).nodeIds, ['guests'], 'a red line of the whole space is in every request');
-  assert.deepEqual(place(d(['quiet'])).nodeIds, ['guests'], 'a red line of one section belongs to it');
-  assert.equal(place(d(['budget'])).kind, 'none');
-  assert.equal(place(d([])).kind, 'none', 'never «کل فضا»: nobody said so');
+test('a support never establishes membership, either implicitly or beside an explicit section', () => {
+  for (const used of [['hotel', 'menu'], ['menu', 'budget'], ['quiet'], ['budget'], []]) assert.equal(place(d(used)).kind, 'none');
+  assert.deepEqual(place(d(['hotel'], { nodeIds: ['guests'] })).nodeIds, ['guests']);
 });
 
 test('a section that is gone is not shown, and a request whose sections are all gone is not taken for the whole space', () => {
   assert.deepEqual(place(d(['menu'], { madeFrom: { nodeIds: ['deleted', 'trip'] } })).nodeIds, ['trip']);
-  assert.deepEqual(place(d(['menu'], { madeFrom: { nodeIds: ['deleted'] } })), { kind: 'sections', nodeIds: ['guests'], facets: [] });
+  assert.deepEqual(place(d(['menu'], { madeFrom: { nodeIds: ['deleted'] } })), { kind: 'none', nodeIds: [], facets: [] });
 });
 
 test('what she says herself wins, also when it is «no section»; an untouched field keeps following the records', () => {
@@ -34,11 +31,12 @@ test('what she says herself wins, also when it is «no section»; an untouched f
   assert.equal(place({ ...x, nodeIds: [] }).kind, 'none');
   assert.deepEqual(place({ ...x, facets: [] }).facets, []);
   assert.deepEqual(chosenPlace(x, { nodeIds: ['guests'], facets: ['نوروز', 'هدیه'] }, objects, nodes), { nodeIds: undefined, facets: ['نوروز', 'هدیه'] });
-  assert.deepEqual(chosenPlace({ ...x, nodeIds: ['trip'] }, { nodeIds: ['guests'], facets: ['نوروز'] }, objects, nodes), { nodeIds: undefined, facets: undefined }, 'back to the records = nothing stored');
+  assert.deepEqual(chosenPlace({ ...x, nodeIds: ['trip'] }, { nodeIds: ['guests'], facets: ['نوروز'] }, objects, nodes), { nodeIds: ['guests'], facets: undefined }, 'a chosen membership is explicit even when it matches the request');
+  assert.deepEqual(chosenPlace({ ...x, nodeIds: ['trip'] }, { nodeIds: [], facets: ['نوروز'] }, objects, nodes), { nodeIds: [], facets: undefined });
 });
 
 test('the filter offers only what separates something, counts what it will show, and a section takes in its sub-sections', () => {
-  const p = [d(['menu'], { facets: ['نوروز'] }), d(['hotel'], { facets: ['نوروز', 'سفر'] }), d([], { madeFrom: { nodeIds: [] } }), d([]), d([], { nodeIds: ['home'] })].map(place);
+  const p = [d(['menu'], { nodeIds: ['guests'], facets: ['نوروز'] }), d(['hotel'], { nodeIds: ['trip'], facets: ['نوروز', 'سفر'] }), d([], { madeFrom: { nodeIds: [] } }), d([]), d([], { nodeIds: ['home'] })].map(place);
   const f = outputFilters(p, nodes);
   assert.deepEqual(f.sections.map((x) => [x.label.replace(/^[\u2003– ]+/, ''), x.count]), [['خانه', 2], ['مهمانی', 1], ['سفر', 1], ['کل فضا', 1], ['بی‌بخش', 1]]);
   assert.deepEqual(Object.fromEntries(f.labels.map((x) => [x.value, x.count])), { نوروز: 2, سفر: 1 });

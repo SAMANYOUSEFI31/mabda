@@ -44,7 +44,7 @@ export const notesMethods = {
   createNote(this: Repo, s: Scope, nodeId: string, content: string, opts: { asNote?: boolean } = {}): Note {
     this.assertWorkspace(s);
     this.assertRoom(s.userId, content.length * 2); // the note and the thoughts read from it
-    nodeId = this.placeNode(s, nodeId);
+    if (nodeId) this.requireNode(s, nodeId);
     const t = now();
     const n: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: !opts.asNote && writtenAsThought(content), createdAt: t, updatedAt: t };
     this.db.transaction(() => {
@@ -116,11 +116,12 @@ export const notesMethods = {
   moveNoteToNode(this: Repo, s: Scope, id: string, nodeId: string): Note {
     const cur = this.getNote(s, id);
     if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-    if (!this.listNodes(s).some((n) => n.id === nodeId)) throw new RepoError('not_found', 'بخش پیدا نشد.');
+    if (nodeId) this.requireNode(s, nodeId);
     this.db.transaction(() => {
       this.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(nodeId, id, s.workspaceId, s.userId);
-      // a section change is part of a thought's history, like its text and kind
-      this.carryThoughts(s, (this.db.prepare('SELECT id FROM thoughts WHERE source_note_id = ? AND source_line IS NOT NULL AND workspace_id = ? AND user_id = ?').all(id, s.workspaceId, s.userId) as Array<{ id: string }>).map((t) => t.id), nodeId);
+      // A backing row on the canvas is the thought's display, unlike a note that is a separate source.
+      const anchored = this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === id && !t.sourceState);
+      if (keepsThoughtsOnly(cur, anchored)) this.carryThoughts(s, anchored.map((t) => t.id), nodeId);
     })();
     return { ...cur, nodeId };
   },
@@ -129,7 +130,8 @@ export const notesMethods = {
   restoreNote(this: Repo, s: Scope, n: Note & { earlier?: EarlierText; versions?: TextVersion[]; questions?: string[] }, pos?: { x?: number; y?: number }): Note {
     this.assertWorkspace(s);
     if (this.getNote(s, n.id)) return this.getNote(s, n.id)!;
-    const nodeId = this.placeNode(s, n.nodeId);
+    const nodeId = n.nodeId ?? '';
+    if (nodeId) this.requireNode(s, nodeId);
     const { earlier, versions, questions, earlierTexts: _counted, ...note } = n;
     const restored = { ...note, content: String(n.content ?? ''), nodeId, workspaceId: s.workspaceId };
     this.db.transaction(() => {

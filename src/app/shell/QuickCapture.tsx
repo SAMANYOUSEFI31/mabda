@@ -66,8 +66,7 @@ export function QuickCapture(p: QuickCaptureProps) {
     const on = resumes(r, page), was = on ? lastDraft(wid, on.kinds, on.nodeId) : undefined;
     if (was) { show(was.id, true); return; }
     const kind = (r.kind ?? defaultAddKind(page)) as DraftKind;
-    // an output with no section is the whole space's (§۱۷۸); everything else opens where she stands
-    show(startDraft(wid, { kind, ...(r.kind ? { kindPicked: true } : {}), text: r.text ?? '', nodeId: r.nodeId || (kind === 'output' ? hereNode ?? '' : here), ...(r.nodeId ? { nodePicked: true } : {}) }).id, false);
+    show(startDraft(wid, { kind, ...(r.kind ? { kindPicked: true } : {}), text: r.text ?? '', nodeId: r.nodeId ?? hereNode ?? '', ...(r.nodeId ? { nodePicked: true } : {}) }).id, false);
   };
   // the page left (signed out, another space): the box does not come back by itself; her words wait in their draft
   useEffect(() => () => setAddBox(null), []);

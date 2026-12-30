@@ -235,6 +235,8 @@ export interface ContextObject {
   slotKey?: string;
   /** how far the object's effect reaches: 'position' = its node and sub-nodes; 'global' = everywhere. Absent = the type's default (Constraint: global, Fact/Decision: position) */
   reach?: 'global' | 'position';
+  /** Stable section anchors for effect. Unset retains the legacy scope; an empty list does not infer an anchor. */
+  effectNodeIds?: string[];
   /** up to three short «right / wrong» examples of a red line (a Constraint, or a Decision that reaches everywhere): they travel next to it into the AI request, the Context pack and the validator. Never on samples */
   examples?: RedlineExample[];
   /** the unapproved rewrite of this (Confirmed) object, if any. The text above is still the truth until it is approved */
