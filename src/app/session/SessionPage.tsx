@@ -9,6 +9,8 @@
  * chose to have beside her, and what goes along when she asks another tool.
  */
 
+import { requestAdd } from '../../core/addRequest';
+import { startDraft } from '../../services/unsentDrafts';
 import { useMemo, useState } from 'react';
 import { nowMs } from '../../core/clock';
 import { guessTitle } from '../../core/knowledgeGuess';
@@ -36,7 +38,6 @@ import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 import { useSessionWork } from './useSessionWork';
 
-const NewOutputDialog = lazyNamed(() => import('../../components/outputs/NewOutputDialog'), 'NewOutputDialog', { warm: true });
 const ProposeDialog = lazyNamed(() => import('../../components/session/ProposeDialog'), 'ProposeDialog');
 const SourcePicker = lazyNamed(() => import('../../components/session/SourcePicker'), 'SourcePicker', { warm: true });
 
@@ -59,7 +60,6 @@ function Session(p: SessionPageProps & { thought: Thought }) {
   const toast = useToast();
   const { sources, draft, state, why, change, settle, other, retry } = useSessionWork(p);
   const [picking, setPicking] = useState(false);
-  const [output, setOutput] = useState<{ name: string; text: string } | null>(null);
   const [proposing, setProposing] = useState<ContextObject | null>(null);
   const item = thoughtItem(thought)!;
   const closed = thought.status === 'resolved';
@@ -97,8 +97,10 @@ function Session(p: SessionPageProps & { thought: Thought }) {
 
   const words = draft.trim();
   const toBasis = () => openContext({ ...answerToThought(thought), title: guessTitle(words), content: words }, thought.nodeId);
+  /** the same «خروجی» of «افزودن», over a copy of the draft, resting on the items of مبنا beside it in the version she has here */
+  const toOutput = () => requestAdd({ draft: startDraft(wid, { kind: 'output', kindPicked: true, text: draft, nodeId: thought.nodeId, basis: basisOf(sources, workspaceContexts, (n) => placeOf(nodes, n)) }).id });
   const results: MenuItem[] = [
-    { label: 'خروجی', icon: 'Package', onSelect: () => setOutput({ name: '', text: draft }) },
+    { label: 'خروجی', icon: 'Package', onSelect: toOutput },
     // an assumption reaches «مبنا» only by its own review (§۵۸)
     ...(!closed && promotionTypesForThought(thought.kind).length ? [{ label: 'مبنا', icon: 'BookUp' as const, onSelect: toBasis }] : []),
     { label: 'فکر تازه', icon: 'Thought', onSelect: () => { void p.handleDeriveFrom([thought.id], thought.nodeId, null, words).then((ok) => { if (ok) toast.show({ intent: 'success', message: 'فکر تازه ثبت شد و به این فکر وصل است.' }); }); } },
@@ -157,11 +159,6 @@ function Session(p: SessionPageProps & { thought: Thought }) {
       </div>
 
       <Deferred when={picking}>{picking && <SourcePicker nodes={nodes} options={options} sources={sources} near={near} onClose={() => setPicking(false)} onPick={(next) => change({ sources: next })} />}</Deferred>
-      <Deferred when={!!output}>{output && <NewOutputDialog wid={wid} nodes={nodes} initialNode={thought.nodeId} knownLabels={labelsOf(data.objects, data.thoughts, deliverables)} onCreateSection={p.createSection}
-        basis={basisOf(sources, workspaceContexts, (n) => placeOf(nodes, n))}
-        name={output.name} onName={(name) => setOutput((o) => o && { ...o, name })} text={output.text} onText={(text) => setOutput((o) => o && { ...o, text })}
-        onClose={() => setOutput(null)} onSave={p.persistDeliverable}
-        onSaved={(d) => toast.show({ intent: 'success', message: 'خروجی ثبت شد.', action: { label: 'دیدن', onClick: () => { p.setActiveTab('assets'); p.setFocusAsset({ id: d.id, n: nowMs() }); } } })} />}</Deferred>
       <Deferred when={!!proposing}>{proposing && <ProposeDialog item={proposing} draft={words} onClose={() => setProposing(null)} onSend={async (reason) => {
         const ok = await p.handleDraftFromImport(proposing.id, { title: proposing.title, content: words, ...(reason ? { reason } : {}) });
         if (ok) toast.show({ intent: 'success', message: `پیشنهاد برای «${proposing.title}» منتظر تأیید توست.`, action: { label: 'دیدن', onClick: () => { const o = workspaceContexts.find((x) => x.id === proposing.id); if (o) openContext(o); } } });

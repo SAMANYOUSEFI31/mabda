@@ -4,157 +4,135 @@
  */
 
 /**
- * «ثبت سریع» from every page: a shortcut (Ctrl/⌘+J), an always-reachable button on phones, and an event
- * (`requestQuickCapture()` in src/core/quickCapture.ts) for anything else that wants to open it (e.g. the command palette).
- * The dialog is a separate chunk, loaded the first time it opens. Saving goes through the existing thought path (useNotes).
+ * «افزودن» from every page (docs/decisions §۱۸۵): one draft open at a time, and the box takes the shape that draft has: a note or a thought, an item
+ * of «مبنا», an output, or the review of several. Every entry (the «+», `N`, Ctrl/⌘+J, a section, a menu, «ادامهٔ کار») comes here as one event,
+ * so another kind, going back, closing and opening again are all changes of the same draft. Each shape is a chunk of its own.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture';
-import { ADD_EVENT, defaultAddKind, dialogOpen, opensAsNote, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
+import { ADD_EVENT, defaultAddKind, dialogOpen, requestAdd, resumes } from '../../core/addRequest';
 import type { AddRequest } from '../../core/addRequest';
-import { AddKindSwitch, switchAdd } from '../../components/shared/AddKindSwitch';
+import type { DraftKind } from '../../core/addDraft';
 import { Button, Dialog, IconButton, formatNumber, useToast } from '../../ui';
 import { NodePickerField } from '../../components/structure/NodePicker';
 import { useAiStatus } from '../../services/aiStatus';
-import { registerPaletteCommand } from '../../core/globalSearch';
 import { labelsOf } from '../../core/labels';
 import { nowMs } from '../../core/clock';
-import { logUi } from '../../services/activity';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 import { letterKeysOn } from '../../core/shortcuts';
 import { useUnsentReminder } from '../../components/shared/UnsentAdds';
-import { readDraft, writeDraft } from '../../services/unsentDrafts';
-import type { DraftOf } from '../../services/unsentDrafts';
+import { draftOf, draftsOf, dropDraft, lastDraft, startDraft, useDraft } from '../../services/unsentDrafts';
+import { closeAddBox, setAddBox, useAddBox } from '../../services/addBox';
+import { track } from '../../services/usage';
 import { useContinuous } from '../../components/shared/continuousAdd';
 
 const QuickCaptureDialog = lazyNamed(() => import('../../components/thinking/QuickCaptureDialog'), 'QuickCaptureDialog', { warm: true });
 const NewOutputDialog = lazyNamed(() => import('../../components/outputs/NewOutputDialog'), 'NewOutputDialog', { warm: true });
+const SplitReviewDialog = lazyNamed(() => import('../../components/context/SplitReviewDialog'), 'SplitReviewDialog', { warm: true });
 
-/** the unsent text survives a refresh (sessionStorage: it goes with the tab, so it never lingers on a shared device), and belongs
- *  to the space it was typed in: switching spaces shows that space's own draft (or none) */
-function useDraft(of: DraftOf, wid: string): [string, (next: string | ((t: string) => string)) => void] {
-  const [draft, setDraft] = useState(() => ({ wid, text: readDraft(of, wid) }));
-  useEffect(() => { writeDraft(of, draft.wid, draft.text); }, [of, draft]);
-  // another space: its own draft
-  useEffect(() => { setDraft((d) => (d.wid === wid ? d : { wid, text: readDraft(of, wid) })); }, [of, wid]);
-  const setText = (next: string | ((t: string) => string)) => setDraft((d) => {
-    const cur = d.wid === wid ? d.text : readDraft(of, wid);
-    return { wid, text: typeof next === 'function' ? next(cur) : next };
-  });
-  return [draft.wid === wid ? draft.text : readDraft(of, wid), setText];
-}
+export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'hereNode' | 'sectionPlace' | 'handleSaveThought' | 'handleSaveNote' | 'handleDeriveFrom' | 'handleProposeFromImport' | 'handleDraftFromImport' | 'handleUploadFile' | 'persistDeliverable' | 'setFocusAsset' | 'deliverables' | 'nodes' | 'openContext' | 'openMemory' | 'openNotes' | 'openThinkingSpace' | 'isContextModalOpen' | 'selectedContextObject' | 'setActiveTab' | 'workspaceContexts'>;
 
-export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'hereNode' | 'sectionPlace' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleSaveNote' | 'handleUploadFile' | 'persistDeliverable' | 'setFocusAsset' | 'deliverables' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'workspaceContexts'>;
-
-
-export function QuickCapture({ createSection, activeTab, data, hereNode, sectionPlace, handleSaveThought, handleSaveThoughts, handleSaveNote, handleUploadFile, persistDeliverable, setFocusAsset, deliverables, nodes, openContext, setActiveTab, setIsImportOpen, workspaceContexts }: QuickCaptureProps) {
-  const [open, setOpen] = useState(false);
+export function QuickCapture(p: QuickCaptureProps) {
+  const { createSection, activeTab, data, hereNode, sectionPlace, handleSaveThought, handleSaveNote, handleUploadFile, persistDeliverable, setFocusAsset, deliverables, nodes, openContext, openMemory, openNotes, openThinkingSpace, isContextModalOpen, selectedContextObject, setActiveTab, workspaceContexts } = p;
   const wid = data.workspace.id;
   const toast = useToast();
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, deliverables), [data.objects, data.thoughts, deliverables]);
-  const [text, setText] = useDraft('quickDraft', wid);
-  const [noteMark, setNoteMark] = useDraft('quickNote', wid);
-  const note = noteMark === '1';
-  const setNote = (on: boolean) => setNoteMark(on ? '1' : '');
-  const [node, setNode] = useState('');
+  const box = useAddBox();
+  // a box belongs to the space it was opened in: in another space nothing of it is shown, and its draft waits there
+  const mine = box?.wid === wid ? box : null;
+  const draft = useDraft(wid, mine?.id);
+  const shape = !mine || !draft ? null : draft.reviewing ? 'review' : draft.kind;
   useUnsentReminder(wid);
-  // another space: its own place too. A dialog opened while the space was still loading stays open (closing what she just opened
-  // would lose her place); it takes the new space's draft and place
-  // … and only then: a refreshed tree or a section opened behind the dialog does not move the place she picked in it
-  useEffect(() => { setNode(defaultSectionFor(hereNode, nodes)); }, [wid]); // eslint-disable-line react-hooks/exhaustive-deps
   // «ثبت پشت‌سرهم»: one preference for every kind of «افزودن» (src/components/shared/continuousAdd.ts)
   const [continuous, setContinuous] = useContinuous();
-  /** opened from a scoped «+ فکر» (the thinking page): locked to «فکر», no switch */
-  const [scoped, setScoped] = useState(false);
   // the section whose page she is on, or the one the list in front of her is narrowed to: what she adds shows where she stands
   const here = defaultSectionFor(hereNode, nodes);
   /** the list in front of her: a destination, or one of a section's lists */
   const page = sectionPlace?.view ?? activeTab;
+  const [fileOpen, setFileOpen] = useState<{ nodeId: string } | null>(null);
 
-  /** opening picks the place from where she is NOW; an unsent draft is kept (Esc never loses it) */
-  const show = (prefill?: string, isScoped = false, asked?: 'note' | 'thought') => {
-    setNode(here);
-    setScoped(isScoped);
-    const old = text.trim() ? '' : readDraft('noteDraft', wid);
-    if (old.trim()) { setText(old); writeDraft('noteDraft', wid, ''); }
-    setNote(opensAsNote({ asked, draft: old.trim() ? true : text.trim() ? note : undefined, page }));
-    if (prefill?.trim()) setText((t) => (t.trim() ? `${t}\n${prefill}` : prefill));
-    setOpen(true);
+  const open = (r: AddRequest) => {
+    if (r.kind === 'file') { setFileOpen({ nodeId: r.nodeId || here || nodes[0]?.id || '' }); return; }
+    const show = (id: string, resumed: boolean) => { const d = draftOf(wid, id); setAddBox({ wid, id, scoped: !!r.scoped || !!d?.basis, resumed }); };
+    if (r.draft) { if (draftOf(wid, r.draft)) show(r.draft, false); return; }
+    if (r.answer) {
+      // the answer of this request she has begun with already, or a new one: never another request's words
+      const was = draftsOf(wid).find((d) => d.answer && d.packId === r.packId && (d.text.trim() || d.review));
+      show(was?.id ?? startDraft(wid, { kind: (r.kind as DraftKind) ?? 'output', text: '', nodeId: r.nodeId ?? hereNode ?? '', answer: true, ...(r.packId ? { packId: r.packId } : {}) }).id, !!was);
+      return;
+    }
+    const on = resumes(r, page), was = on ? lastDraft(wid, on.kinds, on.nodeId) : undefined;
+    if (was) { show(was.id, true); return; }
+    const kind = (r.kind ?? defaultAddKind(page)) as DraftKind;
+    // an output with no section is the whole space's (§۱۷۸); everything else opens where she stands
+    show(startDraft(wid, { kind, ...(r.kind ? { kindPicked: true } : {}), text: r.text ?? '', nodeId: r.nodeId || (kind === 'output' ? hereNode ?? '' : here), ...(r.nodeId ? { nodePicked: true } : {}) }).id, false);
   };
-  // «افزودن» (patterns.md §۳): one event for every entry; `N` opens it with the kind that fits this page
-  const [fileOpen, setFileOpen] = useState<{ nodeId: string; scoped: boolean } | null>(null);
-  const [outputOpen, setOutputOpen] = useState<{ nodeId: string; scoped: boolean } | null>(null);
-  const [outputText, setOutputText] = useDraft('outputDraft', wid);
-  const [outputName, setOutputName] = useDraft('outputName', wid);
+  // the page left (signed out, another space): the box does not come back by itself; her words wait in their draft
+  useEffect(() => () => setAddBox(null), []);
   // in the same moment as the page on the screen (layout effects): an effect that waits for an idle moment leaves the last page's answers
   // here, and «افزودن» pressed right after a move opened for the place she had left
   useLayoutEffect(() => {
-    const onAdd = (e: Event) => {
-      if (dialogOpen()) return;
-      const r = (e as CustomEvent<AddRequest>).detail;
-      const kind = r.kind ?? defaultAddKind(page); // the global button names no kind; words still in the text box keep theirs (`show`)
-      if (kind === 'thought' || kind === 'note') { show(r.text, !!r.scoped, r.kind ? kind : undefined); if (r.nodeId) setNode(r.nodeId); }
-      else if (kind === 'truth') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); openContext(null, r.nodeId || here || undefined); }
-      else if (kind === 'output') { if (r.text?.trim()) setOutputText((t) => (t.trim() ? `${t}\n${r.text}` : r.text!)); setOutputOpen({ nodeId: r.nodeId || hereNode || '', scoped: !!r.scoped }); }
-      else if (kind === 'answer') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); setIsImportOpen(true); }
-      else setFileOpen({ nodeId: r.nodeId || here || nodes[0]?.id || '', scoped: !!r.scoped });
-    };
-    const onN = (e: KeyboardEvent) => {
+    const onAdd = (e: Event) => { if (!dialogOpen()) open((e as CustomEvent<AddRequest>).detail); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyJ' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        // another dialog is open (the page is inert): do not stack on top of it, but our own toggles closed
+        if (shape === 'note' || shape === 'thought') closeAddBox(wid, mine!.id); else if (!dialogOpen()) open({});
+        return;
+      }
       if (e.defaultPrevented || e.code !== 'KeyN' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (dialogOpen() || !letterKeysOn()) return;
       e.preventDefault(); requestAdd({});
     };
+    const onEvent = (e: Event) => { if (!dialogOpen()) open({ kind: 'thought', text: (e as CustomEvent<{ text?: string }>).detail?.text }); };
     window.addEventListener(ADD_EVENT, onAdd);
-    window.addEventListener('keydown', onN);
-    return () => { window.removeEventListener(ADD_EVENT, onAdd); window.removeEventListener('keydown', onN); };
-  });
-  useLayoutEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.code !== 'KeyJ') return;
-      e.preventDefault();
-      // another dialog is open (the page is inert): do not stack on top of it, but our own toggles closed
-      if (!open && dialogOpen()) return;
-      if (open) setOpen(false); else show();
-    };
-    const onEvent = (e: Event) => { if (!dialogOpen()) show((e as CustomEvent<{ text?: string }>).detail?.text); };
     window.addEventListener('keydown', onKey);
     window.addEventListener(QUICK_CAPTURE_EVENT, onEvent);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(QUICK_CAPTURE_EVENT, onEvent); };
+    return () => { window.removeEventListener(ADD_EVENT, onAdd); window.removeEventListener('keydown', onKey); window.removeEventListener(QUICK_CAPTURE_EVENT, onEvent); };
   });
+  // «مبنا» has the form of its items, with everything an item can have: the draft opens in it
+  const blankOpen = isContextModalOpen && !selectedContextObject;
+  const wasTruth = useRef(false);
+  useEffect(() => {
+    if (shape === 'truth' && !wasTruth.current && !blankOpen) openContext(null, draft!.nodeId || undefined);
+    wasTruth.current = shape === 'truth';
+  }, [shape, mine?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const several = shape === 'review' || !!draft?.answer;
+  useEffect(() => { if (several) track('dialog.import'); }, [several]);
 
+  // the copy of a session's draft goes when its box closes: the draft itself stays in the session (§۱۸۰)
+  const close = () => { if (!mine) return; closeAddBox(wid, mine.id); if (draftOf(wid, mine.id)?.basis) dropDraft(wid, mine.id); };
+  const drop = () => { if (mine) dropDraft(wid, mine.id); };
+  const toFile = () => { close(); openMemory('document'); };
+  const seeOutput = (id: string) => { setActiveTab('assets'); setFocusAsset({ id, n: nowMs() }); };
   return (
     <>
-      <Deferred when={open}>
-        <QuickCaptureDialog
-          wid={wid} open={open} onClose={() => setOpen(false)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts}
-          text={text} onTextChange={setText} node={node} onNodeChange={setNode}
-          continuous={continuous} onContinuousChange={setContinuous}
-          note={note} onNoteChange={setNote} onSaveNote={handleSaveNote}
-          onSave={handleSaveThought} onSaveMany={handleSaveThoughts} onCreateSection={createSection}
-          onWriteAsTruth={scoped ? undefined : (t) => switchAdd('thought', 'truth', t, node, () => { setOpen(false); setText(''); })}
-          onUseAnswer={scoped ? undefined : (t) => switchAdd('thought', 'answer', t, node, () => { setOpen(false); setText(''); })}
-          switcher={scoped ? undefined : <AddKindSwitch value={note ? 'note' : 'thought'} text={text} nodeId={node}
-            onHere={(to) => { if (to !== 'note' && to !== 'thought') return false; logUi('feature', { key: 'action.add-switch', from: note ? 'note' : 'thought', to }); setNote(to === 'note'); return true; }}
-            onLeave={() => { setOpen(false); setText(''); /* the words travel with the switch (carryAddText), also across «فایل» */ }} />}
-        />
+      <Deferred when={shape === 'note' || shape === 'thought'}>
+        {(shape === 'note' || shape === 'thought') && <QuickCaptureDialog key={mine!.id} wid={wid} draft={draft!} scoped={mine!.scoped} resumed={mine!.resumed} onClose={close} onDrop={drop}
+          nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts} deliverables={deliverables} onCreateSection={createSection}
+          continuous={continuous} onContinuousChange={setContinuous} onSave={handleSaveThought} onSaveNote={handleSaveNote} onSaveInPieces={toFile} />}
       </Deferred>
-      <Deferred when={!!outputOpen}>
-        {outputOpen && <NewOutputDialog wid={wid} nodes={nodes} initialNode={outputOpen.nodeId} knownLabels={knownLabels} onCreateSection={createSection}
-          name={outputName} onName={setOutputName} text={outputText} onText={setOutputText} onClose={() => setOutputOpen(null)} onSave={persistDeliverable}
-          onSaved={(d) => toast.show({ intent: 'success', message: 'خروجی ثبت شد.', action: { label: 'دیدن', onClick: () => { setActiveTab('assets'); setFocusAsset({ id: d.id, n: nowMs() }); } } })}
-          switcher={outputOpen.scoped ? undefined : (at) => <AddKindSwitch value="output" text={outputText} nodeId={at} onLeave={() => { setOutputOpen(null); setOutputText(''); }} />} />}
+      <Deferred when={shape === 'output'}>
+        {shape === 'output' && <NewOutputDialog key={mine!.id} wid={wid} draft={draft!} scoped={mine!.scoped} resumed={mine!.resumed} nodes={nodes} deliverables={deliverables} knownLabels={knownLabels} onCreateSection={createSection}
+          onClose={close} onDrop={drop} onSave={persistDeliverable} onSaveInPieces={toFile}
+          onSaved={(d, replaced) => toast.show({ intent: 'success', message: replaced ? `خروجی «${d.title}» به‌روز شد.` : 'خروجی ثبت شد.', action: { label: 'دیدن', onClick: () => seeOutput(d.id) } })} />}
       </Deferred>
-      {fileOpen && <FileAdd nodeId={fileOpen.nodeId} scoped={fileOpen.scoped} nodes={nodes} onClose={() => setFileOpen(null)} onUpload={handleUploadFile} onImportInstead={(f) => { setFileOpen(null); setPendingImportFile(f); setIsImportOpen(true); }} />}
+      <Deferred when={shape === 'review'}>
+        {shape === 'review' && <SplitReviewDialog key={mine!.id} wid={wid} draft={draft!} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts} deliverables={deliverables} onClose={close} onDrop={drop}
+          onSaveThought={handleSaveThought} onSaveNote={handleSaveNote} onDeriveThought={p.handleDeriveFrom} onSaveAsset={persistDeliverable} onPropose={p.handleProposeFromImport} onUpdateDraft={p.handleDraftFromImport} onCreateSection={createSection}
+          onOpenNotes={() => openNotes()} onOpenThinking={() => openThinkingSpace()} onOpenWaiting={() => openThinkingSpace(undefined, ['waiting'])} onOpenAssets={() => setActiveTab('assets')} />}
+      </Deferred>
+      {fileOpen && <FileAdd nodeId={fileOpen.nodeId} nodes={nodes} onClose={() => setFileOpen(null)} onUpload={handleUploadFile} />}
     </>
   );
 }
 
 /** «فایل» side of «افزودن»: pick one or more files and where they belong; extracting knowledge from one stays in «فایل‌ها» */
-function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: { nodeId: string; scoped: boolean; nodes: QuickCaptureProps['nodes']; onClose: () => void; onUpload: QuickCaptureProps['handleUploadFile']; onImportInstead: (f: File) => void }) {
+function FileAdd({ nodeId, nodes, onClose, onUpload }: { nodeId: string; nodes: QuickCaptureProps['nodes']; onClose: () => void; onUpload: QuickCaptureProps['handleUploadFile'] }) {
   // several at once: the files of one section are often picked together (the system picker's own multi-select). They share the
   // place, the one thing this box asks; a file that belongs elsewhere is a second «افزودن» (the user and Gemini, 2026-12-01)
   const [files, setFiles] = useState<File[]>([]);
@@ -180,10 +158,9 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
   };
   const one = files.length === 1 ? files[0] : null;
   return (
-    <Dialog open onClose={onClose} size="md" activityKey="file_add" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'کنار این بخش می‌ماند؛ برای بیرون کشیدن مورد: «فایل‌ها».' : 'کنار این بخش می‌ماند.') : undefined} dirty={files.length > 0} steady={!scoped}
+    <Dialog open onClose={onClose} size="md" activityKey="file_add" title="افزودن فایل" description={managedEnabled ? 'کنار این بخش می‌ماند؛ برای بیرون کشیدن مورد: «فایل‌ها».' : 'کنار این بخش می‌ماند.'} dirty={files.length > 0}
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!files.length} onClick={add}>{files.length > 1 ? `افزودن ${formatNumber(files.length)} فایل` : 'افزودن فایل'}</Button></>}>
       <div className="flex flex-col gap-stack-md">
-        {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}
         {/* the browser's own picker says «No file chosen» in English: a Persian row instead, the real input stays for the keyboard */}
         <div className="flex flex-col gap-stack-xs">
           <span id="file-add-label" className="label text-text-default">کدام فایل؟</span>
@@ -205,14 +182,6 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
           <input ref={pick} type="file" multiple accept=".txt,.md,.pdf,.docx" className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { const picked = Array.from(e.target.files ?? []); setFiles((l) => [...l, ...picked.filter((p) => !l.some((x) => x.name === p.name && x.size === p.size))]); e.target.value = ''; setErr(''); }} />
           {err && <span className="body-sm text-text-danger" role="alert">{err}</span>}
         </div>
-        {/* the other door for the same file (decisions §۶): keeping it as a source here, or breaking its text into notes there.
-            Said only for ONE readable file, so the plain «keep these files» path stays one step */}
-        {one && importableFile(one.name) && (
-          <div className="flex flex-wrap items-center gap-inline-xs">
-            <span className="body-sm text-text-subtle">متنش جدا شود و به فکر یا پیشنهاد برود؟</span>
-            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(one)}>وارد کردن متن</Button>
-          </div>
-        )}
         <NodePickerField label={files.length > 1 ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} />
       </div>
     </Dialog>

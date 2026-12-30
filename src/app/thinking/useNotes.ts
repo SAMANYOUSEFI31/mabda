@@ -18,7 +18,7 @@ import type { ThoughtActs } from '../../components/thinking/useThoughtMenu';
 import type { ContextObject, Note } from '../../types';
 import { PENDING_NOTE } from '../../core/pendingNote';
 import { tellOf } from '../../core/notStored';
-import type { Quiet } from '../../core/notStored';
+import type { Quiet, TellHere } from '../../core/notStored';
 import { sayTextUndo } from '../shell/textUndo';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchScope } from '../shell/useSearch';
@@ -40,8 +40,8 @@ export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
     toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و متنش در «فکرهای بسته» است.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => openSection(nodeId) } } : {}) });
   };
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation, and is told why when it fails (ثبت سریع) */
-  const handleSaveThought = async (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => {
-    if (!(await addRow(nodeId, content, undefined, quiet))) return false;
+  const handleSaveThought = async (nodeId: string, content: string, quiet?: Quiet, act?: string): Promise<boolean> => {
+    if (!(await addRow(nodeId, content, undefined, quiet, act))) return false;
     if (!quiet) toast.show({ intent: 'success', message: 'فکر ثبت شد.', ...seeThoughts() });
     return true;
   };
@@ -53,9 +53,9 @@ export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
     return true;
   };
   /** a thought that continues others (an answer to a request made from them): derived, the sources stay as they are. Quiet: the caller confirms */
-  const handleDeriveFrom = async (parentIds: string[], nodeId: string, kind: import('../../types').ThoughtKind | null, text: string): Promise<boolean> => {
+  const handleDeriveFrom = async (parentIds: string[], nodeId: string, kind: import('../../types').ThoughtKind | null, text: string, tell?: TellHere, act?: string): Promise<boolean> => {
     if (!text.trim() || !parentIds.length) return false;
-    const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text: text.trim() }));
+    const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text: text.trim() }, { act }), undefined, tell);
     if (!r) return false;
     return true;
   };
@@ -93,19 +93,19 @@ export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
    * returns false, so the writer keeps her text (it stands by the box as not stored yet, §۱۷۱) */
-  const handleAddNote = (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => addRow(nodeId, content, 'note', quiet).then(Boolean);
+  const handleAddNote = (nodeId: string, content: string, quiet?: Quiet, act?: string): Promise<boolean> => addRow(nodeId, content, 'note', quiet, act).then(Boolean);
   /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
-  const handleSaveNote = async (nodeId: string, content: string, quiet?: Quiet): Promise<boolean> => {
-    if (!(await handleAddNote(nodeId, content, quiet))) return false;
+  const handleSaveNote = async (nodeId: string, content: string, quiet?: Quiet, act?: string): Promise<boolean> => {
+    if (!(await handleAddNote(nodeId, content, quiet, act))) return false;
     if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', ...(activeTab === 'notes' || sectionPlace?.view === 'notes' ? {} : { action: { label: 'دیدن', onClick: () => openNotes(nodeId) } }) });
     return true;
   };
   /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰). Gives the id it was stored under, or nothing */
-  const addRow = async (nodeId: string, content: string, as?: 'note', quiet?: Quiet): Promise<string | undefined> => {
+  const addRow = async (nodeId: string, content: string, as?: 'note', quiet?: Quiet, act?: string): Promise<string | undefined> => {
     const now = nowDate().toISOString();
     const temp: Note = { id: `${PENDING_NOTE}${now}-${Math.random().toString(36).slice(2, 8)}`, workspaceId: wid, nodeId, content, ...(as ? { asThought: false } : {}), createdAt: now, updatedAt: now };
     ahead((d) => ({ ...d, notes: [temp, ...d.notes] }));
-    const r = await attempt(() => dataApi.createNote(wid, nodeId, content, as), undefined, tellOf(quiet));
+    const r = await attempt(() => dataApi.createNote(wid, nodeId, content, as, { act }), undefined, tellOf(quiet));
     ahead((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== temp.id) })); // stored: the note itself is there by now; not stored: it is taken away again
     return r?.note.id;
   };

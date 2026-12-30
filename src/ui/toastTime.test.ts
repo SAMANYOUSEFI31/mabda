@@ -14,8 +14,8 @@ test('an error that was read is over with her next step; one just shown, held, o
 });
 
 test('news of the last step does not lie over the next one; «واگرد» keeps its time; a new result takes no news away (§۹۸)', () => {
-  const t = { intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» برگردان.', since: 1000 };
-  assert.equal(isOver(t, 3000, true), true, 'she opened «وارد کردن متن»: it said what she is doing now');
+  const t = { intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «ثبت پاسخ» برگردان.', since: 1000 };
+  assert.equal(isOver(t, 3000, true), true, 'she opened «ثبت پاسخ»: it said what she is doing now');
   assert.equal(isOver(t, 1100, true), false, 'it came with the very step that opened the page');
   assert.equal(isOver(t, 3000, false), false);
   assert.equal(isOver({ ...t, action: { label: 'واگرد' } }, 3000, true), false);
@@ -28,7 +28,7 @@ test('an error never leaves by itself, whatever the caller asks', () => {
 
 test('a short note gets the floor; a long one the time to read it', () => {
   assert.equal(toastDuration({ intent: 'success', message: 'کپی شد.' }), TOAST_MIN_MS);
-  const long = 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» در «خروجی‌ها» برگردان تا پیشنهادها ساخته شوند.';
+  const long = 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «ثبت پاسخ» در «خروجی‌ها» برگردان تا پیشنهادها ساخته شوند.';
   const ms = toastDuration({ intent: 'success', message: long });
   assert.ok(ms > TOAST_MIN_MS && ms === 1500 + long.length * 70, `${ms}`);
 });

@@ -36,7 +36,7 @@ export const DIALOG_ACTIVITY = {
   capture: 'افزودن فکر',
   truth: 'افزودن یا ویرایش در مبنا',
   request: 'درخواست برای ابزار دیگر',
-  import: 'وارد کردن متن',
+  import: 'مرور چندموردی',
   numbers: 'ثبت عددها',
   compare: 'مقایسهٔ مبنا',
   changes: 'تغییرهای مبنا',

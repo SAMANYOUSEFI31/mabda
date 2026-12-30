@@ -20,7 +20,8 @@ const OWN_ROWS: Record<string, string> = {
   'outputs/WorkstreamStudio.tsx · *': 'the frozen studio (managed AI)',
   // a request or an answer that is not kept yet
   'context/AiRequestDialog.tsx · بیشتر': 'the request being written: it is not an item yet',
-  'context/ImportAnswerDialog.tsx · *': 'a piece of an answer under review: it is not an item yet',
+  'context/ReviewRowItem.tsx · *': 'a row under review: it is not an item yet (§۱۸۶)',
+  'shared/AddWays.tsx · راه‌های دیگر': 'the ways to bring a text into «افزودن» (§۱۸۵)',
   // one step with several answers or targets
   'thinking/ThinkingList.tsx · انتقال فکر به مبنا': '«به مبنا»: which of the five kinds',
   'session/SessionPage.tsx · ثبت نتیجه به‌عنوان': '«ثبت نتیجه»: what the draft becomes (§۱۸۰)',

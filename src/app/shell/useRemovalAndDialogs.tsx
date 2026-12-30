@@ -23,7 +23,6 @@ import { pathTo } from '../../core/nodeFocus';
 import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { track } from '../../services/usage';
 import { useRef, useState } from 'react';
-import type { BatchProposal } from '../../components/knowledge/KnowledgeBatchDialog';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
 import type { SearchScope } from './useSearch';
@@ -158,37 +157,17 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
     }
   };
   /** a block of a pasted text → a PROPOSED object (never Confirmed) */
-  const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']>; record?: ContextObject['record']; observedOn?: string; dependsOn?: string[] }) => {
-    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'Imported', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.dependsOn ? { dependsOn: p.dependsOn } : {}), ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }));
+  const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']>; record?: ContextObject['record']; observedOn?: string; dependsOn?: string[] }, tell?: TellHere, act?: string) => {
+    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: p.source.kind === 'user' ? 'User Input' : 'Imported', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.dependsOn ? { dependsOn: p.dependsOn } : {}), ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }, { act }), undefined, tell);
     if (!r) return false;
     // a suggestion that answers one of her thoughts resolves it on the server (the same promotion as «تبدیل»): the thoughts come back too
     return true;
   };
-  /** false: none of them was stored; the box stays open with her text and the message says which line and why */
-  const handleProposeBatch = async (items: BatchProposal[]): Promise<boolean> => {
-    const done = items.length;
-    const all = await together((add) => { for (const it of items) add(it.title, () => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: nowDate().toISOString() }, ...(it.observedOn ? { observedOn: it.observedOn } : {}) })); });
-    if (!all) return false;
-    const usedNodes = new Set(all.acts.map((a) => a.object!.nodeId).filter(Boolean));
-    if (done) {
-      const onlyNode = usedNodes.size === 1 ? [...usedNodes][0] : undefined;
-      const nodeName = onlyNode ? labelOf(nodes, onlyNode, '') : '';
-      toast.show({
-        intent: 'success',
-        message: nodeName
-          ? `${formatNumber(done)} پیشنهاد برای «${nodeName}» در «خانه» منتظر تأیید توست.`
-          : `${formatNumber(done)} پیشنهاد در «خانه» منتظر تأیید توست.`,
-        duration: 10000,
-        ...(activeTab !== 'home' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode, ['waiting']) } } : {}),
-      });
-    }
-    return true;
-  };
   /** an AI answer that UPDATES existing knowledge: a draft on it (asDraft) — the text she approved stays until she approves this */
-  const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason?: string }) => {
+  const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason?: string }, tell?: TellHere, act?: string) => {
     // the knowledge she mapped the answer onto, as she saw it: changed in another tab since → 409, no draft over it in silence
     const seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt;
-    const r = await attempt(() => dataApi.updateObject(wid, objectId, { title: p.title, content: p.content, reason: p.reason, asDraft: true, ...(seen ? { expectedUpdatedAt: seen } : {}) }));
+    const r = await attempt(() => dataApi.updateObject(wid, objectId, { title: p.title, content: p.content, reason: p.reason, asDraft: true, ...(seen ? { expectedUpdatedAt: seen } : {}) }, { act }), undefined, tell);
     if (!r) return false;
     return true;
   };
@@ -258,5 +237,5 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
   /** the top bar's one action: «افزودن», on every page, as the phone bar's centre tile is (one face, one place; color.md «سه نقش تأکید»).
    *  A page's own way to make its own things («جریان کار تازه» in «خروجی‌ها») stays in that page, scoped and secondary. */
   const pageAction: { label: string; icon: IconName; onClick: () => void } = { label: 'افزودن', icon: 'Plus', onClick: () => requestAdd({}) };
-  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, renderCanvas, pageAction };
+  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleDraftFromImport, renderCanvas, pageAction };
 }

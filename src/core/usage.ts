@@ -24,7 +24,7 @@ export const FEATURES: FeatureInfo[] = [
   { key: 'dialog.search', label: 'جستجوی سراسری', level: 1 },
   { key: 'dialog.quickstart', label: 'شروع سریع', level: 1 },
   { key: 'dialog.packs', label: 'درخواست‌های ذخیره‌شده', level: 2 },
-  { key: 'dialog.import', label: 'وارد کردن متن', level: 2 },
+  { key: 'dialog.import', label: 'مرور چندموردی', level: 2 },
   { key: 'dialog.metrics', label: 'شاخص‌ها', level: 2 },
   { key: 'dialog.memory', label: 'وارد کردن حافظه', level: 3 },
   { key: 'action.record', label: 'در مبنا ثبت شد', level: 1 },

@@ -59,7 +59,7 @@
 | ترتیب و گروه تصمیم‌ها | لایه‌ها و «با هم تصمیم بگیرید» (چرخه) | `decisionGraph.ts`، `decisionOrder.ts` |
 | بایگانی و حذف | بایگانی (برمی‌گردد)، حذف کوچک (+ «برگرداندن»)، حذف دائمی (فقط از بایگانی؛ از **همهٔ** جدول‌ها از جمله فکرها) | `server/db/removal.ts`، `src/core/removal.ts`، `docs/current/product/removal.md` |
 | ساخت Context | بسته و درخواست برای AI: دامنه + «چه آمد / چه نیامد» | `contextPack.ts`، `packScope.ts`، `scopeExplain.ts`، `server/db/packs.ts`، `aiContext.ts` |
-| نگاشت ورودی | پاسخ بیرونی ← مقصد درست، فقط با نشانهٔ صریح و قاعده | `answerParser.ts`، `answerMapping.ts`، `knowledgeBatch.ts`، `thoughtBatch.ts`، `batchLines.ts` |
+| نگاشت ورودی | پاسخ بیرونی ← مقصد درست، فقط با نشانهٔ صریح و قاعده | `answerParser.ts`، `answerMapping.ts`، `addDraft.ts`، `thoughtBatch.ts`، `batchLines.ts` |
 | گسترهٔ تضاد و کمبود | Gap، Readiness، تناقض | `contextEngine.ts`، `contradictionCandidates.ts`، `pairBlocking.ts`، `judgePolicy.ts` |
 | مقایسه | حقیقت در دو لحظه، «اگر تأیید کنم» (بازبینی هفتگی حذف شد، `decisions` §۷۴) | `truthCompare.ts` |
 
@@ -69,7 +69,7 @@
 
 | قابلیت | کاربر چه می‌کند | موتورها و صفحه‌ها |
 | --- | --- | --- |
-| **ثبت** | فکر، یادداشت، دانش، فایل، وارد کردن پاسخ AI و حافظهٔ AI | `ThoughtDialog`، `KnowledgeBatchDialog`، `ImportAnswerDialog`، `MemoryImportDialog`، `FilesPanel`؛ `batchLines.ts`، `answerMapping.ts` |
+| **ثبت** | فکر، یادداشت، دانش، فایل، مرور چندموردی، حافظهٔ AI | `ThoughtDialog`، `SplitReviewDialog`، `MemoryImportDialog`، `FilesPanel`؛ `batchLines.ts`، `answerMapping.ts` |
 | **سازمان‌دهی** | بخش‌ها، جابه‌جایی، ورود به بخش، نمای کلی ردیفی | `ContextTreeDocView`، `NodeDialogs`، `nodeTree.ts`، `nodeMove.ts`، `swimlane.ts` |
 | **اتصال** | تکیه دارد، دربارهٔ، جایگزین، اعمال نشود؛ «وصل کن» | `ConnectDialog`، `RelationPicker`، `AboutPicker`، `connectRules.ts` |
 | **Context** | بسته و درخواست برای AI، «چه آمد / چه نیامد» | `ContextPackDialog`، `AiRequestDialog`، `ScopeExplain`؛ `contextPack.ts` |
@@ -244,7 +244,7 @@
 | `workspace/` | `useWorkspaceAssets` · `LedgerPage` · `WorkspaceDialogs` |
 | `reading/` | `ReadingPage` («خواندن با هم»، روی صفحه‌ای که از آن آمده؛ نشانی‌اش در `useAppCore`) |
 | `outputs/` | `WorkstreamsPage`، `AssetsPage` · `OutputsDialogs` |
-| `context/` | `ContextDialogs` (بسته، درخواست برای AI، وارد کردن پاسخ، گفتگوی بخش) |
+| `context/` | `ContextDialogs` (بسته، درخواست برای AI، مرور چندموردی، گفتگوی بخش) |
 
 ### `src/components/`
 **`src/components/<حوزه>/`، نه `src/app/<حوزه>/components`.** دلیل: `src/app` «سیم‌کشی» است (هوک، صفحه، دیالوگ‌ها) و `src/components` «رابط» است؛ جزءها از هوک‌های `src/app` خبر ندارند: دادهٔ مشترک فضا را با props می‌گیرند، و پنجره‌ای که چیز خودش را می‌آورد مستقیم از `dataApi` می‌پرسد. با پوشهٔ جدا این مرز دیده می‌شود، و `language.test` و `noFixedNodes.test` هر دو را می‌گردند. حوزه‌ها همان‌های `src/app` هستند.
@@ -260,7 +260,7 @@
 | `knowledge/` | «مبنا»: نماها، جزئیات و نسخه‌ها، پیشنهاد، تناقض، مقایسه، ورود گروهی، بایگانی |
 | `thinking/` | فکر، یادداشت و فرض |
 | `structure/` | درخت بخش‌ها، قالب‌ها، شروع سریع |
-| `context/` | درخواست‌های ذخیره‌شده، درخواست برای ابزار دیگر، وارد کردن پاسخ |
+| `context/` | درخواست‌های ذخیره‌شده، درخواست برای ابزار دیگر، مرور چندموردی |
 | `outputs/` | خروجی‌ها، مبنایشان و جریان‌های کار |
 | `canvas/` | بوم و اتصال |
 | `metrics/`، `files/`، `workspace/` | پایش؛ فایل‌ها؛ حساب، افراد، مصرف و دادهٔ آزمون |
@@ -287,7 +287,7 @@
 | رابطه و تصمیم | `decisionGraph`، `decisionOrder`، `openDecisions`، `decisionOptions`، `impactEngine`، `influence`، `dependencyReduction`، `graphAlgo`، `specGraph`، `relationPlan`، `connectRules`، `pairBlocking`، `contradictionCandidates` | پخش اثر، ترتیب و گروه تصمیم‌ها، تناقض |
 | فکر و یادداشت | `thinkingMarkers`، `noteRecord`، `thinkingSpace`، `thoughts`، `thoughtAbout`، `thoughtBatch`، `mentions`، `batchLines`، `homeActions`، `upkeep` | تجزیهٔ خط، «فکر باز» (`openThoughts`)، ارتقا، نگاشت ورودی |
 | بوم | `canvasScene`، `canvasModel`، `canvasFrames`، `canvasHistory`، `canvasLod`، `swimlane`، `lineage`، `sceneEdges`، `sceneParts`، `edgeRouting`، `jsonCanvas`، `nodeFocus`، `scopeMove`، `nodeMove` | ساخت صحنه (نمایش، نه ذخیره) |
-| ساخت Context و ورودی | `contextPack`، `packScope`، `scopeExplain`، `proposalContext`، `retrieval`، `aiRequest`، `answerParser`، `answerMapping`، `knowledgeBatch`، `blocks`، `contextMarkdown`، `tokens` | بسته و درخواست برای AI، نگاشت پاسخ بیرونی |
+| ساخت Context و ورودی | `contextPack`، `packScope`، `scopeExplain`، `proposalContext`، `retrieval`، `aiRequest`، `answerParser`، `answerMapping`، `addDraft`، `blocks`، `contextMarkdown`، `tokens` | بسته و درخواست برای AI، نگاشت پاسخ بیرونی |
 | ساختار و کاربرد | `nodeTree`، `specs`، `specLibrary`، `starters`، `startTemplate`، `templates`، `quickStartSummary`، `seedData`، `demoData`، `removal`، `globalSearch` | درخت، شروع‌های آماده، حذف و برگرداندن |
 | تاریخچه | `changeLog`، `inheritNotice` | Change log |
 | پایش (معنا روی حقیقت) | `metrics`، `metricsText` | عدد یک واقعیت، با تاریخچه و یادآوری آرام |

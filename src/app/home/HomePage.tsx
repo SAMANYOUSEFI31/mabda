@@ -30,13 +30,13 @@ import { Button, EmptyState, PageHead, } from '../../ui';
 import type { ReadyScope } from '../shared';
 
 
-export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection' | 'openSession' | 'setIsImportOpen'>;
+export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'openAnswer' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection' | 'openSession'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
 export function HomePage(p: HomePageProps) {
-  const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, waiting, wid, workspaceContexts, openSection } = p;
+  const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, openAnswer, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, waiting, wid, workspaceContexts, openSection } = p;
   // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
   const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, nowDate()), [data.changes, workspaceContexts]);
   const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;
@@ -73,7 +73,7 @@ export function HomePage(p: HomePageProps) {
             title="خانه" context={currentWorkspace.name}
             actions={started ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []}
           />
-          {pendingExternalWorkspace?.wid === wid && <PendingAnswer onImport={() => { setImportPackId(pendingExternalWorkspace.packId ?? null); setPendingExternalWorkspace(null); setIsImportOpen(true); }} onDismiss={() => setPendingExternalWorkspace(null)} />}
+          {pendingExternalWorkspace?.wid === wid && <PendingAnswer onImport={() => openAnswer(pendingExternalWorkspace.packId)} onDismiss={() => setPendingExternalWorkspace(null)} />}
           {!started && (() => {
             // §۳۷، §۴۸: the shortest way to the first real thing is writing it, not a wizard: «شروع سریع» waits in the account menu.
             // §۵۹: the example and the places fit the template the space was made from (a shop is not asked about allergies)
@@ -93,7 +93,7 @@ export function HomePage(p: HomePageProps) {
                       {/* the same name as the page menus' entry for the same box (one thing, one name): «چسباندن متن» promised her text would become
                           thoughts, the line above says «اول فکر می‌شود», but this box keeps a document as notes. Short lists go in «نوشتن
                           اولین فکر» (several lines become several thoughts); a whole document comes here */}
-                      <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsImportOpen(true)}>وارد کردن متن</Button>
+                      <Button variant="ghost" iconStart="FolderInput" onClick={() => requestAdd({ kind: 'note' })}>گذاشتن یک متن</Button>
                       {/* a blank page asks her to recall what to write; a few questions fitted to the space let her recognise it
                           instead (Nielsen 6). They work with no AI and leave confirmed truths, so they belong where she starts */}
                       <Button variant="ghost" onClick={() => { openQuickStartOnQuestions(true); setIsOnboardingOpen(true); }}>چند سؤال</Button>
@@ -125,7 +125,7 @@ export function HomePage(p: HomePageProps) {
           {started && (
             <HomeSections
               waiting={(empty) => <WaitingPanel {...p} empty={empty} />}
-              resume={work.length > 0 ? <ResumeList work={work} onDraft={(d) => requestAdd({ kind: d.kind })} onSession={p.openSession} /> : undefined}
+              resume={work.length > 0 ? <ResumeList work={work} onDraft={(d) => requestAdd({ draft: d.id })} onSession={p.openSession} /> : undefined}
               places={<MainSections nodes={nodes} onOpen={(id) => openSection(id)} />}
               truthCount={count.truth}
               tally={stateRows}
