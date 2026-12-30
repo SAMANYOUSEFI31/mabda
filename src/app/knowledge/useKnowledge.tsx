@@ -23,7 +23,7 @@ import { impactMessage } from '../../core/impactEngine';
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope) {
-  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, openContext, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
+  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, openContext, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, openAnswer, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -52,7 +52,6 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
       case 'output': setTimeout(() => requestAdd({ kind: 'output' }), 120); break;
       case 'changes': setAllChangesOpen(true); break;
       case 'compare': setCompare({ mode: 'week', scopeNodeId: hereNode }); break;
-      case 'batch-knowledge': setIsBatchOpen(true); break;
       case 'go-notes': openNotes(); break;
       case 'go-thinking': openThinkingSpace(); break;
       case 'go-archive': setArchiveOpen(true); break;
@@ -64,7 +63,8 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
       case 'go-canvas': setActiveTab('context'); setContextViewMode('canvas'); break;
       case 'go-assets': setActiveTab('assets'); break;
       case 'packs': setIsPacksOpen(true); break;
-      case 'import': setIsImportOpen(true); break;
+      case 'import': setTimeout(() => requestAdd({}), 120); break;
+      case 'answer': openAnswer(); break;
       case 'templates': setIsStarterOpen(true); break;
       case 'files': setFilesOpen(true); break;
       default: break;

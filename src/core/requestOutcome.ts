@@ -46,22 +46,43 @@ export function actSignature(method: string, path: string, body: unknown): strin
 
 /** making one more of something: the path is the list, so another success there says nothing about this one */
 const MAKES = /^\/workspaces\/[^/]+\/[^/]+$/;
+/** an act by a mark that says nothing of its words: what is kept across a refresh is never her text */
+function markOf(s: string): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57, c = 0x9e3779b9, d = 0x85ebca6b;
+  for (let i = 0; i < s.length; i++) {
+    const n = s.charCodeAt(i);
+    a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); c = Math.imul(c ^ n, 2246822507); d = Math.imul(d ^ n, 3266489909);
+    a ^= a >>> 15; b ^= b >>> 13; c ^= c >>> 16; d ^= d >>> 14;
+  }
+  return [a, b, c, d, s.length].map((n) => (n >>> 0).toString(36)).join('.');
+}
+/** where the open ones are kept, so a refresh of the page does not turn the same press into a new act (§۱۸۷) */
+export interface ActShelf { read: () => string | null; write: (all: string) => void }
+type OpenAct = { key: string; path: string; at: number };
 /** the acts whose outcome is still unknown on this page: the same act pressed again goes under the key it had */
 export class OpenActs {
-  private readonly open = new Map<string, { key: string; path: string; at: number }>();
+  private readonly open = new Map<string, OpenAct>();
   /** `known`: told each question that was open and has its answer now, so what said «معلوم نیست» can be taken back */
-  constructor(private readonly newKey: () => string, private readonly now: () => number = () => Date.now(), private readonly known: (key: string) => void = () => {}) {}
+  constructor(private readonly newKey: () => string, private readonly now: () => number = () => Date.now(), private readonly known: (key: string) => void = () => {}, private readonly shelf?: ActShelf) {
+    try { for (const [m, o] of JSON.parse(shelf?.read() || '[]') as Array<[string, OpenAct]>) if (typeof o?.key === 'string' && typeof o.at === 'number') this.open.set(m, { key: o.key, path: String(o.path ?? ''), at: o.at }); } catch { /* nothing kept */ }
+  }
+  private keep() { this.shelf?.write(this.open.size ? JSON.stringify([...this.open]) : ''); }
   keyFor(signature: string): string {
-    const was = this.open.get(signature);
+    const was = this.open.get(markOf(signature));
     return was && this.now() - was.at < ACT_LIFE_MS ? was.key : this.newKey();
   }
   unknown(signature: string, key: string, path = '') {
+    const mark = markOf(signature);
     for (const [s, o] of this.open) if (this.now() - o.at >= ACT_LIFE_MS) this.open.delete(s);
     // its age counts from the first press: pressing again does not make the server remember longer
-    this.open.set(signature, { key, path, at: this.open.get(signature)?.at ?? this.now() });
+    this.open.set(mark, { key, path, at: this.open.get(mark)?.at ?? this.now() });
+    this.keep();
   }
   /** answered. Whatever was still open on the same thing is past too: she has gone on from there, so the same words later are a new act */
   settled(signature: string, path = '') {
-    for (const [s, o] of this.open) if (s === signature || (path && !MAKES.test(path) && o.path === path)) { this.open.delete(s); this.known(o.key); }
+    if (!this.open.size) return;
+    const mark = markOf(signature);
+    for (const [s, o] of this.open) if (s === mark || (path && !MAKES.test(path) && o.path === path)) { this.open.delete(s); this.known(o.key); }
+    this.keep();
   }
 }

@@ -23,7 +23,7 @@ export const ResumeList: React.FC<{ drafts: UnsentDraft[]; hits: SearchHit[]; on
       <h2 id="home-resume" className="title-3 text-text-default">ادامهٔ کار</h2>
       <List label="ادامهٔ کار">
         {drafts.map((d) => (
-          <ListItem key={d.kind} leading={<Icon name={DRAFT_ICON[d.kind]} size="md" />} title={<bdi className="line-clamp-2">{clipWords(d.text.trim(), 90)}</bdi>} description={UNSENT_FA[d.kind]} chevron onClick={() => requestAdd({ kind: d.kind })} />
+          <ListItem key={d.id} leading={<Icon name={DRAFT_ICON[d.kind]} size="md" />} title={<bdi className="line-clamp-2">{clipWords(d.text.trim(), 90)}</bdi>} description={UNSENT_FA[d.kind]} chevron onClick={() => requestAdd({ draft: d.id })} />
         ))}
         {hits.map((h) => (
           <ListItem

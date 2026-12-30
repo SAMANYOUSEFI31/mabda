@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { requestAdd } from '../../core/addRequest';
+import { openTruthBox } from '../../services/addBox';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { FileQuotaInfo, WorkspaceState } from '../../types/state';
 import type { NodeDialogState } from '../../components/structure/NodeDialogs';
@@ -255,8 +257,8 @@ export function useAppCore() {
     return attempt(() => dataApi.together(wid, write), onConflict, here);
   };
 
-  const createSection = async (label: string, parentId?: string): Promise<string | null> => {
-    const r = await attempt(() => dataApi.createNode(wid, { label, ...(parentId ? { parentId } : {}) }));
+  const createSection = async (label: string, parentId?: string, tell?: TellHere, act?: string): Promise<string | null> => {
+    const r = await attempt(() => dataApi.createNode(wid, { label, ...(parentId ? { parentId } : {}) }, { act }), undefined, tell);
     if (!r) return null;
     // not to be picked in another space
     if (!here()) { toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد.` }); return null; }
@@ -316,16 +318,14 @@ export function useAppCore() {
   const [extractingNoteId, setExtractingNoteId] = useState<string | null>(null);
   const [chatScope, setChatScope] = useState<string | undefined>(undefined);
   const [packTarget, setPackTarget] = useState<PackTarget | null>(null);
-  const [isImportOpen, setIsImportOpen] = useState(false);
-  /** the import continues a request she just copied: its answer binds to that request even when the other tool dropped the marker */
-  const [importPackId, setImportPackId] = useState<string | null>(null);
-  useEffect(() => { if (isImportOpen) setPendingExternalWorkspace(null); else setImportPackId(null); }, [isImportOpen]);
+  /** «پاسخ یک درخواست»: «افزودن» with its request shown; `packId`, the one she copied just now, so the answer is bound to it even when the other tool
+   *  dropped the mark. After the dialog that asked has closed */
+  const openAnswer = (packId?: string | null) => { setPendingExternalWorkspace(null); setTimeout(() => requestAdd({ answer: true, ...(packId ? { packId } : {}) }), 0); };
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
   const [memoryMode, setMemoryMode] = useState<'document' | 'memory'>('document');
   const openMemory = (mode: 'document' | 'memory' = 'document') => { setMemoryMode(mode); setIsMemoryOpen(true); };
   /** «فایل‌ها» of «مبنا» (its ⋯ and the palette open the same list) */
   const [filesOpen, setFilesOpen] = useState(false);
-  const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [effectNodeId, setEffectNodeId] = useState<string | null>(null);
   /** the item «آنچه این‌جا اثر دارد» was opened to set aside (from the item's own form) */
   const [effectAside, setEffectAside] = useState<ContextObject | null>(null);
@@ -403,7 +403,7 @@ export function useAppCore() {
     if (obj?.id) remember({ kind: 'object', id: obj.id });
     // the same stored item, or a blank form over a blank form, is the form already open; anything else (drafts have no id) is another one
     const same = obj?.id ? obj.id === selectedContextObject?.id : obj === selectedContextObject;
-    const go = () => { if (!isContextModalOpen) backTo.current = from ?? null; if (!same || !isContextModalOpen) setOpening((n) => n + 1); setSelectedContextObject(obj); setModalDefaultNodeId(nodeId); setIsContextModalOpen(true); };
+    const go = () => { if (!obj) openTruthBox(wid, nodeId); if (!isContextModalOpen) backTo.current = from ?? null; if (!same || !isContextModalOpen) setOpening((n) => n + 1); setSelectedContextObject(obj); setModalDefaultNodeId(nodeId); setIsContextModalOpen(true); };
     // from inside an open form (its links, search over it): unsaved text there asks first, the same question as ×
     if (leaveForm.current && !same) leaveForm.current(go); else go();
   };
@@ -414,5 +414,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { trail, remember, sessionPlace, sessionThought, openSession, appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, sectionPlace, setActiveTab, openSection, pageFilter, setPageFilter, hereNode, landing, setLanding, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, openThinkingSpace, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { trail, remember, sessionPlace, sessionThought, openSession, appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, sectionPlace, setActiveTab, openSection, pageFilter, setPageFilter, hereNode, landing, setLanding, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, openAnswer, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, openThinkingSpace, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

@@ -2,6 +2,7 @@
  * Who is signed in (server/auth/http.ts). In the local mode there is always one person; in the invite mode a person signs in by
  * opening their personal link (`/#join=<code>`): the code is exchanged for a cookie once, then removed from the address bar.
  */
+import { forgetDrafts } from './unsentDrafts';
 import { placeError } from '../core/formErrors';
 import { deadline } from './deadline';
 import { clearDeviceData } from '../core/deviceData';
@@ -22,6 +23,7 @@ export const SIGNED_OUT_EVENT = 'mabda:signed-out';
 
 export function forgetDeviceData(preserveSessionHint = false): void {
   clearActivitySession();
+  forgetDrafts();
   const errors: unknown[] = [];
   for (const kind of ['localStorage', 'sessionStorage'] as const) {
     try { clearDeviceData(window[kind], preserveSessionHint); }
@@ -36,6 +38,7 @@ export function forgetDeviceData(preserveSessionHint = false): void {
 /** only what this tab kept (drafts): what the browser's tabs share may already be the next person's */
 export function forgetTabData(): void {
   clearActivitySession();
+  forgetDrafts();
   clearDeviceData(window.sessionStorage);
 }
 

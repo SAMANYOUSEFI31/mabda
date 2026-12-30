@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { readTruthDraft, writeTruthDraft } from '../../services/unsentDrafts';
+import { changeDraft, dropDraft, storedWhole, useDraft } from '../../services/unsentDrafts';
+import { addBox, closeAddBox, switchKind } from '../../services/addBox';
 import { nowDate, nowMs } from '../../core/clock';
 import { isActiveContext } from '../../core/contextStatus';
 import { HeldDraft } from '../shared/HeldDraft';
@@ -40,8 +41,6 @@ import { BasisOffer } from './BasisOffer';
 import { draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign } from '../../core/knowledgeGuess';
 import { findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from '../../core/quickCapture';
 import type { ExactDuplicate } from '../../core/quickCapture';
-import { KnowledgeBatchBody, useKnowledgeBatch } from './KnowledgeBatchDialog';
-import type { BatchProposal } from './KnowledgeBatchDialog';
 import { TRUTH_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import { suggestLinks } from '../../core/mentions';
 import { AroundPanel } from './AroundPanel';
@@ -53,9 +52,9 @@ import { aroundOf } from '../../core/around';
 import { EarlierThought } from '../shared/ThoughtPath';
 import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistoryView';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
-import { clearPendingAddText, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
-import { addSwitchable, markAddSwitchable } from '../../core/addRequest';
+import { AddPlace, isAnswer, packOf, Resumed, useAddWays } from '../shared/AddWays';
+import type { AddDraft } from '../../core/addDraft';
 import { reasonAllowed, versionHistory, earlierLives } from '../../core/versionHistory';
 import type { ContextChange, Measurement, Note } from '../../types';
 import { EXAMPLE_LIMIT, EXAMPLE_MAX_CHARS, canHaveExamples, cleanExamples } from '../../core/redlineExamples';
@@ -63,7 +62,7 @@ import { metricLabel, monitorOf, unlinkedMetrics } from '../../core/metrics';
 import { MonitorFields, MonitorPanel, clearPendingMonitorLink, monitorDraftOf, monitorDraftOk, takePendingMonitorLink } from '../metrics/Monitor';
 import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
-import { saveThenClose, clearOnceSaved } from '../../core/saveFlow';
+import { saveThenClose } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
 import { useOwnClose, thinkingLabel, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
@@ -85,8 +84,8 @@ export interface SaveItemOptions extends ItemExtras { reason?: string; asDraft?:
 
 interface ContextDetailModalProps {
   /** internal: the next round of «ثبت پشت‌سرهم» (set by the wrapper, never by a caller) */
-  again?: { saved: number; switchable: boolean };
-  onAgain?: (nodeId: string, count: number, switchable: boolean) => void;
+  again?: { saved: number };
+  onAgain?: (nodeId: string, count: number) => void;
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
   conflicts?: Contradiction[];
   object: ContextObject | null;
@@ -127,17 +126,14 @@ interface ContextDetailModalProps {
   /** every label of the space («مبنا», «فکر» and «خروجی‌ها»: one list, decisions §۱۰۵) */
   knownLabels?: string[];
   relationships?: ContextRelationship[];
-  /** a NEW piece of knowledge: «چند حقیقت با هم» turns this same box into the batch entry, with what she wrote still in it; every
-   *  item is a proposal (KnowledgeBatchBody) */
-  onProposeBatch?: (items: BatchProposal[]) => Promise<boolean>;
+  /** the document of «افزودن», kept in several notes */
+  onSaveInPieces?: () => void;
   /** the open thoughts (derived from notes): the ones that name this knowledge are listed as «فکرهای باز دربارهٔ این» */
   thoughts?: NoteThinkingItem[];
   onOpenThinking?: () => void;
   onThinkAbout?: (object: ContextObject) => void;
   /** «تغییر بخش…»: the same small window as everywhere; this one closes, asking about unsaved words first (§۱۲۶) */
   onChangeSection: (object: ContextObject) => void;
-  /** «هنوز مطمئن نیستی؟»: what she wrote goes to «فکر» as an assumption (one place for one thing; decisions §۵۸) */
-  onWriteAsAssumption?: (text: string, nodeId?: string, kind?: import('../../types').ThoughtKind) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
   reviewNeed?: ReviewNeed;
   /** how many times this decision was replaced or rewritten with a reason, when that is often (decisionGraph.flipFlops) */
@@ -174,9 +170,10 @@ const normalizedSame = (d: ExactDuplicate, text: string) => normalizeForDuplicat
  * of the last truth (a date, an example, a dependency) can ride into the next one.
  */
 const NO_LABELS: string[] = [];
+const NO_DRAFT: AddDraft = { id: '', kind: 'truth', text: '', nodeId: '', at: '' };
 export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => {
-  const [round, setRound] = useState<{ n: number; node: string; saved: number; switchable: boolean }>({ n: 0, node: '', saved: 0, switchable: false });
-  useEffect(() => { if (!props.isOpen) setRound((r) => (r.n ? { n: 0, node: '', saved: 0, switchable: false } : r)); }, [props.isOpen]);
+  const [round, setRound] = useState<{ n: number; node: string; saved: number }>({ n: 0, node: '', saved: 0 });
+  useEffect(() => { if (!props.isOpen) setRound((r) => (r.n ? { n: 0, node: '', saved: 0 } : r)); }, [props.isOpen]);
   // the same item, opened again under her because its text turned out newer (`showNow`): she is asked to read it and decide again, so
   // the box with that text and its choices is what she sees, not the top of the sheet
   const id = props.isOpen ? props.object?.id : undefined;
@@ -197,12 +194,12 @@ export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => 
     return stop;
   }, [id, props.opening]);
   if (!props.isOpen) return null;
-  const onAgain = (node: string, count: number, switchable: boolean) => {
+  const onAgain = (node: string, count: number) => {
     document.documentElement.setAttribute('data-add-switch', '');
-    setRound((r) => ({ n: r.n + 1, node, saved: r.saved + count, switchable }));
+    setRound((r) => ({ n: r.n + 1, node, saved: r.saved + count }));
   };
   // one form per item: opening another one from inside this one («اطراف این مورد») starts from ITS text, never this one's
-  return <ContextDetailForm key={`${round.n}:${props.opening ?? 0}:${props.object?.id ?? ''}`} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved, switchable: round.switchable } } : {})} onAgain={props.object ? undefined : onAgain} />;
+  return <ContextDetailForm key={`${round.n}:${props.opening ?? 0}:${props.object?.id ?? ''}`} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved } } : {})} onAgain={props.object ? undefined : onAgain} />;
 };
 
 /**
@@ -241,12 +238,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onConfirmNumber,
   onRemoveNumber,
   relationships = [],
-  onProposeBatch,
+  onSaveInPieces,
   thoughts = [],
   onOpenThinking: onOpenThinkingRaw,
   onThinkAbout: onThinkAboutRaw,
   onChangeSection: onChangeSectionRaw,
-  onWriteAsAssumption,
   reviewNeed,
   timesChanged,
   titleOf,
@@ -267,8 +263,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const own = useRef<((go: () => void) => void) | null>(null);
   const leave = leaveRef ?? own;
   const out = <A extends unknown[]>(fn?: (...a: A) => void) => fn && ((...a: A) => { if (leave.current) leave.current(() => fn(...a)); else fn(...a); });
+  const shutNow = useRef<() => void>(onClose);
   /** a button that acts on the item at once and closes the form («بایگانی»، «انتقال»، …): unsaved writing in the form asks first */
-  const ownClose = useOwnClose(onClose);
+  const ownClose = useOwnClose(() => shutNow.current());
   // until the item's answer comes the words here stand still, and it closes this form only (§۱۵۹)
   const [acting, setActing] = useState(false);
   const aside = (act: (close: () => void) => unknown) => () => {
@@ -278,31 +275,30 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onChangeSection = out(onChangeSectionRaw)!, onOpenNote = out(onOpenNoteRaw);
   const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
-  // the kind switch only when opened from the global «افزودن»; a section's «+ مبنا» is locked to «مبنا» (addRequest.ts)
-  const [switchable] = useState(() => !object && (again ? again.switchable : addSwitchable()));
+  // a NEW item of «مبنا» is one kind of «افزودن»: its words, title, kind and place are the draft that is open in the box (§۱۸۵), so another
+  // kind, the review, a closed box and a refresh all find them again
+  const [box] = useState(() => (object ? null : addBox()));
+  const kept = useDraft(workspaceId, box?.id);
+  const lastKept = useRef(kept);
+  if (kept) lastKept.current = kept; // stored and gone: the box that is closing still shows what it held
+  const draft = lastKept.current;
+  const change = (c: Partial<AddDraft>) => { if (draft) changeDraft(workspaceId, draft.id, c); };
+  /** the box closes, not only this shape of it */
+  const shut = shutNow.current = () => { if (box) closeAddBox(box.wid, box.id); onClose(); };
+  const switchable = !!box && !box.scoped;
   // «ثبت پشت‌سرهم»: the same preference as every «افزودن» (continuousAdd.ts); only for a NEW truth written here (not a prefilled one)
   const [continuous, setContinuous] = useContinuous();
   const goesOn = !object && !!onAgain && continuous;
   const saved = again?.saved ?? 0;
-  useEffect(() => () => markAddSwitchable(false), []);
 
   // opening a knowledge that has a waiting draft shows what she clicked: the CONFIRMED text, the same as the card. The draft is shown
   // against it in the notice below, with «ادامهٔ ویرایش پیش‌نویس» to bring it into the editor (docs/decisions §۱۲)
-  // a NEW truth keeps its unsent text across a refresh, like «ثبت سریع» (sessionStorage: it goes with the tab; one per space). It is
-  // dropped once saved, discarded («دور ریختن») or carried to the other side of «افزودن»
-  const keepsUnsent = !object;
-  const [unsent] = useState(() => (keepsUnsent ? readTruthDraft(workspaceId) : { title: '', content: '' }));
-  const [title, setTitle] = useState(object?.title ?? unsent.title);
-  // text carried over from the «فکر» or «فایل» side of «افزودن» (patterns.md §۳); an unsent text of this space comes first
-  const [content, setContent] = useState(() => {
-    if (object) return object.content ?? '';
-    const carried = takePendingAddText();
-    return unsent.content.trim() && carried.trim() ? `${unsent.content}\n${carried}` : unsent.content || carried;
-  });
-  useEffect(() => { if (keepsUnsent) writeTruthDraft(workspaceId, { title, content }); }, [keepsUnsent, workspaceId, title, content]);
-  const dropUnsent = () => { if (keepsUnsent) writeTruthDraft(workspaceId, { title: '', content: '' }); };
+  const [title, setTitle] = useState(object?.title ?? draft?.title ?? '');
+  const [ownContent, setOwnContent] = useState(object?.content ?? '');
+  const content = draft ? draft.text : ownContent;
+  const setContent = (t: string) => { if (draft) change({ text: t }); else setOwnContent(t); };
+  const dropUnsent = () => { if (draft) dropDraft(workspaceId, draft.id); };
   const [onDraft, setOnDraft] = useState(false);
-  useEffect(() => () => clearPendingAddText(), []);
   const [contentError, setContentError] = useState('');
   /** a save on its way (the button waits; a second press does nothing) and one that failed (her text stays, with the reason) */
   const [saving, setSaving] = useState(false);
@@ -315,17 +311,15 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [asked] = useState(() => (object && !object.id && object.source?.thoughtId ? thoughts.find((t) => t.id === object.source!.thoughtId && needsAnswer(t.kind)) : undefined));
   // the kind and the title are guessed from the text until the user picks / writes her own (src/core/knowledgeGuess.ts)
   const keepsOwn = !!object; // editing, or a prefilled draft that already has them
-  const [typeTouched, setTypeTouched] = useState(keepsOwn);
-  const [titleTouched, setTitleTouched] = useState(keepsOwn && !!object?.title && !isAutoTitle(object.title, object.content ?? ''));
-  const [type, setTypeOf] = useState<ContextType>(object?.type || 'Fact');
+  const [typeTouched, setTypeTouched] = useState(keepsOwn || !!draft?.truthType);
+  const [titleTouched, setTitleTouched] = useState(draft ? !!draft.title?.trim() : keepsOwn && !!object?.title && !isAutoTitle(object.title, object.content ?? ''));
+  const [type, setTypeOf] = useState<ContextType>(object?.type || draft?.truthType || 'Fact');
   /** taken out of an output, with nothing that says its kind: no chip is on, and saving asks for one (§۱۱۶) */
   const [kindOpen, setKindOpen] = useState(!!object && !object.id && (kindUnsaid(object.source) || (asked?.kind === 'question' && !object.content)));
   const [kindError, setKindError] = useState(false);
   const setType = (t: ContextType) => { setTypeOf(t); setKindOpen(false); setKindError(false); };
   const [status, setStatus] = useState<ContextStatus>(object?.status || 'Confirmed');
-  const [nodeId, setNodeId] = useState(object?.nodeId || defaultNodeIdProp || defaultNodeId(nodes));
-  /** switching to «فکر» carries the section only when she picked it here; otherwise the thought keeps its own default («تازه‌ها») */
-  const [nodePicked, setNodePicked] = useState(false);
+  const [nodeId, setNodeId] = useState(object?.nodeId || draft?.nodeId || defaultNodeIdProp || defaultNodeId(nodes));
   const [nodePickerOpen, setNodePickerOpen] = useState(false);
   const nodePickerBtn = useRef<HTMLButtonElement>(null);
   const [provenance] = useState<ContextProvenance>(
@@ -371,6 +365,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const around = useMemo(() => (isEditing && object ? aroundOf({ objectId: object.id, objects: allObjects, relationships, nodes, thoughts, notes, deliverables }) : undefined), [isEditing, object, allObjects, relationships, nodes, thoughts, notes, deliverables]);
   const influence = useMemo(() => (isEditing && object ? influenceOf(object.id, allObjects, nodes, relationships, deliverables, nowDate()) : undefined), [isEditing, object, allObjects, nodes, relationships, deliverables]);
   const parentNodeId = object ? nodes.find((n) => n.id === object.nodeId)?.parentId : undefined;
+  const ways = useAddWays({ wid: workspaceId, draft: draft ?? NO_DRAFT, text: content, onText: (f) => { if (draft) changeDraft(workspaceId, draft.id, (d) => ({ ...d, text: f(d.text) })); }, nodes, deliverables, busy: saving, onLeave: onClose, onSaveInPieces });
   const [changes, setChanges] = useState<ContextChange[]>([]);
   const [editReason, setEditReason] = useState('');
   // «تصمیم: …» at the start says the kind by typing (typedKind.ts); only while writing something NEW: an existing text is never re-read
@@ -383,10 +378,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   useEffect(() => { if (!typeTouched) setType(typed?.label.kind ?? guessType(content)); }, [content, typeTouched]); // eslint-disable-line react-hooks/exhaustive-deps
   // the same truth is already here: said once, with its title (only the same text, or the same words in another order)
   const dup = useMemo(() => { if (object || !body.trim()) return null; return findExactDuplicate(body, [], allObjects) ?? findNearDuplicate(body, [], allObjects); }, [object, body, allObjects]);
-  // «چند حقیقت با هم» in this same box: the text she wrote stays (it went with a second dialog that opened empty)
-  const [many, setMany] = useState(false);
-  const batch = useKnowledgeBatch(content, nodeId);
   useEffect(() => { if (!titleTouched) setTitle(body.trim() ? guessTitle(body) : ''); }, [body, titleTouched]);
+  // what she said herself goes with the words; what was read from them is read again
+  useEffect(() => { if (kept && ((kept.title ?? '') !== (titleTouched ? title : '') || kept.truthType !== (typeTouched ? type : undefined))) changeDraft(workspaceId, kept.id, { title: titleTouched ? title : undefined, truthType: typeTouched ? type : undefined }); }, [kept, title, titleTouched, type, typeTouched, workspaceId]);
   // «@» references only SUGGEST a link: nothing is linked until she says yes; «نه» is remembered per pair
   const noKey = (targetId: string) => `${object?.id ?? 'new'}>${targetId}`;
   const readNo = (): string[] => { try { return JSON.parse(localStorage.getItem('mabda.mentions.no') ?? '[]') as string[]; } catch { return []; } };
@@ -455,9 +449,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const textChanged = confirmedEdit && (content.trim() !== object!.content.trim() || (title.trim() || guessTitle(content)) !== object!.title || examplesChanged);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // ONE way to submit, whatever pressed it (the button, Ctrl/⌘+Enter, Enter in a field): it follows the mode on screen, so
-    // «چند حقیقت» never saves the whole text as one truth (found after PR 153: the shortcut went to the single form)
-    if (many) { void proposeMany(); return; }
     const finalTitle = title.trim() || guessTitle(body);
     if (!body.trim()) { setContentError('اول متن را بنویس.'); logUi('validation_error', { form: 'truth', field: 'content' }); document.getElementById('context-content')?.focus(); return; }
     if (kindOpen) { setKindError(true); logUi('validation_error', { form: 'truth', field: 'kind' }); document.querySelector<HTMLElement>('#context-kind [role=radio]')?.focus(); return; }
@@ -490,7 +481,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       content: keepDraft ? object!.draft!.content : body.trim(),
       nodeId,
       supersededById: object?.supersededById,
-      source: object?.source,
+      // the act that was done, or what she said it answers; pasted words have no origin to tell (§۱۸۸)
+      source: object?.source ?? (draft && isAnswer(draft) && packOf(draft) && ways.packs.list.some((p) => p.id === packOf(draft)) ? { kind: 'paste', label: ways.packs.list.find((p) => p.id === packOf(draft))!.title, at: nowDate().toISOString() }
+        : draft?.file ? { kind: 'file', label: draft.file, at: nowDate().toISOString() } : undefined),
       slotKey: object?.slotKey,
       ...extras,
     };
@@ -508,22 +501,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     setSaving(true); setSaveFailed(false); const close = ownClose();
     void saveThenClose(
       () => onSave(updated, { ...extra, ...(isEditing ? { shownAt: object!.updatedAt } : {}), ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}) }),
-      goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : close,
-    ).then((r) => { setSaving(false); if (r.ok) dropUnsent(); else setSaveFailed(true); });
+      () => { if (draft) storedWhole(workspaceId, draft.id, content, goesOn); if (goesOn) onAgain!(nodeId, 1); else close(); },
+    ).then((r) => { setSaving(false); if (!r.ok) setSaveFailed(true); });
   };
 
   const addLabel = 'افزودن به مبنا';
-  const proposeMany = async () => {
-    if (!onProposeBatch || !batch.lines.length || saving) return;
-    setSaving(true); const close = ownClose();
-    try {
-      const n = batch.lines.length;
-      await clearOnceSaved(() => onProposeBatch(batch.proposals()), () => {
-        dropUnsent();
-        if (goesOn) onAgain!(batch.node || nodeId, n, switchable); else close();
-      });
-    } finally { setSaving(false); }
-  };
   const title_ = isEditing
     ? `ویرایش ${kindWord(type)}`
     : switchable ? 'افزودن' : addLabel;
@@ -537,9 +519,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   return (
     <Dialog activityKey="truth"
       open
-      onClose={onClose}
+      onClose={shut}
       onDiscard={dropUnsent}
-      keeps={keepsUnsent && !!(title.trim() || content.trim())}
+      keeps={!!draft && !!(title.trim() || content.trim())}
       leaveRef={leave}
       waiting={acting}
       size="md"
@@ -567,14 +549,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 })}
               />
             )}
-            <Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button>
-            {many
-              ? <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!batch.lines.length}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
-              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!body.trim()}>{isEditing ? saveLabel : addLabel}</Button>}
-            {!object && onAgain && (
-              // «باز بماند» by the button it changes (like «Create more» beside «Create»), in the same order as the other kinds of «افزودن»: on a phone nothing jumps when the kind changes
-              <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
-                <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div>
+            <Button variant="ghost" data-cancel className={draft ? 'hidden md:inline-flex' : undefined} onClick={shut}>{saved > 0 ? 'تمام' : 'انصراف'}</Button>
+            <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!body.trim()}>{isEditing ? saveLabel : addLabel}</Button>
+            {!isEditing && (
+              // where it goes and «باز بماند» sit by the button they change, in the same place in every kind of «افزودن» (§۱۸۹)
+              <div className="mb-dialog__foot-row flex flex-wrap items-center justify-between gap-inline-sm">
+                <AddPlace nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); change({ nodeId: v, nodePicked: true }); }} onCreate={onCreateSection} />
+                {draft && onAgain && <span className="flex flex-wrap items-center gap-inline-sm"><span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} /></span>}
+              </div>
             )}
             {confirmedEdit && (
               // the choice that changes the button sits by the button (§۱۴: like «Create more» beside «Create»), always on screen:
@@ -647,17 +629,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             شاید همین را جای دیگری هم عوض کرده باشی؛ آن نسخه در «تاریخچه» است. اگر متن همین‌جا را می‌خواهی، دوباره ذخیره کن.
           </Alert>
         )}
-        {switchable && <AddKindSwitch value="truth" text={content} nodeId={nodePicked ? nodeId : undefined} onLeave={() => { dropUnsent(); onClose(); }} />}
-        {many && (
-          // «چند حقیقت با هم», in the same «افزودن»: the same text, the switch still on top, one way back (decisions §۶۳)
-          <div className="flex flex-col gap-stack-md" data-testid="truth-many">
-            {/* no note that these are proposals: the button that adds them already says «افزودن N پیشنهاد» */}
-            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setMany(false)}>یک مورد</Button></div>
-            <KnowledgeBatchBody text={content} onText={setContent} nodes={nodes} state={batch} truths onCreateSection={onCreateSection} />
-          </div>
-        )}
-        {/* the one-truth form stays mounted while «چند حقیقت» is shown: back, everything she chose is as it was */}
-        <div className={many ? 'hidden' : 'contents'}>
+        {switchable && draft && <AddKindSwitch wid={workspaceId} draft={draft} onLeave={onClose} />}
+        {box && <Resumed on={box.resumed && !!content.trim()} onLeave={shut} />}
         {/* a prefilled form (a gap, a note's line) is not an item yet: there is nothing to think about */}
         {object?.id && object.status === 'Confirmed' && onThinkAbout && (
           <div>
@@ -746,9 +719,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           selfId={object?.id}
           // heading, list, bold and a readable preview right at the box; the preview that sat under «جزئیات بیشتر» is gone (§۶۱)
           structure="full"
+          under={draft ? ways.row : undefined}
           hint={asked ? 'طوری بنویس که تنها هم معلوم باشد.' : undefined}
           placeholder={asked ? undefined : KIND_EXAMPLE[type] ?? KIND_EXAMPLE.Fact}
         />
+        {draft && ways.below}
         <TextField
           label="عنوان"
           value={title}
@@ -770,7 +745,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {kindError && <p id="context-kind-error" role="alert" className="body-sm w-full text-text-danger">نوعش را انتخاب کن.</p>}
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
           {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
-          {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
+          {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); }} />}
         </div>
         {/* where else it stands is part of where it is: said under its section, open or closed details (§۸۷) */}
         {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`بخش‌های دیگر: ${listNames(alsoIn.filter((x) => x !== nodeId).map((x) => labelOf(nodes, x, 'بخشی که دیگر نیست')))}`}</p>}
@@ -794,22 +769,19 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{kindWord(sign.type)}</Button>
           </p>
         )}
-        {/* adding: the place is the same field, with the same name, in every kind of «افزودن» (فکر · حقیقت · فایل) */}
-        {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} onCreate={onCreateSection} />}
         <GoverningRedLines lines={redLines} nodes={nodes} open={type === 'Decision'} broken={broken} />
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions §۵۸) */}
         {/* with the «فکر · مبنا» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «مبنا»,
             or when she typed a thought's word («فرض: …») */}
-        {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (
+        {draft && (thoughtTyped || !switchable) && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
             <span>{thoughtTyped ? `جای «${thoughtTyped.word}» در «فکر» است.` : 'مطمئن نیستی؟'}</span>
-            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Thought" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'نوشتن در «فکر»' : 'نوشتن فرض'}</Button>
+            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Thought" onClick={() => { if (!draft) return; if (!thoughtTyped) change({ thoughtKind: 'assumption' }); switchKind(workspaceId, draft.id, 'thought'); onClose(); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'نوشتن در «فکر»' : 'نوشتن فرض'}</Button>
           </p>
         )}
         {dup && (
           <p className="body-sm text-text-subtle" data-testid="truth-dup">{normalizedSame(dup, body) ? `همین را پیش‌تر ثبت کرده‌ای: «${clip(dup.text)}».` : `همین واژه‌ها را پیش‌تر نوشته‌ای: «${clip(dup.text)}».`}</p>
         )}
-        {!object && onProposeBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => setMany(true)}>چند مورد</Button></div>}
         {linkSuggestions.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
             {linkSuggestions.map((sg) => (
@@ -972,7 +944,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
           </div>
         )}
-        </div>
       </form>
     </Dialog>
   );

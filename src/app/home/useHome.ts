@@ -13,7 +13,6 @@ import { contradictionGroups } from '../../core/contradictionGroups';
 import { dataApi } from '../../services/dataApi';
 import { expectationRows, metricLabel, monitorsDue } from '../../core/metrics';
 import { setPendingMonitorLink } from '../../components/metrics/Monitor';
-import { markAddSwitchable } from '../../core/addRequest';
 import { homeActions, homeSections } from '../../core/homeActions';
 import { track } from '../../services/usage';
 import { useEffect, useMemo, useState } from 'react';
@@ -68,7 +67,6 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     setLinkingMetricId('');
     if (!m) return;
     const at = nowDate().toISOString();
-    markAddSwitchable(false);
     setPendingMonitorLink(m.id);
     openContext({ id: '', workspaceId: wid, type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: m.name, content: '', nodeId: '', version: 1, createdAt: at, updatedAt: at });
   };

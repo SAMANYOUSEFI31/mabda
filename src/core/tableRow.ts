@@ -1,6 +1,6 @@
 /**
  * The cells of one row of a Markdown table, and how a cell is written into one. Every reader and writer of a table goes through here:
- * four readers used to cut a row each in its own way, and the one of «وارد کردن» lost a value when a cell held a pipe (decisions §۱۶۰).
+ * four readers used to cut a row each in its own way, and the one of «افزودن» lost a value when a cell held a pipe (decisions §۱۶۰).
  *
  * The rule is the one the screen draws by (GFM): a pipe divides, also inside code, unless a backslash stands before it; a backslash that
  * is itself escaped (`\\`) does not count. An empty cell keeps its place, so the cells still stand under their columns.

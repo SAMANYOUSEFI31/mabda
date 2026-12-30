@@ -87,10 +87,6 @@ const SubSectionRtl = createLucideIcon('sub-section-rtl', [
   ['path', { d: 'M21 5v8a2 2 0 0 1-2 2h-2', key: 't' }],
   ['path', { d: 'M4 19a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3.1a1 1 0 0 1 .8.4l.8 1.2a1 1 0 0 0 .8.4H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1Z', key: 'f' }],
 ]);
-const ListPlusRtl = createLucideIcon('list-plus-rtl', [
-  ['path', { d: 'M8 5h13', key: 'l1' }], ['path', { d: 'M13 12h8', key: 'l2' }], ['path', { d: 'M8 19h13', key: 'l3' }],
-  ['path', { d: 'M6 9v6', key: 'p1' }], ['path', { d: 'M3 12h6', key: 'p2' }],
-]);
 const InkOutput = createLucideIcon('output', [
   ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', key: 'f' }],
   ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4', key: 'fold' }],
@@ -133,7 +129,7 @@ const ICONS = {
   SunMoon, FolderInput, PackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown, Circle, Signpost, Binoculars,
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionFa, BookUp, Replace, GitCompareArrows, Combine, ListTree: ListTreeRtl, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, SubSection: SubSectionRtl, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, SearchCheck,
-  Shapes, EyeOff, Ban, Focus, Quote: QuoteFa, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarX, Bookmark, ListPlus: ListPlusRtl,
+  Shapes, EyeOff, Ban, Focus, Quote: QuoteFa, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarX, Bookmark,
   Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote: TextQuoteRtl, Table, SquareCheck, SquareCode, ListIndentIncrease, ListIndentDecrease,
   BookOpenText, Presentation,
 } as const;

@@ -15,14 +15,13 @@ import type { SearchScope } from './useSearch';
 export type UsageCountersScope = ReturnType<typeof useUsageCounters>;
 
 export function useUsageCounters(p: AppCoreScope & SearchScope) {
-  const { activeTab, aiRequest, contextViewMode, data, isContextModalOpen, isImportOpen, isMemoryOpen, isOnboardingOpen, isPacksOpen, paletteOpen, setSelectedSpecId, toast } = p;
+  const { activeTab, aiRequest, contextViewMode, data, isContextModalOpen, isMemoryOpen, isOnboardingOpen, isPacksOpen, paletteOpen, setSelectedSpecId, toast } = p;
   // ── local usage counters (a feature KEY only, never data; src/core/usage.ts) ──
   useEffect(() => { track(`view.${activeTab}`); }, [activeTab]);
   useEffect(() => { if (activeTab === 'context') track(`context.${contextViewMode}`); }, [activeTab, contextViewMode]);
   useEffect(() => { if (paletteOpen) track('dialog.search'); }, [paletteOpen]);
   useEffect(() => { if (aiRequest) track('dialog.ai-request'); }, [aiRequest]);
   useEffect(() => { if (isPacksOpen) track('dialog.packs'); }, [isPacksOpen]);
-  useEffect(() => { if (isImportOpen) track('dialog.import'); }, [isImportOpen]);
   useEffect(() => { if (isOnboardingOpen) track('dialog.quickstart'); }, [isOnboardingOpen]);
   useEffect(() => { if (isMemoryOpen) track('dialog.memory'); }, [isMemoryOpen]);
   useEffect(() => { if (isContextModalOpen) track('dialog.record'); }, [isContextModalOpen]);

@@ -63,6 +63,8 @@ const FOCUSABLE = 'button:not(:disabled),[href],input:not(:disabled),select,text
  */
 function ghostExit(el: HTMLElement | null) {
   if (!el || typeof document === 'undefined') return;
+  // the next shape of the same box is in its place already: nothing left, so nothing plays an exit over it
+  if (el.classList.contains('is-steady') && document.querySelector('.mb-dialog-layer.is-steady:not([data-state=closed])')) return;
   const g = el.cloneNode(true) as HTMLElement;
   g.setAttribute('data-state', 'closed');
   g.setAttribute('aria-hidden', 'true');

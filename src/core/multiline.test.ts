@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupLines, insertSoftBreak, joinToPrevious, splitFromPrevious } from './batchLines.ts';
 import { composeThoughtBatch, parseThoughtBatch } from './thoughtBatch.ts';
-import { parseKnowledgeBatch } from './knowledgeBatch.ts';
 import { continuationLines, markLine, parseThinking, thinkingOf } from './thinkingMarkers.ts';
 import { composeThought } from './thoughts.ts';
 import { optionsOf } from './decisionOptions.ts';
@@ -60,10 +59,4 @@ test('composeThought چندخطی، علامت‌زدن فقط همان فکر �
 test('گزینه‌های تصمیم بعد از آخرین خط یک پرسش چندخطی شروع می‌شوند', () => {
   const content = '[تصمیم باز] کانال فروش\\\nکارگاه چه باشد؟\n- اینستاگرام\n- حضوری';
   assert.deepEqual(optionsOf(content, 0, [], []).map((o) => o.title), ['اینستاگرام', 'حضوری']);
-});
-
-test('چند دانش: همان قاعده؛ محتوای چندخطی، عنوان از خط اول', () => {
-  const r = parseKnowledgeBatch('[تصمیم] کانال اصلی اینستاگرام است\n  و تلگرام فقط پشتیبانی\nلحن ما گرم است');
-  assert.equal(r.length, 2);
-  assert.deepEqual([r[0].type, r[0].content, r[0].rest], ['Decision', 'کانال اصلی اینستاگرام است\nو تلگرام فقط پشتیبانی', [1]]);
 });

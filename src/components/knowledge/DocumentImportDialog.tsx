@@ -5,7 +5,7 @@
 
 import { Names } from '../shared/Names';
 import React, { useEffect, useRef, useState } from 'react';
-import { clearPendingDocText, pendingDocFileName, pendingDocText, pendingImportFile, setPendingImportFile } from '../../core/addRequest';
+import { clearPendingDocText, pendingDocFileName, pendingDocText } from '../../core/addRequest';
 import { dataApi } from '../../services/dataApi';
 import type { DocumentImportResult, DocumentPreviewInfo } from '../../services/dataApi';
 import { mergeWithNext, splitAt } from '../../core/docImportEdit';
@@ -40,8 +40,8 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
   const fileInput = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(pendingDocText);
   const [docName, setDocName] = useState(pendingDocFileName);
-  const [file, setFile] = useState<File | null>(pendingImportFile);
-  useEffect(() => { setPendingImportFile(null); clearPendingDocText(); }, []);
+  const [file, setFile] = useState<File | null>(null);
+  useEffect(() => { clearPendingDocText(); }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // patterns.md §6: the primary stays live; a press with something missing says what, where it is missing

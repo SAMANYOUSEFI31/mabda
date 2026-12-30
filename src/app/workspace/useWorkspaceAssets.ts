@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import { nowDate } from '../../core/clock';
 import { requestOf, rerequestOf } from '../../core/rerequest';
 import { logUi } from '../../services/activity';
@@ -36,10 +37,10 @@ const notRead = (e: unknown): never => {
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   const { appToast, remember, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
-  const persistDeliverable = async (del: GeneratedDeliverable) => {
+  const persistDeliverable = async (del: GeneratedDeliverable, tell?: TellHere, act?: string) => {
     // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)
     const seen = data?.deliverables.find((x) => x.id === del.id);
-    const r = await attempt(() => dataApi.saveDeliverable(wid, del, seen ? seen.updatedAt ?? seen.createdAt : undefined));
+    const r = await attempt(() => dataApi.saveDeliverable(wid, del, seen ? seen.updatedAt ?? seen.createdAt : undefined, { act }), undefined, tell);
     if (!r) return false;
     return true;
   };
