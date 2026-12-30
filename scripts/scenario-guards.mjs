@@ -1474,6 +1474,89 @@ try {
       } finally { await ctx.close(); }
     }
   });
+  await guard('§۱۸۵ · thought-kind: a choice before typing is stored, and the next capture starts without it', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await nav(page, 'فکر'); await openAdd(page);
+      const box = page.getByRole('dialog'), field = box.getByLabel('چه چیزی به ذهنت رسید؟');
+      const picker = box.getByTestId('thought-kind'), save = box.getByRole('button', { name: 'افزودن فکر', exact: true });
+      const first = `فرض پیش از نوشتن ${Date.now()}؟`, next = `فکر بعد از ${first.slice(0, -1)}`;
+      const row = (text) => page.locator('main li[data-knowledge]').filter({ has: page.getByText(text, { exact: true }) });
+      assert.equal(await field.inputValue(), '');
+      await picker.getByRole('button', { name: 'فرض', exact: true }).click();
+      await field.fill(first); await save.click(); await box.waitFor({ state: 'hidden' });
+      await row(first).getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+      await page.getByRole('menuitem', { name: 'ویرایش', exact: true }).click();
+      await page.getByRole('dialog', { name: 'ویرایش فکر' }).waitFor();
+      assert.deepEqual(await picker.getByRole('button', { pressed: true }).allTextContents(), ['فرض']);
+      await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
+
+      await openAdd(page);
+      await box.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' }).check();
+      await field.fill(next); await picker.getByRole('button', { name: 'فرض', exact: true }).click(); await save.click();
+      assert.equal(await field.inputValue(), '');
+      assert.equal(await picker.getByRole('button', { pressed: true }).count(), 0);
+      await field.fill(`${next}؟`); await save.click();
+      await box.getByText('۲ مورد ثبت شد.', { exact: true }).waitFor();
+      await box.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' }).uncheck();
+      await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
+      await row(next).getByTestId('facts').getByText('فرض', { exact: true }).waitFor();
+      await row(`${next}؟`).getByTestId('facts').getByText('سؤال', { exact: true }).waitFor();
+    } finally { await ctx.close(); }
+  });
+  await guard('§۱۸۵ · thought-kind: editing, temporary deletion, and draft recovery keep the explicit choice', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await sample(page); await nav(page, 'فکر'); await openAdd(page);
+      const box = page.getByRole('dialog'), field = box.getByLabel('چه چیزی به ذهنت رسید؟');
+      const picker = box.getByTestId('thought-kind'), selected = picker.getByRole('button', { pressed: true });
+      const idea = picker.getByRole('button', { name: 'ایده', exact: true });
+      const place = box.getByRole('button', { name: /^در: / });
+      const text = `متن پیش‌نویس ${Date.now()}؟`, edited = `${text} دوباره؟`;
+      await place.click(); await page.getByRole('treeitem').nth(2).click();
+      const chosen = (await place.innerText()).trim();
+      await field.fill(text); await idea.click();
+      assert.equal(await field.inputValue(), text);
+      assert.equal((await place.innerText()).trim(), chosen);
+      await field.fill('');
+      assert.deepEqual(await selected.allTextContents(), ['ایده']);
+      await field.fill(text);
+      assert.deepEqual(await selected.allTextContents(), ['ایده']);
+      await idea.click();
+      assert.equal(await field.inputValue(), text);
+      await field.fill(edited);
+      assert.equal(await selected.count(), 0);
+      await page.keyboard.press('Escape');
+      await page.getByRole('alertdialog').getByRole('button', { name: 'نگه داشتن برای بعد' }).click();
+      await box.waitFor({ state: 'hidden' });
+      await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر'); await openAdd(page);
+      assert.equal(await field.inputValue(), edited);
+      assert.equal((await place.innerText()).trim(), chosen);
+      assert.equal(await selected.count(), 0);
+      await box.getByRole('button', { name: 'ذخیره به‌عنوان یادداشت' }).click();
+      await box.waitFor({ state: 'hidden' }); await nav(page, 'یادداشت');
+      await page.getByTestId('notes-list').getByText(edited, { exact: true }).waitFor();
+    } finally { await ctx.close(); }
+  });
+  await guard('§۱۸۵ · thought-kind: clearing a typed label does not bring back the question guess', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await nav(page, 'فکر'); await openAdd(page);
+      const box = page.getByRole('dialog'), field = box.getByLabel('چه چیزی به ذهنت رسید؟');
+      const picker = box.getByTestId('thought-kind'), selected = picker.getByRole('button', { pressed: true });
+      await field.fill('فرض: سفارش‌ها صبح می‌رسند؟');
+      assert.deepEqual(await selected.allTextContents(), ['فرض']);
+      await picker.getByRole('button', { name: 'فرض', exact: true }).click();
+      assert.equal(await field.inputValue(), 'سفارش‌ها صبح می‌رسند؟');
+      await field.fill('سفارش‌ها صبح می‌رسند؟ هنوز معلوم نیست؟');
+      assert.equal(await selected.count(), 0);
+      await page.keyboard.press('Escape');
+      await page.getByRole('alertdialog').getByRole('button', { name: 'دور ریختن' }).click();
+      await box.waitFor({ state: 'hidden' }); await openAdd(page);
+      await field.fill('مورد تازه چه شد؟');
+      assert.deepEqual(await selected.allTextContents(), ['سؤال']);
+    } finally { await ctx.close(); }
+  });
   await guard('§۱۸۶ · minutes of a meeting become several items: she merges two, a merge of two kinds asks, going back and a refresh keep her arrangement, and cutting again asks first', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
