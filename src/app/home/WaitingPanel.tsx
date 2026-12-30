@@ -50,7 +50,7 @@ export function WaitingPanel({ within, empty = null, metricHandlers, openAtTop, 
   const props: WaitingProps = {
     objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships,
     contradictions: vf.contradictions ? contradictions : undefined,
-    renderContradictions: (shown, acts, check) => <ContradictionPanel nested bare contradictions={shown} nodes={nodes} onKeep={acts.onKeepContradiction} onSeparate={acts.onSeparateContradiction} check={canJudge && check ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />,
+    renderContradictions: (shown, acts, check, said) => <ContradictionPanel nested bare said={said} contradictions={shown} nodes={nodes} onKeep={acts.onKeepContradiction} onSeparate={acts.onSeparateContradiction} check={canJudge && check ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />,
     onKeepContradiction: handleKeepContradiction, onSeparateContradiction: handleSeparateContradiction,
     reviews: openReviews, allReviews: reviewNeeds, order: waiting,
     outputs: deliverables, stale: openStale, allStale: stale, onOpenOutput: (id) => { setActiveTab('assets'); setFocusAsset({ id, n: nowMs() }); }, onOutputStillRight: handleOutputStillRight, onRerequest: (d) => void rerequestOutput(d),

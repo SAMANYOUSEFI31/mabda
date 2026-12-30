@@ -15,14 +15,18 @@ import { governingRedLines } from '../../core/governingRedLines';
 import { placesOf, waitingExceptions } from '../../core/effectiveContext';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
 import type { ContextObject, ContextRelationship, Contradiction, TreeNode } from '../../types';
-import { TextBody, Button, Icon, IconButton, Menu, TextField, formatJalaliDate, Nuqta, useMedia, PHONE } from '../../ui';
+import type { IconName } from '../../ui';
+import { TextBody, Button, Icon, IconButton, cx, Menu, TextField, formatJalaliDate, Nuqta, useMedia, PHONE } from '../../ui';
 import { Facts } from '../shared/Facts';
+import { LongPart } from '../shared/LongPart';
 import { HeldDraft } from '../shared/HeldDraft';
 import { WaitingAside } from './WaitingAside';
 import { joinNames } from '../../core/said';
 
 /** the same words the item's own history uses */
 export const ORIGIN_FA = { thought: 'دیدن فکر', note: 'دیدن یادداشت', output: 'در خروجی‌ها' } as const;
+
+const ORIGIN_ICON: Record<keyof typeof ORIGIN_FA, IconName> = { thought: 'Thought', note: 'StickyNote', output: 'Package' };
 
 /** what a suggestion can be answered with; each act resolves to nothing when it was not stored */
 export interface ProposalActs {
@@ -70,6 +74,7 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
   const narrow = useMedia(PHONE);
   const label = (id: string) => labelOf(nodes, id, id);
   const [reason, setReason] = useState<string | undefined>(undefined); // undefined = field closed
+  const day = formatJalaliDate((!isExample(o) && o.source?.at) || o.createdAt);
   const said = reason?.trim() || undefined;
   // one rule for what waits: whatever it waits for, in this list or an open decision of «فکر», it is one line that names it until she
   // opens it, and what can be decided now stands whole. Once that is answered it waits no more, so it opens on its own. It is a guide,
@@ -96,7 +101,7 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
         {later
           ? <button type="button" className="mb-textrow headline flex items-start justify-between gap-inline-sm text-start text-text-default" aria-expanded={!folded} onClick={() => setUnfolded((v) => { onUnfold?.(!v); return !v; })}><span className="mb-textrow__say">{o.title}</span><span className="mb-lead shrink-0"><Icon name={folded ? 'ChevronDown' : 'ChevronUp'} size="sm" className="text-icon-subtle" /></span></button>
           : <span className="headline text-text-default">{o.title}</span>}
-        {!folded && <Facts first={named && 'پیشنهاد'} type={o.type} sections={[label(o.nodeId)]} labels={o.facets} />}
+        {!folded && <Facts first={named && 'پیشنهاد'} type={o.type} sections={[label(o.nodeId)]} labels={o.facets} rest={named ? [isExample(o) && EXAMPLE_LABEL, day] : []} />}
       </div>
       {hint && <p className="body-sm text-text-subtle">{hint}</p>}
       {!folded && <>
@@ -110,10 +115,10 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
               <div className="flex flex-col gap-stack-xs">
                 <span className="label-sm text-text-subtle">تغییر پیشنهادی</span>
                 <p className="body-sm text-text-default">جای «{ctx.replaces.title}» را می‌گیرد{ctx.replaces.title !== o.title ? ` با عنوان «${o.title}»` : ''}:</p>
-                <BeforeAfter before={ctx.replaces.content} after={o.content} />
+                <LongPart part="text" of={o.title}><BeforeAfter before={ctx.replaces.content} after={o.content} /></LongPart>
               </div>
             ) : !restatesTitle(o.title, o.content) && (
-              <TextBody text={o.content} />
+              <LongPart part="text" of={o.title}><TextBody text={o.content} /></LongPart>
             )}
             {/* one decision at a time: the suggestion first; its own draft asks after that, as a draft (§۱۴۱) */}
             <HeldDraft of={o} note="این پیش‌نویس حالا به مبنا نمی‌رود؛ وقتی متن بالا به مبنا برود، جدا منتظر تو می‌ماند." />
@@ -155,15 +160,16 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
         const reasonOpen = reason !== undefined;
         const toggleReason = () => setReason((r) => (r === undefined ? '' : undefined));
         return (
-          <div className="flex flex-wrap items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
-            <span className="flex flex-wrap items-center gap-inline-sm">
+          // among other rows (`named`) the acts stand under the text as every row's do, its day is one of its facts, and what is rare is in «⋯»
+          <div className={named ? undefined : 'flex flex-wrap items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm'}>
+            {!named && <span className="flex flex-wrap items-center gap-inline-sm">
               <span className="body-sm text-text-subtle">
-                {[isExample(o) && EXAMPLE_LABEL, formatJalaliDate((!isExample(o) && o.source?.at) || o.createdAt)].filter(Boolean).join('، ')}
+                {[isExample(o) && EXAMPLE_LABEL, day].filter(Boolean).join('، ')}
               </span>
               {origin && <Button size="sm" variant="ghost" aria-label={`${ORIGIN_FA[origin.of]}: «${o.title}»`} onClick={origin.onOpen}>{ORIGIN_FA[origin.of]}</Button>}
               {!narrow && !replaces && !sameTitle && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
-            </span>
-            <div className="flex flex-wrap items-center gap-inline-xs">
+            </span>}
+            <div className={cx('flex flex-wrap items-center', named ? 'gap-inline-sm' : 'gap-inline-xs')}>
               {(() => {
                 const isBusy = busy;
                 const locked = isBusy || leaving;
@@ -176,13 +182,14 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
                       : <Button size="sm" variant="secondary" iconStart="Check" loading={isBusy} disabled={locked} onClick={() => accept(said)}>تأیید</Button>}
                     {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" disabled={locked} onClick={() => onEdit(o)}>ویرایش</Button>}
                     <Button size="sm" variant="ghost" iconStart="X" disabled={locked} onClick={() => reject(said)}>رد کردن</Button>
-                    {(replaces || sameTitle || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
+                    {(replaces || sameTitle || narrow || named) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
                       // where a «⋯» is there anyway (a phone, or a replacement with its «کنار قبلی»), the optional reason waits in it too,
                       // so the row keeps the source and the decisions only; on a wide row with no «⋯» it stays a labelled button
                       ...(narrow ? [{ label: 'ویرایش', icon: 'Pencil' as const, disabled: locked, onSelect: () => onEdit(o) }] : []),
                       { label: reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل', icon: 'MessageSquare' as const, onSelect: toggleReason },
                       ...(replaces ? [{ label: 'تأیید کنار قبلی', icon: 'Check' as const, disabled: locked, onSelect: () => accept(said) }] : []),
                       ...(sameTitle ? [{ label: `جایگزینی «${sameTitle.title}»`, icon: 'Replace' as const, disabled: locked, onSelect: () => replace(sameTitle.id, said) }] : []),
+                      ...(named && origin ? [{ label: ORIGIN_FA[origin.of], icon: ORIGIN_ICON[origin.of], onSelect: origin.onOpen }] : []),
                     ]} />}
                   </>
                 );

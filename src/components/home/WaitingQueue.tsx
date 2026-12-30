@@ -12,13 +12,14 @@ import { proposedMeasurements } from '../../core/metrics';
 import { waitingSet } from '../../core/waitingSet';
 import { arrangeQueue, keepQueue, nothingNew, slotsOf, tallyOf, waitItems } from '../../core/waitingQueue';
 import type { WaitItem, WaitRow, WaitSlot } from '../../core/waitingQueue';
-import { Alert, Button, Nuqta, cx, formatNumber, useLeaving } from '../../ui';
+import { Alert, Button, cx, formatNumber, useLeaving } from '../../ui';
 import { ProposalCard } from '../knowledge/ProposalCard';
 import { ThinkingList } from '../thinking/ThinkingList';
+import { RowMemoryScope } from '../shared/LongPart';
 import { OutcomeCard } from './DueItems';
 import { WaitingHead, waitingHints } from './WaitingDecisions';
 import type { WaitingProps } from './WaitingDecisions';
-import { DraftCard, ExpiredCard, LooseNumberCard, NumberCard, NumbersRow, OutputCard, ReviewCard, SuggestedNumberCard, WaitRowBody, behindNames } from './WaitingCards';
+import { ConflictRow, DraftCard, ExpiredCard, LooseNumberCard, NumberCard, NumbersRow, OutputCard, ReviewCard, SuggestedNumberCard, WaitRowBody, behindNames } from './WaitingCards';
 
 /** past this many rows the way back to the first ones has left the screen, and the kinds are worth narrowing by */
 const LONG_REST = 15;
@@ -173,12 +174,12 @@ export const WaitingQueue: React.FC<WaitingQueueProps> = (p) => {
     const go = act(i);
     switch (i.group) {
       case 'contradictions': return (
-        <WaitRowBody sign={<Nuqta state="conflict" size="sm" label={false} />} title="تناقض">
-          {p.renderContradictions(i.conflict.pairs, {
+        <ConflictRow group={i.conflict}>
+          {(why) => p.renderContradictions(i.conflict.pairs, {
             onKeepContradiction: (pairs, keep) => go((here) => p.onKeepContradiction(pairs, keep, here)),
             onSeparateContradiction: (c, move, to) => go((here) => p.onSeparateContradiction(c, move, to, here)),
-          }, i.id === rows.find((r) => r.items[0].group === 'contradictions')?.items[0].id)}
-        </WaitRowBody>
+          }, i.id === rows.find((r) => r.items[0].group === 'contradictions')?.items[0].id, why)}
+        </ConflictRow>
       );
       case 'proposals': return (
         <ProposalCard
@@ -205,7 +206,7 @@ export const WaitingQueue: React.FC<WaitingQueueProps> = (p) => {
       );
       case 'due': return (
         <ThinkingList
-          items={[i.thought]} objects={p.objects} nodes={p.nodes} acts={p.acts} {...p.thoughtSteps} inlineReview onConvert={(t, type) => go((here) => p.onToKnowledge(t, type, here))}
+          stacked items={[i.thought]} objects={p.objects} nodes={p.nodes} acts={p.acts} {...p.thoughtSteps} inlineReview onConvert={(t, type) => go((here) => p.onToKnowledge(t, type, here))}
           // a verdict is written in a dialog that stays open when it is refused, so its failure is the page's message; «هنوز زود است» is a press in the row
           assumption={p.assumption && { onWork: p.assumption.onWork, onReview: (id, verdict, note) => go((here) => p.assumption!.onReview(id, verdict, note, verdict === 'later' ? here : undefined)) }}
         />
@@ -225,7 +226,7 @@ export const WaitingQueue: React.FC<WaitingQueueProps> = (p) => {
     const f = leaving ? undefined : failed.current.get(i.id);
     return (
       <div data-wait-item={i.id} tabIndex={-1} role="group" aria-label={`${WAITING_ONE_FA[i.group]}: ${i.title}`} className="flex flex-col gap-stack-sm" onFocus={() => { mine.current = i.id; }} onPointerDown={() => { mine.current = i.id; }}>
-        {card(i, leaving, inGroup)}
+        <RowMemoryScope row={i.id} parts={state.parts}>{card(i, leaving, inGroup)}</RowMemoryScope>
         {f && (
           <div data-wait-failed>
             <Alert intent={f.outcome === 'unknown' ? 'warning' : 'danger'} title={f.outcome === 'unknown' ? 'معلوم نیست ثبت شد یا نه' : 'ثبت نشد'} action={f.never || f.newer ? undefined : <Button size="sm" variant="secondary" onClick={f.again}>دوباره</Button>}>{f.why}</Alert>

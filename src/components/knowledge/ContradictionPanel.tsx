@@ -28,6 +28,8 @@ interface Props {
   nested?: boolean;
   /** inside a group that already names it with its full count (Home's «منتظر تو», §۸۳): no heading of its own */
   bare?: boolean;
+  /** the sentence that already stands above the claims (the row on «خانه»): not said a second time */
+  said?: string;
 }
 
 /**
@@ -44,7 +46,7 @@ const CheckBar: React.FC<{ check: NonNullable<Props['check']> }> = ({ check }) =
   </div>
 );
 
-export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onKeep, onSeparate, check, nested, bare }) => {
+export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onKeep, onSeparate, check, nested, bare, said }) => {
   if (contradictions.length === 0) {
     return check ? <Card padding="lg" id="contradictions" aria-label="تناقض‌ها"><CheckBar check={check} /></Card> : null;
   }
@@ -54,8 +56,8 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
   const groups = contradictionGroups(contradictions);
   // a claim that is a working assumption is reviewed pair by pair («درست بود» / «غلط بود», §۵۸); three truths or more are one card
   const items = groups.map((g) => (g.members.length > 2 && !g.members.some((o) => o.assumption)
-    ? <Group key={g.id} g={g} nodes={nodes} onKeep={onKeep} />
-    : g.pairs.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)));
+    ? <Group key={g.id} g={g} nodes={nodes} onKeep={onKeep} said={said} />
+    : g.pairs.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} said={said} />)));
   if (nested) {
     return (
       <div id={bare ? undefined : 'contradictions'} className="flex flex-col gap-stack-md" role="group" aria-label="تناقض‌ها">
@@ -87,7 +89,7 @@ const keepDescription = ({ keep, other, otherOrdinal }: { keep: ContextObject; o
       ? `فرض «${keep.title}» «درست بود» می‌شود و به «مبنا» می‌رود. «${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و در تاریخچه می‌ماند.`
       : `«${other.title}» (${otherOrdinal}) جایش را به این می‌دهد؛ پاک نمی‌شود و در تاریخچه می‌ماند.`;
 
-const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKeep']; onSeparate: Props['onSeparate'] }> = ({ c, nodes, onKeep, onSeparate }) => {
+const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKeep']; onSeparate: Props['onSeparate']; said?: string }> = ({ c, nodes, onKeep, onSeparate, said }) => {
   const globalRule = [c.itemA, c.itemB].find((o) => o.type === 'Constraint' && reachOf(o) === 'global');
   const excepting = globalRule ? (globalRule.id === c.itemA.id ? c.itemB : c.itemA) : null;
   const separationNote = excepting?.assumption
@@ -133,7 +135,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   );
   return (
     <div className="mb-group-rule mb-pair flex flex-col gap-stack-md">
-      <p className="label text-text-default">{c.reason}</p>
+      {c.reason !== said && <p className="label text-text-default">{c.reason}</p>}
       {/* side by side only when the PAIR has room (≥40rem), not the screen: at 768 beside the rail two 300px columns made each claim
           a narrow strip; Wikipedia's diff does the same, one column on a narrow width, earlier at the start */}
       <div className="mb-pair__sides grid gap-inline-lg">
@@ -165,22 +167,27 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   );
 };
 
+/** what the claims of a group disagree on, in one sentence */
+export function groupReason(g: ContradictionGroup): string {
+  const n = formatNumber(g.members.length);
+  const reasons = [...new Set(g.pairs.map((c) => c.reason))];
+  if (reasons.length === 1) return reasons[0];
+  return g.pairs.every((c) => c.reason.startsWith(NUMBER_REASON_LEAD)) ? `${n} مورد یک چیز را با عددهای متفاوت گفته‌اند.` : `${n} مورد با هم نمی‌خوانند.`;
+}
+
 /** one card for three claims or more that disagree on one thing: each claim with its own «نگه داشتن این»; keeping one steps aside exactly
  *  the claims that disagree with IT (all of them when every claim differs, as three rents do). «جدا کردن» stays a two-claim step: with
  *  three, which two to separate is a question of its own, so it waits until the group is down to a pair */
-const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props['onKeep'] }> = ({ g, nodes, onKeep }) => {
+const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props['onKeep']; said?: string }> = ({ g, nodes, onKeep, said }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const label = (id: string) => labelOf(nodes, id, id);
   const n = g.members.length;
   const everyone = g.pairs.length === (n * (n - 1)) / 2;
-  const reasons = [...new Set(g.pairs.map((c) => c.reason))];
-  const reason = g.pairs.every((c) => c.reason.startsWith(NUMBER_REASON_LEAD))
-    ? `${formatNumber(n)} مورد یک چیز را با عددهای متفاوت گفته‌اند.`
-    : reasons.length === 1 ? reasons[0] : `${formatNumber(n)} مورد با هم نمی‌خوانند.`;
+  const reason = groupReason(g);
   const keep = async (id: string) => { setBusy(id); try { await onKeep(pairsOf(g, id), id); } finally { setBusy(null); } };
   return (
     <div className="mb-group-rule flex flex-col gap-stack-md" data-testid="contradiction-group">
-      <p className="label text-text-default">{reason}</p>
+      {reason !== said && <p className="label text-text-default">{reason}</p>}
       <ul className="flex flex-col gap-stack-sm">
         {g.members.map((o) => (
           <li key={o.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">

@@ -49,7 +49,7 @@ export interface WaitingActs {
 
 /** what waits (core/waitingSet.ts) and what can be done with it: the same for «خانه» and for a section */
 export interface WaitingProps extends WaitingInput, WaitingActs {
-  renderContradictions: (shown: Contradiction[], acts: Pick<WaitingActs, 'onKeepContradiction' | 'onSeparateContradiction'>, check: boolean) => React.ReactNode;
+  renderContradictions: (shown: Contradiction[], acts: Pick<WaitingActs, 'onKeepContradiction' | 'onSeparateContradiction'>, check: boolean, /** the sentence that already stands above them */ said?: string) => React.ReactNode;
   /** THE whole «قدیمی» (needsReview): a card names what waits for its answer */
   allReviews?: Map<string, ReviewNeed>;
   /** every output that is behind, the ones that wait for another answer too */

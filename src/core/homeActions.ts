@@ -158,7 +158,7 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 /** what Home says when nothing waits. It claims the emptiness of its own lists and nothing about what they cannot see: not «all
  *  is up to date» or «nothing disagrees» (a conflict in other words is not read, engines.md), and not that no thought is open (a
  *  thought is not in «مبنا»; the margin counts them). decisions §۹۲ */
-export const HOME_CLEAR = 'در مبنا چیزی منتظر تو نیست.';
+export const HOME_CLEAR = 'چیزی منتظر تو نیست.';
 
 /**
  * Answering a gap of the recipe she picked in the (frozen) studio: a «واقعیت», never silently a «تصمیم», bound to that gap.

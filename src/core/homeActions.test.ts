@@ -221,7 +221,8 @@ test('an empty Home claims only that its own lists are empty: never that all is 
   const { HOME_CLEAR } = await import('./homeActions');
   assert.equal(homeSections(base()).empty, true);
   assert.doesNotMatch(HOME_CLEAR, /همه|به‌روز|درست|تناقض|کامل/, 'what the engines cannot see is not vouched for');
-  assert.match(HOME_CLEAR, /مبنا/, 'an open thought is not in «مبنا», so the sentence stays true beside one');
+  assert.match(HOME_CLEAR, /منتظر تو/, 'it speaks of the queue of that name');
+  assert.doesNotMatch(HOME_CLEAR, /مبنا|فکر|خروجی/, 'the queue holds outputs, thoughts and numbers too: no one place is named (§۱۸۴)');
 });
 
 test('the line under «موردهای قدیمی» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {

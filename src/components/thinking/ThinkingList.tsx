@@ -49,12 +49,14 @@ interface Props {
   runs?: Pick<DecisionRuns, 'place' | 'together' | 'waitsFor'>;
   /** the list goes by the day each was written, so each says its day (§۱۷۴) */
   day?: boolean;
+  /** a row among rows of other kinds («منتظر تو» on «خانه»): its acts stand under it at every width, as theirs do */
+  stacked?: boolean;
 }
 
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert, acts, onOptions, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, runs, day }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert, acts, onOptions, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, runs, day, stacked = false }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const thoughtsAll = acts.thoughts;
   const isDue = dueTest();
@@ -77,9 +79,9 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
           <React.Fragment key={it.key}>
           {place && <RunHeads place={place} sections={place.startsRun && nodes ? items.filter((x) => x.id && runs!.place[x.id]?.run === place.run).map((x) => label(x.nodeId)) : []} />}
           {it.id && runs?.together[it.id] && <li className={cx(inRun(place), 'body-sm text-text-subtle')} data-testid="concurrent-unit">{formatNumber(runs.together[it.id])} موردِ بعدی به هم تکیه دارند و با هم روشن می‌شوند.</li>}
-          <li id={it.id ? `thought-${it.id}` : undefined} tabIndex={-1} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} data-lead="body" className={cx('doc-anchor', inRun(place), entering && 'mb-appear', 'mb-knowledge mb-card--pad-md flex flex-col gap-stack-sm sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-inline-sm')}>
+          <li id={it.id ? `thought-${it.id}` : undefined} tabIndex={-1} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} data-lead="body" className={cx('doc-anchor', inRun(place), entering && 'mb-appear', 'mb-knowledge mb-card--pad-md flex flex-col gap-stack-sm', !stacked && 'sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-inline-sm')}>
             <Nuqta state={done ? 'past' : 'thought'} className="mb-knowledge__nuqta" />
-            <div className="mb-row-text flex flex-col gap-stack-xs">
+            <div className={cx(!stacked && 'mb-row-text', 'flex flex-col gap-stack-xs')}>
               {/* a table or a list pasted from an answer reads as one; a plain thought stays plain text (no Markdown engine for it) */}
               {!done && hasMarkdown(stripAbout(it.text) || it.text)
                 ? <Markdown>{stripAbout(it.text) || it.text}</Markdown>
@@ -103,7 +105,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
               {it.resolvedRemoved && <Badge intent="neutral" icon="FileX">منبع حذف‌شده</Badge>}
             </div>
             {/* beside the thought, level with its first line (layout.md «تراز»); under it on a phone */}
-            <span className="mb-row-actions body flex flex-wrap items-center gap-inline-xs">
+            <span className={cx(!stacked && 'mb-row-actions', 'body flex flex-wrap items-center gap-inline-xs')}>
               {!done && onOptions && it.kind === 'open_decision' && (it.id || it.noteId) && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{acts.optionCount(it) ? `گزینه‌ها (${formatNumber(acts.optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {/* work she has begun is in sight; beginning it is in «⋯» (§۱۸۰) */}
               {!done && it.id && it.session && <Button size="sm" variant="secondary" iconStart={ACTS.session.icon} onClick={() => acts.onSession(it.id!)}>{ACTS.session.label}</Button>}

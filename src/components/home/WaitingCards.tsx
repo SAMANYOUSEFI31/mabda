@@ -23,13 +23,16 @@ import { labelOf } from '../../core/nodeTree';
 import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { restatesTitle } from '../../core/persianFold';
 import { joinMarked, joinNames } from '../../core/said';
-import { Button, Card, FormScope, Icon, TextField, TextBody, formatJalaliDate, formatNumber } from '../../ui';
+import { Button, Card, FormScope, Icon, Nuqta, TextField, TextBody, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName } from '../../ui';
 import { StaleReasons } from '../outputs/StaleReasons';
 import { StaleWords } from '../outputs/StaleWords';
 import { Names } from '../shared/Names';
 import { Facts } from '../shared/Facts';
 import { BeforeAfter } from '../shared/BeforeAfter';
+import { LongPart, useKeptOpen } from '../shared/LongPart';
+import { groupReason } from '../knowledge/ContradictionPanel';
+import type { ContradictionGroup } from '../../core/contradictionGroups';
 import { ReviewEvidence } from '../knowledge/ReviewEvidence';
 
 type Answer = void | Promise<unknown>;
@@ -49,6 +52,22 @@ export const WaitRowBody: React.FC<{ icon?: IconName; /** a contradiction has a 
   </div>
 );
 
+/** two claims that cannot both hold: which ones, why, and one act that opens the comparison under it. The evidence is seen before the choice, but
+ *  it does not take the first screen before she asked for it (§۱۸۱) */
+export const ConflictRow: React.FC<{ group: ContradictionGroup; children: (said: string) => React.ReactNode }> = ({ group: g, children }) => {
+  const [open, setOpen] = useKeptOpen('compare');
+  const id = useId();
+  const why = groupReason(g);
+  return (
+    <WaitRowBody sign={<Nuqta state="conflict" size="md" label={false} />} title={<Names names={g.members.map((o) => o.title)} />}>
+      <Facts first="تناقض" />
+      <p className="body text-text-default">{why}</p>
+      <div className="pt-stack-xs"><Button size="sm" variant="secondary" iconEnd={open ? 'ChevronUp' : 'ChevronDown'} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>{open ? 'بستن مقایسه' : 'مقایسه'}</Button></div>
+      {open && <div id={id} className="pt-stack-sm">{children(why)}</div>}
+    </WaitRowBody>
+  );
+};
+
 interface DraftProps { object: ContextObject; nodes: TreeNode[]; hint?: string; onApprove: () => Answer; onReject: () => Answer; onEdit: () => void }
 export const DraftCard: React.FC<DraftProps> = ({ object: o, nodes, hint, onApprove, onReject, onEdit }) => {
   const { of, busy } = useAnswer();
@@ -62,7 +81,7 @@ export const DraftCard: React.FC<DraftProps> = ({ object: o, nodes, hint, onAppr
           <BeforeAfter before={o.title} after={o.draft!.title!} />
         </div>
       )}
-      <BeforeAfter before={o.content} after={o.draft!.content} />
+      <LongPart part="text" of={o.title}><BeforeAfter before={o.content} after={o.draft!.content} /></LongPart>
       {o.draft!.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{o.draft!.reason}</p>}
       <div className="flex flex-wrap gap-inline-sm">
         <Button size="sm" variant="secondary" iconStart="Check" {...of('yes', onApprove)}>جایگزینی</Button>
@@ -102,11 +121,11 @@ export const ReviewCard: React.FC<ReviewProps> = ({ object: o, nodes, need, obje
   return (
     <Card padding="md" knowledge="stale" className="flex flex-col gap-stack-xs">
       <span className="headline text-text-default">{o.title}</span>
+      <Facts first={named && 'قدیمی'} type={o.type} sections={[labelOf(nodes, o.nodeId, '')]} labels={o.facets} rest={[isExample(o) && EXAMPLE_LABEL]} />
       <span className="body line-clamp-3 whitespace-pre-wrap text-text-default">{o.content}</span>
-      {need ? <ReviewEvidence need={need} objects={objects} changes={changes} titleOf={(id) => objects.find((x) => x.id === id)?.title ?? id} /> : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
+      {need ? <LongPart part="evidence" of={o.title}><ReviewEvidence need={need} objects={objects} changes={changes} titleOf={(id) => objects.find((x) => x.id === id)?.title ?? id} /></LongPart> : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
       {behind.length > 0 && <span className="body-sm text-text-subtle" data-testid="review-behind">منتظر همین جواب: {joinMarked(behind)}</span>}
       {hint && <span className="body-sm text-text-subtle">{hint}</span>}
-      <Facts first={named && 'قدیمی'} type={o.type} sections={[labelOf(nodes, o.nodeId, '')]} labels={o.facets} rest={[isExample(o) && EXAMPLE_LABEL]} />
       <div className="flex flex-wrap gap-inline-sm">
         {onTogether
           ? <Button size="sm" variant="secondary" iconStart="Check" onClick={onTogether}>هنوز درست است…</Button>
@@ -154,7 +173,7 @@ export const OutputCard: React.FC<OutputProps> = ({ output: d, reasons, objects,
 export const ExpiredCard: React.FC<{ item: UpkeepItem; object?: ContextObject; nodes: TreeNode[]; onOpen: () => void }> = ({ item, object: o, nodes, onOpen }) => (
   <WaitRowBody icon="CalendarX" title={item.title}>
     <Facts first={item.day ? `اعتبارش ${formatJalaliDate(item.day)} تمام شد` : 'اعتبارش تمام شد'} type={o?.type} sections={o ? [labelOf(nodes, o.nodeId, '')] : []} labels={o?.facets} />
-    {o && !restatesTitle(o.title, o.content) && <TextBody text={o.content} />}
+    {o && !restatesTitle(o.title, o.content) && <LongPart part="text" of={o.title}><TextBody text={o.content} /></LongPart>}
     <p className="body-sm text-text-subtle">دیگر در خروجی‌ها به کار نمی‌رود.</p>
     <div><Button size="sm" variant="secondary" aria-label={`${UPKEEP_ACT_FA.expired}: ${item.title}`} onClick={onOpen}>{UPKEEP_ACT_FA.expired}</Button></div>
   </WaitRowBody>
@@ -196,6 +215,7 @@ export const SuggestedNumberCard: React.FC<{ item: UpkeepItem; metric?: Metric; 
   return (
     <WaitRowBody icon="TrendingUp" title={item.title}>
       <Facts first="عدد پیشنهادی" sections={item.nodeId ? [labelOf(nodes, item.nodeId, '')] : []} />
+      <LongPart part="values" of={item.title}>
       <ul className="flex flex-col gap-stack-xs">
         {values.map((v) => (
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -207,6 +227,7 @@ export const SuggestedNumberCard: React.FC<{ item: UpkeepItem; metric?: Metric; 
           </li>
         ))}
       </ul>
+      </LongPart>
     </WaitRowBody>
   );
 };

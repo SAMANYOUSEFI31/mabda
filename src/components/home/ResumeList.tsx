@@ -26,12 +26,15 @@ export const ResumeList: React.FC<{ work: ResumeWork[]; onDraft: (d: KeptDraft) 
   );
   return (
     <section className="flex flex-col gap-stack-xs" aria-labelledby="home-resume" data-testid="home-resume">
-      <h2 id="home-resume" className="title-3 text-text-default">ادامهٔ کار</h2>
+      {/* the way to the others is on the heading's own line: a line for itself would push «منتظر تو» down */}
+      <div className="flex items-center justify-between gap-inline-sm">
+        <h2 id="home-resume" className="title-3 text-text-default">ادامهٔ کار</h2>
+        {others > 0 && <Button size="sm" variant="ghost" className="-me-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'بستن کارهای دیگر' : `${formatNumber(others)} کار دیگر`}</Button>}
+      </div>
       <List label="ادامهٔ کار">
         {row(work[0])}
         {all && work.slice(1).map(row)}
       </List>
-      {others > 0 && <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'بستن کارهای دیگر' : `${formatNumber(others)} کار دیگر`}</Button></div>}
     </section>
   );
 };

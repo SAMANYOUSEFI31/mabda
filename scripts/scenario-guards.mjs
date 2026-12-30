@@ -173,6 +173,20 @@ try {
         assert.equal((await order()).length, all, 'something counted has no place on the page');
         await page.getByRole('button', { name: 'بستن عددها' }).click();
       });
+      await guard(`[${width}] §۱۸۱ three rows at a glance, one form of row, and nothing optional or long open before she asks`, async () => {
+        const rows = page.getByTestId('waiting-row'), third = await rows.nth(2).evaluate((e) => e.getBoundingClientRect().top + scrollY); const seen = await page.evaluate(() => innerHeight - (innerWidth < 768 ? 64 : 0));
+        assert.ok(third < seen, `the third row begins at ${third}, past the first screen (${seen})`);
+        const queue = page.getByTestId('waiting-queue'); assert.equal(await queue.getByRole('textbox').count(), 0, 'a text box is open before anyone asked');
+        const conflict = asked(page, 'contradictions'); assert.equal(await conflict.getByRole('button', { name: 'نگه داشتن این' }).count(), 0, 'a side can be kept before the two are seen');
+        await conflict.getByRole('button', { name: 'مقایسه' }).click(); assert.equal(await conflict.getByRole('button', { name: 'نگه داشتن این' }).count(), 2); const said = await conflict.innerText(); assert.equal(said.split('خط قرمز می‌گوید').length, 2, 'the reason is said twice');
+        await nav(page, 'فکر'); await nav(page, 'خانه'); assert.equal(await conflict.getByRole('button', { name: 'نگه داشتن این' }).count(), 2, 'the comparison closed while she was away'); await conflict.getByRole('button', { name: 'بستن مقایسه' }).click();
+        const result = asked(page, 'outcomes'); await result.getByRole('button', { name: /^افزودن توضیح/ }).click(); await page.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA'); assert.equal(await result.getByRole('button', { name: 'نیمه' }).isEnabled(), true); await result.getByRole('button', { name: /^بستن نوشته/ }).click(); assert.equal(await queue.getByRole('textbox').count(), 0);
+        await whole(page); assert.equal(await queue.getByRole('textbox').count(), 0);
+        const forms = await page.locator('.mb-waitlist :is(.mb-waitrow, .mb-knowledge)').evaluateAll((els) => [...new Set(els.map((e) => { const c = getComputedStyle(e), b = e.closest('li[data-group]').getBoundingClientRect(), r = e.getBoundingClientRect(); return [c.backgroundColor, c.paddingInlineStart, c.paddingInlineEnd, c.paddingBlockStart, c.borderTopWidth, Math.round(b.width - r.width)].join(' '); }))]);
+        assert.equal(forms.length, 1, `the rows of one queue have ${forms.length} forms: ${forms.join(' | ')}`);
+        const long = asked(page, 'proposals').filter({ hasText: 'رنگ بسته' }), more = long.getByRole('button', { name: /^دیدن همهٔ متن/ }), tall = async () => (await long.boundingBox()).height; const short = await tall(); assert.ok(await long.getByRole('button', { name: 'تأیید', exact: true }).isVisible());
+        await more.click(); assert.ok(await tall() > short + 40, 'the rest of the long text did not open'); await long.getByRole('button', { name: /^بستن متن/ }).click();
+      });
       await guard(`[${width}] §۱۸۱ what waits for another stands after it, folded, and names it; what is decided together stays together`, async () => {
         const now = await order(); const at = (id) => now.findIndex((x) => x.endsWith(id)); assert.ok(at(ids.chain[0]) >= 0 && at(ids.chain[0]) < at(ids.chain[1]));
         const later = page.locator(`[data-wait-item$="${ids.chain[1]}"]`); assert.match(await later.innerText(), /منتظر «/); assert.equal(await later.getByRole('button', { name: /^تأیید/ }).count(), 0);

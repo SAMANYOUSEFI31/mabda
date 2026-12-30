@@ -40,6 +40,9 @@ try {
         await page.route(/\/measurements/, (r) => r.abort()); await one.getByRole('textbox').fill('۷۵۰'); await one.getByRole('button', { name: 'ثبت عدد' }).click(); await one.locator('[data-wait-failed]').waitFor(); await page.unroute(/\/measurements/);
         await one.scrollIntoViewIfNeeded(); await shot(`${size}-error`);
         await page.getByRole('button', { name: 'بستن عددها' }).click(); }
+      // what opens only when she asks: the two sides of a contradiction, and her words beside a result
+      const compare = page.getByRole('button', { name: 'مقایسه', exact: true });
+      if (await compare.count()) { await compare.click(); await page.getByRole('button', { name: /^افزودن توضیح/ }).click(); await page.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); }); await shot(`${size}-compare`, true); await page.getByRole('button', { name: 'بستن مقایسه' }).click(); await page.getByRole('button', { name: /^بستن نوشته/ }).click(); }
       await rest.click(); await shot(`${size}-open`, true);
     }
     await ctx.close();

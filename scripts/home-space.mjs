@@ -64,7 +64,7 @@ export async function homeSpace(base, wid, name, size) {
   const a = await ask('ارسال رایگان', 'بالای یک میلیون تومان ارسال رایگان است.', sales);
   const b = await ask('حداقل سفارش', 'کمتر از سیصد هزار تومان سفارش نمی‌گیریم.', sales, { dependsOn: [a.id] });
   await api('PUT', `/objects/${a.id}/dependencies`, { dependsOn: [b.id] });
-  await ask('رنگ بسته', 'بستهٔ زمستان سرمه‌ای است.', sales);
+  await ask('رنگ بسته', ['بستهٔ زمستان سرمه‌ای است.', ...['جعبه', 'روبان', 'کارت', 'برچسب', 'کاغذ داخل', 'چسب', 'مهر روی در', 'نامهٔ تشکر', 'کیسهٔ خرید', 'جعبهٔ هدیه'].map((x) => `- ${x} سرمه‌ای باشد و نشان کارگاه رویش سفید چاپ شود.`)].join('\n'), sales);
   await api('PATCH', `/objects/${rent.id}`, { asDraft: true, title: rent.title, content: 'از دی ماهی ۳۰ میلیون تومان.', reason: 'قرارداد تازه' });
   await api('POST', '/metrics', { name: 'دنبال‌کننده', unit: 'نفر', direction: 'up' });
   Object.assign(ids, { chain: [first.id, second.id], unit: [a.id, b.id] });
