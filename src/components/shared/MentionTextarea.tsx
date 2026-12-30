@@ -38,11 +38,13 @@ interface Props {
    */
   structure?: 'full' | 'lists';
   /** keep the shape of a pasted page (pasteShape.ts); a `full` box always does. A thought box does too: a thought that holds a
-   *  list or a table is shown as one (ThinkingList), and a pasted answer's shape is what «وارد کردن» cuts it along */
+   *  list or a table is shown as one (ThinkingList), and a pasted answer's shape is what «افزودن» cuts it along */
   pasteShape?: PasteShape;
   /** a control about the whole text. What helps with writing (the bar, the hint) then stands in ONE row under the box, as high with the bar as
    *  without it, and this control under that row: a bar that comes and goes never moves it */
   under?: React.ReactNode;
+  /** the box takes the free room of its window as the words need it (Textarea `autoGrow="room"`) */
+  grow?: boolean;
   /** opens as it reads, not as it is written: a table brought here from elsewhere is a grid, not pipes and dashes. «نوشتن» is one tap away */
   readFirst?: boolean;
 }
@@ -80,7 +82,7 @@ function put(el: HTMLTextAreaElement, ed: TextEdit, onValueChange: (t: string) =
  * no relationship is made here (the save step only SUGGESTS one; src/core/mentions.ts).
  * Keys while the list is open: ↑ ↓ move, Enter or Tab choose. The list closes when the caret leaves the `@word`.
  */
-export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure, pasteShape, under, readFirst = false }) => {
+export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure, pasteShape, under, grow = false, readFirst = false }) => {
   const uid = useId();
   const help = hint ?? (objects.length ? 'با @ از موردی نام ببر' : undefined);
   const ta = useRef<HTMLTextAreaElement | null>(null);
@@ -146,7 +148,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
   return (
     <div className="flex flex-col gap-stack-xs">
       <Textarea
-        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={under ? undefined : help}
+        autoGrow={grow ? 'room' : undefined} id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={under ? undefined : help}
         {...(under && help ? { 'aria-describedby': `${uid}-h` } : {})}
         onChange={(e) => {
           const el = e.target;

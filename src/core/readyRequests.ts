@@ -5,7 +5,7 @@
  * request that ships with the template the space was made from, so a shop is offered shop work and a health space health work.
  *
  * Each line ends with ASK_FIRST: when the space does not hold what the work needs, her own AI asks her first and gives her answers
- * back inside the answer template, so bringing the answer back («وارد کردن متن») is also how her first truths arrive. Nothing becomes
+ * back inside the answer template, so bringing the answer back («ثبت پاسخ») is also how her first truths arrive. Nothing becomes
  * a truth here: the answer comes back as suggestions she confirms, placed only where the answer says (answerMapping's own rules).
  *
  * The sections are structure, never a guess (algorithm gates 3 and 8): a section is filled in only when the space still has the

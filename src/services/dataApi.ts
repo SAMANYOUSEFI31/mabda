@@ -55,7 +55,11 @@ const AGAIN_WITHIN_MS = 10_000;
 let onKnown: ((question: string) => void) | undefined;
 /** an act whose outcome was said to be unknown has a known one now */
 export const listenToKnown = (fn: typeof onKnown): (() => void) => { onKnown = fn; return () => { if (onKnown === fn) onKnown = undefined; }; };
-const acts = new OpenActs(() => clientId('act'), undefined, (key) => onKnown?.(key));
+const ACTS_KEY = 'mabda.openActs';
+const acts = new OpenActs(() => clientId('act'), undefined, (key) => onKnown?.(key), {
+  read: () => { try { return sessionStorage.getItem(ACTS_KEY); } catch { return null; } },
+  write: (all) => { try { if (all) sessionStorage.setItem(ACTS_KEY, all); else sessionStorage.removeItem(ACTS_KEY); } catch { /* the page's memory still has them */ } },
+});
 /** a proxy's own page in place of the server's answer: the request may have reached the server or not */
 const FROM_PROXY = new Set([502, 503, 504]);
 const SERVER_UNSURE = 'unknown_outcome';
@@ -70,7 +74,7 @@ let onStored: ((workspaceId: string, changed: Changed | undefined) => void) | un
 export const listenToStored = (fn: typeof onStored): (() => void) => { onStored = fn; return () => { if (onStored === fn) onStored = undefined; }; };
 const SPACE_OF = /^\/workspaces\/([^/?]+)/;
 
-type CallOptions = { signal?: AbortSignal; timeoutMs?: number };
+type CallOptions = { signal?: AbortSignal; timeoutMs?: number; /** the thing being stored has a key of its own for as long as it lives (a row of «مرور چندموردی», §۱۸۷): whatever is sent of it, it is one act */ act?: string };
 /**
  * Every request. A write whose answer did not come is sent once more under the same key (the server does one act once,
  * src/core/requestOutcome.ts); if that answer is lost too, it is said as unknown, and the same press later goes under that key again.
@@ -79,7 +83,7 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
   if (writingDown) { writingDown.push({ method, path, body }); return new Promise<T>(() => { /* its answer is the group's */ }); }
   if (method === 'GET') return send<T>(method, path, body, extraHeaders, opts);
   const act = actSignature(method, path, body);
-  const key = acts.keyFor(act);
+  const key = opts.act ?? acts.keyFor(act);
   const headers = { ...extraHeaders, [ACT_HEADER]: key };
   // with no connection at all it does not leave this device, so it is certain that nothing was stored
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -277,7 +281,7 @@ export const dataApi = {
   saveWorkspace: (w: Workspace) => ask('PUT /workspaces/:wid', { wid: w.id }, w),
 
   createNodeFromItems: (id: string, input: Sent<'POST /workspaces/:wid/nodes/from-items'>) => ask('POST /workspaces/:wid/nodes/from-items', { wid: id }, input),
-  createNode: (id: string, input: Sent<'POST /workspaces/:wid/nodes'>) => ask('POST /workspaces/:wid/nodes', { wid: id }, input),
+  createNode: (id: string, input: Sent<'POST /workspaces/:wid/nodes'>, opts?: AskOptions) => ask('POST /workspaces/:wid/nodes', { wid: id }, input, opts),
   renameNode: (id: string, nodeId: string, patch: Sent<'PATCH /workspaces/:wid/nodes/:id'>) => ask('PATCH /workspaces/:wid/nodes/:id', { wid: id, id: nodeId }, patch),
   moveNode: (id: string, nodeId: string, parentId: string, index?: number, reason?: string) => ask('POST /workspaces/:wid/nodes/:id/move', { wid: id, id: nodeId }, { parentId, index, ...(reason ? { reason } : {}) }),
   deleteNode: (id: string, nodeId: string, transferTo?: string, mode: 'move' | 'archive' = 'move') =>
@@ -304,8 +308,8 @@ export const dataApi = {
   restoreSavedPack: (id: string, pack: import('../types').SavedPack) => ask('POST /workspaces/:wid/saved-packs/restore', { wid: id }, { pack }),
   restoreTemplate: (id: string, template: { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string }) => ask('POST /workspaces/:wid/templates/restore', { wid: id }, { template }),
 
-  createObject: (id: string, input: Sent<'POST /workspaces/:wid/objects'>) => ask('POST /workspaces/:wid/objects', { wid: id }, input),
-  updateObject: (id: string, objectId: string, patch: Sent<'PATCH /workspaces/:wid/objects/:id'>) => ask('PATCH /workspaces/:wid/objects/:id', { wid: id, id: objectId }, patch),
+  createObject: (id: string, input: Sent<'POST /workspaces/:wid/objects'>, opts?: AskOptions) => ask('POST /workspaces/:wid/objects', { wid: id }, input, opts),
+  updateObject: (id: string, objectId: string, patch: Sent<'PATCH /workspaces/:wid/objects/:id'>, opts?: AskOptions) => ask('PATCH /workspaces/:wid/objects/:id', { wid: id, id: objectId }, patch, opts),
   /** several items labelled or moved together: all or none (decisions §۱۱۳) */
   arrangeObjects: (id: string, items: ArrangeItem[]) => ask('POST /workspaces/:wid/objects/arrange', { wid: id }, { items }),
   /** `expectedUpdatedAt`: the version whose draft she read; the server refuses without it */
@@ -313,13 +317,13 @@ export const dataApi = {
   rejectDraft: (id: string, objectId: string, expectedUpdatedAt: string) => ask('DELETE /workspaces/:wid/objects/:id/draft', { wid: id, id: objectId }, { expectedUpdatedAt }),
 
   /** `as: 'note'`: written as a note, whatever its text looks like (without it the server reads it from the text) */
-  createNote: (id: string, nodeId: string, content: string, as?: 'note') => ask('POST /workspaces/:wid/notes', { wid: id }, { nodeId, content, ...(as ? { as } : {}) }),
+  createNote: (id: string, nodeId: string, content: string, as?: 'note', opts?: AskOptions) => ask('POST /workspaces/:wid/notes', { wid: id }, { nodeId, content, ...(as ? { as } : {}) }, opts),
   updateNote: (id: string, noteId: string, content: string, expectedUpdatedAt?: string) => ask('PATCH /workspaces/:wid/notes/:id', { wid: id, id: noteId }, { content, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
   deleteNote: (id: string, noteId: string, removeThoughts = false) => ask('DELETE /workspaces/:wid/notes/:id', { wid: id, id: noteId }, {}, { query: removeThoughts ? 'thoughts=remove' : '' }),
   extractDeliverable: (id: string, deliverableId: string) => ask('POST /workspaces/:wid/deliverables/:id/extract', { wid: id, id: deliverableId }),
   extractNote: (id: string, noteId: string) => ask('POST /workspaces/:wid/notes/:id/extract', { wid: id, id: noteId }),
 
-  saveDeliverable: (id: string, d: GeneratedDeliverable & { versions?: TextVersion[] }, expectedUpdatedAt?: string) => ask('PUT /workspaces/:wid/deliverables/:id', { wid: id, id: d.id }, { ...d, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
+  saveDeliverable: (id: string, d: GeneratedDeliverable & { versions?: TextVersion[] }, expectedUpdatedAt?: string, opts?: AskOptions) => ask('PUT /workspaces/:wid/deliverables/:id', { wid: id, id: d.id }, { ...d, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }, opts),
   addLedger: (id: string, e: LedgerEntry) => ask('POST /workspaces/:wid/ledger', { wid: id }, e),
   saveSession: (id: string, s: ChatSession) => ask('PUT /workspaces/:wid/sessions/:id', { wid: id, id: s.id }, s),
   deleteSession: (id: string, sessionId: string) => ask('DELETE /workspaces/:wid/sessions/:id', { wid: id, id: sessionId }),
@@ -355,7 +359,7 @@ export const dataApi = {
   /** the review of an assumption: «درست بود» (a fact), «غلط بود» (closed), «هنوز زود است» (a new date) */
   reviewAssumption: (id: string, thoughtId: string, input: Sent<'POST /workspaces/:wid/thoughts/:id/review'>) => ask('POST /workspaces/:wid/thoughts/:id/review', { wid: id, id: thoughtId }, input),
   reclassifyThought: (id: string, thoughtId: string, kind: import('../types').ThoughtKind | null) => ask('POST /workspaces/:wid/thoughts/:id/reclassify', { wid: id, id: thoughtId }, { kind }),
-  deriveThought: (id: string, input: Sent<'POST /workspaces/:wid/thoughts/derive'>) => ask('POST /workspaces/:wid/thoughts/derive', { wid: id }, input),
+  deriveThought: (id: string, input: Sent<'POST /workspaces/:wid/thoughts/derive'>, opts?: AskOptions) => ask('POST /workspaces/:wid/thoughts/derive', { wid: id }, input, opts),
   thoughtHistory: (id: string, thoughtId: string) => ask('GET /workspaces/:wid/thoughts/:id/history', { wid: id, id: thoughtId }),
   updateThoughtAbout: (id: string, thoughtId: string, targets: Array<{ kind: 'object' | 'node'; id: string }>) => ask('POST /workspaces/:wid/thoughts/:id/about', { wid: id, id: thoughtId }, { targets }),
   splitThought: (id: string, thoughtId: string, children: Array<{ text: string; kind: import('../types').ThoughtKind; nodeId?: string }>) => ask('POST /workspaces/:wid/thoughts/:id/split', { wid: id, id: thoughtId }, { children }),

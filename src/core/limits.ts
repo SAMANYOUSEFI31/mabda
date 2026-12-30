@@ -28,9 +28,9 @@ export const LIMITS: Limits = {
   coachPerDay: 40,
   /** focused-chat turns per day before chat quietly moves to the lightest model (never blocked) */
   chatPerDay: 140,
-  /** characters of one pasted answer from another tool («وارد کردن متن»): one request, not a running total */
+  /** characters of one pasted answer from another tool («افزودن»): one request, not a running total */
   importTextChars: 300_000,
-  /** a file read in her own browser for «وارد کردن متن» (txt, md, docx, pdf): nothing is uploaded, so only the phone's memory bounds it */
+  /** a file read in her own browser for «افزودن» (txt, md, docx, pdf): nothing is uploaded, so only the phone's memory bounds it */
   localFileBytes: 100 * 1024 * 1024,
   /** the same file, sent to the server's reader when the browser could not read it */
   serverReadBytes: 20 * 1024 * 1024,

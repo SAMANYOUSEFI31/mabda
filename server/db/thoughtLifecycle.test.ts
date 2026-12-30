@@ -86,8 +86,8 @@ test('reviseThought can move a thought to another section atomically, recording 
   assert.equal(moveEv?.details.beforeNodeId, nodeId);
   assert.equal(moveEv?.details.afterNodeId, target.id);
 
-  assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: 'missing_node' }), /بخش مقصد وجود ندارد/);
-  assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: '' }), /بخش مقصد وجود ندارد/);
+  assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: 'missing_node' }), /این بخش دیگر نیست/);
+  assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: '' }), /این بخش دیگر نیست/);
 });
 
 test('§۸۴ free writing: a note line «[فکر] …» is a thought with no kind; it can be given a kind and cleared again; the note text is untouched', () => {

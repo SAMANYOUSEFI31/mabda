@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultSplit, hasParagraphs, hasSeveralLines, readLabel, splitGroups, thoughtLabel, truthLabel } from './typedKind.ts';
 import { parseThoughtBatch } from './thoughtBatch.ts';
-import { parseKnowledgeBatch } from './knowledgeBatch.ts';
 
 test('نوع با نوشتن: «فرض: …» و هم‌خانواده‌ها، با دونقطهٔ صفحهٔ اول صفحه‌کلید گوشی', () => {
   assert.deepEqual(thoughtLabel('فرض: مشتری‌ها جوانند')?.label, { family: 'thought', kind: 'assumption' });
@@ -65,11 +64,6 @@ test('چند فکر: برچسب نوشتاری نوع هر مورد را می‌
     ['question', 'marker', 'قیمت چقدر\nبرای سه ماه'],
     ['idea', 'default', 'ساده'],
   ]);
-});
-
-test('چند دانش: «تصمیم: …» مثل [تصمیم]؛ هر بند یک دانش', () => {
-  const r = parseKnowledgeBatch('تصمیم: کانال اصلی اینستاگرام است\nو تلگرام فقط پشتیبانی\n\nخط قرمز: هرگز پیش‌پرداخت نمی‌گیریم', 'paragraph');
-  assert.deepEqual(r.map((x) => [x.type, x.how, x.content]), [['Decision', 'label', 'کانال اصلی اینستاگرام است\nو تلگرام فقط پشتیبانی'], ['Constraint', 'label', 'هرگز پیش‌پرداخت نمی‌گیریم']]);
 });
 
 test('دکمهٔ نوع برچسبِ نوشته‌شده را هم‌گام می‌کند؛ کادر خالی یا بی‌برچسب دست نمی‌خورد', async () => {

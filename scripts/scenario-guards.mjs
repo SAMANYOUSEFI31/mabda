@@ -124,6 +124,9 @@ const noteWindow = (page) => page.getByRole('dialog').filter({ has: page.getByTe
 const openNote = async (page, row) => { if (!(await noteWindow(page).count())) await row.locator('[role=button]').first().click(); const w = noteWindow(page); await w.waitFor(); return w; };
 /** which of the four «افزودن» is on (§۱۷۸), and changing it as she does */
 const kindOf = (d) => { const key = (n) => d.getByRole('radio', { name: n, exact: true }); return { on: async (n) => (await key(n).getAttribute('aria-checked')) === 'true', pick: async (n) => { await key(n).evaluate((r) => r.click()); await d.page().waitForFunction((n) => [...document.querySelectorAll('[role=dialog] [role=radio][aria-checked=true]')].some((r) => r.textContent.trim() === n), n); } }; };
+/** the way from one text to several items, and the way an answer comes in (§۱۸۵، §۱۸۶) */
+const CUT = 'جدا کردن به چند مورد', ANSWER = 'ثبت پاسخ';
+const openAdd = async (page) => { await page.evaluate(() => scrollTo(0, 0)); await page.getByRole('button', { name: 'افزودن', exact: true }).locator('visible=true').first().click(); await page.getByRole('dialog').locator('textarea').first().waitFor(); };
 const addNote = async (page, text) => {
   await page.getByRole('button', { name: 'افزودن', exact: true }).first().click(); const d = page.getByRole('dialog'), kind = kindOf(d);
   await d.getByRole('radio', { name: 'یادداشت', exact: true }).waitFor(); if (!(await kind.on('یادداشت'))) await kind.pick('یادداشت');
@@ -1448,13 +1451,9 @@ try {
         if (width < 768) await page.setViewportSize({ width, height: 480 });
         assert.ok(await page.waitForFunction((t) => { const r = t.getBoundingClientRect(); return t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }, await keep.elementHandle(), { timeout: 5000 }).then(() => true, () => false), '«ذخیره به‌عنوان یادداشت» is not in sight');
         if (width < 768) await page.setViewportSize({ width, height: 844 });
-        // each line a thought, one of them taken out: to a note and back, the split, the rows and the words are as they were
-        const rows = async () => (await box.getByRole('button', { name: /^افزودن .* فکر$/ }).textContent()).trim();
-        await box.getByTestId('split-choice').getByText('هر خط یک فکر', { exact: true }).click(); const all = await rows();
-        await box.getByRole('button', { name: /^برداشتن/ }).first().click(); const some = await rows(); assert.notEqual(some, all);
-        await kind.pick('یادداشت'); await box.getByLabel('متن یادداشت').waitFor();
-        assert.equal(await box.getByTestId('thought-kind').count() + await box.getByTestId('split-choice').count(), 0, 'a note is asked the questions of a thought');
-        await kind.pick('فکر'); assert.equal(await rows(), some, 'a row taken out came back'); assert.equal(await box.locator('textarea').inputValue(), long);
+        // the place she chose goes with the words through every kind (§۱۸۵)
+        const place = box.getByRole('button', { name: /^در: / }); await place.click(); await page.getByRole('treeitem').nth(2).click(); const chosen = (await place.innerText()).trim();
+        await kind.pick('یادداشت'); await box.getByLabel('متن یادداشت').waitFor(); assert.equal(await box.getByTestId('thought-kind').count(), 0, 'a note is asked the questions of a thought'); assert.equal((await place.innerText()).trim(), chosen, 'the place changed with the kind');
         // through «مبنا» and «خروجی» and back
         await kind.pick('مبنا'); await box.locator('#context-content').waitFor(); assert.equal(await box.locator('#context-content').inputValue(), long);
         await kind.pick('خروجی'); await box.getByLabel('متن', { exact: true }).waitFor(); assert.equal(await box.getByLabel('متن', { exact: true }).inputValue(), long);
@@ -1472,6 +1471,61 @@ try {
         await nav(page, 'خروجی‌ها'); await add(); await box.waitFor(); await box.getByLabel('متن', { exact: true }).fill(`بنر ${id}\nارسال رایگان تا پنجشنبه`);
         await box.locator('.mb-dialog__foot .mb-btn--primary').click(); await box.waitFor({ state: 'hidden' });
         const out = page.locator('main article').filter({ hasText: `بنر ${id}` }).first(); await out.waitFor(); await out.getByText('به موردی وصل نیست').first().waitFor();
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۸۶ · minutes of a meeting become several items: she merges two, a merge of two kinds asks, going back and a refresh keep her arrangement, and cutting again asks first', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await nav(page, 'خانه'); await openAdd(page); const box = page.getByRole('dialog'), id = Date.now(), field = box.locator('textarea').first();
+        const parts = [`قیمت ${id} ثابت می‌ماند`, 'تا آخر فصل', 'فرم سفارش کوتاه‌تر شود', 'هر هفته یک خبرنامه'], text = parts.join('\n\n'); await field.fill(text);
+        await box.getByRole('button', { name: CUT }).click(); const row = box.getByTestId('answer-block'), kindOfRow = (i) => row.nth(i).getByLabel('چیست؟');
+        await row.nth(3).waitFor(); assert.equal(await box.getByRole('button', { name: 'ثبت ۴ مورد' }).count(), 1);
+        await box.getByRole('button', { name: /^ادغام با قبلی/ }).first().click(); await box.getByText('همهٔ ۳ مورد', { exact: true }).waitFor();
+        assert.match(await row.first().innerText(), new RegExp(`${parts[0]}[\\s\\S]*${parts[1]}`), 'the words or their order changed');
+        // one kind for all of them, and back as they were
+        const every = box.getByTestId('for-all').getByLabel('نوع همه'); await every.selectOption('note'); assert.deepEqual([await kindOfRow(0).inputValue(), await kindOfRow(2).inputValue()], ['note', 'note']);
+        await box.getByRole('button', { name: 'برگرداندن نوع قبلی' }).click(); assert.equal(await kindOfRow(2).inputValue(), 'thought', 'what she set for all is not taken back');
+        // two kinds: nothing is merged until she says which
+        await kindOfRow(1).selectOption('note'); await kindOfRow(2).selectOption('decision');
+        await box.getByRole('button', { name: /^ادغام با قبلی/ }).last().click(); const ask = box.getByTestId('merge-ask'); await ask.waitFor(); assert.equal(await row.count(), 3, 'one kind won by itself');
+        await ask.getByRole('button', { name: 'انصراف' }).click();
+        // back to the text and in again; then the text is changed: the rows are still hers
+        const kinds = async () => [await row.count(), await kindOfRow(0).inputValue(), await kindOfRow(1).inputValue(), await kindOfRow(2).inputValue()], was = await kinds(), into = async () => { await box.getByRole('button', { name: 'برگشت به مرور' }).click(); await row.nth(2).waitFor(); };
+        await box.getByRole('button', { name: 'برگشت به متن' }).click(); await field.waitFor(); assert.equal(await field.inputValue(), text); await into(); assert.deepEqual(await kinds(), was);
+        await box.getByRole('button', { name: 'برگشت به متن' }).click(); await field.fill(`${text}\n\nیک بند دیگر`); await into(); assert.deepEqual(await kinds(), was, 'a change of the text took her rows');
+        await box.getByText('هر خط یک مورد', { exact: true }).click(); await box.getByText(/موردهایی را که چیده‌ای/).waitFor(); assert.deepEqual(await kinds(), was, 'it was cut again unasked'); await box.getByRole('button', { name: 'همین بماند' }).click();
+        await page.waitForTimeout(200); await page.reload({ waitUntil: 'networkidle' }); await scrollTo(page, 0); await page.getByRole('button', { name: 'افزودن', exact: true }).locator('visible=true').first().click(); await row.nth(2).waitFor(); assert.deepEqual(await kinds(), was, 'a refresh took her rows');
+        await box.getByRole('button', { name: 'ثبت ۳ مورد' }).click(); await box.getByRole('button', { name: 'تمام', exact: true }).waitFor(); assert.equal(await box.getByTestId('stored-rows').locator('li').count(), 3);
+        assert.match(await box.getByTestId('stored-rows').innerText(), /پیشنهاد/, 'an item of «مبنا» from a text is a proposal, and says so');
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۸۹ · from a section an output is written on its own and lands there; with a phone\'s keyboard up, the words, the kind, the place and the save button are all in reach in every kind', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await page.evaluate(() => window.dispatchEvent(new CustomEvent('mabda:add', { detail: {} }))); const box = page.getByRole('dialog'), kind = kindOf(box);
+        // a long text is read in the free room before it is cut; the way to cut it and the save button stay in sight
+        await box.locator('textarea').first().waitFor(); await settled(page); const words = box.locator('textarea').first(), tall = async () => (await words.boundingBox()).height, one = await tall(); await words.fill(Array.from({ length: 60 }, (_, i) => `خط ${i}`).join('\n')); await settled(page);
+        assert.ok(await tall() > one * 1.25, 'the box does not take the free room'); assert.ok(await box.evaluate((d) => { const b = d.querySelector('.mb-dialog__body'); return b.scrollHeight <= b.clientHeight + 1; }), 'the box pushes what follows it out of sight');
+        await words.fill('یک جمله'); await settled(page); assert.ok(Math.abs(await tall() - one) < 2, 'the box stays tall over one sentence');
+        if (width < 768) {
+          await page.setViewportSize({ width, height: 460 });
+          for (const k of ['فکر', 'یادداشت', 'مبنا', 'خروجی']) {
+            await kind.pick(k); await settled(page);
+            const out = await box.evaluate((d) => { const see = (e) => { if (!e) return false; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2); return !!hit && (e.contains(hit) || hit.contains(e)); }; const place = [...d.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('در:')); return { words: see(d.querySelector('textarea')), kind: see(d.querySelector('[role=radiogroup]')), place: see(place), save: see(d.querySelector('.mb-dialog__foot .mb-btn--primary')) }; });
+            assert.deepEqual(out, { words: true, kind: true, place: true, save: true }, k);
+          }
+          await page.setViewportSize({ width, height: 844 });
+        }
+        await box.locator('textarea').first().fill(''); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
+        await nav(page, 'مبنا'); await page.getByTestId('open-notes').last().click(); await page.getByTestId('section-page').waitFor(); await openAdd(page); const id = Date.now();
+        const here = (await box.getByRole('button', { name: /^در: / }).innerText()).trim(); await kind.pick('خروجی'); await box.getByLabel('متن', { exact: true }).fill(`متن فروش ${id}`);
+        assert.equal((await box.getByRole('button', { name: /^در: / }).innerText()).trim(), here, 'the output leaves the section she is in');
+        await box.locator('.mb-dialog__foot .mb-btn--primary').click(); await box.waitFor({ state: 'hidden' }); await nav(page, 'خروجی‌ها');
+        const out = page.locator('main article').filter({ hasText: `متن فروش ${id}` }).first(); await out.waitFor(); await out.getByText('به موردی وصل نیست').first().waitFor();
       } finally { await ctx.close(); }
     }
   });
@@ -1600,13 +1654,9 @@ try {
         await sample(page); await nav(page, 'فکر');
         const id = Date.now(); const line = `شمارهٔ دفتر ${id} است`; const letter = `## سلام، نامهٔ ${id}\n${line}\nکی می‌رسد؟`;
         await (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
-        await page.getByRole('dialog').getByText('وارد کردن', { exact: true }).click();
-        const dlg = page.getByRole('dialog'); await dlg.getByLabel('متن', { exact: true }).fill(letter);
-        await dlg.getByRole('button', { name: 'نگه داشتن به‌عنوان یادداشت' }).click();
-        assert.equal(await dlg.getByLabel('چیست؟').inputValue(), 'note');
-        assert.equal(await dlg.getByTestId('answer-block').count(), 1, 'the text was cut');
-        await dlg.getByRole('button', { name: 'ثبت یادداشت' }).click();
-        await dlg.getByRole('button', { name: 'دیدن یادداشت‌ها' }).click();
+        const dlg = page.getByRole('dialog'); await dlg.locator('textarea').fill(letter);
+        assert.equal(await dlg.getByTestId('answer-block').count(), 0, 'a pasted text was cut by itself');
+        await dlg.getByRole('button', { name: 'ذخیره به‌عنوان یادداشت' }).click(); await dlg.waitFor({ state: 'hidden' }); await nav(page, 'یادداشت');
         const row = page.getByTestId('notes-list').locator('li').filter({ hasText: `نامهٔ ${id}` }); await row.waitFor(); const note = await openNote(page, row);
         await note.getByRole('button', { name: /علامت‌گذاری: شمارهٔ دفتر/ }).click();
         await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
@@ -1692,19 +1742,19 @@ try {
     } finally { await ctx.close(); }
   });
 
-  await guard('«وارد کردن متن» on a phone: after «ثبت N مورد» the row that stayed says why and is on screen, the others are saved', async () => {
+  await guard('the review of several items on a phone: after «ثبت N مورد» the row that stayed says why and is on screen, the others are saved', async () => {
     const { ctx, page } = await open(390); await sample(page);
     try {
       await nav(page, 'خروجی‌ها');
-      await page.locator('main').getByRole('button', { name: 'وارد کردن متن' }).first().click();
+      await page.getByTestId('quick-capture-fab').click();
       const dialog = page.getByRole('dialog').last();
       const facts = ['یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه', 'ده'].map((n) => `## واقعیت: آزمون ماندن ردیف ${n}\nمتن آزمایشی شمارهٔ ${n} برای همین نگهبان.`);
       await dialog.locator('textarea').first().fill([...facts, '## مشاهده: دیدار آزمایشی نگهبان\nسه نفر یک پرسش مشترک داشتند.'].join('\n\n'));
-      await dialog.getByRole('button', { name: /ادامه|بررسی|تقسیم|جدا/ }).last().click();
+      await dialog.getByRole('button', { name: CUT }).click();
       await dialog.getByRole('button', { name: /^ثبت ۱۱ مورد$/ }).click();
       const why = dialog.getByText('روز این مشاهده را بگو');
       await why.waitFor(); await page.waitForLoadState('networkidle'); await settled(page);
-      assert.equal(await dialog.getByText('به صندوق پیشنهادها رفت').count(), 10, 'the other rows are saved');
+      assert.equal(await dialog.getByTestId('stored-rows').locator('li').count(), 10, 'the other rows are saved');
       const at = await why.evaluate((e) => { const r = e.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { top: r.top, bottom: r.bottom, h: innerHeight, seen: !!hit && (hit === e || e.contains(hit) || hit.contains(e)) }; });
       assert.ok(at.top >= 0 && at.bottom <= at.h && at.seen, `the reason is off screen: ${JSON.stringify(at)}`);
     } finally { await ctx.close(); }
@@ -1775,14 +1825,14 @@ try {
       await page.getByRole('dialog').getByRole('button', { name: 'کپی', exact: true }).click();
       const news = page.locator('.mb-toast').filter({ hasText: 'کپی شد' });
       await news.waitFor();
-      await page.waitForTimeout(1600); // she looks at it, then goes on
-      await page.getByRole('dialog').getByRole('button', { name: 'وارد کردن متن' }).click();
+      // she closes the request, and the message lies under her resting pointer in the very moment she goes on: that keeps it only while it does
+      await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); await settled(page); await news.hover(); await page.waitForTimeout(1600);
+      await page.getByRole('main').getByRole('button', { name: ANSWER }).first().evaluate((b) => b.click());
       const box = page.getByRole('dialog').getByLabel('متن', { exact: true });
-      await box.waitFor();
+      await box.waitFor(); await page.mouse.move(5, 5);
       await news.waitFor({ state: 'detached', timeout: 1500 }).catch(() => { throw new Error('the news of the copy is still over the paste'); });
       await box.fill('یک سال تمدید کن.\n\nبازار تا تابستان روشن نیست.');
-      await page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
-      await page.getByRole('dialog').getByLabel('چیست؟').first().waitFor();
+      await page.getByTestId('request-field').waitFor();
       assert.doesNotMatch(await page.getByRole('dialog').innerText(), /وصل می‌ماند|۰ مورد|بر اساس ساختار/);
     } finally { await ctx.close(); }
   });
@@ -1985,46 +2035,40 @@ try {
     try {
       await sample(page);
       await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }); });
-      const cut = () => page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
       await page.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
       await page.getByRole('dialog').getByRole('button', { name: 'کپی', exact: true }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'وارد کردن متن' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: ANSWER }).click();
       const box = page.getByRole('dialog').getByLabel('متن', { exact: true });
-      await box.fill('قیمت را نگه دار.\n\nدلیل دارد: مشتری تازه است.\n\nچه زمانی دوباره بسنجیم؟'); await cut();
-      const kind = page.getByRole('dialog').getByLabel('چیست؟');
-      await kind.first().waitFor();
-      assert.deepEqual([await kind.count(), await kind.first().inputValue()], [1, 'asset']);
-      await page.getByRole('dialog').getByRole('button', { name: 'جدا کردن بخش‌ها' }).click();
+      await box.fill('قیمت را نگه دار.\n\nدلیل دارد: مشتری تازه است.\n\nچه زمانی دوباره بسنجیم؟');
+      // the answer to a request of hers is one output, and the request is in front of her; the pieces are one press away
+      assert.equal(await kindOf(page.getByRole('dialog')).on('خروجی'), true); assert.notEqual(await page.getByTestId('request-field').locator('select').inputValue(), '', 'the request is not shown');
+      await page.getByRole('dialog').getByRole('button', { name: CUT }).click();
       await page.waitForFunction(() => document.querySelectorAll('[data-testid="block-mapping"]').length > 1);
     } finally { await ctx.close(); }
     const two = await open(1280);
     try {
       await sample(two.page);
       await two.page.getByRole('button', { name: 'افزودن' }).first().click();
-      await two.page.getByRole('dialog').first().locator('[role=radio]').filter({ hasText: /^وارد کردن$/ }).first().click();
-      await two.page.getByRole('dialog').getByLabel('متن', { exact: true }).fill('اجاره ۱۸ میلیون است\nقرارداد تا مهر است');
-      await two.page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
-      await two.page.getByRole('dialog').getByRole('button', { name: 'هر خط جدا' }).click();
+      await two.page.getByRole('dialog').locator('textarea').fill('اجاره ۱۸ میلیون است\nقرارداد تا مهر است');
+      await two.page.getByRole('dialog').getByRole('button', { name: CUT }).click();
       await two.page.waitForFunction(() => document.querySelectorAll('[data-testid="block-mapping"]').length === 2);
     } finally { await two.ctx.close(); }
   });
-  await guard('promise: an untyped paragraph from «وارد کردن متن» is saved as a thought with no kind and is listed in «فکر»', async () => {
+  await guard('promise: an untyped paragraph of a cut text is saved as a thought with no kind and is listed in «فکر»', async () => {
     const { ctx, page } = await open(1280);
     try {
       await sample(page);
-      const text = `بند بی‌نوع نگهبان ${Date.now()} که فقط یک جمله است`;
+      const text = `بند بی‌نوع نگهبان ${Date.now()} که فقط یک جمله است`, other = `بند دوم ${Date.now()}`;
       await page.getByRole('button', { name: 'افزودن' }).first().click();
       const dialog = page.getByRole('dialog').first();
       await dialog.waitFor();
-      await dialog.locator('[role=radio]').filter({ hasText: /^وارد کردن$/ }).first().click();
-      const box = page.getByRole('dialog').getByLabel('متن', { exact: true });
-      await box.waitFor(); await box.fill(text);
-      await page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
+      await dialog.locator('textarea').fill(`${text}\n\n${other}`);
+      await page.getByRole('dialog').getByRole('button', { name: CUT }).click();
       const kind = page.getByRole('dialog').getByLabel('چیست؟').first();
       await kind.waitFor();
       assert.equal(await kind.inputValue(), 'thought', 'an untyped paragraph claims no kind («فکر (بدون نوع)»), not «ایده»');
-      await page.getByRole('dialog').getByRole('button', { name: /^(ثبت |فرستادن به فکر)/ }).first().click();
-      await page.getByRole('dialog').getByText('به «فکر» رفت').first().waitFor();
+      await page.getByRole('dialog').getByRole('button', { name: /^ثبت ۲ مورد$/ }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'دیدن فکرها' }).waitFor();
       await page.keyboard.press('Escape'); await settled(page);
       await nav(page, 'فکر');
       await page.locator('main').getByText(text).first().waitFor({ timeout: 5000 }).catch(() => { throw new Error('the block says «به «فکر» رفت» but the thought is not listed in «فکر»'); });
@@ -2648,10 +2692,10 @@ try {
       const { ws } = await state();
       const pack = await page.evaluate(async (id) => (await (await fetch(`/api/workspaces/${id}/packs`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') }, body: '{}' })).json()).id, ws);
       await nav(page, 'خروجی‌ها');
-      await page.locator('main').getByRole('button', { name: 'وارد کردن متن' }).first().click();
+      await openAdd(page);
       const dialog = page.getByRole('dialog').last();
       await dialog.locator('textarea').first().fill(`<!-- mabda-pack:${pack} -->\n\n## تصمیم: نگهبان وابستگی یک\nهر هفته یک خبرنامه می‌فرستیم.\n\n## تصمیم: نگهبان وابستگی دو\nخبرنامه روز سه‌شنبه می‌رود.`);
-      await dialog.getByRole('button', { name: 'جدا کردن موردها' }).click();
+      await dialog.getByRole('button', { name: CUT }).click();
       const ask = dialog.getByRole('button', { name: 'به کدام وابسته است؟' });
       await ask.first().waitFor();
       assert.equal(await ask.count(), 2, 'one closed question on each');
@@ -3036,8 +3080,8 @@ try {
         assert.equal(await page.getByRole('button', { name: /پیش‌نمایش تأیید/ }).count(), 0);
       });
       await guard('two requests of one day and one kind can be told apart when an answer is pasted (§۱۲۳)', async () => {
-        await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('وارد کردن'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
-        const s = page.getByLabel(/این متن برای کدام درخواست است/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
+        await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('پاسخ یک درخواست'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
+        const s = page.getByTestId('request-field').locator('select'); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
         assert.equal(new Set(names).size, names.length, names.join(' | '));
       });
     } finally { await ctx.close(); }
@@ -3180,13 +3224,17 @@ try {
       const copied = async (n) => { await page.waitForFunction((k) => window.__copied.length >= k, n); return page.evaluate((k) => window.__copied[k - 1], n); };
       const outputs = async () => (await api('GET', '/state')).deliverables;
       const idsOf = (d) => d.usedContext.map((u) => `${u.id}@${u.version}`).join();
+      let pasted = false;
       const bring = async (request, text) => {
-        await page.getByRole('main').getByRole('button', { name: 'وارد کردن متن' }).first().click();
+        if (!pasted) { // she pastes first and looks for the way afterwards: while a request waits, it is in sight beside the cut
+          pasted = true; await page.evaluate(() => window.dispatchEvent(new CustomEvent('mabda:add', { detail: { kind: 'thought', fresh: true } }))); await dialog().locator('textarea').first().fill('یک\nدو');
+          await dialog().getByRole('button', { name: 'پاسخ یک درخواست', exact: true }).waitFor(); await dialog().getByRole('button', { name: CUT }).waitFor(); await dialog().locator('textarea').first().fill(''); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
+        }
+        await page.getByRole('main').getByRole('button', { name: ANSWER }).first().click(); // «ثبت پاسخ», beside the copied request
         await dialog().locator('textarea').first().fill(`${request.match(/<!-- mabda-pack:\S+ -->/)[0]}\n## خروجی: ${text}\n${text}`);
-        await dialog().getByRole('button', { name: 'جدا کردن موردها' }).click();
-        await dialog().getByText(/^برای درخواست/).waitFor();
+        await dialog().getByTestId('request-field').waitFor();
       };
-      const keep = async () => { const n = (await outputs()).map((d) => d.content).join(); await dialog().getByRole('button', { name: /^(ثبت|ذخیره|به‌روز|افزودن|جایگزین)/ }).last().click(); for (let i = 0; i < 50 && (await outputs()).map((d) => d.content).join() === n; i++) await wait(100); await dialog().getByRole('button', { name: /^(تمام|بستن)$/ }).last().click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
+      const keep = async () => { const n = (await outputs()).map((d) => d.content).join(); await dialog().getByRole('button', { name: /^(ثبت|ذخیره|به‌روز|افزودن|جایگزین)/ }).last().click(); for (let i = 0; i < 50 && (await outputs()).map((d) => d.content).join() === n; i++) await wait(100); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
       try {
         await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
         // two copies from one window, about two sections
@@ -3333,24 +3381,23 @@ try {
         assert.equal((await notes()).filter((n) => n.content.includes('دو بار گم شد')).length, 1);
         await page.unroute('**/notes');
       });
-      await guard('several added together and one refused: none is stored, the message names it, the text stays, and the next press stores all once (§۱۵۴)', async () => {
-        // the second one reaches the server without its words, so the refusal is the server's own
-        await page.route('**/together', async (route) => { const sent = route.request().postDataJSON(); sent.acts[1].body.title = ''; await route.continue({ postData: JSON.stringify(sent) }); }, { times: 1 });
+      await guard('several items of one text, one refused and one with its answer lost: each is said, and the next press makes no second one, also after a refresh (§۱۸۷)', async () => {
+        const words = ['گروهی یک', 'گروهی دو', 'گروهی سه', 'گروهی چهار'], stored = async () => (await notes()).map((n) => n.content).filter((t) => t.startsWith('گروهی')).sort();
+        // the second one is refused; the fourth is stored and its answer dropped, every time it is asked
+        await page.route('**/notes', async (route) => { if (route.request().method() !== 'POST') return route.continue(); const sent = route.request().postDataJSON(); if (sent.content === words[1]) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 'bad', message: 'پذیرفته نشد (آزمون)' } }) }); if (sent.content !== words[3]) return route.continue(); await route.fetch(); return route.abort('connectionreset'); });
+        const box = await writeNote(words.join('\n')); await box.getByRole('button', { name: CUT }).click(); await box.getByText('هر خط یک مورد', { exact: true }).click();
+        // with no way to the server the first one says so and the others are not even tried
+        let asked = 0; const down = async (route) => { if (route.request().method() !== 'POST') return route.fallback(); asked += 1; return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'busy', message: 'سرور شلوغ است (آزمون)' } }) }); };
+        await page.route('**/notes', down); await box.getByRole('button', { name: 'ثبت ۴ مورد' }).click(); await box.getByText('سرور شلوغ است (آزمون)').waitFor(); await box.getByRole('button', { name: 'ثبت ۴ مورد' }).waitFor(); assert.equal(asked, 1, 'every item is sent into the same trouble'); await page.unroute('**/notes', down);
+        await box.getByRole('button', { name: 'ثبت ۴ مورد' }).click(); await box.locator('[data-state=unknown]').waitFor({ timeout: 20000 });
+        const row = box.getByTestId('answer-block'); assert.equal(await row.count(), 2, `only what is not stored for sure stays: ${(await box.innerText()).replace(/\s+/g, ' ')}`); assert.equal(await row.first().getByRole('alert').count(), 1, 'the refused one does not say why');
+        assert.deepEqual(await stored(), [words[0], words[2], words[3]].sort());
+        await page.unrouteAll({ behavior: 'ignoreErrors' }); await wait(300); await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor();
         await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
-        const box = page.getByRole('dialog');
-        await box.getByRole('radio', { name: /مبنا/ }).click();
-        await box.getByRole('button', { name: 'چند مورد', exact: true }).click();
-        const text = 'گروهی یک\nگروهی دو\nگروهی سه';
-        const stored = async () => (await api('GET', '/state')).objects.map((o) => o.title).filter((t) => t.startsWith('گروهی')).sort();
-        await box.getByRole('textbox').first().fill(text);
-        await box.getByRole('button', { name: /افزودن ۳ پیشنهاد/ }).click();
-        await page.getByText(/«گروهی دو»: .*هیچ‌کدام از موردها ذخیره نشد/).first().waitFor();
-        assert.deepEqual(await stored(), [], 'a part of the group was stored');
-        assert.equal(await box.getByRole('textbox').first().inputValue(), text);
-        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-1280.png` });
-        await box.getByRole('button', { name: /افزودن ۳ پیشنهاد/ }).click();
-        await box.waitFor({ state: 'hidden' });
-        assert.deepEqual(await stored(), ['گروهی دو', 'گروهی سه', 'گروهی یک']);
+        const again = page.getByRole('dialog'); await again.getByTestId('answer-block').nth(1).waitFor(); // it opens where she was
+        await again.locator('[data-state=unknown]').getByRole('button', { name: 'دوباره', exact: true }).click(); await again.locator('[data-state=unknown]').waitFor({ state: 'detached' });
+        await again.getByRole('button', { name: 'ثبت ۱ مورد' }).click(); await again.getByRole('button', { name: 'تمام', exact: true }).click(); await again.waitFor({ state: 'hidden' });
+        assert.deepEqual(await stored(), [...words].sort(), 'something is missing, or was made twice');
       });
       for (const [width, title] of [[1280, 'قیمت پایه'], [390, 'قیمت گوشی']]) await guard(`a draft replaced in another tab is not approved from an old dialog; the dialog then shows the new one, its choices in sight (${width}, §۱۳۵)`, async () => {
         const o = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content: 'صد تومان', nodeId })).object;

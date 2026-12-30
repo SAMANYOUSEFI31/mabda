@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
@@ -97,14 +97,31 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   label: ReactNode; hint?: ReactNode; error?: ReactNode; forceState?: ForceState; personal?: boolean;
   /** what sits right under the box, above the hint (the structure bar and its preview: MentionTextarea) */
   below?: ReactNode;
-  /** the box grows with what it holds (never below `rows`): a text filled in for her is read whole without scrolling inside it */
-  autoGrow?: boolean;
+  /** the box grows with what it holds (never below `rows`): a text filled in for her is read whole without scrolling inside it.
+   *  `room`: only into what the window it stands in has free, so what follows the box and the window's foot stay in sight */
+  autoGrow?: boolean | 'room';
   /** a control for the whole field at the end of the label row («پیش‌نمایش»: MentionTextarea) */
   labelEnd?: ReactNode;
   ref?: Ref<HTMLTextAreaElement>;
   /** a box whose text is shown as Markdown keeps the shape of a pasted page or document (pasteShape.ts): `box` writes headings
    *  as the bar's two levels, `keep` keeps a document's own levels (the importers cut sections by them) */
   pasteShape?: PasteShape;
+}
+
+const ROOM = '.mb-dialog__body';
+/** as tall as its words, never below its rows; with `room`, less by exactly what would not fit in the window's body */
+function fitToWords(el: HTMLTextAreaElement, room: boolean): void {
+  if (!el.offsetParent) return; // it stands aside for its preview
+  const body = room ? el.closest(ROOM) : null, at = body?.scrollTop ?? 0, own = el.scrollTop;
+  el.style.height = 'auto';
+  const least = el.offsetHeight, whole = Math.max(least, el.scrollHeight + el.offsetHeight - el.clientHeight);
+  el.style.height = `${whole}px`;
+  if (body) {
+    const over = body.scrollHeight - body.clientHeight;
+    if (over > 0) el.style.height = `${Math.max(least, whole - over)}px`;
+    body.scrollTop = at;
+  }
+  el.scrollTop = own;
 }
 
 export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, pasteShape, onPaste, ref, autoGrow, readOnly, ...rest }: TextareaProps) {
@@ -115,11 +132,16 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
   // a controlled box counts its value (a text set from outside, e.g. a ready request, changed it without a keystroke)
   const len = value !== undefined ? String(value).length : typed;
   const own = useRef<HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => { if (autoGrow && own.current) fitToWords(own.current, autoGrow === 'room'); }, [autoGrow, value]);
+  // the free room changes without a keystroke: a phone's keyboard, a line that appears under the box
   useEffect(() => {
-    const el = own.current; if (!autoGrow || !el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.max(el.scrollHeight, el.clientHeight)}px`;
-  }, [autoGrow, value]);
+    const el = own.current, body = autoGrow === 'room' ? el?.closest(ROOM) : null;
+    if (!el || !body) return;
+    let frame = 0;
+    const seen = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => fitToWords(el, true)); });
+    seen.observe(body); if (body.firstElementChild) seen.observe(body.firstElementChild);
+    return () => { cancelAnimationFrame(frame); seen.disconnect(); };
+  }, [autoGrow]);
   const setRef = (el: HTMLTextAreaElement | null) => { own.current = el; if (typeof ref === 'function') ref(el); else if (ref) (ref as { current: HTMLTextAreaElement | null }).current = el; };
   const counter = maxLength ? <span className="mb-field__count caption" aria-live="polite">{formatNumber(len)} / {formatNumber(maxLength)}</span> : null;
   return (
@@ -129,7 +151,7 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
         onChange={(e) => { setLen(e.target.value.length); onChange?.(e); }}
         onPaste={(e) => { if (still) return; if (pasteShape && pasteShaped(e, pasteShape)) return; onPaste?.(e); }}
-        className="mb-field__input mb-field__input--multi body" {...rest}
+        className={cx('mb-field__input mb-field__input--multi body', autoGrow === 'room' && 'resize-none')} {...rest}
       />
       {below}
     </FieldShell>

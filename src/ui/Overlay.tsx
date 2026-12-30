@@ -63,6 +63,8 @@ const FOCUSABLE = 'button:not(:disabled),[href],input:not(:disabled),select,text
  */
 function ghostExit(el: HTMLElement | null) {
   if (!el || typeof document === 'undefined') return;
+  // the next shape of the same box is in its place already: nothing left, so nothing plays an exit over it
+  if (el.classList.contains('is-steady') && document.querySelector('.mb-dialog-layer.is-steady:not([data-state=closed])')) return;
   const g = el.cloneNode(true) as HTMLElement;
   g.setAttribute('data-state', 'closed');
   g.setAttribute('aria-hidden', 'true');
@@ -393,7 +395,7 @@ export function Toast({ intent = 'info', children, action, onClose, className, a
 }
 
 type Hold = 'hover' | 'focus' | 'press' | 'hidden';
-interface ToastItem { id: string; intent: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; ms: number; leaving?: boolean; holds: Hold[]; since: number }
+interface ToastItem { id: string; intent: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; ms: number; leaving?: boolean; holds: Hold[]; since: number; /** she has gone on while it was held: it leaves with the last hold */ past?: boolean }
 export interface ToastApi {
   show: (t: { intent?: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; duration?: number }) => string;
   dismiss: (id: string) => void;
@@ -448,6 +450,8 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
     setItems((list) => list.map((t) => {
       if (t.id !== id || t.leaving || t.holds.includes(why) === on) return t;
       const holds = on ? [...t.holds, why] : t.holds.filter((h) => h !== why);
+      // she went on while it was held (or it only slid under a resting pointer): with nothing holding it any more, it goes
+      if (t.past && !holds.length) { forget(id); return { ...t, holds, leaving: true }; }
       if (t.ms) { if (holds.length) stop(id); else run(id); }
       return { ...t, holds };
     }));
@@ -471,8 +475,8 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
   }, [run, max]);
   const settle = useCallback(() => {
     const at = Date.now();
-    const over = (t: ToastItem) => !t.leaving && isOver({ ...t, held: t.holds.length > 0 }, at, true);
-    setItems((list) => (list.some(over) ? list.map((t) => (over(t) ? { ...t, leaving: true } : t)) : list));
+    const over = (t: ToastItem) => !t.leaving && isOver(t, at, true);
+    setItems((list) => (list.some(over) ? list.map((t) => (!over(t) ? t : t.holds.length ? { ...t, past: true } : { ...t, leaving: true })) : list));
   }, []);
   // one and the same for as long as the app is open: a new one with each message would make everything that rests on it start again
   const api = useMemo<ToastApi>(() => ({ show, dismiss, settle }), [show, dismiss, settle]);

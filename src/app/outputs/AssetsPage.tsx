@@ -17,10 +17,10 @@ import type { ReadyScope } from '../shared';
 import { OutputsList } from './OutputsList';
 import type { OutputsListProps } from './OutputsList';
 
-export type AssetsPageProps = Omit<OutputsListProps, 'within'> & Pick<ReadyScope, 'openSpecEditor' | 'openArchive' | 'setIsImportOpen' | 'setImportPackId' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'specs' | 'vf'>;
+export type AssetsPageProps = Omit<OutputsListProps, 'within'> & Pick<ReadyScope, 'openSpecEditor' | 'openArchive' | 'openAnswer' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'specs' | 'vf'>;
 
 export function AssetsPage(p: AssetsPageProps) {
-  const { currentWorkspace, deliverables, openSpecEditor, openArchive, setActiveTab, setAiRequest, setIsImportOpen, setImportPackId, pendingExternalWorkspace, setPendingExternalWorkspace, setIsPacksOpen, setIsSpecLibraryOpen, setSelectedSpecId, specs, vf } = p;
+  const { currentWorkspace, deliverables, openSpecEditor, openArchive, setActiveTab, setAiRequest, openAnswer, pendingExternalWorkspace, setPendingExternalWorkspace, setIsPacksOpen, setIsSpecLibraryOpen, setSelectedSpecId, specs, vf } = p;
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
   const live = deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt);
@@ -47,7 +47,7 @@ export function AssetsPage(p: AssetsPageProps) {
           // the page's two main steps, with their words at every width (PageHead: a row of their own on a phone); the answer's way
           // back is also «افزودن › پاسخ ابزار»
           ...(live.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []),
-          { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
+          { label: 'ثبت پاسخ یک درخواست', icon: 'FolderInput', onSelect: () => openAnswer() },
         ]}
         more={[
           // a saved pack is a saved request for another tool: the send half of this page's loop, so it lives here (§۷۶)
@@ -56,7 +56,7 @@ export function AssetsPage(p: AssetsPageProps) {
           { label: 'خروجی‌های بایگانی‌شده', icon: 'Archive', onSelect: () => openArchive('outputs') },
         ]}
       />
-      {pendingExternalWorkspace?.wid === currentWorkspace.id && <PendingAnswer onImport={() => { setImportPackId(pendingExternalWorkspace.packId ?? null); setPendingExternalWorkspace(null); setIsImportOpen(true); }} onDismiss={() => setPendingExternalWorkspace(null)} />}
+      {pendingExternalWorkspace?.wid === currentWorkspace.id && <PendingAnswer onImport={() => openAnswer(pendingExternalWorkspace.packId)} onDismiss={() => setPendingExternalWorkspace(null)} />}
       {managedEnabled && <FrozenBuild specs={specs} openSpecEditor={openSpecEditor} setIsSpecLibraryOpen={setIsSpecLibraryOpen} setSelectedSpecId={setSelectedSpecId} setActiveTab={setActiveTab} />}
       <OutputsList {...p} />
     </div>
