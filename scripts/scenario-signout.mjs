@@ -15,6 +15,8 @@ import assert from 'node:assert/strict';
 import { limits } from './limits.mjs';
 import { misfitsIn } from './misfits.mjs';
 
+if (process.env.PART === '1') process.exit(0); // it goes with the second half of the guards (scenario-guards.mjs)
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const dir = mkdtempSync(join(tmpdir(), 'mabda-signout-'));
 const PORT = Number(process.env.PORT || 3127), BASE = `http://127.0.0.1:${PORT}`, OWNER = 'owner-key-for-this-test-only-0001';

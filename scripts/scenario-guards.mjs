@@ -66,6 +66,12 @@ const noteEvents = () => {
 const within = limits((why) => { console.log('  ✗', why, '\n== guards: FAILED, the rest did not run'); try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } process.exit(1); });
 const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; lastScene = ''; try { await within(name, fn); console.log('  ✓', name); } catch (e) { lastScene ||= await lastPage?.evaluate(sceneOf).catch(() => '') ?? ''; failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : `${e.message.split('\n')[0]} ${whereOf(e)}`, '\n    on the page:', lastScene); } };
 
+/** CI runs the two halves beside each other (`PART=1`, `PART=2`), so the wait is half as long; without it, here, all of them run. What stands
+ *  outside the halves runs in both, so a guard can run twice but never in neither. Each half makes what it needs: none leans on the other */
+const PART = process.env.PART ?? '';
+if (!['', '1', '2'].includes(PART)) throw new Error(`PART is 1 or 2, not «${PART}»`);
+const half = (n) => !PART || PART === String(n);
+
 let browser;
 const launch = (more) => engines[ENGINE].launch(SAFARI ? {} : { executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'], ...more });
 const open = async (width, height) => {
@@ -145,6 +151,19 @@ try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
   browser = await launch();
 
+  /** a new space with one thought in it, on its Home */
+  const freshSpace = async (page, name, thought) => {
+    await page.getByRole('button', { name: /^فضا: / }).first().click();
+    await page.getByRole('menuitem', { name: /فضای تازه/ }).first().click();
+    await page.getByLabel('نام فضا', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'افزودن فضا' }).click();
+    await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click();
+    await page.getByRole('dialog').getByLabel('چه چیزی به ذهنت رسید؟').fill(thought);
+    await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
+    await page.locator('#home-first').waitFor();
+  };
+
+  if (half(1)) {
   step('§۱۰۹ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
   for (const width of [390, 1280]) {
     const { ctx, page } = await open(width);
@@ -1631,17 +1650,6 @@ try {
     } finally { await ctx.close(); }
   });
   step('§۹۸ · her own things before the template\'s; a link\'s scope ends with its errand; an answer comes back as an output');
-  /** a new space with one thought in it, on its Home */
-  const freshSpace = async (page, name, thought) => {
-    await page.getByRole('button', { name: /^فضا: / }).first().click();
-    await page.getByRole('menuitem', { name: /فضای تازه/ }).first().click();
-    await page.getByLabel('نام فضا', { exact: true }).fill(name);
-    await page.getByRole('button', { name: 'افزودن فضا' }).click();
-    await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click();
-    await page.getByRole('dialog').getByLabel('چه چیزی به ذهنت رسید؟').fill(thought);
-    await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
-    await page.locator('#home-first').waitFor();
-  };
   await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, and no template question stands beside it', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
@@ -1960,6 +1968,9 @@ try {
     } finally { await ctx.close(); }
   });
 
+  } // the first half
+
+  if (half(2)) {
   step('a link from one item to another: never carries text over, never drops it unasked');
   await guard('every way from an open item to another one shows THAT item\'s text; anything unsaved asks first', async () => {
     const { ctx, page } = await open(1280);
@@ -3910,7 +3921,7 @@ try {
     });
     await fetch(`${BASE}/api/workspaces/${wid}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) });
   }
-
+  } // the second half
 
   for (const m of misfitsIn(join(dir, 'm.sqlite'))) { failures.push(m); console.log('  ✗ a right request was refused (§۱۵۶):', m); }
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
