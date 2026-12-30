@@ -115,9 +115,10 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
       track('action.accept-proposal');
       const aside = waitingExceptions(o, workspaceContexts, nodes, data?.relationships ?? []);
       const result = await attempt(() => dataApi.updateObject(wid, o.id, { status: 'Confirmed', nodeId: o.nodeId, reach: o.reach, effectNodeIds: o.effectNodeIds, reason, expectedUpdatedAt: o.updatedAt }), undefined, here);
-      const impact = result?.impact;
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
+      if (!result) return;
+      const impact = result.impact;
       if (!impact) return;
       showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا در مبناست. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}${aside.length ? ` ${joinNames(aside.map((x) => x.title))} در «${labelOf(nodes, o.nodeId, '')}» کنار رفت.` : ''}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } });
       return true;

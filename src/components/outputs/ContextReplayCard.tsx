@@ -251,7 +251,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 if (!saved) return <span key={key} className="body-sm text-text-subtle">تکیه‌گاه در دسترس نیست</span>;
                 const description = `${saved.title}، نسخهٔ ${formatNumber(saved.version)}`;
                 return current?.version === ref.version
-                  ? <Button key={key} variant="secondary" size="sm" onClick={() => onOpenContextObject(current)}>{description}</Button>
+                  ? <Button personal key={key} variant="secondary" size="sm" onClick={() => onOpenContextObject(current)}>{description}</Button>
                   : <span key={key} className="body-sm text-text-default">{description}{!current && ' (تاریخی)'}</span>;
               })}
             </div>
