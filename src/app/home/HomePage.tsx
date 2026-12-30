@@ -5,7 +5,7 @@
 
 /** Home: where to start — what needs you, this week, waiting decisions, the inbox, recent changes. */
 
-import { nowDate, nowMs } from '../../core/clock';
+import { nowDate } from '../../core/clock';
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
 import { HomeSections } from '../../components/home/HomeSections';
 import { InheritNoticeList } from '../../components/home/InheritNoticeList';
@@ -39,7 +39,7 @@ const RESUME_SHOWN = 4;
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
 export function HomePage(p: HomePageProps) {
-  const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, waiting, wid, workspaceContexts, openSection } = p;
+  const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, wid, workspaceContexts, openSection } = p;
   // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
   const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, nowDate()), [data.changes, workspaceContexts]);
   const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;

@@ -4,10 +4,9 @@
  */
 
 import { nowDate } from '../../core/clock';
-import { SectionPath } from '../../ui/SectionPath';
 import { requestAdd } from '../../core/addRequest';
 import type { IconName } from '../../ui';
-import { Button, Icon, askConfirm, formatNumber } from '../../ui';
+import { askConfirm, formatNumber } from '../../ui';
 import { replaceAsk } from '../canvas/useBoards';
 import { PageSuspense, lazyNamed } from '../lazy';
 import { ContextObject, GeneratedDeliverable, WorkstreamSpec } from '../../types';
@@ -18,7 +17,6 @@ import { joinNames } from '../../core/said';
 import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
 import { forgetDeviceData } from '../../services/session';
-import { pathTo } from '../../core/nodeFocus';
 import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { track } from '../../services/usage';
 import { useRef, useState } from 'react';
