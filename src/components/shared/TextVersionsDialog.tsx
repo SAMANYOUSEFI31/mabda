@@ -78,6 +78,7 @@ export const TextVersionsDialog: React.FC<Props> = ({ workspaceId, of, name, tod
               <ClosedSection key={v.id} title={title(v, i)} defaultOpen={i === 0}>
                 <div className="flex flex-col gap-stack-sm">
                   {of.kind === 'output' ? <Markdown variant="output">{v.content}</Markdown> : <p dir="auto" className="body whitespace-pre-wrap break-words text-text-default">{v.content}</p>}
+                  {!!v.output?.removedSources && <p className="body-sm text-text-subtle">تکیه‌گاه حذف شده است</p>}
                   <ClosedSection title="فرقش با متن فعلی"><BeforeAfter before={v.content} after={today} labels={['این نسخه', 'متن فعلی']} /></ClosedSection>
                   <div className="flex flex-wrap justify-end gap-inline-xs">
                     <Button size="sm" variant="ghost" iconStart="Copy" onClick={() => void copy(v)}>{copied === v.id ? 'کپی شد' : 'کپی'}</Button>

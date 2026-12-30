@@ -466,7 +466,7 @@ export type ExecutionMode = 'fast' | 'auto' | 'critique' | 'sensitive';
 export interface AnsweredChange { ids: string[]; state: string }
 
 /** a text an output had before, with its own basis and source */
-export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId' | 'stillRight' | 'editedAt'>;
+export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'removedSources' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId' | 'stillRight' | 'editedAt'>;
 
 /** what can have «نسخه‌های قبلی»: a thought and an item of «مبنا» keep their own history */
 export type TextOwner = 'note' | 'output';
@@ -491,7 +491,7 @@ export interface GeneratedDeliverable {
   executionMode: ExecutionMode;
   /** the exact objects (id + version) injected into the model — Context Replay and the impact engine read this */
   usedContext: UsedContextRef[];
-  /** knowledge this output was built from that was later erased for good (permanent delete): the output keeps its text; Replay says «N منبع حذف‌شده» */
+  /** Content-free count of confirmed permanent deletions of supports of this particular text. */
   removedSources?: number;
   usedFileChunks?: UsedFileChunk[];
   /** made outside Mabda (for example a pasted answer): which AI, and the Context pack it was built from */

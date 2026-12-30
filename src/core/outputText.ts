@@ -49,6 +49,7 @@ export function outputExcerpt(title: string, content: string, max = EXCERPT_CHAR
 /** the part of an output that is its text, kept as a version when another text takes its place (§۱۱۷) */
 export const textOf = (d: GeneratedDeliverable): EarlierOutputText => ({
   content: d.content, usedContext: d.usedContext ?? [], createdAt: d.createdAt,
+  ...(d.removedSources ? { removedSources: d.removedSources } : {}),
   ...(d.blocks ? { blocks: d.blocks } : {}), ...(d.source ? { source: d.source } : {}), ...(d.sourcePackId ? { sourcePackId: d.sourcePackId } : {}),
   ...(d.stillRight?.length ? { stillRight: d.stillRight } : {}), ...(d.editedAt ? { editedAt: d.editedAt } : {}),
 });
@@ -69,16 +70,17 @@ export function datedHere(next: GeneratedDeliverable, stored: GeneratedDeliverab
 /** what is stored on a save. The text it replaces is kept by the save itself (Repo.saveDeliverable, §۱۱۷); the one earlier text from before
  *  that stays on the record, unless it is the text that has come back */
 export function forStoring(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined, versions: TextVersion[] = []): GeneratedDeliverable {
-  const { previous: _claimed, ...given } = next;
+  const { previous: _claimed, removedSources: _removalClaim, ...restOfNext } = next;
+  const given = { ...restOfNext, ...(stored?.removedSources ? { removedSources: stored.removedSources } : {}) };
   // «هنوز درست است» was said about the text that was there, never about the one that takes its place (§۱۰۹). A text she had before comes
   // back with what she answered about IT; read from its version, never from the copy that is sent
-  const { stillRight: _answered, editedAt: _edited, ...fresh } = given;
-  // a text she corrected by hand is the same text, corrected: what she had answered about it stays, with what she answered now (§۱۱۹)
-  if (stored && stored.content !== next.content && next.editedAt && next.editedAt > (stored.editedAt ?? '')) return keepPrevious(given, stored);
+  const { stillRight: _answered, editedAt: _edited, removedSources: _removedSources, ...fresh } = given;
   const back = versions.find((v) => v.content === next.content && v.output && answerOf(v.output) === answerOf(next) && basisOf(v.output) === basisOf(next))?.output;
+  // a text she corrected by hand is the same text, corrected: what she had answered about it stays, with what she answered now (§۱۱۹)
+  if (!back && stored && stored.content !== next.content && next.editedAt && next.editedAt > (stored.editedAt ?? '')) return keepPrevious(given, stored);
   // the same words from another request (or built again) are another text too; a new name or an item she links by hand are not
   const another = !!stored && (stored.content !== next.content || answerOf(stored) !== answerOf(next) || (stored.rebuildCount ?? 0) !== (next.rebuildCount ?? 0));
-  const rest = another ? { ...fresh, ...(back?.stillRight?.length ? { stillRight: back.stillRight } : {}), ...(back?.editedAt ? { editedAt: back.editedAt } : {}) } : given;
+  const rest = another ? { ...fresh, ...(back?.stillRight?.length ? { stillRight: back.stillRight } : {}), ...(back?.editedAt ? { editedAt: back.editedAt } : {}), ...(back?.removedSources ? { removedSources: back.removedSources } : {}) } : given;
   return keepPrevious(rest, stored);
 }
 
@@ -87,7 +89,7 @@ const keepPrevious = (next: GeneratedDeliverable, stored: GeneratedDeliverable |
 
 /** an earlier text on the output again, resting on what IT rested on (so «قدیمی» is judged for that text); its name stays */
 export function withVersion(d: GeneratedDeliverable, v: Pick<TextVersion, 'content' | 'output'>): GeneratedDeliverable {
-  const { blocks: _b, source: _s, sourcePackId: _p, checks: _c, critiqueFeedback: _f, validationFailed: _v, stillRight: _r, editedAt: _e, ...rest } = d;
+  const { blocks: _b, source: _s, sourcePackId: _p, checks: _c, critiqueFeedback: _f, validationFailed: _v, stillRight: _r, editedAt: _e, removedSources: _removed, ...rest } = d;
   return { ...rest, ...v.output, content: v.content };
 }
 
