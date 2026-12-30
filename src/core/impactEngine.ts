@@ -79,6 +79,18 @@ function onlyDateMoved(obj: ContextObject, from: number, changes: ContextChange[
   return steps.every((c) => { const keys = Object.keys({ ...c.before, ...c.after }); return keys.length > 0 && keys.every((k) => k === 'validUntil'); });
 }
 
+/** the versions since the output only changed where the item applies, or wrote down the effect a storage move kept */
+function onlyEffectMoved(obj: ContextObject, from: number, changes: ContextChange[] | undefined): boolean {
+  const steps = (changes ? rowsOf(changes).get(obj.id) ?? [] : []).filter((c) => (c.toVersion ?? 0) > from && c.toVersion !== c.fromVersion);
+  const covered = new Set(steps.map((c) => c.toVersion));
+  for (let v = from + 1; v <= obj.version; v++) if (!covered.has(v)) return false;
+  const effect = new Set(['effectNodeIds', 'reach', 'nodeId', 'alsoIn']);
+  return steps.length > 0 && steps.every((c) => {
+    const keys = Object.keys({ ...c.before, ...c.after });
+    return keys.length > 0 && keys.every((k) => effect.has(k)) && keys.some((k) => k === 'effectNodeIds' || k === 'reach');
+  });
+}
+
 /** `place(nodeId)` is the section's place in the tree now (nodeTree.placeOf); without it only a change of section is seen */
 export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>, place?: (nodeId: string) => string, changes?: ContextChange[], now: Date | string | number = nowMs()): StaleReason | null {
   const obj = byId.get(used.id);
@@ -117,19 +129,18 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
   if (!isRecordOfEvent(obj.type) && isExpired(obj, now)) {
     return { kind: 'expired', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, message: `اعتبار «${obj.title}» گذشت.` };
   }
+  if (obj.version > used.version && onlyEffectMoved(obj, used.version, changes)) {
+    return { kind: 'scope_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, nodeId: obj.nodeId, message: `دامنهٔ اثر «${obj.title}» عوض شد.` };
+  }
   if (obj.version > used.version && !onlyDateMoved(obj, used.version, changes)) {
     return {
       kind: 'version_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version,
       message: `${obj.assumption ? 'فرض ' : ''}«${obj.title}» از نسخهٔ ${fa(used.version)} به ${fa(obj.version)} تغییر کرد.`,
     };
   }
-  // the text is the same but the item now stands in another section: what it governs changed (a change of «همه‌جا» / reach or of
-  // the date already bumps the version above). Only outputs that recorded the place can tell.
-  if (used.nodeId && obj.nodeId && used.nodeId !== obj.nodeId) {
-    return { kind: 'scope_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, nodeId: obj.nodeId, message: `«${obj.title}» به بخش دیگری رفت.` };
-  }
-  // the same section, but the section itself moved elsewhere in the tree (its parents changed)
-  if (used.place && place && obj.nodeId) {
+  // a storage move keeps the effect where it was, so an output that recorded the old place is not asked to look again.
+  // the same storage section, moved elsewhere in the tree, still changes what reaches it
+  if (used.place && place && obj.nodeId && (!used.nodeId || used.nodeId === obj.nodeId)) {
     const now = place(obj.nodeId);
     if (now !== used.place) return { kind: 'scope_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, nodeId: now, message: `«${obj.title}» با بخشش به جای دیگری از درخت رفت.` };
   }

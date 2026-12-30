@@ -38,7 +38,7 @@
 | **هویت** | شناسهٔ پایدار؛ ویرایش نمایشی همان هویت را نگه می‌دارد، بازنگری معنایی همان شناسه با یک ردّ، بازنگری یادداشت همان فکر را بازنگری می‌کند | `thoughts.id`، `reviseThought`، `syncNoteThoughts` |
 | **دسته‌بندی** | نوع فکر (ایده، سؤال، فرض، تصمیم باز)؛ نوع دانش (واقعیت، مشاهده، تصمیم، اصل، خط قرمز) | `ThinkingKind`، `ContextType`؛ `thinkingMarkers.ts` |
 | **وضعیت و اقتدار** | `Proposed / Confirmed / Superseded / Archived`؛ فقط کاربر تأیید می‌کند؛ «قدیمی» وضعیت نیست و فقط با `isStale` پرسیده می‌شود (§۱۳۸)؛ فکر: `open / resolved`؛ فرض: خام یا «رویش کار می‌کنم» (`working_since`، `review_by`)، و بازبینی‌شده («درست بود» ← `resolved_object_id`، «غلط بود» ← `refuted_at`) | `src/core/contextStatus.ts`؛ `thoughts.status`، `context_objects.status`؛ `src/core/assumptions.ts` |
-| **ساختار و دامنهٔ اثر** | عضویت در بخش (`nodeId`)، ارث‌بری رو به پایین، `reach` (همه‌جا / این بخش و زیربخش‌ها)، `overrides` (کنار گذاشتن) | `src/core/effectiveContext.ts` (`effectiveFor`)؛ `context_relationships.type='overrides'` |
+| **ساختار و دامنهٔ اثر** | محل نگهداری (`nodeId`)، عضویت نمایشی (`alsoIn`)، لنگرهای اثر (`effectNodeIds`؛ دادهٔ قدیمی بی آن با جای قبلی خوانده می‌شود)، ارث‌بری رو به پایین، `reach` (همه‌جا / این بخش و زیربخش‌ها)، `overrides` (کنار گذاشتن) | `src/core/effectiveContext.ts` (`effectPlacesOf`، `effectiveFor`)؛ `context_relationships.type='overrides'` |
 | **رابطه** | «دربارهٔ» (فکر ← دانش یا بخش)؛ «تکیه دارد» (`depends_on`)؛ «جایگزین» (`supersedes`)؛ «اعمال نشود» (`overrides`)؛ «گزینهٔ» یک تصمیم باز | `thought_about`؛ `context_relationships`؛ گزینه‌ها = خطوط `- ` زیر خط تصمیم باز در یادداشت (`src/core/decisionOptions.ts`) |
 | **تبار** | «مشتق از» (فکر از فکر)، «تبدیل‌شده به» (فکر ← دانش پیشنهادی)، «ساخته‌شده از» (خروجی ← دانش) | `thought_derivations`؛ `thoughts.resolved_object_id` + `source.thoughtId`؛ `deliverables.usedContext` |
 | **منشأ (source)** | شاهد: از کدام یادداشت، فکر، خروجی یا فایلِ همین‌جا، با نقل؛ سرچشمهٔ بیرونی گفته نمی‌شود (§۱۶۴) | ستون JSON `context_objects.source`؛ `src/core/provenance.ts` |
@@ -225,7 +225,7 @@
 | --- | --- |
 | `src/core/tehranDate.ts` | روز تهران (UTC+03:30، بی‌ساعت تابستانی)، آغاز و پایان روز، فاصلهٔ روزها، تقویم جلالی؛ `src/ui/jalali.ts` فقط آن را دوباره صادر می‌کند. هیچ کد دیگری `toISOString().slice(0,10)` برای «امروز» نمی‌سازد. تاریخی که فقط روز دارد تا پایان همان روز در تهران معتبر است. |
 | `src/core/validity.ts` | «دانش معتبر» (`isValidKnowledge`: فعال و منقضی‌نشده) و `isExpired`؛ Gap، Readiness، تناقض، بسته و «در این لحظه» همه از همین می‌خوانند. |
-| `src/core/coGoverning.ts` | «این دو دانش جای مشترکی را می‌گردانند؟» (`governanceOf`): بخش خود و زیربخش‌ها، دامنهٔ سراسری و خط قرمز همه‌جا، استثنا (`overrides`) از زیربخش، و «بخش‌های دیگر» هر مورد (`placesOf`)؛ دو بخش هم‌سطح که هیچ‌کدام از این‌ها وصلشان نکند، هرگز. تناقض قاعده‌ای و معنایی هر دو از همین می‌گذرند. |
+| `src/core/coGoverning.ts` | «این دو دانش جای مشترکی را می‌گردانند؟» (`governanceOf`): دامنهٔ اثر مؤثر (`effectPlacesOf`)، زیربخش‌ها، دامنهٔ سراسری و خط قرمز همه‌جا، و استثنا (`overrides`) از زیربخش. محل نگهداری به‌تنهایی این را عوض نمی‌کند. دو بخش هم‌سطح که هیچ‌کدام از این‌ها وصلشان نکند، هرگز. تناقض قاعده‌ای و معنایی هر دو از همین می‌گذرند. |
 | `detectContradictions` در `src/core/contextEngine.ts` | تناقض قطعی بی‌مدل: فقط خط قرمز و جمله‌ای که همان کار را بی نفی می‌گوید (§۷۳، §۹۲). شکل‌های نفی فارسی در `src/core/redLineSentence.ts` (`deedOf`) خوانده می‌شود. هیچ فهرست واژهٔ دامنه‌ای ندارد و نباید بگیرد (سنجهٔ B10). هر چه معنا لازم دارد، کار لایهٔ داوری است، نه این موتور. |
 
 ### `src/App.tsx` و `src/app/`

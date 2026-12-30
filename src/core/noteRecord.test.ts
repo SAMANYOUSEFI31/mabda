@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstWords, holdsQuestion, keepsThoughtsOnly, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
+import { firstWords, holdsQuestion, keepsThoughtsOnly, livingKind, onlyLine, ownNotes, writtenAsThought } from './noteRecord.ts';
 import { parseThinking } from './thinkingMarkers.ts';
 import { composeThought } from './thoughts.ts';
 import { composeThoughtBatch } from './thoughtBatch.ts';
@@ -34,6 +34,11 @@ test('the options of an open decision belong to it, also when it was called one 
   const later = '[فکر] کدام تأمین‌کننده\n- الف';
   assert.equal(keepsThoughtsOnly(row(later, true), stored('n', later)), false);
   assert.equal(keepsThoughtsOnly(row(later, true), stored('n', later).map((t) => ({ ...t, kind: 'open_decision' as const }))), true);
+});
+
+test('a kept id names the form the record has now', () => {
+  assert.equal(livingKind('n1', [{ id: 'n1', content: '[فکر] الف', asThought: true }], [{ id: 'n1', status: 'open', kind: null, sourceNoteId: 'n1' }]), 'thought');
+  assert.equal(livingKind('n1', [{ id: 'n1', content: 'الف', asThought: false }], [{ id: 'n1', status: 'resolved', kind: null, sourceNoteId: 'n1' }]), 'note');
 });
 
 test('nothing is hidden that is not shown elsewhere: no stored thought, or one that let go of its line → the row is listed', () => {

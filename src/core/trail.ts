@@ -40,10 +40,13 @@ export function trailHits(index: SearchIndex, nodes: TreeNode[], trail: readonly
   for (const s of trail) {
     if (out.length >= max) break;
     const kind = s.kind === 'section' ? 'node' : s.kind === 'session' ? 'thought' : s.kind, id = s.kind === 'section' ? s.section.nodeId : s.id;
-    const d = index.docs.find((x) => x.kind === kind && x.id === id);
-    if (!d || done(kind, id)) continue;
+    const found = index.docs.find((x) => x.kind === kind && x.id === id)
+      ?? ((kind === 'note' || kind === 'thought') ? index.docs.find((x) => (x.kind === 'note' || x.kind === 'thought') && x.id === id) : undefined);
+    if (!found || done(found.kind, id)) continue;
+    const d = found;
+    const hitKind = d.kind;
     out.push({
-      kind, id, score: 0,
+      kind: hitKind, id, score: 0,
       title: s.kind === 'section' ? sectionTitle(nodes, s.section) : d.title,
       ...(s.kind === 'section' ? { section: s.section } : {}),
       ...(s.kind === 'session' ? { session: true as const, subtitle: 'نشست' } : d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.path?.length ? { path: d.path } : {}), ...(d.state && s.kind !== 'session' ? { state: d.state } : {}),

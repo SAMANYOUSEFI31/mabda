@@ -15,7 +15,7 @@ import { nowMs } from './clock';
 import type { Contradiction, ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
 import { governanceOf } from './coGoverning';
-import { placesOf } from './effectiveContext';
+import { effectPlacesOf } from './effectiveContext';
 import { isValidKnowledge } from './validity';
 import { blockedPairs, groupPairs } from './pairBlocking';
 import { detectContradictions, extractQuantities, jaccard, normalizeFa, titleTokens } from './contextEngine';
@@ -70,13 +70,13 @@ function linkedPairs(active: ContextObject[], relationships: ContextRelationship
 function inheritedPairs(active: ContextObject[], nodes: TreeNode[]): Array<[number, number]> {
   if (!nodes.length) return [];
   const byNode = new Map<string, number[]>();
-  active.forEach((o, i) => { for (const p of placesOf(o)) byNode.set(p, [...(byNode.get(p) ?? []), i]); });
+  active.forEach((o, i) => { for (const p of effectPlacesOf(o)) byNode.set(p, [...(byNode.get(p) ?? []), i]); });
   const weight = (o: ContextObject) => (o.type === 'Constraint' ? 0 : isChoice(o.type) ? 1 : 2);
   for (const list of byNode.values()) list.sort((x, y) => weight(active[x]) - weight(active[y]) || x - y);
   const chains = new Map<string, string[]>();
   const out: Array<[number, number]> = [];
   active.forEach((o, j) => {
-    for (const p of placesOf(o)) {
+    for (const p of effectPlacesOf(o)) {
       let chain = chains.get(p);
       if (!chain) { chain = ancestorIds(nodes, p).slice(1); chains.set(p, chain); }
       for (const a of chain) for (const i of (byNode.get(a) ?? []).slice(0, ANCESTOR_FANOUT)) if (i !== j) out.push([Math.min(i, j), Math.max(i, j)]);
@@ -102,7 +102,7 @@ export function candidatePairs(objects: ContextObject[], limit = MAX_CANDIDATES,
   const chains = new Map<string, string[]>();
   const ancestors = (nodeId: string) => { let c = chains.get(nodeId); if (!c) { c = chainOf(nodeId); chains.set(nodeId, c); } return c; };
   const excepted = new Set(relationships.filter((r) => r.type === 'overrides').map((r) => pairKey(r.sourceId, r.targetId)));
-  const pairs = blockedPairs(active.map((o) => tokens.get(o.id)!), { extra: [...groupPairs(active.map((o) => o.slotKey)), ...groupPairs(active.map((o) => placesOf(o).map((p) => `${p}|${o.type}`))), ...linked, ...inheritedPairs(active, nodes)] });
+  const pairs = blockedPairs(active.map((o) => tokens.get(o.id)!), { extra: [...groupPairs(active.map((o) => o.slotKey)), ...groupPairs(active.map((o) => effectPlacesOf(o).map((p) => `${p}|${o.type}`))), ...linked, ...inheritedPairs(active, nodes)] });
   {
     for (const [i, j] of pairs) {
       const a = active[i];
@@ -115,8 +115,8 @@ export function candidatePairs(objects: ContextObject[], limit = MAX_CANDIDATES,
       const reasons: CandidateReason[] = [];
 
       if (a.slotKey && a.slotKey === b.slotKey) reasons.push('same_slot');
-      const together = placesOf(a).some((p) => placesOf(b).includes(p)); // in one section (home or «بخش‌های دیگر», §۸۷)
-      const nested = !together && placesOf(a).some((pa) => placesOf(b).some((pb) => ancestors(pb).includes(pa) || ancestors(pa).includes(pb)));
+      const together = effectPlacesOf(a).some((p) => effectPlacesOf(b).includes(p)); // in one effect place (home, «بخش‌های دیگر», or a stored effect)
+      const nested = !together && effectPlacesOf(a).some((pa) => effectPlacesOf(b).some((pb) => ancestors(pb).includes(pa) || ancestors(pa).includes(pb)));
       if (together && sim >= SAME_NODE_TITLE_SIMILARITY) reasons.push('same_node');
       if (linkedSet.has(`${index.get(a.id)}|${index.get(b.id)}`)) reasons.push('linked');
       if (together && a.type === b.type && jaccard(contentTokens.get(a.id)!, contentTokens.get(b.id)!) >= SAME_TYPE_CONTENT_OVERLAP) reasons.push('same_node_same_type');

@@ -41,6 +41,14 @@ test('what the device kept is read back whole or not at all: no unknown kind, vi
     [{ kind: 'object', id: 'a' }, { kind: 'section', section: { nodeId: 'r', view: 'basis', own: false } }]);
 });
 
+test('a kept note or thought id opens the form the record has now', () => {
+  const thought = { id: 'n1', nodeId: 'r', text: 'شاید از دو جا', status: 'open' } as unknown as Thought;
+  const asThought = trailHits(buildSearchIndex({ nodes, objects: [], notes: [{ id: 'n1', nodeId: 'r', content: '[فکر] شاید از دو جا', asThought: true }], thoughts: [thought] }), nodes, [{ kind: 'note', id: 'n1' }], 5);
+  assert.deepEqual(asThought.map((h) => [h.kind, h.id]), [['thought', 'n1']]);
+  const note = trailHits(buildSearchIndex({ nodes, objects: [], notes: [{ id: 'n1', nodeId: 'r', content: 'شاید از دو جا', asThought: false }], thoughts: [{ ...thought, status: 'resolved' }] }), nodes, [{ kind: 'thought', id: 'n1' }], 5);
+  assert.deepEqual(note.map((h) => [h.kind, h.id]), [['note', 'n1']]);
+});
+
 test('a session and its thought are one step of the way back, and it opens as she left it (§۱۸۰)', () => {
   const trail = pushStep([{ kind: 'thought', id: 'a' }], { kind: 'session', id: 'a' });
   assert.deepEqual(trail, [{ kind: 'session', id: 'a' }]);

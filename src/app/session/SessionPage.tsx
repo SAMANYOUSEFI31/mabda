@@ -89,7 +89,7 @@ function Session(p: SessionPageProps & { thought: Thought }) {
   const open = (r: Row) => {
     const { kind, id } = r.source;
     if (kind === 'object') { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }
-    else if (kind === 'note') p.openNotes(r.nodeId, id);
+    else if (kind === 'note') { if ((data.thoughts ?? []).some((t) => t.id === id && t.status !== 'resolved')) p.openThought(id); else p.openNotes(r.nodeId, id); }
     else if (kind === 'thought') p.openThought(id);
     else { p.setActiveTab('assets'); p.setFocusAsset({ id, n: nowMs() }); }
   };

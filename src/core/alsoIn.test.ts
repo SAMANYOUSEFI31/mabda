@@ -26,6 +26,17 @@ const redLine = o('rl', { type: 'Constraint', content: 'تخفیف نمی‌ده
 const keys = (cs: Array<{ itemA: ContextObject; itemB: ContextObject }>) => cs.map((c) => pairKey(c.itemA.id, c.itemB.id));
 const ctx = { nodes: NODES, relationships: [], now: NOW };
 
+test('a storage move does not change a contradiction that follows the kept effect', () => {
+  const fact = price({ nodeId: 'mkt', effectNodeIds: ['sales'], content: 'تخفیف می‌دهیم' });
+  const line = o('line', { type: 'Constraint', content: 'تخفیف نمی‌دهیم', nodeId: 'sales', reach: 'position' });
+  assert.deepEqual(keys(detectContradictions([line, price({ content: 'تخفیف می‌دهیم' })], ctx)), [pairKey('price', 'line')]);
+  assert.deepEqual(keys(detectContradictions([line, fact], ctx)), [pairKey('price', 'line')], 'effect stayed in sales');
+  assert.deepEqual(keys(detectContradictions([line, price({ nodeId: 'mkt', content: 'تخفیف می‌دهیم' })], ctx)), [], 'without a kept effect the old places follow storage');
+  const scope = scopeSeeds(NODES, ['sales'], true);
+  assert.equal(standingOver(scope, [fact], NODES, [], NOW).has('price'), true, 'the pack still reads the kept effect');
+  assert.equal(standingOver(scope, [price({ nodeId: 'mkt', content: 'تخفیف می‌دهیم' })], NODES, [], NOW).has('price'), false);
+});
+
 test('placesOf: the home first, then the other sections, never the home twice', () => {
   assert.deepEqual(placesOf(price()), ['sales']);
   assert.deepEqual(placesOf(price({ alsoIn: ['mkt', 'sales'] })), ['sales', 'mkt']);

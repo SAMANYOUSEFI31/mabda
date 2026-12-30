@@ -8,6 +8,7 @@ import { nowMs } from '../../core/clock';
 import { useRef } from 'react';
 import type { Arrange } from '../../components/knowledge/ArrangeBar';
 import { requestAdd } from '../../core/addRequest';
+import { livingKind } from '../../core/noteRecord';
 import type { SearchHit } from '../../core/globalSearch';
 import { ContextDraft, ContextObject } from '../../types';
 import { dataApi } from '../../services/dataApi';
@@ -37,6 +38,7 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     if (hit.kind === 'node') { openSection(hit.id, hit.section); return; }
     if (hit.kind === 'note') {
       const note = data?.notes.find((x) => x.id === hit.id);
+      if (livingKind(hit.id, data?.notes ?? [], data?.thoughts ?? []) === 'thought') { openThought(hit.id); return; }
       if (note) openNotes(note.nodeId, hit.id);
       return;
     }

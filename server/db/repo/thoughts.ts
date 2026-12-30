@@ -489,7 +489,7 @@ export const thoughtsMethods = {
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     if (cur.status !== 'open') throw new RepoError('invalid', 'این فکر بسته است.');
     const row = cur.sourceNoteId && !cur.sourceState && cur.sourceLine !== undefined ? this.getNote(s, cur.sourceNoteId) : undefined;
-    if (!onlyWords(cur, row && cur.kind === 'open_decision' ? optionsOf(row.content, cur.sourceLine!, [], []).length : 0, this.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id))) throw new RepoError('invalid', 'این فکر گزینه، برچسب، وابستگی یا بازبینی دارد که در یادداشت جا ندارد.');
+    if (!onlyWords(cur, row && cur.kind === 'open_decision' ? optionsOf(row.content, cur.sourceLine!, [], []).length : 0, this.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id))) throw new RepoError('invalid', 'این فکر گزینه، برچسب، وابستگی، بازبینی یا نشست دارد که در یادداشت جا ندارد.');
     return this.db.transaction(() => {
       const at = now();
       const paired = this.getNote(s, id);

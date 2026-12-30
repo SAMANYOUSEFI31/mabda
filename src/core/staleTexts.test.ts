@@ -11,6 +11,11 @@ const out: GeneratedDeliverable = { id: 'd', workspaceId: 'w', workstreamId: 'ex
 const relationships = [{ id: 'r', sourceId: 'کانال', targetId: 'مخاطب', type: 'depends_on' }] as ContextRelationship[];
 const reasonsOf = (d: GeneratedDeliverable, objects: ContextObject[], changes: ContextChange[]) => computeStaleAssets([d], objects, { relationships, changes })[0]?.reasons ?? [];
 
+test('an effect-only change does not invent a comparison of two texts', () => {
+  const why = { kind: 'scope_changed' as const, objectId: 'کانال', title: 'کانال', usedVersion: 1, currentVersion: 2, message: 'دامنهٔ اثر «کانال» عوض شد.' };
+  assert.equal(staleTexts(why, out, [obj('کانال', 2, 'اینستاگرام')], []), undefined);
+});
+
 test('a change shows the words the output was made from and the words of today; an item that left shows what it said', () => {
   const changes = [edit('کانال', 2, '2026-03-01T00:00:00.000Z', 'اینستاگرام', 'ایمیل')];
   const now = [obj('کانال', 2, 'ایمیل'), obj('مخاطب', 1, 'x')];

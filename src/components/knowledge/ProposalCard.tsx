@@ -6,14 +6,16 @@
 import React, { useRef, useState } from 'react';
 import type { TellHere } from '../../core/notStored';
 import { nowDate } from '../../core/clock';
-import { ProposalApproval } from './ProposalApproval';
+import { ProposalApproval, approvalPlacement } from './ProposalApproval';
 import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import { proposalConflicts, proposalContext } from '../../core/proposalContext';
 import { EXAMPLE_LABEL, isExample } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { governingRedLines } from '../../core/governingRedLines';
-import { placesOf, waitingExceptions } from '../../core/effectiveContext';
+import { effectPlacesOf, waitingExceptions } from '../../core/effectiveContext';
+import { reachSaid } from '../../core/packScope';
+import { joinNames, saidText } from '../../core/said';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
 import type { ContextObject, ContextRelationship, Contradiction, TreeNode } from '../../types';
 import type { IconName } from '../../ui';
@@ -22,7 +24,6 @@ import { Facts } from '../shared/Facts';
 import { LongPart } from '../shared/LongPart';
 import { HeldDraft } from '../shared/HeldDraft';
 import { WaitingAside } from './WaitingAside';
-import { joinNames } from '../../core/said';
 
 /** the same words the item's own history uses */
 export const ORIGIN_FA = { thought: 'دیدن فکر', note: 'دیدن یادداشت', output: 'در خروجی‌ها' } as const;
@@ -93,7 +94,11 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
     void Promise.resolve(fn()).finally(() => { busyNow.current = false; setBusy(false); });
   };
   const [approval, setApproval] = useState<{ reason?: string; replaces?: string } | null>(null);
-  const accept = (why?: string) => setApproval({ reason: why });
+  const ready = approvalPlacement(o, nodes);
+  const accept = (why?: string) => {
+    if (ready) { answer(true, () => onAccept({ ...o, ...ready }, why)); return; }
+    setApproval({ reason: why });
+  };
   const reject = (why?: string) => answer(false, () => onReject(o, why));
   const replace = (replacesId: string, why?: string) => setApproval({ reason: why, replaces: replacesId });
   return (
@@ -109,7 +114,7 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
         {later
           ? <button type="button" className="mb-textrow headline flex items-start justify-between gap-inline-sm text-start text-text-default" aria-expanded={!folded} onClick={() => setUnfolded((v) => { onUnfold?.(!v); return !v; })}><span className="mb-textrow__say">{o.title}</span><span className="mb-lead shrink-0"><Icon name={folded ? 'ChevronDown' : 'ChevronUp'} size="sm" className="text-icon-subtle" /></span></button>
           : <span className="headline text-text-default">{o.title}</span>}
-        {!folded && <Facts first={named && 'پیشنهاد'} type={o.type} sections={[label(o.nodeId)]} labels={o.facets} rest={named ? [isExample(o) && EXAMPLE_LABEL, day] : []} />}
+        {!folded && <Facts first={named && 'پیشنهاد'} type={o.type} sections={[label(o.nodeId)].filter(Boolean)} labels={o.facets} rest={[...(ready ? [saidText(reachSaid(o, nodes))] : []), ...(named ? [isExample(o) && EXAMPLE_LABEL, day] : [])]} />}
       </div>
       {hint && <p className="body-sm text-text-subtle">{hint}</p>}
       {!folded && <>
@@ -140,7 +145,7 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
               <p key={other.id} className="body-sm text-text-subtle"><span className="label-sm text-text-default">تناقض با «{other.title}»:</span> {reason}</p>
             ))}
             {/* the red lines she approves this under, for her to judge (§۹۵); a red line itself is not measured by the others */}
-            {o.type !== 'Constraint' && <GoverningRedLines lines={governingRedLines(placesOf(o), objects, nodes, relationships ?? [], nowDate()).filter((l) => placesOf(o).length > 1 || !aside.some((x) => x.id === l.object.id))} nodes={nodes} />}
+            {o.type !== 'Constraint' && <GoverningRedLines lines={governingRedLines(effectPlacesOf(o), objects, nodes, relationships ?? [], nowDate()).filter((l) => effectPlacesOf(o).length > 1 || !aside.some((x) => x.id === l.object.id))} nodes={nodes} />}
             <WaitingAside item={o} replaces={ctx.replaces} objects={objects} nodes={nodes} relationships={relationships ?? []} />
             {/* the slot's other answers: with «جای X را می‌گیرد» too, since a slot holding two answers loses only the first */}
             {ctx.related.length > 0 && (
