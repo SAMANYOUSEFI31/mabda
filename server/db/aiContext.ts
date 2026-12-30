@@ -6,7 +6,7 @@ import type { ContextObjectLite } from '../ai/context.ts';
 import type { ChatRequest } from '../ai/service.ts';
 import { subtreeIds, treeOrder } from '../../src/core/nodeTree.ts';
 import { SCOPE_LOST_FA } from '../../src/core/packScope.ts';
-import { effectiveObjects, isExpired, reachOf } from '../../src/core/effectiveContext.ts';
+import { IN_FORCE, effectiveFor, effectiveObjects, isExpired, reachOf } from '../../src/core/effectiveContext.ts';
 import { examplesOf } from '../../src/core/redlineExamples.ts';
 import type { ContextObject } from '../../src/types/index.ts';
 import type { FileService } from '../files/service.ts';
@@ -47,7 +47,12 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
   const effective = (s: Scope, nodeId: string, withSubtree = false): ContextObjectLite[] => {
     const nodes = repo.listNodes(s);
     const all = repo.engineObjects(s);
-    const list = new Map(effectiveObjects(nodeId, all, nodes, repo.listRelationships(s), clock()).map((o) => [o.id, o]));
+    const relations = repo.listRelationships(s);
+    const list = new Map(effectiveObjects(nodeId, all, nodes, relations, clock()).map((o) => [o.id, o]));
+    // a placed suggestion is listed as Proposed, never as knowledge in force; the prompt keeps it out of the confirmed prefix
+    for (const item of effectiveFor(nodeId, all, nodes, relations, clock())) {
+      if (item.object.status === 'Proposed' && IN_FORCE.has(item.origin)) list.set(item.object.id, item.object);
+    }
     if (withSubtree) {
       const sub = new Set(subtreeIds(nodes, nodeId));
       for (const o of all) if (sub.has(o.nodeId) && isActiveContext(o) && !isExpired(o, clock())) list.set(o.id, o);

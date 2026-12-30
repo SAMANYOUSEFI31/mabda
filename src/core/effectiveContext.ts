@@ -94,7 +94,7 @@ export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: Tr
   return out.sort((a, b) => rank(a) - rank(b) || chain.indexOf(a.fromNodeId) - chain.indexOf(b.fromNodeId) || a.object.createdAt.localeCompare(b.object.createdAt) || a.object.id.localeCompare(b.object.id));
 }
 
-export const inForce = (items: EffectiveItem[]): EffectiveItem[] => items.filter((i) => IN_FORCE.has(i.origin));
+export const inForce = (items: EffectiveItem[]): EffectiveItem[] => items.filter((i) => i.object.status === 'Confirmed' && IN_FORCE.has(i.origin));
 
 /** the exceptions in force on an item: who sets it aside, for that one's section and its sub-sections. An item that itself stands in the section stays */
 export const exceptionsOf = (o: ContextObject, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number): ContextObject[] =>
