@@ -39,9 +39,9 @@
 | [home.md](home.md) | خانه چه نشان می‌دهد، به چه ترتیبی، و هر مورد همان‌جا چطور تمام می‌شود |
 | [section.md](section.md) | صفحهٔ یک بخش: چه دارد، از کجا باز می‌شود، چه چیزی با عوض کردن نما می‌ماند |
 | [session.md](session.md) | نشست: کار روی یک فکر، با منبع‌ها و پیش‌نویسش |
-| [capture-and-thinking.md](capture-and-thinking.md) | افزودن، یادداشت، فکر، فرض، تصمیم باز، بوم |
+| [capture-and-thinking.md](capture-and-thinking.md) | افزودن، مرور چندموردی، یادداشت، فکر، فرض، تصمیم باز، بوم |
 | [basis.md](basis.md) | مبنا: خواندن، افزودن، ویرایش، بخش‌ها، عدد پایش‌شده، مقایسه، بایگانی |
-| [requests-and-outputs.md](requests-and-outputs.md) | درخواست برای AI بیرونی، وارد کردن متن، خروجی، درخواست‌های ذخیره‌شده |
+| [requests-and-outputs.md](requests-and-outputs.md) | درخواست برای AI بیرونی، ثبت پاسخ، خروجی، درخواست‌های ذخیره‌شده |
 | [effects.md](effects.md) | یک کار در یک جا، جاهای دیگر چه اثری دارد |
 | [saving-and-offline.md](saving-and-offline.md) | ذخیره، خطا، دو دستگاه هم‌زمان، بی‌اینترنتی، نسخهٔ تازه، سقف‌ها |
 
