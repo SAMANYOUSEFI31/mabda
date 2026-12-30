@@ -212,11 +212,13 @@ try {
         assert.equal(await page.locator('[data-wait-rest] button').first().getAttribute('aria-expanded'), 'true', 'the rest closed by itself');
         await page.getByRole('button', { name: 'بستن عددها' }).click();
       });
-      await guard(`[${width}] §۱۸۲ a suggestion refused stays with the reason beside it; approved, it alone leaves; «واگرد» brings it to its own place`, async () => {
+      await guard(`[${width}] §۱۸۲ a suggestion refused stays with the reason beside it; approved, it alone leaves, and the result offers no «واگرد»`, async () => {
         const all = await total(), was = await order(); const mine = page.locator(`[data-wait-item="proposals:${ids.chain[0]}"]`);
         const again = await refuse('PATCH'); await mine.getByRole('button', { name: 'تأیید', exact: true }).click(); await mine.locator('[data-wait-failed]').waitFor(); assert.equal(await total(), all); assert.deepEqual(await order(), was); await again();
         await mine.locator('[data-wait-failed]').getByRole('button', { name: 'دوباره' }).click(); await becomes(all - 1); await mine.waitFor({ state: 'detached' }); assert.deepEqual(await order(), was.filter((x) => !x.endsWith(ids.chain[0])));
-        await page.getByRole('button', { name: 'واگرد' }).first().click(); await becomes(all); assert.deepEqual(await order(), was, 'it came back somewhere else');
+        // an undo without the seen version put a later edit back to a proposal, so the result says what happened and offers no way back
+        assert.equal(await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).count(), 0, 'confirming a proposal offered «واگرد»');
+        assert.equal(await total(), all - 1);
       });
       await guard(`[${width}] §۱۸۲ she goes and comes back: the rest is still open, at the same line; a form closed gives the focus back to its row`, async () => {
         const was = await order(); const out = asked(page, 'outputs').first(); await out.getByRole('button', { name: 'چه عوض شده؟' }).click(); await out.getByRole('button', { name: 'ویرایش' }).click();
@@ -3092,12 +3094,21 @@ try {
         });
         const places = (o) => o.effectNodeIds ?? [o.nodeId, ...(o.alsoIn ?? [])].filter(Boolean);
         const after = await read();
-        assert.ok(after.some((o) => o.nodeId !== before.find((b) => b.id === o.id)?.nodeId), 'the storage place did not move');
-        for (const o of after) { const was = before.find((b) => b.id === o.id); assert.deepEqual([places(o), o.reach ?? null], [places(was), was.reach ?? null], 'moving storage changed effect'); }
+        const workshop = await page.evaluate(async () => {
+          const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name.includes('قهوه'));
+          return (await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json()).nodes.find((n) => n.label === 'کارگاه برشته‌کاری')?.id;
+        });
+        assert.equal(before.length, 2, 'the two subscription prices were not both there');
+        for (const was of before) {
+          const now = after.find((o) => o.id === was.id);
+          assert.equal(now?.nodeId, workshop, `«${was.id}» did not move to the chosen section`);
+          assert.deepEqual([places(now), now.reach ?? null], [places(was), was.reach ?? null], `moving storage changed the effect of «${was.id}»`);
+        }
         await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click();
         let undone = await read();
         for (let i = 0; i < 20 && !before.every((b) => undone.find((o) => o.id === b.id)?.nodeId === b.nodeId); i += 1) { await wait(150); undone = await read(); }
-        assert.ok(before.every((b) => undone.find((o) => o.id === b.id)?.nodeId === b.nodeId), '«واگرد» did not put the storage place back');
+        for (const was of before) assert.equal(undone.find((o) => o.id === was.id)?.nodeId, was.nodeId, `«واگرد» did not put «${was.id}» back`);
       });
     } finally { await ctx.close(); }
   }
