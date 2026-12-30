@@ -2663,11 +2663,19 @@ try {
       await openItem(a.title);
       await form.getByRole('button', { name: 'باز کردن', exact: true }).first().click();
       const unit = page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' }).last();
+      await unit.getByTestId('together-member').first().waitFor();
+      // this space is not the sample: choose a section it actually has, and only the choice the dialog still asks for
+      const pickHere = async () => {
+        const items = page.getByRole('treeitem');
+        await items.first().waitFor();
+        const names = (await items.allInnerTexts()).map((s) => s.trim()).filter((s) => s && s !== 'بی‌بخش');
+        await page.getByRole('treeitem', { name: names[0], exact: true }).first().click();
+      };
       for (const member of await unit.getByTestId('together-member').all()) {
         const section = member.getByRole('button', { name: /^بخش نگهداری/ });
-        if (await section.count()) { await section.click(); await pickSection(page, 'محصول و خدمت'); }
+        if (await section.count()) { await section.click(); await pickHere(); }
         const scope = member.getByRole('button', { name: /^کجا اعمال شود/ });
-        if (await scope.count()) { await scope.click(); await pickSection(page, 'محصول و خدمت'); }
+        if (await scope.count()) { await scope.click(); await pickHere(); }
       }
       await unit.getByTestId('together-member').filter({ hasText: a.content }).getByRole('button', { name: 'ویرایش' }).click();
       const text = unit.getByLabel('متن', { exact: true });
