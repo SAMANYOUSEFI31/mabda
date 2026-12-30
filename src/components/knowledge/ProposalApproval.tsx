@@ -32,8 +32,8 @@ export function ProposalPlacementFields({ proposal, nodes, value, onChange }: {
   const { section = '', scope = '' } = value ?? {};
   return <>
     {stored ? <p className="body">بخش نگهداری: «{labelOf(nodes, proposal.nodeId)}»</p> : <NodePickerField label="بخش نگهداری" nodes={nodes} value={section} onChange={(next) => onChange({ section: next, scope })} />}
-    {scoped ? <p className="body">دامنهٔ اثر: {reachOf(proposal) === 'global' ? 'کل فضا' : `${anchors.map((id) => `«${labelOf(nodes, id)}»`).join('، ')} و زیربخش‌ها`}</p>
-      : <NodePickerField label="دامنهٔ اثر" nodes={nodes} value={scope} onChange={(next) => onChange({ section, scope: next })} extra={[{ value: GLOBAL_EFFECT, label: 'کل فضا' }]} hint="با انتخاب یک بخش، این مورد در آن بخش و زیربخش‌هایش به کار می‌رود." />}
+    {scoped ? <p className="body">کجا اعمال شود: {reachOf(proposal) === 'global' ? 'کل فضا' : `${anchors.map((id) => `«${labelOf(nodes, id)}»`).join('، ')} و زیربخش‌ها`}</p>
+      : <NodePickerField label="کجا اعمال شود؟" nodes={nodes} value={scope} onChange={(next) => onChange({ section, scope: next })} extra={[{ value: GLOBAL_EFFECT, label: 'کل فضا' }]} hint="با انتخاب یک بخش، این مورد در آن بخش و زیربخش‌هایش به کار می‌رود." />}
   </>;
 }
 

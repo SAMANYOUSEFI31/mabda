@@ -82,6 +82,7 @@ test('basis storage is independent of scope; a sectionless proposal requires bot
   assert.deepEqual([sales, retail, ops].map(applies), [false, false, false]);
   assert.throws(() => repo.updateObject(s, p.id, { status: 'Confirmed', reach: 'global' }), /بخش نگهداری/);
   assert.throws(() => repo.updateObject(s, p.id, { status: 'Confirmed', nodeId: sales }), /دامنهٔ اثر/);
+  assert.throws(() => repo.updateObject(s, p.id, { status: 'Needs Review', nodeId: sales }), /دامنهٔ اثر/);
   assert.throws(() => repo.updateObject(s, p.id, { status: 'Confirmed', nodeId: sales, reach: 'position', effectNodeIds: [external] }));
   assert.equal(read.getObject(other, p.id), undefined);
   const accepted = repo.updateObject(s, p.id, { status: 'Confirmed', nodeId: sales, reach: 'position', effectNodeIds: [ops] }).object;

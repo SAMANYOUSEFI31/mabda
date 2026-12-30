@@ -226,7 +226,7 @@ export const thoughtsMethods = {
     if (!text.trim()) throw new RepoError('invalid', 'متن فکر لازم است.');
     const nextNodeId = opts?.nodeId !== undefined ? opts.nodeId : cur.nodeId;
     const moved = opts?.nodeId !== undefined && nextNodeId !== cur.nodeId;
-    if (moved && nextNodeId) this.requireNode(s, nextNodeId);
+    if (moved) this.requireNode(s, nextNodeId);
     const at = now();
     const textChanged = lineHash(cur.text) !== lineHash(text);
     this.db.transaction(() => {

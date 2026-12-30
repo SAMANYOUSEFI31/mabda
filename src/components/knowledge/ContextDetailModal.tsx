@@ -762,7 +762,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {reachShown && (
           <div className="flex flex-col gap-stack-xs">
             {!isEditing && hasReachChoice(type) && <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: REACH_WORD.global }, { id: 'position', label: REACH_WORD.position }]} />}
-            <p className="body-sm text-text-default" data-testid="reach-sentence">{object?.status === 'Proposed' && !proposalHasScope(object) ? 'دامنهٔ اثر هنوز انتخاب نشده.' : <SaidText said={reachSaid(isEditing && object ? object : { nodeId, type, reach: hasReachChoice(type) ? reach : object?.reach }, nodes, setAsideIn.map((b) => effectPlacesOf(b)[0] ?? b.nodeId))} />}</p>
+            <p className="body-sm text-text-default" data-testid="reach-sentence">{object?.status === 'Proposed' && !proposalHasScope(object) ? 'هنوز نگفتی کجا اعمال شود.' : <SaidText said={reachSaid(isEditing && object ? object : { nodeId, type, reach: hasReachChoice(type) ? reach : object?.reach }, nodes, setAsideIn.map((b) => effectPlacesOf(b)[0] ?? b.nodeId))} />}</p>
             {asideControl}
           </div>
         )}
@@ -854,7 +854,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 these sections (their red lines, a request for them) reaches it. Picking a section adds it; × takes it off */}
             <NodePickerField label="بخش‌های دیگر (اختیاری)" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set([nodeId, ...alsoIn])} disabledReason="همین حالا این‌جاست" onChange={(v) => { if (v && v !== nodeId) setAlsoIn((l) => (l.includes(v) || l.length >= 8 ? l : [...l, v])); }} />
             {alsoIn.filter((x) => x !== nodeId).length > 0 && <div className="flex flex-wrap gap-inline-xs">{alsoIn.filter((x) => x !== nodeId).map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, 'بخشی که دیگر نیست')}`} onClick={() => setAlsoIn((l) => l.filter((y) => y !== x))}>{labelOf(nodes, x, 'بخشی که دیگر نیست')}</Button>)}</div>}
-            <p className="body-sm text-text-subtle">همین مورد، بی رونوشت، در این بخش‌ها هم دیده می‌شود. دامنهٔ اثر عوض نمی‌شود.</p>
+            <p className="body-sm text-text-subtle">همین مورد، بی رونوشت، در این بخش‌ها هم دیده می‌شود. جایی که اعمال می‌شود عوض نمی‌شود.</p>
           </div>
         )}
         <LabelField value={labels} />
@@ -867,7 +867,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {isEditing && object && onPatchObject && (
           <div className="flex flex-col gap-stack-xs">
-            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: '', reason: '' }))}>تغییر دامنهٔ اثر</Button></div>
+            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: '', reason: '' }))}>کجا اعمال شود؟</Button></div>
             {!reachShown && asideControl}
             {promote && (() => {
               const eff = promote.to ? scopeEffect(nodes, relationships ?? [], allObjects, object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, nowDate()) : undefined;
@@ -877,10 +877,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               const reachChanges = promote.to === 'global' || reachOf(object) === 'global';
               return (
                 <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کجا به کار برود">
-                  <NodePickerField label="دامنهٔ اثر تازه" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'کل فضا' }]} hint="با انتخاب یک بخش، این مورد در آن بخش و زیربخش‌هایش به کار می‌رود." />
+                  <NodePickerField label="از این پس کجا اعمال شود؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'کل فضا' }]} hint="با انتخاب یک بخش، این مورد در آن بخش و زیربخش‌هایش به کار می‌رود." />
                   {eff && <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect"><SaidText said={eff.said} /></p>}
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
-                  <div><Button type="button" size="sm" variant="secondary" disabled={!eff || unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async (close) => { if (await onPatchObject(object.id, { reach: promote.to === 'global' ? 'global' : 'position', ...(promote.to === 'global' ? {} : { effectNodeIds: [promote.to] }), reason: promote.reason.trim(), expectedUpdatedAt: object.updatedAt })) close(); })}>ثبت دامنهٔ اثر</Button></div>
+                  <div><Button type="button" size="sm" variant="secondary" disabled={!eff || unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async (close) => { if (await onPatchObject(object.id, { reach: promote.to === 'global' ? 'global' : 'position', ...(promote.to === 'global' ? {} : { effectNodeIds: [promote.to] }), reason: promote.reason.trim(), expectedUpdatedAt: object.updatedAt })) close(); })}>ثبت تغییر</Button></div>
                 </div>
               );
             })()}

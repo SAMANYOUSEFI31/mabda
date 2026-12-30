@@ -4,7 +4,7 @@
  * that is approved (or becomes a proposal again) says which red lines it sets aside now. `scripts/writers.test.ts` keeps every other
  * file from writing this table.
  */
-import { storedStatus, isPastStatus } from '../../src/core/contextStatus.ts';
+import { storedStatus, readStatus, isPastStatus } from '../../src/core/contextStatus.ts';
 import type { ContextObject, ContextState } from '../../src/types/index.ts';
 import type { Repo, Scope } from './repo.ts';
 import { RepoError } from './repo/shared.ts';
@@ -41,7 +41,7 @@ export function changeObject(repo: Repo, s: Scope, id: string, asked: ObjectSet,
       (set.nodeId !== undefined && set.nodeId !== was.nodeId) ||
       ('alsoIn' in set && JSON.stringify(set.alsoIn ?? []) !== JSON.stringify(was.alsoIn ?? []))
     )) set.effectNodeIds = placesOf(was);
-    if (was?.status === 'Proposed' && set.status === 'Confirmed') {
+    if (was?.status === 'Proposed' && readStatus(set.status).status === 'Confirmed') {
       const next = { ...was, ...set, reach: 'reach' in set ? set.reach ?? undefined : was.reach, effectNodeIds: 'effectNodeIds' in set ? set.effectNodeIds ?? undefined : was.effectNodeIds };
       if (!next.nodeId) throw new RepoError('invalid', 'برای تأیید، بخش نگهداری را انتخاب کن.');
       repo.requireNode(s, next.nodeId);
