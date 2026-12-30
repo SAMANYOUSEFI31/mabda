@@ -51,10 +51,15 @@ jobs:
       - name: guess bench (zero wrong in any family; docs/current/rules.md ق۲)
         run: bun run bench
 
-  # a job of its own, beside the first: both are long, and in one job a slow runner reached the time limit with every step green
+  # a job of its own, beside the first: both are long, and in one job a slow runner reached the time limit with every step green.
+  # Two halves beside each other (PART, scripts/scenario-guards.mjs): half the wait, and far from the limit. Both halves run even if one is red
   guards:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,11 +73,17 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: regression guards
         run: bun run test:guards
+        env:
+          PART: ${{ matrix.part }}
 
   # the same guards in Safari's engine, for the phones that have nothing else (docs/decisions §۱۵۷)
   guards-safari:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,3 +99,4 @@ jobs:
         run: bun run test:guards
         env:
           ENGINE: webkit
+          PART: ${{ matrix.part }}

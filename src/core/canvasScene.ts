@@ -14,7 +14,7 @@ import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, Tr
 import type { CanvasItem } from '../types/state';
 import { CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from './canvasModel';
 import type { BoardColumns, BoardRows } from './canvasModel';
-import { isProposal, isActiveContext } from './contextStatus';
+import { isProposal } from './contextStatus';
 import { isSingleThought } from './thinkingMarkers';
 import { closedIn, standing } from './boardPlaces';
 import { holdsQuestion, keepsThoughtsOnly } from './noteRecord';

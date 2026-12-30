@@ -4,20 +4,18 @@
  */
 
 /**
- * «ثبت سریع» from every page: a shortcut (Ctrl/⌘+J), an always-reachable button on phones, and an event
- * (`requestQuickCapture()` in src/core/quickCapture.ts) for anything else that wants to open it (e.g. the command palette).
+ * «ثبت سریع» from every page: a shortcut (Ctrl/⌘+J), and «افزودن» wherever it stands (`requestAdd`, src/core/addRequest.ts).
  * The dialog is a separate chunk, loaded the first time it opens. Saving goes through the existing thought path (useNotes).
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture';
+import { defaultSectionFor } from '../../core/quickCapture';
 import { ADD_EVENT, defaultAddKind, dialogOpen, opensAsNote, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
 import type { AddRequest } from '../../core/addRequest';
 import { AddKindSwitch, switchAdd } from '../../components/shared/AddKindSwitch';
 import { Button, Dialog, IconButton, formatNumber, useToast } from '../../ui';
 import { NodePickerField } from '../../components/structure/NodePicker';
 import { useAiStatus } from '../../services/aiStatus';
-import { registerPaletteCommand } from '../../core/globalSearch';
 import { labelsOf } from '../../core/labels';
 import { nowMs } from '../../core/clock';
 import { logUi } from '../../services/activity';
@@ -120,10 +118,8 @@ export function QuickCapture({ createSection, activeTab, data, hereNode, section
       if (!open && dialogOpen()) return;
       if (open) setOpen(false); else show();
     };
-    const onEvent = (e: Event) => { if (!dialogOpen()) show((e as CustomEvent<{ text?: string }>).detail?.text); };
     window.addEventListener('keydown', onKey);
-    window.addEventListener(QUICK_CAPTURE_EVENT, onEvent);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(QUICK_CAPTURE_EVENT, onEvent); };
+    return () => window.removeEventListener('keydown', onKey);
   });
 
   return (
