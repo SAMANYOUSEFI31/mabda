@@ -164,7 +164,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { session?: false; opti
         </Dialog>
       )}
       {moving && <ChangeSectionDialog nodes={nodes} from={moving.nodeId} onClose={() => setMoving(null)} onMove={(nodeId) => acts.onRevise(moving, moving.text, moving.kind, undefined, nodeId)} onCreateSection={acts.onCreateSection} />}
-      {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={acts.workspaceId} sectionName={(id) => nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION} onClose={() => setHistoryItem(null)} objects={objects} onOpenObject={acts.onOpenObject} onRestore={(text) => acts.onRevise(historyItem, text, historyItem.kind)} />}
+      {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={acts.workspaceId} sectionName={(id) => !id ? '' : (nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION)} onClose={() => setHistoryItem(null)} objects={objects} onOpenObject={acts.onOpenObject} onRestore={(text) => acts.onRevise(historyItem, text, historyItem.kind)} />}
     </>
   );
   return { menu, edit, dialogs };

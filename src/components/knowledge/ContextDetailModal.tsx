@@ -315,7 +315,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [kindOpen, setKindOpen] = useState(!!object && !object.id && (kindUnsaid(object.source) || (asked?.kind === 'question' && !object.content)));
   const [kindError, setKindError] = useState(false);
   const setType = (t: ContextType) => { setTypeOf(t); setKindOpen(false); setKindError(false); };
-  const captured = !!draft && !object?.id;
+  // «افزودن» with the kind switch makes a proposal. The basis form itself («افزودن به مبنا») records confirmed knowledge.
+  const captured = !!draft && !object?.id && switchable;
   const status: ContextStatus = object?.status ?? (captured ? 'Proposed' : 'Confirmed');
   const [nodeId, setNodeId] = useState(object?.nodeId ?? draft?.nodeId ?? defaultNodeIdProp ?? defaultNodeId(nodes));
   const [nodePickerOpen, setNodePickerOpen] = useState(false);
