@@ -175,7 +175,7 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
    * again beside the others' new text counts as looked at (else the edit would mark it «قدیمی» a moment after she read it). All of it
    * is stored or none (§۱۵۴): the unit is never half decided. A failure throws, so the dialog stays open with her texts.
    */
-  const handleDecideTogether = async (ids: string[], edits: Array<{ id: string; title: string; content: string }>) => {
+  const handleDecideTogether = async (ids: string[], edits: Array<{ id: string; title: string; content: string }>, placements: Record<string, Pick<ContextObject, 'nodeId' | 'reach' | 'effectNodeIds'>>) => {
     const was = new Map(workspaceContexts.map((o) => [o.id, o]));
     const stateWas = (id: string) => { const o = was.get(id); return o && stateOf(o); };
     // what really changes, in the order it is saved (the steps after it depend on that order: decisionGraph.togetherSteps)
@@ -190,7 +190,7 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
         const expectedUpdatedAt = touched.has(id) ? undefined : o.updatedAt;
         touched.add(id);
         add(o.title, () => (step === 'edit' ? dataApi.updateObject(wid, id, { title: e!.title, content: e!.content, expectedUpdatedAt })
-          : step === 'confirm' ? dataApi.updateObject(wid, id, { status: 'Confirmed', expectedUpdatedAt }) : dataApi.acceptReview(wid, id, expectedUpdatedAt)));
+          : step === 'confirm' ? dataApi.updateObject(wid, id, { status: 'Confirmed', ...placements[id], expectedUpdatedAt }) : dataApi.acceptReview(wid, id, expectedUpdatedAt)));
       }
     });
     if (!r) throw new Error('not stored');

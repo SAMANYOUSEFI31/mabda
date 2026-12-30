@@ -48,6 +48,18 @@ export const deliverablesMethods = {
     return r ? this.withOrigins(s, [JSON.parse(r.data)])[0] : undefined;
   },
 
+  outputBasisVersions(this: Repo, s: Scope, d: GeneratedDeliverable) {
+    const refs = d.usedContext ?? [];
+    if (!refs.length) return [];
+    const scope = among('v.object_id', [...new Set(refs.map((ref) => ref.id))]);
+    const rows = this.db.prepare(`SELECT v.object_id AS id, v.version, v.title, v.content FROM context_object_versions v
+      JOIN context_objects o ON o.id = v.object_id AND o.workspace_id = v.workspace_id AND o.user_id = v.user_id
+      WHERE v.workspace_id = ? AND v.user_id = ? AND COALESCE(o.sample, 0) = 0${scope.sql}`)
+      .all(s.workspaceId, s.userId, ...scope.args) as Array<{ id: string; version: number; title: string; content: string }>;
+    const saved = new Map(rows.map((row) => [`${row.id}:${row.version}`, row]));
+    return refs.flatMap((ref) => saved.get(`${ref.id}:${ref.version}`) ?? []);
+  },
+
   saveDeliverable(this: Repo, s: Scope, d: GeneratedDeliverable): GeneratedDeliverable {
     this.assertWorkspace(s);
     claimId(this.db, 'deliverables', d.id, s);
@@ -56,6 +68,9 @@ export const deliverablesMethods = {
     const { madeFrom: _derived, askedAt: _copied, earlierTexts: _counted, nodeIds: n, facets: f, stillRight: r, ...rest } = d;
     const stillRight = cleanAnswers(r);
     const nodeIds = cleanList(n, (x) => x, 40), facets = cleanList(f, cleanLabel, LABELS_PER_ITEM);
+    const existingSections = new Set(cur?.nodeIds);
+    const localSections = new Set(this.listNodes(s).map((node) => node.id));
+    for (const id of nodeIds ?? []) if (!existingSections.has(id) && !localSections.has(id)) this.requireNode(s, id);
     const keep: GeneratedDeliverable = { ...rest, ...(nodeIds ? { nodeIds } : {}), ...(facets ? { facets } : {}), ...(stillRight.length ? { stillRight } : {}), workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };
     if (!archivedAt) delete keep.archivedAt;
     // a save that changes its text keeps the one it replaces, with what that text rested on (§۱۱۷); a new name or basis is no new text

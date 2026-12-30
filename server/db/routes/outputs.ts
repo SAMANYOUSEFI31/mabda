@@ -10,6 +10,12 @@ import { validateSpec } from '../../../src/core/specGraph.ts';
 
 export function registerOutputsRoutes(ctx: RouteContext): void {
   const { repo, on, scopeOf, body, wrap, stale } = ctx;
+  on('GET /workspaces/:wid/deliverables/:id/basis-versions', wrap((req, res) => {
+    const s = scopeOf(req);
+    const d = repo.getDeliverable(s, req.params.id);
+    if (!d) throw new RepoError('not_found', 'خروجی پیدا نشد.');
+    res.json({ versions: repo.outputBasisVersions(s, d) });
+  }));
   on('PUT /workspaces/:wid/deliverables/:id', wrap((req, res) => {
     const s = scopeOf(req);
     const d = body(req) as GeneratedDeliverable;

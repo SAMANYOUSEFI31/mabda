@@ -19,7 +19,6 @@ import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
 import { flatten, subtreeIds } from './nodeTree';
 import { isPendingNote } from './pendingNote';
-import { thoughtInScope } from './thoughtAbout';
 import { contradictionGroups } from './contradictionGroups';
 import { tehranDay } from './tehranDate';
 import { convertedTo, thinkingOf } from './thinkingMarkers';
@@ -77,6 +76,13 @@ export const dueTest = (now?: Date | string | number) => { const today = tehranD
  * Returns a counter for many sections at once (the lists are read once, not once per section).
  */
 export type SpaceCounts = Record<SpaceKind, number>;
+function sectionMatch(nodes: TreeNode[], nodeId?: string, own?: boolean): (id?: string) => boolean {
+  if (nodeId === undefined) return () => true;
+  if (nodeId === '') return (id) => !id;
+  const ids = new Set(own ? [nodeId] : subtreeIds(nodes, nodeId));
+  return (id) => !!id && ids.has(id);
+}
+
 export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean) => SpaceCounts {
   const { objects, nodes } = input;
   const waitingAll = waitingOf(objects, input.reviews);
@@ -85,11 +91,10 @@ export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean
   // two truths or more that disagree on ONE thing are one thing to decide, not one per pair (contradictionGroups.ts)
   const groups = contradictionGroups(input.contradictions ?? []);
   return (nodeId, own) => {
-    const ids = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
-    const inNode = (id: string) => !ids || ids.has(id);
-    const scoped = thoughtsAll.filter((t) => !ids || thoughtInScope(t, ids, objects, nodes));
+    const inNode = sectionMatch(nodes, nodeId, own);
+    const scoped = thoughtsAll.filter((t) => inNode(t.nodeId));
     return {
-      waiting: (input.outputs ?? []).filter((at) => !nodeId || at.some(inNode)).length + waitingAll.filter((w) => inNode(w.object.nodeId)).length + groups.filter((g) => g.members.some((o) => inNode(o.nodeId))).length + scoped.filter(isDue).length + (input.upkeep ?? []).filter((u) => (u.nodeId ? inNode(u.nodeId) : !nodeId)).length,
+      waiting: (input.outputs ?? []).filter((at) => at.length ? at.some(inNode) : inNode()).length + waitingAll.filter((w) => inNode(w.object.nodeId)).length + groups.filter((g) => g.members.some((o) => inNode(o.nodeId))).length + scoped.filter(isDue).length + (input.upkeep ?? []).filter((u) => inNode(u.nodeId)).length,
       idea: scoped.filter((t) => t.kind === 'idea').length,
       question: scoped.filter((t) => t.kind === 'question').length,
       assumption: scoped.filter((t) => t.kind === 'assumption').length,
@@ -117,10 +122,8 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
   const waitingAll = waitingOf(objects, input.reviews);
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes, objects });
   const isDue = dueTest(input.now);
-  const ids = filter.nodeId ? new Set(filter.own ? [filter.nodeId] : subtreeIds(nodes, filter.nodeId)) : null;
-  const inNode = (id: string) => !ids || ids.has(id);
-  // a thought is also in the view of every section / knowledge it names with @«…» (its «دربارهٔ»), not only its home
-  const inScope = (t: NoteThinkingItem) => !ids || thoughtInScope(t, ids, objects, nodes);
+  const inNode = sectionMatch(nodes, filter.nodeId, filter.own);
+  const inScope = (t: NoteThinkingItem) => inNode(t.nodeId);
   const ks = filter.kinds?.length ? new Set(filter.kinds) : filter.kind ? new Set([filter.kind]) : null;
   const has = (x: SpaceKind) => !ks || ks.has(x);
   const thoughtsScoped = thoughtsAll.filter(inScope);
@@ -152,8 +155,8 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
 /** the thoughts that are closed (went to «مبنا», became a section, set aside, reviewed as wrong), newest first, in the same scope as the open ones and by the same kinds (§۱۲۵: what narrows the open ones narrows these) */
 export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 'nodes'>, filter: Pick<SpaceFilter, 'nodeId' | 'own' | 'kinds'> = {}): NoteThinkingItem[] {
   const ks = filter.kinds?.length ? new Set(filter.kinds) : null;
-  const ids = filter.nodeId ? new Set(filter.own ? [filter.nodeId] : subtreeIds(input.nodes, filter.nodeId)) : null;
-  return (input.thoughts ?? []).filter((t) => t.status === 'resolved' && (!ks || ks.has(t.kind ?? 'untyped')) && (!ids || thoughtInScope(t, ids, input.objects, input.nodes))).reverse();
+  const inNode = sectionMatch(input.nodes, filter.nodeId, filter.own);
+  return (input.thoughts ?? []).filter((t) => t.status === 'resolved' && (!ks || ks.has(t.kind ?? 'untyped')) && inNode(t.nodeId)).reverse();
 }
 
 /**
@@ -163,11 +166,11 @@ export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 
  * stored one will, so the stored one takes its place in the same row.
  */
 export function notesInScope(notes: Note[], nodes: TreeNode[], nodeId?: string, own = false): Note[] {
-  const scope = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
-  return notes.filter((n) => !scope || scope.has(n.nodeId)).sort((x, y) => Number(isPendingNote(y.id)) - Number(isPendingNote(x.id)) || y.createdAt.localeCompare(x.createdAt));
+  const inNode = sectionMatch(nodes, nodeId, own);
+  return notes.filter((n) => inNode(n.nodeId)).sort((x, y) => Number(isPendingNote(y.id)) - Number(isPendingNote(x.id)) || y.createdAt.localeCompare(x.createdAt));
 }
 /** the files kept in the same place (§۱۷۴); one with no section belongs to the whole space alone */
 export function filesInScope<F extends { nodeId?: string }>(files: F[], nodes: TreeNode[], nodeId?: string, own = false): F[] {
-  const scope = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
-  return files.filter((f) => !scope || (!!f.nodeId && scope.has(f.nodeId)));
+  const inNode = sectionMatch(nodes, nodeId, own);
+  return files.filter((f) => inNode(f.nodeId));
 }

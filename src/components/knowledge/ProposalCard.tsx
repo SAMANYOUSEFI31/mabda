@@ -6,6 +6,7 @@
 import React, { useRef, useState } from 'react';
 import type { TellHere } from '../../core/notStored';
 import { nowDate } from '../../core/clock';
+import { ProposalApproval } from './ProposalApproval';
 import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import { proposalConflicts, proposalContext } from '../../core/proposalContext';
@@ -91,11 +92,18 @@ export const ProposalCard: React.FC<Props> = ({ proposal: o, objects, nodes, onA
     busyNow.current = true; setBusy(true); setApproved(yes); onAnswer?.(yes);
     void Promise.resolve(fn()).finally(() => { busyNow.current = false; setBusy(false); });
   };
-  const accept = (why?: string) => answer(true, () => onAccept(o, why));
+  const [approval, setApproval] = useState<{ reason?: string; replaces?: string } | null>(null);
+  const accept = (why?: string) => setApproval({ reason: why });
   const reject = (why?: string) => answer(false, () => onReject(o, why));
-  const replace = (replacesId: string, why?: string) => answer(true, () => onReplace(o, replacesId, why));
+  const replace = (replacesId: string, why?: string) => setApproval({ reason: why, replaces: replacesId });
   return (
     <div data-knowledge={truth ? 'truth' : 'proposed'} data-folded={folded || undefined} className="mb-knowledge mb-card--pad-lg flex flex-col gap-stack-sm">
+      {approval && <ProposalApproval proposal={o} nodes={nodes} replace={!!approval.replaces} onClose={() => setApproval(null)}
+        onApprove={async (next) => {
+          const ok = await (approval.replaces ? onReplace(next, approval.replaces, approval.reason) : onAccept(next, approval.reason));
+          if (ok) { setApproved(true); onAnswer?.(true); }
+          return !!ok;
+        }} />}
       <Nuqta state={truth ? 'truth' : 'proposed'} className="mb-knowledge__nuqta" />
       <div className="flex flex-col gap-stack-xs">
         {later

@@ -12,7 +12,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   const recordOf = (s: ReturnType<typeof scopeOf>, t: { sourceNoteId?: string }) => { const note = t.sourceNoteId ? repo.getNote(s, t.sourceNoteId) : undefined; return note ? { note } : {}; };
   on('POST /workspaces/:wid/notes', wrapJoin((req, res) => {
     const s = scopeOf(req);
-    const note = repo.createNote(s, String(body(req).nodeId), String(body(req).content ?? ''), { asNote: body(req).as === 'note' });
+    const note = repo.createNote(s, String(body(req).nodeId ?? ''), String(body(req).content ?? ''), { asNote: body(req).as === 'note' });
     return { own: { note }, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) };
   }));
   on('POST /workspaces/:wid/notes/:id/move-node', wrapJoin((req, res) => {
@@ -66,7 +66,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req); const b = body(req);
     const was = { ...(b.note as import('../../../src/types/index.ts').Note), id: req.params.id };
     if (typeof was.content !== 'string' || typeof was.updatedAt !== 'string') throw new RepoError('invalid', 'یادداشت پیدا نشد.');
-    res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? '')), state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
+    res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? ''), b.convertedAt), state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   on('POST /workspaces/:wid/thoughts/:id/reopen', wrapJoin((req) => {
     const s = scopeOf(req);

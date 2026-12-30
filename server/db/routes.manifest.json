@@ -85,6 +85,7 @@
  "POST /workspaces/:wid/measurements/restore",
  "DELETE /workspaces/:wid/measurements/:id",
  "POST /workspaces/:wid/notes/:id/extract",
+ "GET /workspaces/:wid/deliverables/:id/basis-versions",
  "PUT /workspaces/:wid/deliverables/:id",
  "GET /workspaces/:wid/versions/:kind/:id",
  "DELETE /workspaces/:wid/versions/:kind/:id",

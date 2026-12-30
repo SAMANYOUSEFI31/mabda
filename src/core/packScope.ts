@@ -12,7 +12,7 @@
  */
 
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
-import { effectiveFor, placesOf, reachOf } from './effectiveContext';
+import { effectPlacesOf, effectiveFor, reachOf } from './effectiveContext';
 import type { Origin } from './effectiveContext';
 import { KIND_ORDER, kindWord } from './kinds';
 import type { RequestKind } from './aiRequest';
@@ -108,10 +108,10 @@ export function standingOver(scope: ScopeSeeds, objects: ContextObject[], nodes:
 export type Relation = 'global' | 'own' | 'above' | 'below' | 'whole';
 
 /** the relation and the one place of the item it comes from: an item in more than one section (§۸۷) relates by its nearest place */
-function relationAt(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, scope: ScopeSeeds, nodes: TreeNode[]): { relation: Relation; place: string } {
+function relationAt(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn' | 'effectNodeIds'>, scope: ScopeSeeds, nodes: TreeNode[]): { relation: Relation; place: string } {
   if (reachOf(o) === 'global') return { relation: 'global', place: o.nodeId };
   if (scope.whole) return { relation: 'whole', place: o.nodeId };
-  const places = placesOf(o);
+  const places = effectPlacesOf(o);
   const own = places.find((p) => scope.picked.includes(p));
   if (own) return { relation: 'own', place: own };
   const above = places.find((x) => scope.picked.some((p) => ancestorIds(nodes, p).includes(x)));
@@ -122,7 +122,7 @@ function relationAt(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn
 const label = (nodes: TreeNode[], id: string) => labelOf(nodes, id, id);
 
 /** «از "برند"، همه‌جا» · «از بخش بالاتر ("برند")» · «مال "محصول"» · «از زیربخش "قیمت"» — one phrase, never a code */
-export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, scope: ScopeSeeds, nodes: TreeNode[]): string {
+export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn' | 'effectNodeIds'>, scope: ScopeSeeds, nodes: TreeNode[]): string {
   const at = relationAt(o, scope, nodes);
   const name = label(nodes, at.place);
   switch (at.relation) {
@@ -156,7 +156,7 @@ export const inPickedSub = (scope: Pick<ScopeSeeds, 'picked'>, nodes: TreeNode[]
   scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
 
 /** the sentence for one skipped object (it names the node, the exception or the way to bring it in) */
-export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'validUntil' | 'alsoIn'>, nodes: TreeNode[], extra?: { overriddenByTitle?: string }): string {
+export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'validUntil' | 'alsoIn' | 'effectNodeIds'>, nodes: TreeNode[], extra?: { overriddenByTitle?: string }): string {
   const name = label(nodes, o.nodeId);
   switch (reason) {
     case 'scope': return o.type === 'Constraint' ? `خط قرمز فقط ${reachWhere(o, nodes)} به کار می‌رود` : `مال «${name}» است و به بخش‌های انتخاب‌شده نمی‌رسد`;
@@ -168,11 +168,12 @@ export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 't
 }
 
 /** where an item applies, as a phrase: «همه‌جا» · «در «فروش» و زیربخش‌هایش» · «…، جز در «عمده»» (`except`: exceptionsOf's sections) */
-export function reachWhere(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[] = []): string {
+export function reachWhere(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn' | 'effectNodeIds'>, nodes: TreeNode[], except: string[] = []): string {
   return saidText(whereSaid(o, nodes, except));
 }
-function whereSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[], verb = ''): Said {
-  const names = placesOf(o).filter((p, i) => i === 0 || nodes.some((n) => n.id === p)).map((p) => label(nodes, p));
+function whereSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn' | 'effectNodeIds'>, nodes: TreeNode[], except: string[], verb = ''): Said {
+  const names = effectPlacesOf(o).filter((p) => nodes.some((n) => n.id === p)).map((p) => label(nodes, p));
+  if (!names.length && reachOf(o) !== 'global') return ['در هیچ بخشی', verb ? ' به کار نمی‌رود' : ''];
   const off = [...new Set(except)].map((id) => label(nodes, id));
   return [
     ...(reachOf(o) === 'global' ? ['همه‌جا'] : ['در ', { names }, names.length > 1 ? ' و زیربخش‌هایشان' : ' و زیربخش‌هایش']),
@@ -182,7 +183,7 @@ function whereSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'
 }
 
 /** where an item applies, said under its reach in the form: the sub-sections always, and by name where it was set aside (decisions §۱۲۸) */
-export function reachSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[] = []): Said {
+export function reachSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn' | 'effectNodeIds'>, nodes: TreeNode[], except: string[] = []): Said {
   return [...whereSaid(o, nodes, except, ' به کار می‌رود'), '.'];
 }
 

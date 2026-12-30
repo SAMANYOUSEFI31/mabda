@@ -120,6 +120,10 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     if (typeof seen === 'string') { const cur = repo.getObjectAny(s, loserId); if (cur && cur.updatedAt !== seen) throw new RepoError('conflict', CHANGED_ELSEWHERE); }
     const proposalSeen = body(req).expectedProposalUpdatedAt;
     if (typeof proposalSeen === 'string' && winner.updatedAt !== proposalSeen) throw new RepoError('conflict', CHANGED_ELSEWHERE);
+    const { nodeId, reach, effectNodeIds } = body(req);
+    if (nodeId !== undefined || reach !== undefined || effectNodeIds !== undefined) {
+      repo.updateObject(s, winner.id, { ...(nodeId !== undefined ? { nodeId } : {}), ...(reach !== undefined ? { reach } : {}), ...(effectNodeIds !== undefined ? { effectNodeIds } : {}) });
+    }
     const r = repo.supersedeBy(s, loserId, winner.id, metaOf(body(req), { kind: 'superseded' }));
     res.json({ impact: r.impact, state: () => ({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) }) });
   }));

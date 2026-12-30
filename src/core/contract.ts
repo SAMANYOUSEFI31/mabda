@@ -125,11 +125,11 @@ export const CONTRACT = {
   'POST /workspaces/:wid/objects': act<{ object: ContextObject }>()(fields({
     /** never used: the server names a new row */ id: opt(loose<unknown>()),
     ...recordText, ...why, provenance: word<ContextProvenance>(), status: opt(word<ContextStatus>()), dependsOn: opt(listOf(text)), affects: opt(listOf(text)), source: opt(loose<ObjectSource>()), slotKey: opt(text),
-    reach: opt(word<NonNullable<ContextObject['reach']>>()), validUntil: opt(text), assumption: opt(flag), reviewBy: opt(text), record: opt(loose<DecisionRecord>()), facets: opt(listOf(text)), examples: opt(loose<RedlineExample[]>()), observedOn: opt(text),
+    reach: opt(word<NonNullable<ContextObject['reach']>>()), effectNodeIds: opt(listOf(text)), validUntil: opt(text), assumption: opt(flag), reviewBy: opt(text), record: opt(loose<DecisionRecord>()), facets: opt(listOf(text)), examples: opt(loose<RedlineExample[]>()), observedOn: opt(text),
   })),
   'PATCH /workspaces/:wid/objects/:id': act<{ object: ContextObject; impact: ImpactInfo }>()(fields({
     ...why, type: opt(word<ContextType>()), title: opt(text), content: opt(text), nodeId: opt(text), provenance: opt(word<ContextProvenance>()), status: opt(word<ContextStatus>()), slotKey: opt(text),
-    reach: opt(orNull(word<NonNullable<ContextObject['reach']>>())), validUntil: opt(orNull(text)), assumption: opt(flag), reviewBy: opt(orNull(text)), record: opt(orNull(loose<DecisionRecord>())),
+    reach: opt(orNull(word<NonNullable<ContextObject['reach']>>())), effectNodeIds: opt(listOf(text)), validUntil: opt(orNull(text)), assumption: opt(flag), reviewBy: opt(orNull(text)), record: opt(orNull(loose<DecisionRecord>())),
     facets: opt(orNull(listOf(text))), alsoIn: opt(orNull(listOf(text))), examples: opt(orNull(loose<RedlineExample[]>())), observedOn: opt(orNull(text)), asDraft: opt(flag), expectedUpdatedAt: opt(text),
   })),
   /** several items labelled or moved together: all or none (decisions §۱۱۳) */
@@ -139,7 +139,7 @@ export const CONTRACT = {
   'DELETE /workspaces/:wid/objects/:id/draft': act<{ object: ContextObject }>()(fields({ expectedUpdatedAt: asked(text) })),
   'POST /workspaces/:wid/objects/:id/supersede': act<{ previous: ContextObject; object: ContextObject; impact: ImpactInfo }>()(fields({ ...recordText, ...why, provenance: word<ContextProvenance>(), source: opt(loose<ObjectSource>()), record: opt(loose<DecisionRecord>()), facets: opt(listOf(text)), expectedUpdatedAt: opt(text) })),
   /** accept a proposal AND replace an existing object with it */
-  'POST /workspaces/:wid/objects/:id/replace': act<{ impact: ImpactInfo }>()(fields({ ...why, replacesId: text, expectedUpdatedAt: opt(text), expectedProposalUpdatedAt: opt(text) })),
+  'POST /workspaces/:wid/objects/:id/replace': act<{ impact: ImpactInfo }>()(fields({ ...why, replacesId: text, nodeId: opt(text), reach: opt(word<NonNullable<ContextObject['reach']>>()), effectNodeIds: opt(listOf(text)), expectedUpdatedAt: opt(text), expectedProposalUpdatedAt: opt(text) })),
   'PUT /workspaces/:wid/objects/:id/dependencies': act<Stored>()(fields({ ...why, dependsOn: listOf(text), expectedDependsOn: opt(listOf(text)) })),
   'POST /workspaces/:wid/objects/:id/overrides': act<Stored>()(fields({ ...why, targetId: text })),
   'POST /workspaces/:wid/objects/:id/overrides/remove': act<Stored>()(fields({ ...why, targetId: text })),
@@ -168,7 +168,7 @@ export const CONTRACT = {
   'POST /workspaces/:wid/notes/restore': act<{ note: Note }>()(fields({ note: recordOf<Note>({ id: text, content: text }), position: opt(loose<{ x?: number; y?: number }>()) })),
   'POST /workspaces/:wid/notes/:id/move-node': act<{ note: Note }>()(fields({ nodeId: text })),
   'POST /workspaces/:wid/notes/:id/to-thought': plain<{ note: Note; was: Note; thought: Thought }>(),
-  'POST /workspaces/:wid/notes/:id/to-thought/undo': act<{ note: Note }>()(fields({ note: recordOf<Note>({ content: text, updatedAt: text }), thoughtId: text })),
+  'POST /workspaces/:wid/notes/:id/to-thought/undo': act<{ note: Note }>()(fields({ note: recordOf<Note>({ content: text, updatedAt: text }), thoughtId: text, convertedAt: opt(text) })),
   'POST /workspaces/:wid/notes/:id/split': act<{ created: TreeNode[] }>()(fields(why)),
   'GET /workspaces/:wid/notes/:id/source': plain<object>(),
   'POST /workspaces/:wid/notes/:id/extract': plain<{ created: ContextObject[]; usage: UsageSummary }>(),
@@ -210,6 +210,7 @@ export const CONTRACT = {
 
   // ── outputs, their record and earlier versions ──
   'PUT /workspaces/:wid/deliverables/:id': act<{ deliverable: GeneratedDeliverable }>()(recordOf<GeneratedDeliverable & { versions?: TextVersion[]; expectedUpdatedAt?: string }>({ id: text, content: text, createdAt: text, usedContext: loose() })),
+  'GET /workspaces/:wid/deliverables/:id/basis-versions': plain<{ versions: Array<{ id: string; version: number; title: string; content: string }> }>(),
   'POST /workspaces/:wid/deliverables/:id/extract': plain<{ created: ContextObject[]; found: number; skipped: number }>(),
   /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */
   'GET /workspaces/:wid/versions/:kind/:id': plain<{ versions: TextVersion[] }>(),

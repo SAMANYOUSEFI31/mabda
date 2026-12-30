@@ -171,27 +171,25 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
       const refs = (JSON.parse(p.refs) as Array<{ id: string }>);
       if (refs.some((r) => r.id === id)) repo.db.prepare('UPDATE context_packs SET refs = ? WHERE id = ? AND user_id = ?').run(JSON.stringify(refs.filter((r) => r.id !== id)), p.id, u);
     }
-    // an output keeps its own text; only the pointer to the erased source goes (an id is still a trace), and the card says «N منبع حذف‌شده»
-    for (const d of repo.listDeliverables(s) as Array<GeneratedDeliverable & { removedSources?: number }>) {
-      if (!(d.usedContext ?? []).some((u) => u.id === id)) continue;
-      const kept = d.usedContext.filter((u) => u.id !== id);
-      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, usedContext: kept, removedSources: (d.removedSources ?? 0) + builtFrom(d.usedContext).filter((u) => u.id === id).length }), d.id, w, u);
-    }
-    // the earlier texts of an output (§۱۰۴, §۱۱۷) lose the pointer; their words go only with a place she ticked (below)
+    // Each text keeps only a content-free marker for its own confirmed loss, never the identifier of the erased support.
+    const loseBasis = <T extends Partial<EarlierOutputText>>(text: T): T => {
+      const lost = (text.usedContext ?? []).filter((ref) => ref.id === id);
+      const answered = text.stillRight?.some((k) => k.ids.includes(id));
+      if (!lost.length && !answered) return text;
+      const count = builtFrom(lost).length;
+      return { ...text, usedContext: text.usedContext?.filter((ref) => ref.id !== id),
+        ...(count ? { removedSources: (text.removedSources ?? 0) + count } : {}),
+        ...(answered ? { stillRight: text.stillRight?.filter((k) => !k.ids.includes(id)) } : {}) };
+    };
     for (const d of repo.listDeliverables(s)) {
-      if (!d.previous?.usedContext.some((x) => x.id === id)) continue;
-      const previous = { ...d.previous, usedContext: d.previous.usedContext.filter((x) => x.id !== id) };
-      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, previous }), d.id, w, u);
+      const updated = loseBasis(d), previous = d.previous ? loseBasis(d.previous) : undefined;
+      if (updated === d && previous === d.previous) continue;
+      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...updated, previous, updatedAt: now() }), d.id, w, u);
     }
     for (const x of rows<{ id: string; data: string | null }>(repo, 'SELECT id, data FROM text_versions WHERE workspace_id = ? AND user_id = ? AND data IS NOT NULL', w, u)) {
       const rested = JSON.parse(x.data!) as Partial<EarlierOutputText>;
-      if (!rested.usedContext?.some((c) => c.id === id) && !rested.stillRight?.some((k) => k.ids.includes(id))) continue;
-      repo.db.prepare('UPDATE text_versions SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...rested, usedContext: rested.usedContext?.filter((c) => c.id !== id), stillRight: rested.stillRight?.filter((k) => !k.ids.includes(id)) }), x.id, w, u);
-    }
-    // «هنوز درست است» names the changes it was said about by their ids: an erased one's goes too (an id is still a trace)
-    for (const d of repo.listDeliverables(s)) {
-      if (!d.stillRight?.some((k) => k.ids.includes(id))) continue;
-      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, stillRight: d.stillRight.filter((k) => !k.ids.includes(id)) }), d.id, w, u);
+      const updated = loseBasis(rested);
+      if (updated !== rested) repo.db.prepare('UPDATE text_versions SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(updated), x.id, w, u);
     }
     // thoughts that were only ABOUT this knowledge, or became it, are not erased: the pointer goes and they say «منبع حذف‌شده»
     repo.db.prepare("DELETE FROM thought_about WHERE workspace_id = ? AND user_id = ? AND target_kind = 'object' AND target_id = ?").run(w, u, id);
@@ -326,7 +324,7 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
   const repActive = !!rep;
   const { status: baseStatus, slotTaken } = comeBackStatus(repo, s, o, before);
   const status: ContextState = repActive ? 'Proposed' : baseStatus;
-  const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : restoreTarget(repo, s, o.nodeId);
+  const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : o.nodeId || status !== 'Proposed' ? restoreTarget(repo, s, o.nodeId) : '';
   const reason = repActive
     ? 'از بایگانی (جایگزین‌شده) به‌عنوان پیشنهاد برگشت تا با نسخهٔ فعلی بررسی شود'
     : slotTaken

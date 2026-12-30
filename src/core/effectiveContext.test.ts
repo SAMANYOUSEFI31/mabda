@@ -41,9 +41,11 @@ test('an expired object is in force nowhere (history only); the end date is vali
   assert.equal(isExpired({}, NOW), false);
 });
 
-test('Archived and Superseded objects are never listed; Proposed ones are (consumers decide), guardrails need Confirmed', () => {
-  const list = [obj('a', 'r', { status: 'Archived' }), obj('s', 'r', { status: 'Superseded' }), obj('p', 'r', { status: 'Proposed' }), obj('ok', 'r')];
-  assert.deepEqual(ids('n1', list), ['ok', 'p']);
+test('only confirmed items are in force; a placed proposal can be shown for review, a sectionless one has no effective section', () => {
+  const list = [obj('a', 'r', { status: 'Archived' }), obj('s', 'r', { status: 'Superseded' }), obj('p', 'r', { status: 'Proposed' }),
+    obj('unplaced', '', { status: 'Proposed', reach: 'global', effectNodeIds: [] }), obj('ok', 'r')];
+  assert.deepEqual(ids('n1', list), ['ok']);
+  assert.deepEqual(effectiveFor('n1', list, nodes, [], NOW).map((i) => i.object.id).sort(), ['ok', 'p']);
   assert.deepEqual(effectiveObjects('n1', list, nodes, [], NOW).filter((o) => o.type === 'Constraint' && o.status === 'Confirmed').map((o) => o.id), ['ok']);
 });
 

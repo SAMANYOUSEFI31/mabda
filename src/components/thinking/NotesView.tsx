@@ -74,12 +74,12 @@ export const NotesView: React.FC<Props> = ({ notes, files, onOpenFiles, nodes, o
   return (
     <div className="flex flex-col gap-stack-lg" data-testid="notes-list">
       {!onWhole && (notes.length + files.length > 0 || nodeId) && (
-        <ListFilters slotId="notes-filter-slot" title="فیلتر یادداشت‌ها" active={nodeId ? 1 : 0} shown={all.length} onClear={clear} testId="notes">
-          <div className="flex flex-col gap-stack-lg"><SectionScope nodes={nodes} nodeId={nodeId} own={own} onNodeChange={onNodeChange} onOwnChange={onOwnChange} /></div>
+        <ListFilters slotId="notes-filter-slot" title="فیلتر یادداشت‌ها" active={nodeId !== undefined ? 1 : 0} shown={all.length} onClear={clear} testId="notes">
+          <div className="flex flex-col gap-stack-lg"><SectionScope nodes={nodes} nodeId={nodeId} own={own} unsectioned={notes.some((n) => !n.nodeId)} onNodeChange={onNodeChange} onOwnChange={onOwnChange} /></div>
         </ListFilters>
       )}
-      {!onWhole && <ActiveFilters chips={nodeId ? [{ id: 'node', label: scopeWords(nodes, nodeId, own), onRemove: clear }] : []} onClear={clear} testId="notes" />}
-      {all.length === 0 && !nodeId
+      {!onWhole && <ActiveFilters chips={nodeId !== undefined ? [{ id: 'node', label: nodeId ? scopeWords(nodes, nodeId, own) : 'بی‌بخش', onRemove: clear }] : []} onClear={clear} testId="notes" />}
+      {all.length === 0 && nodeId === undefined
         ? <EmptyState title="یادداشتی این‌جا نیست" description="صورت‌جلسه، یک پیام یا هر متنی که می‌خواهی همان‌طور که هست بماند." action={<Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'note' })}>افزودن یادداشت</Button>} />
         : <section className="flex flex-col gap-stack-sm" aria-label={kept.length ? 'یادداشت‌ها و فایل‌ها' : 'یادداشت‌ها'}>
             <div className="flex min-h-control-sm items-center"><h2 className="title-3 text-text-default">{counts}</h2></div>
@@ -105,7 +105,7 @@ export const NotesView: React.FC<Props> = ({ notes, files, onOpenFiles, nodes, o
                 );
               })}
             </ul>}
-            {rows.length === 0 && nodeId && <EmptyState title="در این بخش یادداشتی نیست" action={(
+            {rows.length === 0 && nodeId !== undefined && <EmptyState title={nodeId ? 'در این بخش یادداشتی نیست' : 'یادداشت بی‌بخشی نیست'} action={(
               <span className="flex flex-wrap items-center gap-inline-sm">
                 <Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'note', nodeId })}>افزودن یادداشت</Button>
                 {notes.length + files.length > 0 && <Button variant="ghost" onClick={onWhole ?? clear}>یادداشت‌های کل فضا</Button>}

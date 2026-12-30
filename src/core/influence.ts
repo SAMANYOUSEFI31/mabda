@@ -9,7 +9,7 @@
 
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../types';
 import { dependentsOf } from './decisionGraph';
-import { effectiveFor, exceptionsOf, inForce, placesOf, reachOf } from './effectiveContext';
+import { effectPlacesOf, effectiveFor, exceptionsOf, inForce, reachOf } from './effectiveContext';
 import type { EffectiveItem } from './effectiveContext';
 import { subtreeIds } from './nodeTree';
 import { isActiveContext, isStale } from './contextStatus';
@@ -60,9 +60,10 @@ export function influenceOf(objectId: string, objects: ContextObject[], nodes: T
   const reaching = new Set([objectId, ...dependents.map((o) => o.id)]);
   const assets = deliverables.filter((d) => (d.usedContext ?? []).some((u) => reaching.has(u.id)));
   const kind = reachOf(me) === 'global' ? 'global' : 'subtree';
-  const nodeIds = kind === 'global' ? nodes.map((n) => n.id) : [...new Set(placesOf(me).flatMap((p) => subtreeIds(nodes, p)))];
+  const anchors = effectPlacesOf(me);
+  const nodeIds = me.status === 'Proposed' ? [] : kind === 'global' ? nodes.map((n) => n.id) : [...new Set(anchors.filter((id) => nodes.some((n) => n.id === id)).flatMap((p) => subtreeIds(nodes, p)))];
   const except = new Set<string>();
-  for (const by of exceptionsOf(me, objects, nodes, relations, now)) for (const n of subtreeIds(nodes, by.nodeId)) if (!placesOf(me).includes(n)) except.add(n);
+  for (const by of exceptionsOf(me, objects, nodes, relations, now)) for (const n of subtreeIds(nodes, effectPlacesOf(by)[0])) if (!anchors.includes(n)) except.add(n);
   return { shapedBy: { dependencies, constraints, exceptions, inputs }, shapes: { dependents, assets, scope: { kind, nodeIds: nodeIds.filter((n) => !except.has(n)), exceptNodeIds: [...except] } } };
 }
 

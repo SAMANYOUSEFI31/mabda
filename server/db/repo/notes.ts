@@ -41,15 +41,15 @@ export const notesMethods = {
   },
 
   /** `asNote`: she wrote it as a note («افزودن ← یادداشت», the canvas, an imported document), whatever its text looks like (§۱۱۰) */
-  createNote(this: Repo, s: Scope, nodeId: string, content: string, opts: { asNote?: boolean } = {}): Note {
+  createNote(this: Repo, s: Scope, nodeId: string, content: string, opts: { asNote?: boolean; conversion?: { id: string; createdAt: string } } = {}): Note {
     this.assertWorkspace(s);
     this.assertRoom(s.userId, content.length * 2); // the note and the thoughts read from it
-    nodeId = this.placeNode(s, nodeId);
+    if (nodeId) this.requireNode(s, nodeId);
     const t = now();
-    const n: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: !opts.asNote && writtenAsThought(content), createdAt: t, updatedAt: t };
+    const n: Note = { id: opts.conversion?.id ?? newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: !opts.asNote && writtenAsThought(content), createdAt: opts.conversion?.createdAt ?? t, updatedAt: t };
     this.db.transaction(() => {
-      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, content, t, t, asColumn(n.asThought));
-      this.syncNoteThoughts(s, n);
+      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, content, n.createdAt, t, asColumn(n.asThought));
+      if (!opts.conversion) this.syncNoteThoughts(s, n);
     })();
     return n;
   },
@@ -58,7 +58,7 @@ export const notesMethods = {
    * A save that changes her words keeps the ones it replaces (§۱۱۷). Marking a line changes what the line is, not what it says; a row that
    * only keeps thoughts is no note (§۱۰۶), and its thoughts have their own history. `keep: false`: an erase for good, which must leave no copy.
    */
-  updateNote(this: Repo, s: Scope, id: string, content: string, opts: { keep?: boolean } = {}): Note {
+  updateNote(this: Repo, s: Scope, id: string, content: string, opts: { keep?: boolean; convertedId?: string } = {}): Note {
     const cur = this.getNote(s, id);
     if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
     const keep = opts.keep !== false && withoutMarkers(content) !== withoutMarkers(cur.content) && !keepsThoughtsOnly(cur, this.listThoughts(s, { includeResolved: true }));
@@ -71,7 +71,7 @@ export const notesMethods = {
     this.db.transaction(() => {
       this.db.prepare('UPDATE notes SET content = ?, as_thought = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(content, asColumn(updated.asThought), t, id, s.workspaceId, s.userId);
       if (keep) this.keepTextVersion(s, 'note', id, { content: cur.content, at: cur.updatedAt }, content);
-      this.syncNoteThoughts(s, updated, { before: cur.content });
+      this.syncNoteThoughts(s, updated, { before: cur.content, convertedId: opts.convertedId });
     })();
     return this.getNote(s, id)!;
   },
@@ -83,25 +83,39 @@ export const notesMethods = {
   noteToThought(this: Repo, s: Scope, id: string): { note: Note; thought: Thought } {
     const cur = this.getNote(s, id);
     if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-    if (!wholeNote(cur.content, this.listThoughts(s, { includeResolved: true }).some((t) => t.sourceNoteId === id && !t.sourceState))) throw new RepoError('invalid', 'خطی از این یادداشت خودش فکر است؛ کل متن یک فکر نمی‌شود.');
+    const paired = this.getThought(s, id);
+    const resume = paired?.status === 'resolved' && paired.closedAs?.how === 'note' && cur.asThought === false && this.hasPairedNote(s, id);
+    if (!wholeNote(cur.content, this.listThoughts(s, { includeResolved: true }).some((t) => t.id !== (resume ? id : undefined) && t.sourceNoteId === id && !t.sourceState))) throw new RepoError('invalid', 'خطی از این یادداشت خودش فکر است؛ کل متن یک فکر نمی‌شود.');
+    if (paired && !resume) throw new RepoError('conflict', 'این رکورد هم‌اکنون فکر است.');
     const was = this.db.prepare("SELECT t.kind AS kind FROM thought_events e JOIN thoughts t ON t.id = e.thought_id WHERE e.event_kind = 'kept_as_note' AND e.after_value = ? AND e.workspace_id = ? AND e.user_id = ?").get(id, s.workspaceId, s.userId) as { kind: Thought['kind'] } | undefined;
     this.assertRoom(s.userId, cur.content.length);
     return this.db.transaction(() => {
-      const before = new Set(this.listThoughts(s).map((t) => t.id));
       this.db.prepare('UPDATE notes SET as_thought = 1 WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
-      const note = this.updateNote(s, id, composeThought(cur.content, was?.kind ?? null), { keep: false });
-      const made = this.listThoughts(s).filter((t) => !before.has(t.id));
-      if (made.length !== 1) throw new RepoError('invalid', 'این متن یک فکر نمی‌شود؛ خطی را که فکر است جدا علامت بزن.');
+      if (resume) {
+        const at = now();
+        changeThought(this.db, s, id, { status: 'open', resolvedObjectId: null, ...(cur.nodeId ? {} : { nodeId: '' }), updatedAt: at }, [
+          { event: 'reopened', before: 'resolved', after: 'open' },
+          ...(!cur.nodeId && paired.nodeId ? [{ event: 'moved' as const, before: paired.nodeId, after: '' }] : []),
+        ], at);
+        const thought = this.reviseThought(s, id, cur.content.trim(), { nodeId: cur.nodeId }).thought;
+        return { note: this.getNote(s, id)!, thought };
+      }
+      const note = this.updateNote(s, id, composeThought(cur.content, was?.kind ?? null), { keep: false, convertedId: id });
+      if (!this.getThought(s, id)) throw new RepoError('invalid', 'این متن یک فکر نمی‌شود؛ خطی را که فکر است جدا علامت بزن.');
       // the row writes a thought in its own form (no indents, one blank line); the thought itself keeps her text as it was
-      changeThought(this.db, s, made[0].id, { text: cur.content.trim() }, { quiet: 'made in this very step; these are its first words' });
-      return { note, thought: this.getThought(s, made[0].id)! };
+      changeThought(this.db, s, id, { text: cur.content.trim() }, { quiet: 'made in this very step; these are its first words' });
+      return { note, thought: this.getThought(s, id)! };
     })();
   },
 
   /** «واگرد» of it: the note exactly as it was, and no thought. Refused once she has done anything with the thought: that would be lost */
-  undoNoteToThought(this: Repo, s: Scope, note: Note, thoughtId: string): Note {
+  undoNoteToThought(this: Repo, s: Scope, note: Note, thoughtId: string, convertedAt?: string): Note {
     const cur = this.getNote(s, note.id); const t = this.getThought(s, thoughtId);
-    if (!cur || !t || t.sourceNoteId !== cur.id) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (!cur || !t || (t.sourceNoteId !== cur.id && t.id !== cur.id)) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    const wasPaired = t.id === cur.id && this.hasPairedNote(s, t.id);
+    if (wasPaired && convertedAt && t.updatedAt === convertedAt && t.status === 'open' && cur.asThought && cur.content === note.content && t.text === note.content.trim() && cur.nodeId === note.nodeId) {
+      return this.keepThoughtAsNote(s, t.id).note;
+    }
     const touched = t.status !== 'open' || !!t.session || t.text !== note.content.trim() || cur.content !== composeThought(note.content, t.kind)
       || (this.db.prepare("SELECT COUNT(*) AS n FROM thought_events WHERE thought_id = ? AND event_kind NOT IN ('created','became_thought') AND workspace_id = ? AND user_id = ?").get(thoughtId, s.workspaceId, s.userId) as { n: number }).n > 0;
     if (touched) throw new RepoError('invalid', 'این فکر از آن وقت عوض شده است؛ از منوی خودش «نگه داشتن به‌عنوان یادداشت» را بزن.');
@@ -116,11 +130,12 @@ export const notesMethods = {
   moveNoteToNode(this: Repo, s: Scope, id: string, nodeId: string): Note {
     const cur = this.getNote(s, id);
     if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-    if (!this.listNodes(s).some((n) => n.id === nodeId)) throw new RepoError('not_found', 'بخش پیدا نشد.');
+    if (nodeId) this.requireNode(s, nodeId);
     this.db.transaction(() => {
       this.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(nodeId, id, s.workspaceId, s.userId);
-      // a section change is part of a thought's history, like its text and kind
-      this.carryThoughts(s, (this.db.prepare('SELECT id FROM thoughts WHERE source_note_id = ? AND source_line IS NOT NULL AND workspace_id = ? AND user_id = ?').all(id, s.workspaceId, s.userId) as Array<{ id: string }>).map((t) => t.id), nodeId);
+      // A backing row on the canvas is the thought's display, unlike a note that is a separate source.
+      const anchored = this.listThoughts(s, { includeResolved: true }).filter((t) => t.id === id || (t.sourceNoteId === id && !t.sourceState));
+      if (keepsThoughtsOnly(cur, anchored)) this.carryThoughts(s, anchored.map((t) => t.id), nodeId);
     })();
     return { ...cur, nodeId };
   },
@@ -129,7 +144,8 @@ export const notesMethods = {
   restoreNote(this: Repo, s: Scope, n: Note & { earlier?: EarlierText; versions?: TextVersion[]; questions?: string[] }, pos?: { x?: number; y?: number }): Note {
     this.assertWorkspace(s);
     if (this.getNote(s, n.id)) return this.getNote(s, n.id)!;
-    const nodeId = this.placeNode(s, n.nodeId);
+    const nodeId = n.nodeId ?? '';
+    if (nodeId) this.requireNode(s, nodeId);
     const { earlier, versions, questions, earlierTexts: _counted, ...note } = n;
     const restored = { ...note, content: String(n.content ?? ''), nodeId, workspaceId: s.workspaceId };
     this.db.transaction(() => {
@@ -159,6 +175,8 @@ export const notesMethods = {
    * the OPEN ones go too (converted ones are knowledge now and always stay).
    */
   deleteNote(this: Repo, s: Scope, id: string, opts: { removeThoughts?: boolean } = {}): { keptThoughts: number; removedThoughts: number } {
+    const cur = this.getNote(s, id);
+    if (cur?.asThought && this.getThought(s, id)?.status === 'open') throw new RepoError('conflict', 'این رکورد اکنون فکر است. از فهرست فکرها تغییرش بده.');
     let removed = 0, kept = 0;
     this.db.transaction(() => {
       const mine = this.db.prepare('SELECT id, status FROM thoughts WHERE workspace_id = ? AND user_id = ? AND source_note_id = ?').all(s.workspaceId, s.userId, id) as Array<{ id: string; status: string }>;

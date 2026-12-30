@@ -7,7 +7,7 @@ import type { GeneratedDeliverable, UsedContextRef } from '../types';
 import type { BoundRequest } from './addDraft';
 import { withVersion } from './outputText';
 
-export interface OutputWords { id: string; wid: string; title: string; content: string; nodeId?: string; facets?: string[]; file?: string; /** the items that stood beside it in a «نشست» */ basis?: UsedContextRef[]; at: string }
+export interface OutputWords { id: string; wid: string; title: string; content: string; nodeId?: string; nodeIds?: string[]; facets?: string[]; file?: string; /** the items that stood beside it in a «نشست» */ basis?: UsedContextRef[]; at: string }
 export function outputFrom(w: OutputWords, bound?: BoundRequest, target?: GeneratedDeliverable): GeneratedDeliverable {
   const origin = bound?.packId ? { source: { kind: 'paste' as const, label: bound.packTitle ?? undefined, at: w.at }, sourcePackId: bound.packId }
     : w.file ? { source: { kind: 'file' as const, label: w.file, at: w.at } } : {};
@@ -17,8 +17,7 @@ export function outputFrom(w: OutputWords, bound?: BoundRequest, target?: Genera
   return {
     id: w.id, workspaceId: w.wid, workstreamId: spec ? bound!.packSpecId! : 'external', deliverableId: spec ? bound!.packDeliverableId! : w.id, title: w.title, content: w.content,
     executionMode: 'auto', usedContext: w.basis ?? bound?.usedContext ?? [],
-    // an answer belongs where its request was for (core/outputPlace.ts), unless she says a section
-    ...(w.nodeId || !bound?.packId ? { nodeIds: w.nodeId ? [w.nodeId] : [] } : {}),
+    nodeIds: w.nodeIds ?? (w.nodeId ? [w.nodeId] : []),
     ...(w.facets?.length ? { facets: w.facets } : {}), rebuildCount: 0, createdAt: w.at, ...origin,
   };
 }

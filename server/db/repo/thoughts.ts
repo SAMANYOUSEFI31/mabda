@@ -88,7 +88,7 @@ export const thoughtsMethods = {
     if (!input.text.trim()) throw new RepoError('invalid', 'متن فکر لازم است.');
     if (input.working && input.kind !== 'assumption') throw new RepoError('invalid', 'فقط روی یک فرض می‌شود «رویش کار می‌کنم» زد.');
     if (input.reviewBy !== undefined && !DATE.test(input.reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
-    this.requireNode(s, input.nodeId);
+    if (input.nodeId) this.requireNode(s, input.nodeId);
     if (input.sourceNoteId && !this.getNote(s, input.sourceNoteId)) throw new RepoError('not_found', 'یادداشت منبع پیدا نشد.');
     const at = input.at ?? now();
     const thought: Thought = {
@@ -126,12 +126,13 @@ export const thoughtsMethods = {
    *      thought: a row from before that rule (`imported`, no `asThought`), and the undo of a delete (`questions`).
    * A Thought whose line is gone stays OPEN (it is the user's) with `sourceState = 'line_deleted'`; it is never closed or erased in silence.
    */
-  syncNoteThoughts(this: Repo, s: Scope, note: Note, opts: { imported?: boolean; before?: string; questions?: Set<string> } = {}): void {
-    const { imported = false, before, questions } = opts;
+  syncNoteThoughts(this: Repo, s: Scope, note: Note, opts: { imported?: boolean; before?: string; questions?: Set<string>; convertedId?: string } = {}): void {
+    const { imported = false, before, questions, convertedId } = opts;
     const current = this.db.prepare('SELECT * FROM thoughts WHERE workspace_id = ? AND user_id = ? AND source_note_id = ? ORDER BY source_line,id').all(s.workspaceId, s.userId, note.id) as Array<Record<string, unknown>>;
     const anchored = current.filter((t) => t.source_line !== null).map((r) => rowToThought(r));
     const used = new Set<string>();
     const pairs = parseThinking(note.content).map((item, ordinal) => ({ item, ordinal, thought: undefined as Thought | undefined, edited: false }));
+    if (convertedId && pairs.length !== 1) throw new RepoError('invalid', 'این متن یک فکر نمی‌شود؛ خطی را که فکر است جدا علامت بزن.');
     for (const p of pairs) { // 1. exact
       const hit = anchored.find((t) => !used.has(t.id) && t.sourceLine === p.item.line && t.sourceLineKey === p.item.hash)
         ?? anchored.find((t) => !used.has(t.id) && t.sourceLineKey === p.item.hash);
@@ -165,7 +166,9 @@ export const thoughtsMethods = {
         // a line this save added has today's day: it never stood in the note before (decisions §۱۶۳)
         const addedNow = before !== undefined && edits.size > 0 && !edits.has(item.line) && !saysAlready(before, item.text);
         const made = this.insertThought(s, {
-          ...(imported && current.length === 0 ? { id: `imported_thought_${note.id}_${p.ordinal}` } : {}), nodeId: note.nodeId, kind: item.kind, text: item.text, sourceNoteId: note.id,
+          ...(convertedId ? { id: convertedId } : imported && current.length === 0 ? { id: `imported_thought_${note.id}_${p.ordinal}` } : {}),
+          nodeId: !convertedId && note.asThought === false && before !== undefined ? '' : note.nodeId,
+          kind: item.kind, text: item.text, sourceNoteId: note.id,
           sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, inferred: item.inferred,
           at: addedNow ? at : note.createdAt,
         });
@@ -243,7 +246,10 @@ export const thoughtsMethods = {
         // her labels, only when the caller names them (an old client does not, and must not clear them)
         ...(Array.isArray(opts?.facets) ? { facets: cleanFacets(opts.facets) ?? null } : {}),
       }, said.length ? said : { quiet: 'a cosmetic edit, or only its labels' });
-      if (moved) this.recordFollowsThoughts(s, cur.sourceNoteId);
+      if (moved) {
+        this.recordFollowsThoughts(s, cur.sourceNoteId);
+        if (cur.sourceNoteId !== cur.id) this.recordFollowsThoughts(s, cur.id);
+      }
     })();
     return { thought: this.getThought(s, id)!, revisions: this.listThoughtRevisions(s, id) };
   },
@@ -263,9 +269,9 @@ export const thoughtsMethods = {
   recordFollowsThoughts(this: Repo, s: Scope, noteId: string | undefined): void {
     const note = noteId ? this.getNote(s, noteId) : undefined;
     if (!note) return;
-    const mine = this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === note.id);
+    const mine = this.listThoughts(s, { includeResolved: true }).filter((t) => t.id === note.id || t.sourceNoteId === note.id);
     const [to, ...others] = [...new Set(mine.map((t) => t.nodeId))];
-    if (!to || others.length || to === note.nodeId || !keepsThoughtsOnly(note, mine)) return;
+    if (to === undefined || others.length || to === note.nodeId || !keepsThoughtsOnly(note, mine)) return;
     this.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(to, note.id, s.workspaceId, s.userId);
   },
 
@@ -289,7 +295,7 @@ export const thoughtsMethods = {
     if (!parents.length) throw new RepoError('invalid', 'فکر تازه باید دست‌کم یک فکر مبدأ داشته باشد.');
     const parentThoughts = parents.map((id) => this.getThought(s, id));
     if (parentThoughts.some((t) => !t)) throw new RepoError('not_found', 'یکی از فکرهای مبدأ پیدا نشد.');
-    this.requireNode(s, input.nodeId);
+    if (input.nodeId) this.requireNode(s, input.nodeId);
     return this.db.transaction(() => {
       const child = this.insertThought(s, { nodeId: input.nodeId, kind: input.kind, text: input.text });
       const at = now();
@@ -422,9 +428,10 @@ export const thoughtsMethods = {
     }
 
     // the whole note became this one thought: what it said before is this thought's past
+    const paired = this.hasPairedNote(s, thoughtId) ? this.getNote(s, thoughtId) : undefined;
     const row = thought.sourceNoteId ? this.getNote(s, thought.sourceNoteId) : undefined;
     const inRow = row ? this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === row.id) : [];
-    const noteTexts = row && inRow.length === 1 && keepsThoughtsOnly(row, inRow) ? this.listTextVersions(s, 'note', row.id) : [];
+    const noteTexts = paired ? this.listTextVersions(s, 'note', paired.id) : row && inRow.length === 1 && keepsThoughtsOnly(row, inRow) ? this.listTextVersions(s, 'note', row.id) : [];
 
     return {
       made,
@@ -468,7 +475,10 @@ export const thoughtsMethods = {
     return this.getThought(s, id)!;
   },
 
-  /** a closed thought open again: the undo of «کنار گذاشتن», and a proposal made from it that was refused (it is hers again) */
+  hasPairedNote(this: Repo, s: Scope, id: string): boolean {
+    return !!this.db.prepare("SELECT 1 FROM thought_events WHERE thought_id = ? AND event_kind = 'kept_as_note' AND after_value = ? AND workspace_id = ? AND user_id = ?").get(id, id, s.workspaceId, s.userId);
+  },
+
   /**
    * «نگه داشتن به‌عنوان یادداشت»: what she wrote as a thought was only text to keep (minutes, a message). Its words become a note of the
    * same section with the day she wrote them, and the thought closes saying so. Nothing is moved or erased: the thought keeps its row
@@ -481,20 +491,27 @@ export const thoughtsMethods = {
     const row = cur.sourceNoteId && !cur.sourceState && cur.sourceLine !== undefined ? this.getNote(s, cur.sourceNoteId) : undefined;
     if (!onlyWords(cur, row && cur.kind === 'open_decision' ? optionsOf(row.content, cur.sourceLine!, [], []).length : 0, this.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id))) throw new RepoError('invalid', 'این فکر گزینه، برچسب، وابستگی یا بازبینی دارد که در یادداشت جا ندارد.');
     return this.db.transaction(() => {
-      const note = this.createNote(s, cur.nodeId, cur.text, { asNote: true });
-      // a text that was a note before it was a thought has its «نسخه‌های قبلی» in the thought's row: the note has them too (§۱۱۷)
-      if (row) this.putTextVersionsBack(s, 'note', note.id, this.listTextVersions(s, 'note', row.id));
-      this.db.prepare('UPDATE notes SET created_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.createdAt, note.id, s.workspaceId, s.userId);
       const at = now();
-      changeThought(this.db, s, id, { status: 'resolved', resolvedObjectId: null, updatedAt: at }, { event: 'kept_as_note', before: 'open', after: note.id });
-      return { thought: this.getThought(s, id)!, note: this.getNote(s, note.id)! };
+      const paired = this.getNote(s, id);
+      if (paired && (!paired.asThought || (cur.sourceNoteId !== id && !this.hasPairedNote(s, id)))) throw new RepoError('conflict', 'این رکورد هم‌اکنون یادداشت است.');
+      if (paired) {
+        this.db.prepare('UPDATE notes SET content = ?, as_thought = 0, node_id = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.text, cur.nodeId, at, id, s.workspaceId, s.userId);
+      } else {
+        this.createNote(s, cur.nodeId, cur.text, { asNote: true, conversion: { id, createdAt: cur.createdAt } });
+        const inRow = row ? this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === row.id) : [];
+        if (row && inRow.length === 1 && keepsThoughtsOnly(row, inRow)) this.putTextVersionsBack(s, 'note', id, this.listTextVersions(s, 'note', row.id));
+      }
+      changeThought(this.db, s, id, { status: 'resolved', resolvedObjectId: null, updatedAt: at }, { event: 'kept_as_note', before: 'open', after: id });
+      return { thought: this.getThought(s, id)!, note: this.getNote(s, id)! };
     })();
   },
+  /** a closed thought open again; a paired note changes kind rather than leaving both active */
   reopenThought(this: Repo, s: Scope, id: string): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     if (cur.status === 'open') return cur;
     if (cur.refutedAt) throw new RepoError('invalid', 'این فرض بازبینی شده و بسته است.');
+    if (cur.closedAs?.how === 'note' && this.getNote(s, id)?.asThought === false && this.hasPairedNote(s, id)) return this.noteToThought(s, id).thought;
     const at = now();
     changeThought(this.db, s, id, { status: 'open', resolvedObjectId: null, updatedAt: at }, { event: 'reopened', before: 'resolved' });
     return this.getThought(s, id)!;
@@ -516,7 +533,7 @@ export const thoughtsMethods = {
     const item = parseThinking(content)[0];
     if (!item) throw new RepoError('invalid', 'متن این تصمیم خالی است.');
     this.assertRoom(s.userId, content.length * 2);
-    const nodeId = this.placeNode(s, cur.nodeId);
+    const nodeId = cur.nodeId;
     const at = now();
     const note: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: true, createdAt: at, updatedAt: at };
     this.db.transaction(() => {
@@ -542,11 +559,12 @@ export const thoughtsMethods = {
   moveThoughtToNode(this: Repo, s: Scope, id: string, nodeId: string): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
-    this.requireNode(s, nodeId);
+    if (nodeId) this.requireNode(s, nodeId);
     if (cur.nodeId === nodeId) return cur;
     const at = now();
     changeThought(this.db, s, id, { nodeId, updatedAt: at }, { event: 'moved', before: cur.nodeId, after: nodeId });
     this.recordFollowsThoughts(s, cur.sourceNoteId);
+    if (cur.sourceNoteId !== cur.id) this.recordFollowsThoughts(s, cur.id);
     return this.getThought(s, id)!;
   },
 

@@ -6,13 +6,14 @@
 import { StaleReasons } from './StaleReasons';
 import { StaleWords } from './StaleWords';
 import { Facts } from '../shared/Facts';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ACTS } from '../../core/itemActions';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import type { OutputPlace } from '../../core/outputPlace';
 import { labelOf } from '../../core/nodeTree';
-import { versionTexts } from '../../core/versionHistory';
+import { isActiveContext } from '../../core/contextStatus';
+import { dataApi } from '../../services/dataApi';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { Alert, Badge, Button, Icon, IconButton, cx, Markdown, TextBody, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
 import { PlanLine } from '../shared/AiNotices';
@@ -22,7 +23,6 @@ import { BlockView } from '../shared/BlockView';
 import { contextDraftFromBlock } from '../../core/blocks';
 import { copyText } from '../../services/clipboard';
 import { builtFromSentence } from '../../core/assumptions';
-import { kindWord } from '../../core/kinds';
 import { outputExcerpt, textFits, textMadeAt } from '../../core/outputText';
 
 interface ContextReplayCardProps {
@@ -94,10 +94,24 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   const [showRawContext, setShowRawContext] = useState(false);
   const [copied, setCopied] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const { id, workspaceId, usedContext, updatedAt } = deliverable;
+  const [replay, setReplay] = useState<{ key: string; versions?: Awaited<ReturnType<typeof dataApi.outputBasisVersions>>['versions'] }>();
+  const replayKey = JSON.stringify([workspaceId, id, updatedAt, usedContext, retry]);
+  const hasRefs = !!usedContext?.length;
+  useEffect(() => {
+    if (!traceOpen || !hasRefs) return;
+    let live = true;
+    void dataApi.outputBasisVersions(workspaceId, id).then(({ versions }) => {
+      if (live) setReplay({ key: replayKey, versions });
+    }).catch(() => { if (live) setReplay({ key: replayKey }); });
+    return () => { live = false; };
+  }, [id, replayKey, traceOpen, hasRefs, workspaceId]);
+  const versions = replay?.key === replayKey ? replay.versions : undefined;
   // exactly what was injected: id + the version the model saw; the object may have moved on since
   const usedObjects = (deliverable.usedContext || [])
     .map((ref) => ({ ref, obj: allContextObjects.find((c) => c.id === ref.id) }))
-    .filter((x): x is { ref: typeof x.ref; obj: ContextObject } => !!x.obj);
+    .filter((x): x is { ref: typeof x.ref; obj: ContextObject } => !!x.obj && isActiveContext(x.obj) && x.obj.status === 'Confirmed');
   // what was taken out of this text is linked to it too, but it was not made from that (§۱۱۶)
   const sources = usedObjects.filter((u) => !u.ref.takenAt).map((u) => u.obj);
   const taken = usedObjects.length - sources.length;
@@ -210,9 +224,9 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       <div className="flex flex-col gap-stack-sm">
         {/* §۷۶: an output on no truth is never told «قدیمی», so it says so (silence is not «به‌روز است»; gate 2) and offers
             the one explicit way to fix it: she names its truths (OutputBasisDialog). «بر پایهٔ ۰ حقیقت» over an empty disclosure said nothing */}
-        {usedObjects.length === 0 && !hasChecks ? (
+        {!hasRefs && !hasChecks ? (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-unlinked">
-            <span className="body-sm text-text-subtle">{deliverable.removedSources ? `${formatNumber(deliverable.removedSources)} منبعش حذف شده و به موردی وصل نیست؛ اگر موردی عوض شود خبرت نمی‌کند.` : 'به موردی وصل نیست؛ اگر موردی عوض شود خبرت نمی‌کند.'}</span>
+            <span className="body-sm text-text-subtle">{deliverable.removedSources ? 'تکیه‌گاه حذف شده است' : 'به موردی وصل نیست؛ اگر موردی عوض شود خبرت نمی‌کند.'}</span>
             {onLinkBasis && <Button variant="ghost" size="sm" iconStart="Link2" onClick={() => onLinkBasis(deliverable)}>وصل کردن</Button>}
           </div>
         ) : (
@@ -220,52 +234,49 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           <Button variant="ghost" size="sm" iconStart={traceOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={traceOpen} aria-controls={traceId} onClick={() => setTraceOpen((v) => !v)}>
             {hasChecks ? 'از چه ساخته شد و معیارها' : sources.length || !taken ? 'از چه ساخته شد' : 'به چه وصل است'}
           </Button>
-          {usedObjects.length > 0 && <span className="body-sm text-text-subtle">{[sources.length ? builtFromSentence(sources) : '', taken ? `${formatNumber(taken)} مورد از همین متن به مبنا رفت.` : ''].filter(Boolean).join(' ')}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>}
+          {usedObjects.length > 0 && <span className="body-sm text-text-subtle">{[sources.length ? builtFromSentence(sources) : '', taken ? `${formatNumber(taken)} مورد از همین متن به مبنا رفت.` : ''].filter(Boolean).join(' ')}</span>}
+          {!!deliverable.removedSources && <span className="body-sm text-text-subtle">تکیه‌گاه حذف شده است</span>}
         </div>
         )}
         {traceOpen && (
           <div id={traceId} className="flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg">
             <div className="flex flex-wrap gap-inline-sm">
-              {usedObjects.map(({ ref, obj: ctx }) => (
-                <Button
-                  key={`${ref.id}-${ref.version}`}
-                  variant="secondary"
-                  size="sm"
-                  className="h-auto min-h-touch-comfortable max-w-full flex-wrap whitespace-normal py-inset-xs text-start"
-                  title="دیدن و اصلاح این مورد"
-                  onClick={() => onOpenContextObject(ctx)}
-                >
-                  {ctx.title}
-                  <span className="caption ms-inline-xs text-text-subtle">
-                    ({ref.takenAt ? 'از همین متن، ' : ''}{ctx.assumption ? 'فرض' : kindWord(ctx.type)}، نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
-                  </span>
-                </Button>
-              ))}
+              {hasRefs && !versions && (replay?.key === replayKey
+                ? <Alert intent="danger" action={<Button variant="ghost" onClick={() => setRetry((n) => n + 1)}>دوباره</Button>}>نسخه‌های تکیه‌گاه خوانده نشدند.</Alert>
+                : <span role="status" className="body-sm text-text-subtle">در حال خواندن نسخه‌های تکیه‌گاه…</span>)}
+              {versions && usedContext.map((ref) => {
+                const saved = versions.find((v) => v.id === ref.id && v.version === ref.version);
+                const current = usedObjects.find((u) => u.obj.id === ref.id)?.obj;
+                const key = `${ref.id}-${ref.version}`;
+                if (!saved) return <span key={key} className="body-sm text-text-subtle">تکیه‌گاه در دسترس نیست</span>;
+                const description = `${saved.title}، نسخهٔ ${formatNumber(saved.version)}`;
+                return current?.version === ref.version
+                  ? <Button key={key} variant="secondary" size="sm" onClick={() => onOpenContextObject(current)}>{description}</Button>
+                  : <span key={key} className="body-sm text-text-default">{description}{!current && ' (تاریخی)'}</span>;
+              })}
             </div>
             {/* what changed since this output was built: the text of the version it saw next to the text now */}
             {usedObjects.filter(({ ref, obj }) => obj.version !== ref.version).map(({ ref, obj }) => {
-              const texts = versionTexts((changes ?? []).filter((c) => c.objectId === obj.id));
-              const then = texts.find((t) => t.version === ref.version);
-              const now = texts.find((t) => t.version === obj.version);
-              if (!then || !now || (then.content === now.content && then.title === now.title)) return null;
+              const then = versions?.find((t) => t.id === ref.id && t.version === ref.version);
+              if (!then || (then.content === obj.content && then.title === obj.title)) return null;
               return (
                 <div key={`${obj.id}-diff`} className="flex flex-col gap-stack-xs" data-testid="replay-diff">
                   <span className="label text-text-default">«{obj.title}» از نسخهٔ {formatNumber(ref.version)} به {formatNumber(obj.version)}</span>
-                  <BeforeAfter before={then.content} after={now.content} />
+                  <BeforeAfter before={then.content} after={obj.content} />
                 </div>
               );
             })}
-            <div>
+            {!!versions?.length && <div>
               <Button variant="ghost" size="sm" iconEnd={showRawContext ? 'ChevronUp' : 'ChevronDown'} aria-expanded={showRawContext} onClick={() => setShowRawContext(!showRawContext)}>
                 {showRawContext ? 'بستن ورودی‌ها' : 'باز کردن ورودی‌ها'}
               </Button>
-            </div>
-            {showRawContext && (
+            </div>}
+            {showRawContext && !!versions?.length && (
               <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-md">
-                {usedObjects.map(({ ref, obj: ctx }) => (
-                  <div key={`${ref.id}-${ref.version}`} className="rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-                    <span className="label mb-stack-xs block text-text-default">{ctx.title}</span>
-                    <TextBody text={ctx.content} className="body-sm text-text-subtle" />
+                {versions.map((saved) => (
+                  <div key={`${saved.id}-${saved.version}`} className="rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
+                    <span className="label mb-stack-xs block text-text-default">{saved.title}، نسخهٔ {formatNumber(saved.version)}</span>
+                    <TextBody text={saved.content} className="body-sm text-text-subtle" />
                   </div>
                 ))}
               </div>

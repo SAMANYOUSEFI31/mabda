@@ -8,7 +8,7 @@ import { saidText } from './said';
 import type { Said } from './said';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { isActiveContext } from './contextStatus';
-import { effectiveFor, inForce } from './effectiveContext';
+import { effectPlacesOf, effectiveFor, inForce } from './effectiveContext';
 import { governingRedLines } from './governingRedLines';
 import { labelOf } from './nodeTree';
 
@@ -25,9 +25,10 @@ function sectionsOf(o: ContextObject, objects: ContextObject[], nodes: TreeNode[
 }
 
 export function scopeEffect(nodes: TreeNode[], rels: ContextRelationship[], objects: ContextObject[], o: ContextObject, target: ScopeTarget, now: When): ScopeEffect {
-  const next: ContextObject = target.kind === 'global' ? { ...o, reach: 'global' } : { ...o, nodeId: target.nodeId, ...(o.reach === 'global' ? { reach: 'position' as const } : {}) };
+  const next: ContextObject = target.kind === 'global' ? { ...o, reach: 'global', effectNodeIds: effectPlacesOf(o) } : { ...o, reach: 'position', effectNodeIds: [target.nodeId] };
   const gained: string[] = [], lost: string[] = [];
-  const was = sectionsOf(o, objects, nodes, rels, now), will = sectionsOf(next, objects, nodes, rels, now);
+  const was = o.status === 'Proposed' ? new Set<string>() : sectionsOf(o, objects, nodes, rels, now);
+  const will = sectionsOf(next, objects, nodes, rels, now);
   for (const n of nodes) if (!was.has(n.id) && will.has(n.id)) gained.push(n.label); else if (was.has(n.id) && !will.has(n.id)) lost.push(n.label);
   const said: Said = !gained.length && !lost.length ? ['دامنهٔ اثر عوض نمی‌شود.'] : [
     ...(gained.length ? ['این بخش‌ها آن را می‌گیرند: ', { names: gained }, lost.length ? '. ' : '.'] : []),
@@ -46,7 +47,7 @@ export function scopeEffect(nodes: TreeNode[], rels: ContextRelationship[], obje
 export function itemsMoveEffect(items: ContextObject[], to: string, objects: ContextObject[], nodes: TreeNode[], rels: ContextRelationship[], now: When): { redLines: Said[]; reach: Said[] } {
   const going = items.filter((o) => o.nodeId !== to && !o.sample);
   const ids = new Set(going.map((o) => o.id));
-  const after = objects.map((o) => (ids.has(o.id) ? { ...o, nodeId: to } : o));
+  const after = objects.map((o) => (ids.has(o.id) ? { ...o, nodeId: to, effectNodeIds: effectPlacesOf(o) } : o));
   const one = items.length === 1;
   const begin = new Map<string, { line: ContextObject; on: string[] }>(), stop: typeof begin = new Map();
   const gains = new Map<string, { sections: string[]; of: string[] }>(), losses: typeof gains = new Map();
@@ -56,10 +57,10 @@ export function itemsMoveEffect(items: ContextObject[], to: string, objects: Con
     e.of.push(title); m.set(sections.join(), e);
   };
   for (const o of going) {
-    const next: ContextObject = { ...o, nodeId: to };
+    const next: ContextObject = { ...o, nodeId: to, effectNodeIds: effectPlacesOf(o) };
     if (o.type !== 'Constraint') {
-      const lines = (home: string, list: ContextObject[]) => new Map(governingRedLines([home, ...(o.alsoIn ?? []).filter((x) => x !== home)], list, nodes, rels, now, o.id).map((i) => [i.object.id, i.object]));
-      const was = lines(o.nodeId, objects), will = lines(to, after);
+      const lines = (item: ContextObject, list: ContextObject[]) => new Map(governingRedLines(effectPlacesOf(item), list, nodes, rels, now, o.id).map((i) => [i.object.id, i.object]));
+      const was = lines(o, objects), will = lines(next, after);
       const note = (m: typeof begin, line: ContextObject) => { const e = m.get(line.id) ?? { line, on: [] }; e.on.push(o.title); m.set(line.id, e); };
       for (const [id, l] of will) if (!was.has(id)) note(begin, l);
       for (const [id, l] of was) if (!will.has(id)) note(stop, l);

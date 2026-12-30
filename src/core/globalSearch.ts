@@ -133,6 +133,7 @@ export function buildSearchIndex(input: {
   const own = new Set(ownNotes(input.notes ?? [], input.thoughts ?? []).map((n) => n.id));
   const beside = new Map((input.notes ?? []).filter((n) => !own.has(n.id)).map((n) => [n.id, noteProse(n.content)]));
   for (const t of input.thoughts ?? []) {
+    if (t.status === 'resolved' && own.has(t.id)) continue;
     const more = (t.sourceNoteId && beside.get(t.sourceNoteId)) || '';
     // a mention is read as its name, as everywhere on the page: the sign is only how it was typed
     const title = clipWords(firstLine(t.text).replace(/@(?=«)/g, ''), 90);

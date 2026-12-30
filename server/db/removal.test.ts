@@ -84,7 +84,7 @@ test('permanent delete: after it, NO table holds any trace of the text — versi
   assert.equal((repo.getDeliverable(s, 'd_used') as { removedSources?: number }).removedSources, 1, 'the card says «۱ منبع حذف‌شده»');
   assert.deepEqual(repo.getDeliverable(s, 'd_used')?.stillRight?.map((k) => k.ids), [[other.id]], '«هنوز درست است» about another item stays');
   assert.equal(repo.getDeliverable(s, 'd_prev')?.previous, undefined, 'an earlier text that said it is gone');
-  assert.deepEqual(repo.getDeliverable(s, 'd_prevref')?.previous, { content: 'متن قبلی بی‌خطر', usedContext: [], createdAt: 't' }, 'one that only rested on it stays, without the pointer');
+  assert.deepEqual(repo.getDeliverable(s, 'd_prevref')?.previous, { content: 'متن قبلی بی‌خطر', usedContext: [], createdAt: 't', removedSources: 1 }, 'its own text and a content-free deletion marker stay, without the pointer');
   assert.ok(repo.getObject(s, other.id), 'nothing else was touched');
 });
 

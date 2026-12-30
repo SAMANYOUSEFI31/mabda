@@ -53,13 +53,18 @@ function validOverrides(objects: ContextObject[], nodes: TreeNode[], relations: 
 export function overrideProblem(by: ContextObject | undefined, target: ContextObject | undefined, nodes: TreeNode[]): string | undefined {
   if (!by || !target) return 'یکی از دو مورد پیدا نشد.';
   if (by.id === target.id) return 'یک مورد را نمی‌شود با خودش کنار گذاشت.';
-  if (by.nodeId === target.nodeId) return 'برای کنار گذاشتن، موردها باید در دو بخش متفاوت باشند.';
-  if (reachOf(target) !== 'global' && !ancestorIds(nodes, by.nodeId).includes(target.nodeId)) return 'چیزی را که کنار می‌گذاری باید در یکی از بخش‌های بالاتر باشد یا همه‌جا به کار برود.';
+  const branch = effectPlacesOf(by)[0];
+  if (!branch) return 'اول دامنهٔ اثر این مورد را مشخص کن.';
+  if (effectPlacesOf(target).includes(branch)) return 'برای کنار گذاشتن، موردها باید در دو بخش متفاوت باشند.';
+  if (reachOf(target) !== 'global' && !effectPlacesOf(target).some((p) => ancestorIds(nodes, branch).includes(p))) return 'چیزی را که کنار می‌گذاری باید در یکی از بخش‌های بالاتر باشد یا همه‌جا به کار برود.';
   return undefined;
 }
 
 /** every section an item stands in: its one home first, then «بخش‌های دیگر» (decisions §۸۷). Never a copy: the same id */
-export const placesOf = (o: Pick<ContextObject, 'nodeId' | 'alsoIn'>): string[] => [o.nodeId, ...(o.alsoIn ?? []).filter((x) => x !== o.nodeId)];
+export const placesOf = (o: Pick<ContextObject, 'nodeId' | 'alsoIn'>): string[] => [o.nodeId, ...(o.alsoIn ?? []).filter((x) => x !== o.nodeId)].filter(Boolean);
+export const effectPlacesOf = (o: Pick<ContextObject, 'nodeId' | 'alsoIn' | 'effectNodeIds'>): string[] => o.effectNodeIds ?? placesOf(o);
+export const proposalHasScope = (o: Pick<ContextObject, 'nodeId' | 'reach' | 'effectNodeIds'>): boolean =>
+  o.reach === 'global' || (o.effectNodeIds === undefined ? !!o.nodeId : o.reach === 'position' && o.effectNodeIds.length > 0);
 
 /**
  * Every live object that could touch `nodeId`, each with where it comes from. Items with origin overridden / expired are
@@ -68,15 +73,16 @@ export const placesOf = (o: Pick<ContextObject, 'nodeId' | 'alsoIn'>): string[] 
 export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number): EffectiveItem[] {
   const chain = ancestorIds(nodes, nodeId); // the node and its parents, nearest first
   const inChain = new Set(chain);
-  const overrides = validOverrides(objects, nodes, relations, now).filter((x) => inChain.has(x.by.nodeId)); // only overrides whose subtree contains this node
+  const overrides = validOverrides(objects, nodes, relations, now).filter((x) => inChain.has(effectPlacesOf(x.by)[0])); // only overrides whose subtree contains this node
   const killedBy = new Map<string, string>();
   for (const { by, target } of overrides) if (!killedBy.has(target.id)) killedBy.set(target.id, by.id);
   const rank = (i: EffectiveItem) => (i.origin === 'own' ? 0 : i.origin === 'inherited' ? 1 : i.origin === 'global' ? 2 : 3);
   const out: EffectiveItem[] = [];
   for (const o of objects) {
-    if (!isActiveContext(o)) continue;
+    if (!isActiveContext(o) || (o.status === 'Proposed' && (!o.nodeId || !proposalHasScope(o)))) continue;
     // «بخش‌های دیگر» (§۸۷): an item stands in each of its places; it reaches this node from the nearest one (one item, listed once)
-    const at = placesOf(o).filter((p) => inChain.has(p)).sort((x, y) => chain.indexOf(x) - chain.indexOf(y))[0];
+    const anchors = effectPlacesOf(o);
+    const at = chain.find((p) => anchors.includes(p));
     const here = at !== undefined;
     if (!here && reachOf(o) !== 'global') continue;
     const base: Origin = at === nodeId ? 'own' : here ? 'inherited' : 'global';
@@ -88,12 +94,12 @@ export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: Tr
   return out.sort((a, b) => rank(a) - rank(b) || chain.indexOf(a.fromNodeId) - chain.indexOf(b.fromNodeId) || a.object.createdAt.localeCompare(b.object.createdAt) || a.object.id.localeCompare(b.object.id));
 }
 
-export const inForce = (items: EffectiveItem[]): EffectiveItem[] => items.filter((i) => IN_FORCE.has(i.origin));
+export const inForce = (items: EffectiveItem[]): EffectiveItem[] => items.filter((i) => i.object.status === 'Confirmed' && IN_FORCE.has(i.origin));
 
 /** the exceptions in force on an item: who sets it aside, for that one's section and its sub-sections. An item that itself stands in the section stays */
 export const exceptionsOf = (o: ContextObject, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number): ContextObject[] =>
   relations.some((r) => r.type === 'overrides' && r.targetId === o.id)
-    ? validOverrides(objects, nodes, relations, now).filter((x) => x.target.id === o.id && !placesOf(o).includes(x.by.nodeId)).map((x) => x.by)
+    ? validOverrides(objects, nodes, relations, now).filter((x) => x.target.id === o.id && !effectPlacesOf(o).includes(effectPlacesOf(x.by)[0])).map((x) => x.by)
     : [];
 
 /** what `by` will set aside once it is approved: said while it waits, so the approval hides nothing (decisions §۱۲۸). When it takes the

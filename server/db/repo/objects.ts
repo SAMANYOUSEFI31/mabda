@@ -158,7 +158,12 @@ export const objectsMethods = {
     this.assertWorkspace(s);
     if (input.source?.kind === 'mcp') throw new RepoError('invalid', 'این نوع منشأ فقط برای خواندن داده‌های تاریخی پشتیبانی می‌شود.');
     noAssumption(input);
-    input = { ...input, nodeId: this.placeNode(s, input.nodeId) };
+    if (input.nodeId || input.status !== 'Proposed') input = { ...input, nodeId: this.placeNode(s, input.nodeId) };
+    else input = { ...input, nodeId: '', effectNodeIds: input.effectNodeIds ?? [] };
+    if (input.effectNodeIds !== undefined) {
+      for (const id of input.effectNodeIds) this.requireNode(s, id);
+      if (input.status !== 'Proposed' && !input.nodeId) throw new RepoError('invalid', 'بخش نگهداری را انتخاب کن.');
+    }
     if (!input.title.trim() && !input.source?.thoughtId) throw new RepoError('invalid', 'عنوان لازم است.');
     if (!CONTEXT_TYPES.includes(input.type)) throw new RepoError('invalid', 'نوع باید واقعیت، مشاهده، تصمیم، اصل یا خط قرمز باشد؛ خروجی‌ها در مبنا نیستند.');
     if (!input.provenance) throw new RepoError('invalid', 'هیچ Objectی بدون منبع (provenance) ذخیره نمی‌شود.');
@@ -193,7 +198,7 @@ export const objectsMethods = {
     if (input.provenance === 'User Input' && input.source?.noteId && isSampleNote(this.getNote(s, input.source.noteId))) input = { ...input, provenance: 'Sample' };
     if (this.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
     const t = now();
-    const o: ContextObject = { id: input.id ?? newId('ctx'), workspaceId: s.workspaceId, type: input.type, ...readStatus(input.status ?? 'Confirmed'), provenance: input.provenance, title: input.title.trim(), content: input.content, nodeId: input.nodeId, version: 1, ...(input.source ? { source: input.source } : {}), ...(input.slotKey?.trim() ? { slotKey: input.slotKey.trim() } : {}), ...scopeFields(input), ...observedFields(input, t), ...thinkingFields(input), ...(cleanFacets(input.facets) ? { facets: cleanFacets(input.facets) } : {}), ...(canHaveExamples({ type: input.type, reach: scopeFields(input).reach }) && cleanExamples(input.examples) ? { examples: cleanExamples(input.examples) } : {}), createdAt: t, updatedAt: t };
+    const o: ContextObject = { id: input.id ?? newId('ctx'), workspaceId: s.workspaceId, type: input.type, ...readStatus(input.status ?? 'Confirmed'), provenance: input.provenance, title: input.title.trim(), content: input.content, nodeId: input.nodeId, version: 1, ...(input.source ? { source: input.source } : {}), ...(input.slotKey?.trim() ? { slotKey: input.slotKey.trim() } : {}), ...scopeFields(input), ...(input.effectNodeIds !== undefined ? { effectNodeIds: [...new Set(input.effectNodeIds)] } : {}), ...observedFields(input, t), ...thinkingFields(input), ...(cleanFacets(input.facets) ? { facets: cleanFacets(input.facets) } : {}), ...(canHaveExamples({ type: input.type, reach: scopeFields(input).reach }) && cleanExamples(input.examples) ? { examples: cleanExamples(input.examples) } : {}), createdAt: t, updatedAt: t };
     this.db.transaction(() => {
       this.insertObject(s, o);
       this.recordChange(s, { objectId: o.id, fromVersion: 0, toVersion: 1, kind: o.provenance === 'Imported' ? 'imported' : 'created', meta, after: { type: o.type, title: o.title, nodeId: o.nodeId, status: storedStatus(o) }, source: o.source });
@@ -241,7 +246,7 @@ export const objectsMethods = {
   },
 
   /** Edit in place. title / content / type changes bump `version`; status or node moves do not. */
-  updateObject(this: Repo, s: Scope, id: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'provenance' | 'slotKey'>> & { status?: ContextState; reach?: unknown; validUntil?: unknown; observedOn?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown; facets?: unknown; alsoIn?: unknown; examples?: unknown; /** keep a change of the text as a DRAFT (only for Confirmed knowledge); the approved text stays the truth */ asDraft?: boolean }, meta?: ChangeMeta): { object: ContextObject; impact: ImpactResult } {
+  updateObject(this: Repo, s: Scope, id: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'provenance' | 'slotKey' | 'effectNodeIds'>> & { status?: ContextState; reach?: unknown; validUntil?: unknown; observedOn?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown; facets?: unknown; alsoIn?: unknown; examples?: unknown; /** keep a change of the text as a DRAFT (only for Confirmed knowledge); the approved text stays the truth */ asDraft?: boolean }, meta?: ChangeMeta): { object: ContextObject; impact: ImpactResult } {
     const cur = this.getObjectAny(s, id); // an example can be edited: writing over it makes it the user's own
     if (!cur) throw new RepoError('not_found', 'Context پیدا نشد.');
     noAssumption(patch);
@@ -262,6 +267,8 @@ export const objectsMethods = {
     // direct replace). On an item that is not a truth now the draft is only kept (`heldDraft`, §۱۴۱): no write there ends it unseen
     const endsDraft = !!cur.draft && ('content' in patch || 'title' in patch || 'examples' in patch);
     if (patch.nodeId) this.requireNode(s, patch.nodeId);
+    if (patch.nodeId === '' && (patch.status ?? cur.status) !== 'Proposed' && cur.nodeId) throw new RepoError('invalid', 'بخش نگهداری لازم است.');
+    if (patch.effectNodeIds !== undefined) for (const nodeId of patch.effectNodeIds) this.requireNode(s, nodeId);
     if (patch.type && !CONTEXT_TYPES.includes(patch.type)) throw new RepoError('invalid', 'نوع باید واقعیت، مشاهده، تصمیم، اصل یا خط قرمز باشد.');
     const { value, impact } = this.withImpact(s, () => this.db.transaction(() => {
       if (endsDraft) this.setDraft(s, id, null);
@@ -273,6 +280,7 @@ export const objectsMethods = {
       const sc = scopeFields('reach' in patch ? patch : cur), sd = scopeFields('validUntil' in patch ? patch : cur);
       if (sc.reach) next.reach = sc.reach;
       if (sd.validUntil) next.validUntil = sd.validUntil;
+      if (patch.effectNodeIds !== undefined) next.effectNodeIds = [...new Set(patch.effectNodeIds)];
       // an Observation's day: only when the patch mentions it; kept across edits; dropped when it stops being an Observation
       delete next.observedOn;
       Object.assign(next, observedFields({ type: next.type, observedOn: 'observedOn' in patch ? patch.observedOn : cur.observedOn }, now()));
@@ -300,15 +308,15 @@ export const objectsMethods = {
       next.provenance = patch.provenance === 'Sample' || cur.provenance === 'Sample' ? cur.provenance : next.provenance;
       if (cur.provenance === 'Sample' && (next.title !== cur.title || next.content !== cur.content)) next.provenance = 'User Input';
       else if (cur.sample && this.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
-      const contentChanged = (!!next.assumption !== !!cur.assumption) || recordSays(next.record) !== recordSays(cur.record) || next.title !== cur.title || next.content !== cur.content || next.type !== cur.type || JSON.stringify(next.examples ?? null) !== JSON.stringify(cur.examples ?? null) || next.reach !== cur.reach || next.validUntil !== cur.validUntil || next.observedOn !== cur.observedOn;
+      const contentChanged = (!!next.assumption !== !!cur.assumption) || recordSays(next.record) !== recordSays(cur.record) || next.title !== cur.title || next.content !== cur.content || next.type !== cur.type || JSON.stringify(next.examples ?? null) !== JSON.stringify(cur.examples ?? null) || next.reach !== cur.reach || JSON.stringify(next.effectNodeIds) !== JSON.stringify(cur.effectNodeIds) || next.validUntil !== cur.validUntil || next.observedOn !== cur.observedOn;
       if (contentChanged) next.version = cur.version + 1;
       // one record for a status transition, one for everything else that changed (edit / move / slot) — never silent
       const st = storedStatus(cur) !== storedStatus(next) ? { before: { status: storedStatus(cur) }, after: { status: storedStatus(next) } } : undefined;
-      const rest = diffFields(cur, next, ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'reach', 'validUntil', 'observedOn', 'assumption', 'reviewBy', 'record', 'facets', 'alsoIn', 'examples']);
+      const rest = diffFields(cur, next, ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'reach', 'effectNodeIds', 'validUntil', 'observedOn', 'assumption', 'reviewBy', 'record', 'facets', 'alsoIn', 'examples']);
       // a reason belongs to an edit of CONFIRMED knowledge; a suggestion carries none (src/core/versionHistory.ts)
       changeObject(this, s, id, {
         type: next.type, status: storedStatus(next), provenance: next.provenance, title: next.title, content: next.content, nodeId: next.nodeId, version: next.version, updatedAt: next.updatedAt,
-        slotKey: next.slotKey, reach: next.reach, validUntil: next.validUntil, assumption: next.assumption, reviewBy: next.reviewBy, record: next.record, facets: next.facets, sample: next.sample, examples: next.examples, observedOn: next.observedOn, alsoIn: next.alsoIn,
+        slotKey: next.slotKey, reach: next.reach, effectNodeIds: next.effectNodeIds, validUntil: next.validUntil, assumption: next.assumption, reviewBy: next.reviewBy, record: next.record, facets: next.facets, sample: next.sample, examples: next.examples, observedOn: next.observedOn, alsoIn: next.alsoIn,
       }, st || rest ? [
         ...(st ? [{ fromVersion: cur.version, toVersion: cur.version, kind: statusChangeKind(storedStatus(cur), storedStatus(next)), meta, before: st.before, after: st.after }] : []),
         ...(rest ? [{ fromVersion: cur.version, toVersion: next.version, kind: meta?.kind ?? 'edited', meta: reasonAllowed(cur.status) ? meta : { ...meta, reason: undefined }, before: rest.before, after: rest.after }] : []),

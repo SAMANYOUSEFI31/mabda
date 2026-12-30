@@ -20,7 +20,8 @@ import { openDecisionNodes } from '../../core/openDecisions';
 import { ReviewEvidence } from './ReviewEvidence';
 import { logUi } from '../../services/activity';
 import type { ReviewNeed } from '../../core/decisionGraph';
-import { exceptionsOf, placesOf, reachOf } from '../../core/effectiveContext';
+import { effectPlacesOf, exceptionsOf, placesOf, proposalHasScope, reachOf } from '../../core/effectiveContext';
+import { ProposalApproval } from './ProposalApproval';
 import { DELETED_SECTION, ancestorIds, defaultNodeId , labelOf } from '../../core/nodeTree';
 import { itemsMoveEffect, scopeEffect } from '../../core/scopeMove';
 import { indirectReach, redundantLinks } from '../../core/dependencyReduction';
@@ -64,7 +65,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { useOwnClose, thinkingLabel, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { useOwnClose, thinkingLabel, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { REACH_WORD, KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -150,7 +151,7 @@ interface ContextDetailModalProps {
   onOpenAssets?: () => void;
   onOpenRelated?: (o: ContextObject) => void;
   /** one targeted edit with a reason (a Change) — «بردن به بالا» */
-  onPatchObject?: (id: string, patch: { nodeId?: string; reach?: 'global' | 'position'; reason: string }) => Promise<unknown>;
+  onPatchObject?: (id: string, patch: { reach: 'global' | 'position'; effectNodeIds?: string[]; reason: string; expectedUpdatedAt: string }) => Promise<unknown>;
   /** «جایی به کار نرود…»: the item is set aside for one section, in that section's own list (decisions §۱۲۸) */
   onSetAside?: (object: ContextObject, nodeId: string) => void;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
@@ -208,10 +209,6 @@ export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => 
  * still offers is the one that has no other door: turning a proposal into truth (docs/decisions §۱). Where it came from
  * («منبع») is a record, shown on the card, never an input.
  */
-const PROPOSAL_STATUS_OPTIONS = [
-  { value: 'Proposed', label: 'پیشنهاد (هنوز وارد خروجی‌ها نمی‌شود)' },
-  { value: 'Confirmed', label: 'در مبنا (تأییدش می‌کنم)' },
-];
 /** what is SETTLED (docs/current/product/product-scope.md → «هویت بخش‌ها»): what is, and what she has set. «فرض» is not settled, so it is not a kind
  *  of truth; it lives in «فکر» (decisions §۵۸), and the form offers the way there instead of a fourth kind */
 const KIND_CHIPS: Array<{ id: ContextType; label: string }> = KIND_ORDER.map((id) => ({ id, label: kindWord(id) }));
@@ -318,8 +315,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [kindOpen, setKindOpen] = useState(!!object && !object.id && (kindUnsaid(object.source) || (asked?.kind === 'question' && !object.content)));
   const [kindError, setKindError] = useState(false);
   const setType = (t: ContextType) => { setTypeOf(t); setKindOpen(false); setKindError(false); };
-  const [status, setStatus] = useState<ContextStatus>(object?.status || 'Confirmed');
-  const [nodeId, setNodeId] = useState(object?.nodeId || draft?.nodeId || defaultNodeIdProp || defaultNodeId(nodes));
+  const captured = !!draft && !object?.id;
+  const status: ContextStatus = object?.status ?? (captured ? 'Proposed' : 'Confirmed');
+  const [nodeId, setNodeId] = useState(object?.nodeId ?? draft?.nodeId ?? defaultNodeIdProp ?? defaultNodeId(nodes));
   const [nodePickerOpen, setNodePickerOpen] = useState(false);
   const nodePickerBtn = useRef<HTMLButtonElement>(null);
   const [provenance] = useState<ContextProvenance>(
@@ -346,6 +344,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [monitor, setMonitor] = useState<MonitorDraft>(() => monitorDraftOf(currentMonitor ?? linkable.find((m) => m.id === linkMetricId), currentMonitor ? '' : linkable.some((m) => m.id === linkMetricId) ? linkMetricId! : ''));
   const canMonitor = type === 'Fact' && !kindOpen;
   const [promote, setPromote] = useState<null | { to: string; reason: string }>(null);
+  const [approval, setApproval] = useState<{ replaces?: string } | null>(null);
   const currentDeps = object && isEditing ? relationships.filter((r) => r.type === 'depends_on' && r.sourceId === object.id).map((r) => r.targetId) : [];
   const [deps, setDeps] = useState<string[]>(currentDeps);
   const currentEffects = object && isEditing ? affectedBy(object.id, relationships) : [];
@@ -364,7 +363,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const dependents = isEditing && object ? dependentsOf(object.id, relationships, allObjects) : [];
   const around = useMemo(() => (isEditing && object ? aroundOf({ objectId: object.id, objects: allObjects, relationships, nodes, thoughts, notes, deliverables }) : undefined), [isEditing, object, allObjects, relationships, nodes, thoughts, notes, deliverables]);
   const influence = useMemo(() => (isEditing && object ? influenceOf(object.id, allObjects, nodes, relationships, deliverables, nowDate()) : undefined), [isEditing, object, allObjects, nodes, relationships, deliverables]);
-  const parentNodeId = object ? nodes.find((n) => n.id === object.nodeId)?.parentId : undefined;
   const ways = useAddWays({ wid: workspaceId, draft: draft ?? NO_DRAFT, text: content, onText: (f) => { if (draft) changeDraft(workspaceId, draft.id, (d) => ({ ...d, text: f(d.text) })); }, nodes, deliverables, busy: saving, onLeave: onClose, onSaveInPieces });
   const [changes, setChanges] = useState<ContextChange[]>([]);
   const [editReason, setEditReason] = useState('');
@@ -430,7 +428,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const canAside = !!object?.id && !!onSetAside && object.status === 'Confirmed' && asideBlocked.size < nodes.length;
   const [asideOpen, setAsideOpen] = useState(false);
   const asideBtn = useRef<HTMLButtonElement>(null);
-  const reachShown = hasReachChoice(type) || setAsideIn.length > 0;
+  const reachShown = !captured && (isEditing || hasReachChoice(type) || setAsideIn.length > 0);
   const asideControl = canAside && (
     <div>
       <Button ref={asideBtn} type="button" size="sm" variant="ghost" iconStart="Minus" aria-haspopup="dialog" aria-expanded={asideOpen} onClick={() => setAsideOpen((o) => !o)}>به کار نرفتن در یک بخش…</Button>
@@ -458,7 +456,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     // everything the form says beyond the text (reach, dates, dimensions, examples, the decision's record): an edit and a
     // replacement carry the same fields, so what she changed while replacing is in the new version too (before, only the text was)
     const extras: Partial<ContextDraft> = {
-      ...(hasReachChoice(type) ? { reach } : object?.reach ? { reach: object.reach } : {}),
+      ...(!isEditing && !captured && hasReachChoice(type) ? { reach } : object?.reach ? { reach: object.reach } : {}),
+      ...(captured ? { effectNodeIds: [] } : object?.effectNodeIds !== undefined ? { effectNodeIds: object.effectNodeIds } : {}),
       ...(validUntil && type !== 'Observation' ? { validUntil } : {}),
       ...(type === 'Observation' ? { observedOn } : {}),
       ...(labels.final().length ? { facets: labels.final() } : {}),
@@ -505,7 +504,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     ).then((r) => { setSaving(false); if (!r.ok) setSaveFailed(true); });
   };
 
-  const addLabel = 'افزودن به مبنا';
+  const addLabel = captured ? 'ذخیرهٔ پیشنهاد' : 'افزودن به مبنا';
   const title_ = isEditing
     ? `ویرایش ${kindWord(type)}`
     : switchable ? 'افزودن' : addLabel;
@@ -531,7 +530,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       title={title_}
       // one line, only where the switch «فکر · حقیقت» is shown: the two names alone do not say the one difference that matters,
       // which of them outputs are built from (content.md rule 13, a concept at first encounter; bench B8)
-      description={switchable ? 'آنچه قطعی است؛ خروجی‌ها از همین ساخته می‌شوند.' : undefined}
+      description={captured ? 'تا خودت تأیید نکنی، این پیشنهاد در مبنا به کار نمی‌رود.' : switchable ? 'آنچه قطعی است؛ خروجی‌ها از همین ساخته می‌شوند.' : undefined}
       footer={
         isEditing && tab !== 'edit' ? (
           // nothing to save on «نسخه‌ها» or «اطراف»: one way out, no save button
@@ -554,7 +553,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {!isEditing && (
               // where it goes and «باز بماند» sit by the button they change, in the same place in every kind of «افزودن» (§۱۸۹)
               <div className="mb-dialog__foot-row flex flex-wrap items-center justify-between gap-inline-sm">
-                <AddPlace nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); change({ nodeId: v, nodePicked: true }); }} onCreate={onCreateSection} />
+                <AddPlace nodes={nodes} value={nodeId} none={captured ? 'بی‌بخش' : undefined} onChange={(v) => { setNodeId(v); change({ nodeId: v, nodePicked: true }); }} onCreate={onCreateSection} />
                 {draft && onAgain && <span className="flex flex-wrap items-center gap-inline-sm"><span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} /></span>}
               </div>
             )}
@@ -657,7 +656,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 {replaces && <BeforeAfter before={replaces.content} after={object.content} />}
                 <WaitingAside item={object} replaces={replaces ?? undefined} objects={allObjects} nodes={nodes} relationships={relationships ?? []} />
                 <div className="flex flex-wrap gap-inline-sm">
-                  <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async (close) => { if (await (replaces ? onDecideProposal.replace(object, replaces.id) : onDecideProposal.accept(object))) close(); })}>{replaces ? 'جایگزینی' : 'تأیید'}</Button>
+                  <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={() => setApproval({ replaces: replaces?.id })}>{replaces ? 'جایگزینی' : 'تأیید'}</Button>
+                  {approval && <ProposalApproval proposal={object} nodes={nodes} replace={!!approval.replaces} onClose={() => setApproval(null)}
+                    onApprove={async (next) => {
+                      const close = ownClose();
+                      const ok = await (approval.replaces ? onDecideProposal.replace(next, approval.replaces) : onDecideProposal.accept(next));
+                      if (ok) close();
+                      return !!ok;
+                    }} />}
                   <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async (close) => { if (await onDecideProposal.reject(object)) close(); })}>رد کردن</Button>
                 </div>
               </div>
@@ -755,8 +761,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             said beside its section, never only inside «جزئیات بیشتر» */}
         {reachShown && (
           <div className="flex flex-col gap-stack-xs">
-            {hasReachChoice(type) && <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: REACH_WORD.global }, { id: 'position', label: alsoIn.some((x) => x !== nodeId) ? 'بخش‌های خودش و زیربخش‌ها' : REACH_WORD.position }]} />}
-            <p className="body-sm text-text-default" data-testid="reach-sentence"><SaidText said={reachSaid({ nodeId, type, reach: hasReachChoice(type) ? reach : object?.reach, alsoIn: alsoIn.filter((x) => x !== nodeId) }, nodes, setAsideIn.map((b) => b.nodeId))} /></p>
+            {!isEditing && hasReachChoice(type) && <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: REACH_WORD.global }, { id: 'position', label: REACH_WORD.position }]} />}
+            <p className="body-sm text-text-default" data-testid="reach-sentence">{object?.status === 'Proposed' && !proposalHasScope(object) ? 'هنوز نگفتی کجا اعمال شود.' : <SaidText said={reachSaid(isEditing && object ? object : { nodeId, type, reach: hasReachChoice(type) ? reach : object?.reach }, nodes, setAsideIn.map((b) => effectPlacesOf(b)[0] ?? b.nodeId))} />}</p>
             {asideControl}
           </div>
         )}
@@ -823,7 +829,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         </div>
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
-            {object?.status === 'Proposed' && <Select label="وضعیت" value={status} onChange={(e) => setStatus(e.target.value as ContextStatus)} options={PROPOSAL_STATUS_OPTIONS} />}
         {canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) && (
           <div className="flex flex-col gap-stack-sm" role="group" aria-label="مثال‌ها" data-testid="redline-examples">
             {examples.map((ex, i) => (
@@ -849,7 +854,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 these sections (their red lines, a request for them) reaches it. Picking a section adds it; × takes it off */}
             <NodePickerField label="بخش‌های دیگر (اختیاری)" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set([nodeId, ...alsoIn])} disabledReason="همین حالا این‌جاست" onChange={(v) => { if (v && v !== nodeId) setAlsoIn((l) => (l.includes(v) || l.length >= 8 ? l : [...l, v])); }} />
             {alsoIn.filter((x) => x !== nodeId).length > 0 && <div className="flex flex-wrap gap-inline-xs">{alsoIn.filter((x) => x !== nodeId).map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, 'بخشی که دیگر نیست')}`} onClick={() => setAlsoIn((l) => l.filter((y) => y !== x))}>{labelOf(nodes, x, 'بخشی که دیگر نیست')}</Button>)}</div>}
-            <p className="body-sm text-text-subtle">همین مورد، بی رونوشت، در این بخش‌ها هم دیده می‌شود و خط قرمزهای آن‌جا به آن می‌رسد.</p>
+            <p className="body-sm text-text-subtle">همین مورد، بی رونوشت، در این بخش‌ها هم دیده می‌شود. جایی که اعمال می‌شود عوض نمی‌شود.</p>
           </div>
         )}
         <LabelField value={labels} />
@@ -862,21 +867,20 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {isEditing && object && onPatchObject && (
           <div className="flex flex-col gap-stack-xs">
-            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: parentNodeId ?? 'global', reason: '' }))}>جابه‌جایی</Button></div>
+            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: '', reason: '' }))}>کجا اعمال شود؟</Button></div>
             {!reachShown && asideControl}
             {promote && (() => {
-              const eff = scopeEffect(nodes, relationships ?? [], allObjects, object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, nowDate());
-              const unchanged = promote.to === 'global' ? object.reach === 'global' : promote.to === object.nodeId && object.reach !== 'global';
+              const eff = promote.to ? scopeEffect(nodes, relationships ?? [], allObjects, object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, nowDate()) : undefined;
+              const anchors = effectPlacesOf(object);
+              const unchanged = promote.to === 'global' ? reachOf(object) === 'global' : reachOf(object) === 'position' && anchors.length === 1 && promote.to === anchors[0];
               // a reason is asked only when the REACH changes (to or from «همه‌جا»); a plain move to another branch is tidying, like «در: …» above
-              const reachChanges = promote.to === 'global' || object.reach === 'global';
+              const reachChanges = promote.to === 'global' || reachOf(object) === 'global';
               return (
                 <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کجا به کار برود">
-                  <NodePickerField label="این مورد مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
-                  <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : <SaidText said={eff.said} />}</p>
-                  {/* the sections are said just above; here only the red lines the move brings or leaves */}
-                  {promote.to !== 'global' && !unchanged && <MoveEffectNote said={itemsMoveEffect([object], promote.to, allObjects, nodes, relationships ?? [], nowDate()).redLines} />}
+                  <NodePickerField label="از این پس کجا اعمال شود؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'کل فضا' }]} hint="با انتخاب یک بخش، این مورد در آن بخش و زیربخش‌هایش به کار می‌رود." />
+                  {eff && <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect"><SaidText said={eff.said} /></p>}
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
-                  <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async (close) => { if (await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() })) close(); })}>انتقال</Button></div>
+                  <div><Button type="button" size="sm" variant="secondary" disabled={!eff || unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async (close) => { if (await onPatchObject(object.id, { reach: promote.to === 'global' ? 'global' : 'position', ...(promote.to === 'global' ? {} : { effectNodeIds: [promote.to] }), reason: promote.reason.trim(), expectedUpdatedAt: object.updatedAt })) close(); })}>ثبت تغییر</Button></div>
                 </div>
               );
             })()}

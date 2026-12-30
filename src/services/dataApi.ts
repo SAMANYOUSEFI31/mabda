@@ -297,6 +297,7 @@ export const dataApi = {
   restoreDeliverable: (id: string, did: string) => ask('POST /workspaces/:wid/deliverables/:id/restore', { wid: id, id: did }),
   /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */
   textVersions: (id: string, kind: TextOwner, ownerId: string) => ask('GET /workspaces/:wid/versions/:kind/:id', { wid: id, kind, id: ownerId }),
+  outputBasisVersions: (wid: string, id: string) => ask('GET /workspaces/:wid/deliverables/:id/basis-versions', { wid, id }),
   clearTextVersions: (id: string, kind: TextOwner, ownerId: string) => ask('DELETE /workspaces/:wid/versions/:kind/:id', { wid: id, kind, id: ownerId }),
   putTextVersionsBack: (id: string, kind: TextOwner, ownerId: string, versions: TextVersion[]) => ask('POST /workspaces/:wid/versions/:kind/:id', { wid: id, kind, id: ownerId }, { versions }),
   deleteDeliverable: (id: string, did: string) => ask('DELETE /workspaces/:wid/deliverables/:id', { wid: id, id: did }),
@@ -367,7 +368,7 @@ export const dataApi = {
   setThoughtDependencies: (id: string, thoughtId: string, dependsOn: string[], expectedDependsOn?: string[]) => ask('PUT /workspaces/:wid/thoughts/:id/dependencies', { wid: id, id: thoughtId }, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
   anchorDecisionNote: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/decision-note', { wid: id, id: thoughtId }),
   noteToThought: (id: string, noteId: string) => ask('POST /workspaces/:wid/notes/:id/to-thought', { wid: id, id: noteId }),
-  undoNoteToThought: (id: string, was: Note, thoughtId: string) => ask('POST /workspaces/:wid/notes/:id/to-thought/undo', { wid: id, id: was.id }, { note: was, thoughtId }),
+  undoNoteToThought: (id: string, was: Note, thoughtId: string, convertedAt?: string) => ask('POST /workspaces/:wid/notes/:id/to-thought/undo', { wid: id, id: was.id }, { note: was, thoughtId, convertedAt }),
   keepThoughtAsNote: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/keep-as-note', { wid: id, id: thoughtId }),
   setAsideThought: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/set-aside', { wid: id, id: thoughtId }),
   reopenThought: (id: string, thoughtId: string) => ask('POST /workspaces/:wid/thoughts/:id/reopen', { wid: id, id: thoughtId }),
