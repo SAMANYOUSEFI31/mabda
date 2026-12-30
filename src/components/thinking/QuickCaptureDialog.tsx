@@ -8,7 +8,6 @@ import type { ContextObject, GeneratedDeliverable, Thought, TreeNode } from '../
 import { Button, Checkbox, Dialog, useOwnClose } from '../../ui';
 import { ThoughtKindPicker } from './ThoughtKindPicker';
 import { composeThought, guessThoughtKind } from '../../core/thoughts';
-import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { THOUGHT_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import { defaultNodeId } from '../../core/nodeTree';
 import { findExactDuplicate } from '../../core/quickCapture';
@@ -70,19 +69,15 @@ function useSlot(slot: 'place' | 'duplicate', text: string, node: string, enable
  * (SplitReviewDialog), only when she asks (§۱۸۵). Enter: new line · Ctrl/⌘+Enter: save.
  */
 export const QuickCaptureDialog: React.FC<Props> = ({ wid, draft, scoped, resumed, onClose, onDrop, nodes, objects, thoughts, deliverables, onCreateSection, continuous, onContinuousChange, onSaveNote, onSave, onSaveInPieces }) => {
-  const { text, nodeId: node } = draft, note = draft.kind === 'note', open = true;
+  const { text, nodeId: node, thoughtKind } = draft, note = draft.kind === 'note', open = true;
   const set = (patch: Partial<AddDraft>) => changeDraft(wid, draft.id, patch);
   const write = (t: string | ((now: string) => string)) => changeDraft(wid, draft.id, (d) => ({ ...d, text: typeof t === 'function' ? t(d.text) : t }));
   const onNodeChange = (nodeId: string) => set({ nodeId, nodePicked: true });
-  // the kind is read from the text only where it is provable (؟ → سؤال), otherwise none (§۸۴), and SHOWN: she sees it and can change it.
-  // One she chose herself stays with the draft
-  const [kind, setKind] = useState<ThinkingKind | null>(draft.thoughtKind ?? null);
-  const kindTouched = draft.thoughtKind !== undefined;
-  // «فرض: …» at the start says the kind by typing (typedKind.ts); it wins over the «؟» guess, and her own tap wins over both
   const typed = thoughtLabel(text);
   const truthTyped = typed ? null : truthLabel(text);
-  useEffect(() => { if (!kindTouched) setKind(typed?.label.kind ?? (canBeSeveral(text) ? null : guessThoughtKind(text))); }, [text, kindTouched]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!text.trim() && draft.thoughtKind !== undefined) changeDraft(wid, draft.id, { thoughtKind: undefined }); }, [text, draft.thoughtKind, wid, draft.id]);
+  // Only an untouched draft reads the kind from the text; null is her explicit choice of no kind.
+  const kindTouched = thoughtKind !== undefined;
+  const kind = kindTouched ? thoughtKind : (typed?.label.kind ?? (canBeSeveral(text) ? null : guessThoughtKind(text)));
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(0);
   const savedText = useAddCount({ wid }, saved);
@@ -184,9 +179,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, draft, scoped, resume
             {/* the kind is optional (§۸۴): toggle chips, none on = a thought with no kind (ThoughtKindPicker) */}
             <ThoughtKindPicker value={kind} onChange={(v) => {
               // a label she typed follows her tap («فرض:» → «سؤال:», or gone when she clears it): the box and the chips never say two
-              // kinds. The label now says the kind, so it stays «read from the text» (typedKind.ts relabel)
-              if (typed || truthTyped) { write(relabel(text, v ? THOUGHT_WORD[v] : null)); setKind(v); return; }
-              setKind(v); set({ thoughtKind: v });
+              // kinds. The tap still decides if the label goes away.
+              set(typed || truthTyped ? { text: relabel(text, v ? THOUGHT_WORD[v] : null), thoughtKind: v } : { thoughtKind: v });
             }} />
             {!kindTouched && text.trim() && !(truthTyped && !scoped) && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}
             {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
