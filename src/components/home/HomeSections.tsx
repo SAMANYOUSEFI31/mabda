@@ -6,15 +6,13 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { markdownGlance } from '../../core/markdownPlain';
 import { HOME_CLEAR } from '../../core/homeActions';
-import type { HomeSections as Sections } from '../../core/homeActions';
 import { Button, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { NuqtaState, TallyRow } from '../../ui';
 import { previewLine } from '../../core/knowledgeGuess';
 
 interface Props {
-  sections: Sections;
-  /** «منتظر تو»: the decisions themselves, decided in place (WaitingDecisions; decisions §۸۳) */
-  waiting?: React.ReactNode;
+  /** «منتظر تو»: the things themselves, answered in place (WaitingQueue; decisions §۱۸۱). `empty`: what it says with nothing waiting */
+  waiting: (empty: React.ReactNode) => React.ReactNode;
   /** confirmed truths in this space (UX-05: none yet → «settle one thought») */
   truthCount: number;
   /** «در این فضا»: the space counted by state (src/core/spaceTally.ts), each row a way to where they are */
@@ -25,7 +23,7 @@ interface Props {
   onOpenThinking: () => void;
   /** her raw notes (an imported text): with no thought and no truth yet they are all she has, and «رفتن به فکرها» would show none of them */
   notes?: { count: number; onOpen: () => void };
-  /** under `HOME_CLEAR`: the latest changes, one line each */
+  /** the latest changes, one line each */
   recent: Array<{ id: string; objectId: string; text: string; at: string }>;
   /** a line of the latest thoughts or changes opens that very item */
   onOpenThought: (id: string) => void;
@@ -36,9 +34,9 @@ interface Props {
   onCompare?: () => void;
   /** calm news (not a task, so not in the to-do): after the to-do */
   notice?: React.ReactNode;
-  /** the main sections, where no sidebar shows them (a phone): under «ادامهٔ کار», over the news (§۱۷۷) */
+  /** the main sections, where no sidebar shows them (a phone): under what waits for her, over the news (§۱۷۷) */
   places?: React.ReactNode;
-  /** «ادامهٔ کار»: under what waits for her (§۱۷۹) */
+  /** «ادامهٔ کار»: what she left unfinished stands first (§۱۸۳, §۱۸۴) */
   resume?: React.ReactNode;
 }
 
@@ -61,7 +59,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, onCompare, notes, recent, notice, places, resume }) => {
+export const HomeSections: React.FC<Props> = ({ waiting, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, onCompare, notes, recent, notice, places, resume }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -71,7 +69,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, t
   /** nothing is in «مبنا» yet but thoughts are: they are the page's subject (`first`), so the margin does not list them again */
   const firstThoughts = truthCount === 0 && openThoughtCount > 0;
   const census = firstThoughts ? tally.filter((r) => r.count > 0 && r.state !== 'thought') : tally;
-  const hasMargin = census.length > 0 || (!firstThoughts && thoughts.length > 0) || (!sections.empty && recent.length > 0);
+  const hasMargin = census.length > 0 || (!firstThoughts && thoughts.length > 0) || recent.length > 0;
   // two questions about the same past, side by side: what happened, step by step, and what is different now (§۱۲۷)
   const changesWays = onAllChanges && (
     <div className="-ms-inset-md flex flex-wrap items-center">
@@ -92,7 +90,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, t
           <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onOpenThinking}>همهٔ فکرها</Button></div>
         </div>
       )}
-      {!sections.empty && recent.length > 0 && (
+      {recent.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین تغییرهای مبنا</p>
           {recent.map((c) => <MarginNote key={c.id} icon="History" onOpen={() => onOpenChanged(c.objectId)}><span className="flex flex-col"><span className="line-clamp-2">{markdownGlance(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
@@ -120,46 +118,21 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, truthCount, t
       <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
     </section>
   ) : null;
-  /** there is something to say beside or over the margin */
-  const text = beside || sections.empty || !!first || !!notice || !!resume || sections.waiting.length > 0;
+  const clear = first ? null : <h2 id="home-clear" tabIndex={-1} className="title-3 text-text-default">{HOME_CLEAR}</h2>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
-    {text && <MarginList label="آنچه الان به تو نیاز دارد">
+    <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
+        {/* the order of the page (§۱۸۴): work she can go on with, what waits for an answer, where to go, and what only tells last */}
         <div className="flex flex-col gap-stack-lg">
-          {sections.empty && !first ? (
-            <section aria-labelledby="home-clear" className="flex flex-col gap-stack-sm">
-              <h2 id="home-clear" className="title-3 text-text-default">{HOME_CLEAR}</h2>
-              {recent.length > 0 && (
-                <>
-                  <p className="body-sm text-text-subtle">آخرین تغییرهای مبنا:</p>
-                  <ul className="flex flex-col divide-y divide-border-subtle">
-                    {recent.map((c) => (
-                      <li key={c.id}>
-                        <button type="button" className="mb-textrow flex w-full items-baseline justify-between gap-inline-md py-stack-xs text-start" onClick={() => onOpenChanged(c.objectId)}>
-                          <span className="mb-textrow__say body min-w-space-0 text-text-default">{markdownGlance(c.text)}</span>
-                          <span className="caption shrink-0 text-text-subtle">{formatJalaliDate(c.at)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {changesWays}
-                </>
-              )}
-            </section>
-          ) : (
-            <>
-              {sections.waiting.length > 0 && waiting}
-              {first}
-            </>
-          )}
           {resume}
+          {waiting(clear)}
+          {first}
           {places}
           {notice}
         </div>
       </MarginItem>
-    </MarginList>}
-    {!text && places}
+    </MarginList>
     {!beside && margin && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
     </div>
   );

@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import type { TellHere } from '../../core/notStored';
 import { stripAbout } from '../../core/thoughtAbout';
 import { Button, DateField, Dialog, Menu, Textarea } from '../../ui';
 import type { MenuItem } from '../../ui';
@@ -17,7 +18,7 @@ import type { MenuItem } from '../../ui';
  */
 export interface AssumptionHandlers {
   onWork: (thoughtId: string, input: { working?: boolean; reviewBy?: string | null }) => Promise<boolean>;
-  onReview: (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string) => Promise<boolean>;
+  onReview: (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string, here?: TellHere) => Promise<boolean>;
 }
 type Mode = 'work' | 'date' | 'right' | 'wrong';
 

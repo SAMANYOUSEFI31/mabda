@@ -93,12 +93,13 @@ export function thoughtsDue(thoughts: Thought[], now: Date | string | number): T
   return thoughts.filter((x) => x.status === 'open' && !!x.reviewBy && x.reviewBy <= t).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!) || a.id.localeCompare(b.id));
 }
 
+/** the day a decision asks «نتیجه چه شد؟»: hers, or the day its number was expected by */
+export const outcomeDay = (o: Pick<ContextObject, 'record'>): string | undefined => o.record?.reviewOn ?? o.record?.metricExpectation?.by;
 /** decisions whose «look back» date (or the date of their metric expectation) has come and whose outcome nobody has written down yet */
 export function decisionsDue(objects: ContextObject[], changes: Pick<ContextChange, 'objectId' | 'kind' | 'at'>[], now: Date | string | number): ContextObject[] {
   const t = today(now);
   const noted = new Set(changes.filter((c) => c.kind === 'outcome_noted').map((c) => c.objectId));
-  const dueOn = (o: ContextObject) => o.record?.reviewOn ?? o.record?.metricExpectation?.by;
-  return objects.filter((o) => o.type === 'Decision' && o.status === 'Confirmed' && !!dueOn(o) && dueOn(o)! <= t && !noted.has(o.id)).sort((a, b) => dueOn(a)!.localeCompare(dueOn(b)!) || a.id.localeCompare(b.id));
+  return objects.filter((o) => o.type === 'Decision' && o.status === 'Confirmed' && !!outcomeDay(o) && outcomeDay(o)! <= t && !noted.has(o.id)).sort((a, b) => outcomeDay(a)!.localeCompare(outcomeDay(b)!) || a.id.localeCompare(b.id));
 }
 
 /**

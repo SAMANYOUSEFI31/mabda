@@ -44,7 +44,7 @@ export function leave(el: HTMLElement, { delay = 0 }: { delay?: number } = {}): 
  * `latest` lets a leaving row show its new state (an approved proposal draws its dot as truth while it goes).
  * Give each row `ref={rowRef(key)}`.
  */
-export function useLeaving<T>(items: T[], keyOf: (t: T) => string, opts: { delay?: (item: T) => number; latest?: (key: string) => T | undefined } = {}) {
+export function useLeaving<T>(items: T[], keyOf: (t: T) => string, opts: { delay?: (item: T) => number; latest?: (key: string) => T | undefined; /** false: a row in the place of one that went is another row (a list cut at its first few), never the same one under a new key */ swap?: boolean } = {}) {
   const prev = useRef<{ list: Leaving<T>[]; seen: Set<string> | null; entering: Set<string> }>({ list: [], seen: null, entering: new Set() });
   const [, bump] = useState(0);
   const gone = useRef(new Set<string>());
@@ -59,7 +59,7 @@ export function useLeaving<T>(items: T[], keyOf: (t: T) => string, opts: { delay
   // a row whose key changed in place (an optimistic row replaced by the stored one: same place, new id) is the same row: it neither
   // leaves nor enters
   const replaced = new Set<string>();
-  prev.current.list.forEach((row, i) => { if (!row.leaving && !now.has(row.key) && keys[i] !== undefined && seen && !seen.has(keys[i])) { replaced.add(row.key); replaced.add(keys[i]); } });
+  if (opts.swap !== false) prev.current.list.forEach((row, i) => { if (!row.leaving && !now.has(row.key) && keys[i] !== undefined && seen && !seen.has(keys[i])) { replaced.add(row.key); replaced.add(keys[i]); } });
   const fresh = seen ? keys.filter((k) => !seen.has(k) && !replaced.has(k)) : [];
   const entering = fresh.length > 0 && fresh.length <= 2 ? new Set([...prev.current.entering, ...fresh]) : prev.current.entering;
   const out: Leaving<T>[] = items.map((item) => { const key = keyOf(item); return { item, key, leaving: false, entering: entering.has(key) }; });

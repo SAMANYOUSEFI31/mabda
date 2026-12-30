@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import type { MetricDirection } from '../../types';
 import { dataApi } from '../../services/dataApi';
 import { formatNumber } from '../../ui';
@@ -29,12 +30,12 @@ export function useMetrics(p: AppCoreScope) {
     },
     // «قطع پایش» at once from a menu (one tap): «واگرد» puts the same monitor back on its truth (patterns.md §۴)
     onStopMonitor: async (id: string) => { const r = await attempt(() => dataApi.archiveMetric(wid, id)); if (r) { toast.show({ intent: 'success', message: 'پایش قطع شد؛ عددهای ثبت‌شده می‌مانند.', action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreMetric(wid, id)); } } }); } },
-    onRecordOne: async (metricId: string, value: number) => { const r = await attempt(() => dataApi.addMeasurements(wid, [{ metricId, value }])); if (r) { toast.show({ intent: 'success', message: 'عدد ثبت شد.' }); } return !!r; },
-    onConfirm: async (id: string) => { await attempt(() => dataApi.confirmMeasurement(wid, id)); },
+    onRecordOne: async (metricId: string, value: number, here?: TellHere) => { const r = await attempt(() => dataApi.addMeasurements(wid, [{ metricId, value }]), undefined, here); if (r) { toast.show({ intent: 'success', message: 'عدد ثبت شد.' }); } return !!r; },
+    onConfirm: async (id: string, here?: TellHere) => { await attempt(() => dataApi.confirmMeasurement(wid, id), undefined, here); },
     // «حذف» of a number at once, with «واگرد» (patterns.md §۴): the same row comes back, its date, source and state included
-    onRemove: async (id: string) => {
+    onRemove: async (id: string, here?: TellHere) => {
       const gone = (data?.measurements ?? []).find((m) => m.id === id);
-      const r = await attempt(() => dataApi.removeMeasurement(wid, id));
+      const r = await attempt(() => dataApi.removeMeasurement(wid, id), undefined, here);
       if (!r) return;
       if (gone) toast.show({ intent: 'success', message: `عدد ${formatNumber(gone.value)} حذف شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreMeasurement(wid, gone)); } } });
     },

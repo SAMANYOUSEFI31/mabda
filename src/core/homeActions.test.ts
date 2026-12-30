@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_TOP, UPKEEP_GROUPS, WAITING_GROUPS, waitingGroupWhy, gapDraft, homeActions, homeSections } from './homeActions';
+import { HOME_TOP, UPKEEP_GROUPS, WAITING_GROUPS, waitingGroupWhy, gapDraft, homeActions } from './homeActions';
 import type { HomeInput } from './homeActions';
 import type { ReviewNeed } from './decisionGraph';
 
 const NOW = new Date('2026-06-01T10:00:00Z');
 const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], proposedCount: 0, dueDecisions: 0, ...p });
 const dl = (id: string, title: string, daysAgo: number) => ({ id, title, createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString() });
+
+/** every line, the first ones and the rest */
+const homeSections = (input: Parameters<typeof homeActions>[0]) => { const r = homeActions(input); const waiting = [...r.top, ...r.rest]; return { waiting, empty: r.total === 0 }; };
 
 test('nothing to do → no actions (the page says everything is in order)', () => {
   assert.deepEqual(homeActions(base()), { top: [], rest: [], total: 0 });
@@ -218,7 +221,8 @@ test('an empty Home claims only that its own lists are empty: never that all is 
   const { HOME_CLEAR } = await import('./homeActions');
   assert.equal(homeSections(base()).empty, true);
   assert.doesNotMatch(HOME_CLEAR, /همه|به‌روز|درست|تناقض|کامل/, 'what the engines cannot see is not vouched for');
-  assert.match(HOME_CLEAR, /مبنا/, 'an open thought is not in «مبنا», so the sentence stays true beside one');
+  assert.match(HOME_CLEAR, /منتظر تو/, 'it speaks of the queue of that name');
+  assert.doesNotMatch(HOME_CLEAR, /مبنا|فکر|خروجی/, 'the queue holds outputs, thoughts and numbers too: no one place is named (§۱۸۴)');
 });
 
 test('the line under «موردهای قدیمی» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {

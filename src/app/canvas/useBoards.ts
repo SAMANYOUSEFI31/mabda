@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import { stateOf } from '../../core/contextStatus';
 import type { MovePayload } from '../../components/canvas/ContextCanvas';
 import type { VersionBaseline } from '../../core/judgePolicy';
@@ -111,20 +112,20 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
   /** «جایگزینی» / «رد» for the unapproved rewrite of a confirmed knowledge */
   /** resolves true once the server took it; a 409 (another tab changed it first) or a dropped line leaves the dialog where it was */
   /** both take the item as it was on her screen: an open dialog keeps its text while the state behind it is read again, so the newest version is not proof that she read it */
-  const handleApproveDraft = async (shown: ContextObject): Promise<boolean> => {
+  const handleApproveDraft = async (shown: ContextObject, here?: TellHere): Promise<boolean> => {
     const objectId = shown.id;
     // the approved text gives way to the new one: it stays in the history but no «واگرد» puts it back, so ask first (patterns.md §۴)
     // and say what leans on it (what will need a look: items and outputs)
     if (!(await askConfirm(replaceAsk(shown.title, reachOfChange(objectId))))) return false;
-    const r = await attempt(() => dataApi.approveDraft(wid, objectId, shown.updatedAt), showNow(objectId));
+    const r = await attempt(() => dataApi.approveDraft(wid, objectId, shown.updatedAt), showNow(objectId), here);
     if (!r) return false;
     showImpact(r.impact);
     return true;
   };
-  const handleRejectDraft = async (shown: ContextObject): Promise<boolean> => {
+  const handleRejectDraft = async (shown: ContextObject, here?: TellHere): Promise<boolean> => {
     const objectId = shown.id;
     // the draft she saw: one saved since in another tab is not thrown away in silence (409)
-    const r = await attempt(() => dataApi.rejectDraft(wid, objectId, shown.updatedAt), showNow(objectId));
+    const r = await attempt(() => dataApi.rejectDraft(wid, objectId, shown.updatedAt), showNow(objectId), here);
     if (!r) return false;
     // «رد» like a proposal's: at once, and «واگرد» puts the same text back as the same waiting rewrite (patterns.md §۴). Rejecting
     // used to throw the text away with no way back, one tap from «جایگزینی»
@@ -136,8 +137,8 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
   };
   /** «پذیرفتن بدون تغییر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
    *  the one «قدیمی» state (decisionGraph.needsReview) disappears everywhere at once */
-  const handleAcceptReview = async (objectId: string, quiet = false, seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt) => {
-    const r = await attempt(() => dataApi.acceptReview(wid, objectId, seen));
+  const handleAcceptReview = async (objectId: string, quiet = false, seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt, here?: TellHere) => {
+    const r = await attempt(() => dataApi.acceptReview(wid, objectId, seen), undefined, here);
     if (!r) return;
     if (!quiet) toast.show({ intent: 'success', message: 'بی‌تغییر تأیید شد.' });
   };
@@ -149,11 +150,11 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
   // copy replaces it when it arrives, and a failure puts the item back as it was (the error says why, «دوباره» is the same press).
   // On a slow mobile network the press used to show nothing for a whole round trip (236ms at 150ms RTT, audit round 4)
   /** `shownAt`: the version on her screen, when she decided in a dialog (else the row itself is the live one) */
-  const setStatus = async (id: string, status: ContextObject['status'], reason?: string, shownAt?: string) => {
+  const setStatus = async (id: string, status: ContextObject['status'], reason?: string, shownAt?: string, here?: TellHere) => {
     const before = workspaceContexts.find((o) => o.id === id);
     const seen = shownAt ?? before?.updatedAt;
     if (before) ahead((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? { ...o, status } : o)) }));
-    const r = await attempt(() => dataApi.updateObject(wid, id, { status, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }), showNow(id));
+    const r = await attempt(() => dataApi.updateObject(wid, id, { status, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }), showNow(id), here);
     if (!r) {
       // only what this press changed goes back (a reload after a conflict already holds the stored copy)
       if (before) ahead((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id && o.status === status && o.updatedAt === before.updatedAt ? before : o)) }));
@@ -210,11 +211,11 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
   /** conflict: keep one (the other becomes Superseded) */
   /** keep one claim: each pair that sets it against another is settled in its favour (one pair, or a group of three rents: the two others
    *  step aside together), with ONE «واگرد» that puts every one back in reverse order */
-  const handleKeepContradiction = async (pairs: Contradiction[], keepId: string) => {
-    const settle = (list: Array<{ c: Contradiction; undoId?: string }>) => together((add) => {
+  const handleKeepContradiction = async (pairs: Contradiction[], keepId: string, here?: TellHere) => {
+    const settle = (list: Array<{ c: Contradiction; undoId?: string }>, tell?: TellHere) => together((add) => {
       for (const { c, undoId } of list) add(`${c.itemA.title}» و «${c.itemB.title}`, () => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, ...(undoId ? { action: 'unkeep', undoId } : { action: 'keep', keepId }) }));
-    });
-    const r = await settle(pairs.map((c) => ({ c })));
+    }, undefined, tell);
+    const r = await settle(pairs.map((c) => ({ c })), here);
     if (!r || !pairs.length) return;
     showImpact(r.impact);
     const done = pairs;
@@ -231,11 +232,11 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
   };
   /** both claims hold: move one claim to another node */
   // a move, so it is undone by moving back (patterns.md §۴): «واگرد» puts the claim in its section and opens the pair again
-  const handleSeparateContradiction = async (c: Contradiction, moveId: string, nodeId: string) => {
+  const handleSeparateContradiction = async (c: Contradiction, moveId: string, nodeId: string, here?: TellHere) => {
     const from = (moveId === c.itemA.id ? c.itemA : c.itemB).nodeId;
     const key = pairKey(c.itemA.id, c.itemB.id);
     const had = (data?.pairJudgments ?? []).find((j) => j.key === key && !j.resolution);
-    const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'separate', moveId, nodeId }));
+    const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'separate', moveId, nodeId }), undefined, here);
     if (!r) return;
     showImpact(r.impact);
     toast.show({ intent: 'success', message: r.exception ? 'خط قرمز در این بخش و زیربخش‌هایش اعمال نمی‌شود؛ در بخش‌های دیگر می‌ماند.' : 'بخش‌ها جدا شد؛ دامنهٔ هر مورد از جای تازه‌اش پیروی می‌کند.', duration: 10000, action: { label: 'واگرد', onClick: () => {

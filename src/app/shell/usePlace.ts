@@ -105,10 +105,14 @@ export function usePlace(currentWorkspaceId: string) {
     const from = inSpace.current;
     inSpace.current = currentWorkspaceId;
     if (!from || from === currentWorkspaceId) return;
+    window.scrollTo({ top: 0 }); // the same page of another space is another page: it opens at its top
     setPageFilter({});
     if (readingNow.current) setReading(null);
     if (goingTo.current.section || goingTo.current.session) goPlace({ tab: 'home' }, { instead: true });
   }, [currentWorkspaceId, goPlace]);
+
+  /** the page she comes back to is not the one she left (its rows were made again), so the line she left means nothing: said by the page as it is built, before the scroll below */
+  const openAtTop = useCallback(() => { scrollTarget.current = 0; }, []);
 
   // a new destination opens at its top, before it is painted (layout effect), so it never shows for a frame at the old page's offset. A long
   // page is built in parts (the truth's sections arrive a frame later): until it is tall enough, try again for a few frames
@@ -121,5 +125,5 @@ export function usePlace(currentWorkspaceId: string) {
     go();
   }, [page]);
 
-  return { activeTab: place.tab, sectionPlace: place.section, sessionPlace: place.session, setActiveTab, openSection, openSession, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading };
+  return { activeTab: place.tab, sectionPlace: place.section, sessionPlace: place.session, setActiveTab, openSection, openSession, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading, openAtTop };
 }
