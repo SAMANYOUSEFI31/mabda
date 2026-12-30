@@ -14,6 +14,12 @@ export const addBox = (): AddBox | null => box;
 export function setAddBox(to: AddBox | null): void { box = to; for (const l of listeners) l(); }
 export const useAddBox = (): AddBox | null => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, addBox, addBox);
 
+/** a request she copied in this visit and has not answered: Home and «خروجی‌ها» say it, and «پاسخ یک درخواست» stays in sight in the box (§۱۸۸) */
+export interface WaitingAnswer { wid: string; packId?: string }
+let waiting: WaitingAnswer | null = null;
+export function setWaitingAnswer(to: WaitingAnswer | null): void { waiting = to; for (const l of listeners) l(); }
+export const useWaitingAnswer = (): WaitingAnswer | null => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => waiting, () => waiting);
+
 /** the blank form of «مبنا» opened from a place of its own (a section's «+»): it is a kind of «افزودن» too, so it opens on a draft: the one she left
  *  for this place, or a new one. One that is open in the box already (another kind, the way back from the review) is that one */
 export function openTruthBox(wid: string, nodeId: string): void {

@@ -17,7 +17,7 @@ import { requestAdd, setPendingDocText } from '../../core/addRequest';
 import { clipWords } from '../../core/said';
 import { dataApi } from '../../services/dataApi';
 import { copyText } from '../../services/clipboard';
-import { showReview, switchKind } from '../../services/addBox';
+import { setWaitingAnswer, showReview, switchKind, useWaitingAnswer } from '../../services/addBox';
 import { changeDraft } from '../../services/unsentDrafts';
 import { useAiStatus } from '../../services/aiStatus';
 
@@ -93,6 +93,7 @@ export function useAddWays({ wid, draft, text, onText, nodes, deliverables, onLe
   const answer = isAnswer(draft);
   const packs = usePacks(wid, answer);
   const words = !!text.trim();
+  const waits = useWaitingAnswer()?.wid === wid;
   useEffect(() => { if (!words) { setAdded(''); if (draft.file) changeDraft(wid, draft.id, { file: undefined }); } }, [words, wid, draft.id, draft.file]);
 
   const read = async (f: File) => {
@@ -115,6 +116,7 @@ export function useAddWays({ wid, draft, text, onText, nodes, deliverables, onLe
   };
   const asAnswer = () => {
     changeDraft(wid, draft.id, { answer: true });
+    if (waits) setWaitingAnswer(null); // this is the answer it waited for, or she says which one here
     // the answer to a request is the output she asked for (§۹۸), unless she has said what it is
     if (!draft.kindPicked && draft.kind !== 'output') { switchKind(wid, draft.id, 'output', false); onLeave?.(); }
   };
@@ -126,7 +128,7 @@ export function useAddWays({ wid, draft, text, onText, nodes, deliverables, onLe
   const fileWay = { label: 'از فایل', icon: 'Upload' as const, onSelect: () => pick.current?.click() };
   const answerWay = { label: 'پاسخ یک درخواست', icon: 'FolderInput' as const, onSelect: asAnswer };
   const more: MenuItem[] = [
-    ...(words ? [fileWay, ...(answer ? [] : [answerWay])] : []),
+    ...(words ? [fileWay, ...(answer || waits ? [] : [answerWay])] : []),
     ...(managedEnabled ? [{ label: 'نگه داشتن خود یک فایل', icon: 'Upload' as const, onSelect: () => { onLeave?.(); setTimeout(() => requestAdd({ kind: 'file', nodeId: draft.nodeId || undefined, scoped: true }), 0); } }] : []),
     ...(onSaveInPieces && text.trim().length >= LONG_TEXT_CHARS ? [{ label: 'نگه داشتن در چند یادداشت', icon: 'StickyNote' as const, onSelect: () => { setPendingDocText(text, draft.file ?? ''); onSaveInPieces(); } }] : []),
     { label: 'کپی دستور جمع‌بندی یک گفتگو', icon: 'Copy' as const, onSelect: () => void copySummary('chat') },
@@ -136,15 +138,15 @@ export function useAddWays({ wid, draft, text, onText, nodes, deliverables, onLe
       <input ref={pick} type="file" accept=".txt,.md,.docx,.doc,.pdf,image/*" className="sr-only" tabIndex={-1} aria-label="انتخاب فایل" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f); }} />
       {words && onKeepNote && <Button type="button" size="sm" variant="ghost" iconStart="StickyNote" disabled={busy} onClick={onKeepNote}>ذخیره به‌عنوان یادداشت</Button>}
       {!words && <Button type="button" size="sm" variant="ghost" iconStart="Upload" loading={reading} onClick={fileWay.onSelect}>از فایل</Button>}
-      {!words && !answer && <Button type="button" size="sm" variant="ghost" iconStart="FolderInput" onClick={asAnswer}>پاسخ یک درخواست</Button>}
+      {(!words || waits) && !answer && <Button type="button" size="sm" variant="ghost" iconStart="FolderInput" onClick={asAnswer}>پاسخ یک درخواست</Button>}
       {/* «⋯» never falls alone to a line of its own */}
       <span className="inline-flex items-center gap-inline-xs">
-        {(words || rows > 0) && several && <Button type="button" size="sm" variant={shaped || rows ? 'secondary' : 'ghost'} iconStart="Split" disabled={busy} onClick={review}>{rows ? `برگشت به ${formatNumber(rows)} مورد` : 'جدا کردن به چند مورد'}</Button>}
+        {(words || rows > 0) && several && <Button type="button" size="sm" variant={shaped || rows ? 'secondary' : 'ghost'} iconStart="Split" disabled={busy} onClick={review}>{rows ? 'برگشت به مرور' : 'جدا کردن به چند مورد'}</Button>}
         <Menu label="راه‌های دیگر" align="end" trigger={<IconButton icon="Ellipsis" label="راه‌های دیگر" size="sm" disabled={reading} />} items={more} />
       </span>
     </span>
   );
-  const below = (trouble || added || draft.file || answer || moved) ? (
+  const below = (trouble || added || draft.file || answer || rows > 0) ? (
     <div className="flex flex-col gap-stack-sm">
       {trouble && (
         <Alert intent="warning" action={trouble.suggestAi ? <Button type="button" size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary('file')}>کپی دستور</Button> : undefined}>
@@ -152,7 +154,7 @@ export function useAddWays({ wid, draft, text, onText, nodes, deliverables, onLe
         </Alert>
       )}
       {(added || (draft.file && words)) && <p className="body-sm text-text-subtle" role="status">{added || `متن فایل «${draft.file}»`}</p>}
-      {moved && rows > 0 && <p className="body-sm text-text-subtle">متن را بعد از جدا کردن عوض کرده‌ای؛ موردها همان‌اند که چیدی.</p>}
+      {rows > 0 && <p className="body-sm text-text-subtle">{formatNumber(rows)} مورد در مرور مانده.{moved && ' متن را بعد از جدا کردن عوض کرده‌ای؛ مرور همان است که چیدی.'}</p>}
       {answer && <RequestField wid={wid} draft={draft} packs={packs} deliverables={deliverables} />}
     </div>
   ) : null;

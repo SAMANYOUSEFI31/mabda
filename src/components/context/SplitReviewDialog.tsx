@@ -25,6 +25,7 @@ import { logUi } from '../../services/activity';
 import { showReview } from '../../services/addBox';
 import { changeDraft, draftOf } from '../../services/unsentDrafts';
 import { reveal } from '../../ui/keyboard';
+import { NodePlaceChip } from '../structure/NodePicker';
 import { packOf } from '../shared/AddWays';
 import { KIND_OPTIONS, kindName, ReviewRowItem, rowWords } from './ReviewRowItem';
 import type { RowActs } from './ReviewRowItem';
@@ -37,6 +38,7 @@ interface Props extends RowHandlers {
   onOpenNotes: () => void; onOpenThinking: () => void; onOpenWaiting: () => void; onOpenAssets: () => void;
 }
 const MODE: Record<CutMode, string> = { paragraph: 'هر بند یک مورد', line: 'هر خط یک مورد', shape: 'تیترها و جدول‌ها' };
+const TAKEN_BACK = { merge: 'برگرداندن ادغام', kind: 'برگرداندن نوع قبلی', place: 'برگرداندن جای قبلی' } as const;
 const newId = () => clientId('row');
 const CAN = { hasSaveThought: true, hasSaveNote: true, hasUpdateDraft: true };
 const count = (rows: ReviewRow[]): string => {
@@ -56,7 +58,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
   const [asked, setAsked] = useState<CutMode | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [news, setNews] = useState<{ stored: number; waiting: number } | null>(null);
-  const [undo, setUndo] = useState<ReviewRow[] | null>(null);
+  const [undo, setUndo] = useState<{ rows: ReviewRow[]; of: keyof typeof TAKEN_BACK } | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
   const [differ, setDiffer] = useState<{ from: string; into: string; kind: ParsedKind; place: string } | null>(null);
   const busy = cutting || !!saving;
@@ -109,6 +111,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
   }, [maps, live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const target = !review?.replaced && bound?.packReplaces ? deliverables.find((d) => d.id === bound.packReplaces && !d.archivedAt) : undefined;
+  const all = live.filter(isOpen), sameKind = all.every((r) => r.kind === all[0].kind);
   const firstOutput = live.find((r) => r.kind === 'asset')?.id;
   const truths = useMemo(() => objects.filter((o) => o.status === 'Confirmed').sort((a, b) => labelOf(nodes, a.nodeId, '').localeCompare(labelOf(nodes, b.nodeId, ''), 'fa') || a.title.localeCompare(b.title, 'fa')), [objects, nodes]);
   const carried = useMemo(() => inForceOf(bound?.usedContext ?? [], objects), [bound, objects]);
@@ -126,15 +129,17 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
     const day = a.choice.observedOn === b.choice.observedOn ? a.choice.observedOn : undefined; // two different days: hers to say again
     const kind = as?.kind ?? b.kind;
     put((x) => mergeRows(x, from, into, { kind, choice: { kind, action: same && a.choice!.action !== 'new' ? a.choice!.action : 'new', nodeId: place.nodeId, newLabel: place.newLabel, parentId: place.parentId, ...(day ? { observedOn: day } : {}), ...(rests.length ? { asksBasis: true, dependsOn: rests } : {}) } }));
-    setUndo(l); setDiffer(null); setJoining(null);
+    setUndo({ rows: l, of: 'merge' }); setDiffer(null); setJoining(null);
   };
+  /** one kind or one place for every row still open; a row that is different is then changed alone. It can be taken back whole */
+  const setAll = (of: 'kind' | 'place', f: (r: ReviewRow) => ReviewRow) => { const was = draftOf(wid, id)?.review?.rows ?? []; put((l) => l.map((r) => (isOpen(r) ? { ...f(r), why: undefined } : r))); setUndo({ rows: was, of }); };
   const store = useRowSave({ wid, draftId: id, nodes, objects, thoughts, target, on });
   const refs = useRef(new Map<string, HTMLElement>());
   const showFirstLeft = () => requestAnimationFrame(() => {
     const l = draftOf(wid, id)?.review?.rows ?? [], first = l.find((r) => !r.done && !r.removed && (r.why || r.unknownSince !== undefined)), el = first && refs.current.get(first.id);
     if (el) { reveal(el); el.focus({ preventScroll: true }); }
   });
-  /** one after another; a row that was refused leaves the others to go on, a lost answer stops them: the way to the server is what failed */
+  /** one after another; a row that was refused leaves the others to go on; a lost answer or no way to the server stops them */
   const send = async (ids: string[]) => {
     if (busy) return;
     setUndo(null); setNews(null); setDiffer(null); setJoining(null); setAsked(null);
@@ -145,7 +150,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
         // eslint-disable-next-line no-await-in-loop -- each row is an act of its own and shows its own result
         const now = await store(rowId, maps.get(rowId));
         if (now === 'stored') stored++;
-        if (now === 'unknown') break;
+        if (now === 'unknown' || now === 'halted') break;
       }
     } finally { setSaving(null); }
     // nothing waits but what she already has: that is settled too, so nothing of this text is left behind
@@ -165,6 +170,8 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
   };
 
   const ready = live.filter((r) => r.unknownSince === undefined && (r.choice?.action !== 'update' || r.choice.pick || !!maps.get(r.id)?.targetId ? isBlockActionable(r, maps.get(r.id), r.choice?.pick ? { ...r.choice, targetId: r.choice.targetId ?? '?' } : r.choice, CAN) : true));
+  const placeOf = (r: ReviewRow) => (r.kind === 'asset' ? r.choice?.nodeId ?? '' : r.choice?.nodeId || defaultNodeId(nodes));
+  const placed = all.filter((r) => r.choice?.action === 'new' && !(target && r.id === firstOutput)), samePlace = placed.every((r) => r.choice!.nodeId !== NEW_SECTION && placeOf(r) === placeOf(placed[0]));
   const doneRows = rows.filter((r) => r.done), aside = rows.filter((r) => r.removed && !r.done);
   const skipped = live.filter((r) => r.choice?.action === 'duplicate' || r.choice?.action === 'ignore').length;
   const allDone = rows.length > 0 && live.length === 0 && doneRows.length > 0;
@@ -236,7 +243,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
         </>) : (<>
           <Button variant="ghost" iconStart="ChevronRight" disabled={busy} onClick={back}>برگشت به متن</Button>
           {(ready.length > 0 || saving) && <Button variant="primary" loading={!!saving} disabled={busy} onClick={() => void send(ready.map((r) => r.id))}>ثبت {formatNumber(ready.length)} مورد</Button>}
-          {/* only what she already has is left: nothing to store, and this text is settled */}
+          {/* only what she already has remains; nothing to store, and this text is settled */}
           {!ready.length && !busy && live.length > 0 && live.every(isOpen) && <Button variant="primary" onClick={() => void send([])}>تمام</Button>}
           {(ready.length > 0 || news) && <p className="mb-dialog__foot-row body-sm text-text-subtle" role="status" data-testid="review-count">{news && !saving && news.waiting > 0 ? `${news.stored ? `${formatNumber(news.stored)} مورد ثبت شد؛ ` : ''}${formatNumber(news.waiting)} مورد مانده.` : count(ready)}</p>}
         </>)}
@@ -245,7 +252,16 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
         {!allDone && rows.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
             <SegmentedControl label="هر مورد کجا تمام شود؟" fullWidth="phone" value={asked ?? review!.mode} items={modes.map((m) => ({ id: m, label: MODE[m] }))} onChange={(m) => { if (!busy && m !== review!.mode) recut(m as CutMode); else setAsked(null); }} />
-            <span className="body-sm text-text-subtle">{formatNumber(live.length)} مورد</span>
+            {all.length > 1 && !joining ? (
+              <span className="flex flex-wrap items-center gap-inline-sm" role="group" aria-label="برای همهٔ موردها" data-testid="for-all">
+                <span className="body-sm text-text-subtle">همهٔ {formatNumber(all.length)} مورد</span>
+                <span><Select label={<span className="sr-only">نوع همه</span>} size="sm" disabled={busy} value={sameKind ? all[0].kind : ''} options={[...(sameKind ? [] : [{ value: '', label: 'چند نوع', disabled: true }]), ...KIND_OPTIONS]}
+                  onChange={(e) => setAll('kind', (r) => ({ ...r, kind: e.target.value as ParsedKind, kindGuessed: false }))} /></span>
+                {placed.length > 0 && <NodePlaceChip prefix="در: " label="همه کجا بروند؟" nodes={nodes} value={samePlace ? placeOf(placed[0]) : ''} shown={samePlace ? undefined : 'چند جا'} onCreate={on.onCreateSection}
+                  extra={placed.every((r) => r.kind === 'asset') ? [{ value: '', label: 'کل فضا' }] : []}
+                  onChange={(v) => setAll('place', (r) => (r.choice?.action === 'new' ? { ...r, choice: { ...r.choice, nodeId: v, newLabel: undefined, parentId: undefined } } : r))} />}
+              </span>
+            ) : <span className="body-sm text-text-subtle">{formatNumber(live.length)} مورد</span>}
           </div>
         )}
         {asked && (
@@ -269,7 +285,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
         {differ && !askedHere && mergeAsk()}
         {(undo || aside.length > 0) && (
           <div className="flex flex-wrap items-center gap-inline-sm">
-            {undo && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={() => { const was = undo; setUndo(null); change((d) => arrange(d, () => was)); }}>برگرداندن ادغام</Button>}
+            {undo && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={() => { const was = undo.rows; setUndo(null); change((d) => arrange(d, () => was)); }}>{TAKEN_BACK[undo.of]}</Button>}
             {aside.length > 0 && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={() => put((l) => l.map((r) => (r.removed ? { ...r, removed: undefined } : r)))}>برگرداندن {formatNumber(aside.length)} مورد کنارگذاشته</Button>}
           </div>
         )}

@@ -33,13 +33,16 @@ export interface RowHandlers {
 }
 const clip = (s: string) => clipWords(stripAbout(s), 40);
 const NOT_STORED = 'ثبت نشد. دوباره امتحان کن.';
-export type Settled = 'stored' | 'unknown' | 'stays';
+/** `halted`: what failed is the way to the server, not this row; the ones after it would fail the same */
+export type Settled = 'stored' | 'unknown' | 'stays' | 'halted';
 
 export function useRowSave({ wid, draftId, nodes, objects, thoughts, target, on }: { wid: string; draftId: string; nodes: TreeNode[]; objects: ContextObject[]; thoughts: Thought[]; target?: GeneratedDeliverable; on: RowHandlers }) {
   const now = useRef({ nodes, objects, thoughts, target, on });
   now.current = { nodes, objects, thoughts, target, on };
   const change = (f: (d: AddDraft) => AddDraft) => changeDraft(wid, draftId, f);
   const says = (id: string, why: string): Settled => { change((d) => patchRow(d, id, { why })); return 'stays'; };
+
+  const noWay = useRef(false);
 
   /** the section a row goes to, made once whatever number of rows go to it: its real id is written into all of them (§۱۸۷) */
   const sectionOf = async (row: ReviewRow): Promise<string | null> => {
@@ -52,7 +55,7 @@ export function useRowSave({ wid, draftId, nodes, objects, thoughts, target, on 
     const there = now.current.nodes.find((n) => n.label.trim() === label && (n.parentId || undefined) === (c.parentId || undefined))?.id;
     const key = `${draftId}-s-${[...`${c.parentId ?? ''}|${label}`].reduce((h, x) => (Math.imul(h, 31) + x.codePointAt(0)!) >>> 0, 7).toString(36)}`;
     const id = there ?? await now.current.on.onCreateSection(label, c.parentId, (n) => { said = n; }, key);
-    if (!id) { says(row.id, said?.outcome === 'stored' ? `بخش «${label}» ساخته شده؛ از فهرست انتخابش کن.` : said?.why ?? `بخش «${label}» ساخته نشد. دوباره امتحان کن.`); return null; }
+    if (!id) { noWay.current = !!said?.way; says(row.id, said?.outcome === 'stored' ? `بخش «${label}» ساخته شده؛ از فهرست انتخابش کن.` : said?.why ?? `بخش «${label}» ساخته نشد. دوباره امتحان کن.`); return null; }
     change((d) => (d.review ? { ...d, review: { ...d.review, rows: d.review.rows.map((r) => (r.choice?.nodeId === NEW_SECTION && r.choice.newLabel?.trim() === label && r.choice.parentId === c.parentId ? { ...r, choice: { ...r.choice, nodeId: id, newLabel: undefined, parentId: undefined } } : r)) } } : d));
     return id;
   };
@@ -86,7 +89,7 @@ export function useRowSave({ wid, draftId, nodes, objects, thoughts, target, on 
       } else {
         if (row.kind === 'observation' && !c.observedOn) return says(id, 'روز این مشاهده را بگو: کی رخ داد یا دیده شد؟');
         const nodeId = await sectionOf(row);
-        if (nodeId === null) return 'stays';
+        if (nodeId === null) return noWay.current ? 'halted' : 'stays';
         const words = noteText({ title: row.title, markdown: row.kind === 'note' ? row.markdown : m.body }).trim();
         if (row.kind === 'note') { send = (tell) => act.onSaveNote(nodeId, words, tell, row.id); done = 'یادداشت شد'; outcome = 'note'; }
         else if (isThoughtKind(row.kind)) {
@@ -112,7 +115,7 @@ export function useRowSave({ wid, draftId, nodes, objects, thoughts, target, on 
     }
     if (said?.outcome === 'unknown') { change((x) => settleRow(x, id, { unknownSince: row.unknownSince ?? nowMs() })); return 'unknown'; }
     change((x) => settleRow(x, id, { why: said?.why || NOT_STORED }));
-    return 'stays';
+    return said?.way ? 'halted' : 'stays';
   };
   return store;
 }

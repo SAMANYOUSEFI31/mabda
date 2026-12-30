@@ -4,7 +4,7 @@
  */
 
 import { requestAdd } from '../../core/addRequest';
-import { openTruthBox } from '../../services/addBox';
+import { openTruthBox, setWaitingAnswer, useWaitingAnswer } from '../../services/addBox';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { FileQuotaInfo, WorkspaceState } from '../../types/state';
 import type { NodeDialogState } from '../../components/structure/NodeDialogs';
@@ -23,7 +23,7 @@ import { useToast, type ToastApi } from '../../ui';
 import { docAnchor, usePlace } from './usePlace';
 import { useTrail } from './useTrail';
 import { errText } from '../shared';
-import { refusedForGood } from '../../core/notStored';
+import { refusedForGood, troubleOnTheWay } from '../../core/notStored';
 import type { TellHere } from '../../core/notStored';
 import type { WaitingGroup } from '../../core/homeActions';
 import type { Landing } from '../../core/place';
@@ -240,7 +240,7 @@ export function useAppCore() {
       const stored = e instanceof DataApiError && e.outcome === 'stored';
       // the box she wrote in is open and says it itself: no second message over the page
       const said = here ? undefined : toast.show({ intent: stored ? 'info' : 'danger', message: errText(e) });
-      here?.({ outcome: stored ? 'stored' : e instanceof DataApiError && e.outcome === 'unknown' ? 'unknown' : 'refused', why: errText(e), never: e instanceof DataApiError && !e.outcome && refusedForGood(e.status) });
+      here?.({ outcome: stored ? 'stored' : e instanceof DataApiError && e.outcome === 'unknown' ? 'unknown' : 'refused', why: errText(e), never: e instanceof DataApiError && !e.outcome && refusedForGood(e.status), way: !(e instanceof DataApiError) || (!e.outcome && troubleOnTheWay(e.status)) });
       if (said && e instanceof DataApiError && e.question) { const before = open.get(e.question); if (before) appToast.dismiss(before); open.set(e.question, said); }
       // already stored the first time: the screen takes what is there. Nothing went wrong, so it does not look like an error
       // a conflict (409): the stored copy is newer than the one she edited, so the screen takes the stored one
@@ -266,7 +266,8 @@ export function useAppCore() {
   };
 
   /** a request was copied in this space: the answer's way back (Home's line) opens the import bound to THAT request (`packId`) */
-  const [pendingExternalWorkspace, setPendingExternalWorkspace] = useState<{ wid: string; packId?: string } | null>(null);
+  const pendingExternalWorkspace = useWaitingAnswer(), setPendingExternalWorkspace = setWaitingAnswer;
+  useEffect(() => () => setWaitingAnswer(null), []); // it belongs to this visit, not to who signs in next
 
   const updateWorkspace = async (fn: (w: Workspace) => Workspace, id = wid): Promise<boolean> => {
     const cur = workspacesRef.current.find((w) => w.id === id);

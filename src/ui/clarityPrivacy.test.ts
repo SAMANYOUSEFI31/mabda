@@ -56,6 +56,7 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/components/outputs/SpecEditorModal.tsx', expr: '{addLabel}', why: 'every caller of Rows passes a literal addLabel' },
   { file: 'src/components/shared/AddKindSwitch.tsx', expr: 'items={ADD_KINDS}', why: 'ADD_KINDS in src/core/addRequest.ts: literal labels, checked below' },
   { file: 'src/components/context/SplitReviewDialog.tsx', expr: '{see.label}', why: 'see: one of four literal ways on, in the same file' },
+  { file: 'src/components/context/SplitReviewDialog.tsx', expr: '{TAKEN_BACK[undo.of]}', why: 'TAKEN_BACK: a literal table in the same file' },
   { file: 'src/components/context/SplitReviewDialog.tsx', expr: 'label: MODE[m]', why: 'MODE: a literal table in the same file' },
   { file: 'src/components/shared/MentionTextarea.tsx', expr: 'label', why: 'checked at its call sites (CHECKED → MentionTextarea)' },
   { file: 'src/components/shared/PlacePicker.tsx', expr: 'label', why: 'checked at its call sites (CHECKED → PlacePicker)' },

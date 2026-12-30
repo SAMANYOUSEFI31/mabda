@@ -711,7 +711,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : asked?.kind === 'question' ? 'جواب' : kindOpen ? 'متن' : KIND_ASK[type] ?? KIND_ASK.Fact}
           required
           error={contentError || undefined}
-          rows={isEditing ? 5 : 6}
+          rows={isEditing ? 5 : 6} grow={!!draft}
           readFirst={!isEditing && !!object?.source?.outputId && hasTable(content)}
           value={content}
           onValueChange={(v) => { setContent(v); if (contentError && v.trim()) setContentError(''); }}

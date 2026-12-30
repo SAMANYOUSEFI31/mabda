@@ -169,10 +169,10 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, draft, scoped, resume
         <Resumed on={resumed && !!text.trim()} onLeave={onClose} />
         <div ref={box} className="flex flex-col gap-stack-xs">
           <MentionTextarea
-            label={note ? 'متن یادداشت' : 'چه چیزی به ذهنت رسید؟'} rows={4} structure={note ? 'lists' : undefined} value={text} onValueChange={write} objects={objects} pasteShape="box"
+            label={note ? 'متن یادداشت' : 'چه چیزی به ذهنت رسید؟'} rows={4} grow structure={note ? 'lists' : undefined} value={text} onValueChange={write} objects={objects} pasteShape="box"
             placeholder={note ? 'بنویس یا بچسبان' : 'هر طولی، هر شکلی'}
-            // under the words and what helps to write them, above what it decides about them; the box keeps its height and scrolls inside,
-            // so a long paste never pushes it away
+            // under the words and what helps to write them, above what it decides about them; the box grows only into
+            // the free room and then scrolls inside, so a long paste never pushes it away
             under={ways.row}
           />
         </div>

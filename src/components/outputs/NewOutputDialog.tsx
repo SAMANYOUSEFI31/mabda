@@ -88,7 +88,7 @@ export const NewOutputDialog: React.FC<{
         {!scoped && !basis && <AddKindSwitch wid={wid} draft={draft} />}
         <Resumed on={resumed && !!text.trim()} onLeave={onClose} />
         {failed && <Alert intent="danger">{failed}</Alert>}
-        <div ref={words}><MentionTextarea label="متن" structure="full" rows={basis ? 8 : 6} value={text} onValueChange={(t) => change({ text: t })} objects={[]} placeholder="بنویس یا بچسبان" under={basis ? undefined : ways.row} /></div>
+        <div ref={words}><MentionTextarea label="متن" structure="full" rows={basis ? 8 : 6} grow value={text} onValueChange={(t) => change({ text: t })} objects={[]} placeholder="بنویس یا بچسبان" under={basis ? undefined : ways.row} /></div>
         {!basis && ways.below}
         {!target && <TextField label="نام" value={name} personal placeholder={suggested || 'از خط اول متن'} onChange={(e) => change({ title: e.target.value || undefined })} />}
         {!target && <LabelField value={labels} />}

@@ -13,6 +13,9 @@ import { planNodes } from '../../../src/core/startTemplate.ts';
 import type { StartTemplate } from '../../../src/core/startTemplate.ts';
 import type { TreeNode } from '../../../src/types/index.ts';
 
+/** also what a page left open says: the section was removed in another tab or on another device */
+const GONE_SECTION = 'این بخش دیگر نیست؛ شاید جای دیگری حذف شده. بخش دیگری انتخاب کن.';
+
 export const nodesMethods = {
   /** the nodes of a start template (default: the ordinary starting point); none of them is locked */
   seedStartNodes(this: Repo, s: Scope, template: StartTemplate = DEFAULT_START) {
@@ -24,7 +27,7 @@ export const nodesMethods = {
   placeNode(this: Repo, s: Scope, nodeId: string | undefined): string {
     const nodes = this.listNodes(s);
     if (!nodeId) return defaultNodeId(nodes);
-    if (!nodes.some((n) => n.id === nodeId)) throw new RepoError('invalid', 'بخش مقصد وجود ندارد.');
+    if (!nodes.some((n) => n.id === nodeId)) throw new RepoError('invalid', GONE_SECTION);
     return nodeId;
   },
 
@@ -126,7 +129,7 @@ export const nodesMethods = {
   },
 
   requireNode(this: Repo, s: Scope, nodeId: string) {
-    if (!this.listNodes(s).some((n) => n.id === nodeId)) throw new RepoError('invalid', 'بخش مقصد وجود ندارد.');
+    if (!this.listNodes(s).some((n) => n.id === nodeId)) throw new RepoError('invalid', GONE_SECTION);
   },
 
   importNode(this: Repo, s: Scope, n: TreeNode) {
