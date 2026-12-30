@@ -26,7 +26,7 @@ const OWN_ROWS: Record<string, string> = {
   'session/SessionPage.tsx · ثبت نتیجه به‌عنوان': '«ثبت نتیجه»: what the draft becomes (§۱۸۰)',
   'session/SourceRow.tsx · *': 'a thing standing beside a thought: open it, take it off, propose its next text (§۱۸۰); its own menu is on its own page',
   'thinking/AssumptionActions.tsx · *': 'the answers of a review (§۵۸)',
-  'knowledge/ProposalInbox.tsx · *': 'the answers to a proposal',
+  'knowledge/ProposalCard.tsx · *': 'the answers to a proposal',
   'thinking/NoteLines.tsx · علامت‌گذاری': 'which kind of thought a line is',
   'home/WaitingDecisions.tsx · پیش‌نمایش تأیید': 'two ways to look ahead',
   'workspace/PeopleDialog.tsx · نقش در آمار آزمون': 'a value to choose',

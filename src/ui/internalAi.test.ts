@@ -40,7 +40,7 @@ test('every file that can show an internal-AI label reads the flag', () => {
     'src/components/shared/AiNotices.tsx', // the error card: reached only from flag-gated actions
     'src/components/knowledge/CoachPanel.tsx', // the panel itself: opened only from flag-gated entries
     'src/components/context/NodeThreadPanel.tsx', // same thread, same entry
-    'src/components/knowledge/ProposalInbox.tsx', // «مربی دانش» is a historical source name of an old suggestion
+    'src/components/knowledge/ProposalCard.tsx', // «مربی دانش» is a historical source name of an old suggestion
   ];
   const rest = bad.filter((b) => !ALLOWED.some((a) => b.split('\\').join('/').startsWith(a)));
   assert.deepEqual(rest, []);

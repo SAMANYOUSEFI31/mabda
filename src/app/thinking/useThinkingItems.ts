@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import { clipWords } from '../../core/said';
 import { nowDate } from '../../core/clock';
 import { upkeepOf } from '../../core/upkeep';
@@ -27,14 +28,14 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   const { attempt, remember, together, data, nodes, openContext, sayWentToTruth, setAiRequest, toast, wid, workspaceContexts } = p;
   // ── thinking items (derived from note lines; src/core/thinkingMarkers.ts) ──
   const thinking = useMemo(() => (data?.thoughts ?? []).map(thoughtItem).filter((t): t is NoteThinkingItem => !!t), [data?.thoughts]);
-  const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
+  const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type'], here?: TellHere) => {
     if (!item.id) return;
     // an observation claims a day, and the thought may be about another one («دیروز دیدم…»): its form opens, filled in (§۹۸)
     const thought = (data?.thoughts ?? []).find((t) => t.id === item.id);
     if (thought && type === 'Observation' && !needsAnswer(thought.kind)) { openContext(observationOfThought(thought), thought.nodeId); return; }
     // a question goes there by its answer, so the form opens on it, from every screen (§۱۷۲)
     if (thought && needsAnswer(thought.kind)) { openContext(answerToThought(thought), thought.nodeId); return; }
-    const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
+    const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type), undefined, here);
     if (!r) return;
     sayWentToTruth(r.object);
   };
@@ -162,9 +163,9 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
       : input.working === false ? 'دوباره یک فرض ساده است و در درخواست‌ها نمی‌رود.' : input.reviewBy ? 'تاریخ بازبینی ثبت شد.' : 'تاریخ بازبینی برداشته شد.' });
     return true;
   };
-  const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string): Promise<boolean> => {
+  const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string, here?: TellHere): Promise<boolean> => {
     const prevReviewBy = (data?.thoughts ?? []).find((t) => t.id === thoughtId)?.reviewBy ?? null;
-    const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(note?.trim() ? { note: note.trim() } : {}) }));
+    const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(note?.trim() ? { note: note.trim() } : {}) }), undefined, here);
     if (!r) return false;
     if (verdict === 'later') {
       toast.show({

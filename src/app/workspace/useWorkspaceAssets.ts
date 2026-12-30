@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import { nowDate } from '../../core/clock';
 import { requestOf, rerequestOf } from '../../core/rerequest';
 import { logUi } from '../../services/activity';
@@ -44,12 +45,12 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     return true;
   };
   /** «هنوز درست است» on an output: the reasons on screen are answered, with a way back. «واگرد» takes the version this answer made */
-  const handleOutputStillRight = async (del: GeneratedDeliverable, reasons: StaleReason[]) => {
-    const put = (d: GeneratedDeliverable, seen: GeneratedDeliverable) => attempt(async () => {
+  const handleOutputStillRight = async (del: GeneratedDeliverable, reasons: StaleReason[], here?: TellHere) => {
+    const put = (d: GeneratedDeliverable, seen: GeneratedDeliverable, tell?: TellHere) => attempt(async () => {
       const r = await dataApi.saveDeliverable(wid, d, seen.updatedAt ?? seen.createdAt);
       return r.deliverable;
-    });
-    const saved = await put(answerStale(del, reasons), del);
+    }, undefined, tell);
+    const saved = await put(answerStale(del, reasons), del, here);
     if (saved) toast.show({ intent: 'success', message: `«${del.title}» همان که هست ماند.`, duration: 8000, action: { label: 'واگرد', onClick: () => void put({ ...saved, stillRight: del.stillRight }, saved) } });
   };
   /**

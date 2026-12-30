@@ -58,7 +58,7 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
     : g.pairs.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)));
   if (nested) {
     return (
-      <div id="contradictions" className="flex flex-col gap-stack-md" role="group" aria-label="تناقض‌ها">
+      <div id={bare ? undefined : 'contradictions'} className="flex flex-col gap-stack-md" role="group" aria-label="تناقض‌ها">
         {!bare && <h3 className="headline text-text-default">تناقض‌ها ({formatNumber(groups.length)})</h3>}
         {check && <CheckBar check={check} />}
         {items}

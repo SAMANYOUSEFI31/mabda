@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import { nowDate } from '../../core/clock';
 import { tehranDayPlus } from '../../core/tehranDate';
 import { formatJalaliDate } from '../../ui';
@@ -14,7 +15,7 @@ import { dataApi } from '../../services/dataApi';
 import { expectationRows, metricLabel, monitorsDue } from '../../core/metrics';
 import { setPendingMonitorLink } from '../../components/metrics/Monitor';
 import { markAddSwitchable } from '../../core/addRequest';
-import { homeActions, homeSections } from '../../core/homeActions';
+import { homeActions } from '../../core/homeActions';
 import { track } from '../../services/usage';
 import { useEffect, useMemo, useState } from 'react';
 import { visibleFeatures } from '../../core/visibleFeatures';
@@ -58,7 +59,6 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [openStale, data?.deliverables, contradictions, openReviews, waiting, dueThoughts.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
-  const homeView = useMemo(() => homeSections(homeInput), [homeInput]);
   const [linkingMetricId, setLinkingMetricId] = useState('');
   /** the truths whose numbers are asked for together (a section's own, when Home was opened on it); empty = closed */
   const [monitorsOpen, setMonitorsOpen] = useState<string[]>([]);
@@ -98,13 +98,13 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const dueProps = {
     decisions: dueDecisions,
     // «هنوز زود است»: the next look comes when there can be new evidence (core/assumptions.ts tooEarlyWaitDays)
-    onTooEarly: async (id: string) => {
+    onTooEarly: async (id: string, here?: TellHere) => {
       const o = (data?.objects ?? []).find((x) => x.id === id); if (!o) return false;
       const m = metrics.find((x) => x.id === o.record?.metricExpectation?.metricId);
       const days = tooEarlyWaitDays({ cadence: m?.cadence, decidedAt: lastLookAt(o, data?.changes ?? []), reviewOn: o.record?.reviewOn });
       const prevRecord = o.record;
       const nextDate = plusDays(days);
-      const ok = !!(await handlePatchObject(id, { record: { ...(prevRecord ?? {}), reviewOn: nextDate }, reason: 'نگاه به عقب: هنوز زود است' }));
+      const ok = !!(await handlePatchObject(id, { record: { ...(prevRecord ?? {}), reviewOn: nextDate }, reason: 'نگاه به عقب: هنوز زود است' }, here));
       if (ok) {
         toast.show({
           intent: 'info',
@@ -115,12 +115,12 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
       }
       return ok;
     },
-    onOutcome: async (id: string, text: string, verdict?: ExpectationVerdict, asObservation = false) => {
-      const r = await attempt(() => dataApi.noteOutcome(wid, id, text, verdict, asObservation));
+    onOutcome: async (id: string, text: string, verdict?: ExpectationVerdict, asObservation = false, here?: TellHere) => {
+      const r = await attempt(() => dataApi.noteOutcome(wid, id, text, verdict, asObservation), undefined, here);
       if (r) { toast.show({ intent: 'success', message: r.object ? 'نتیجه ثبت شد و مشاهده‌ای در مبنا ماند.' : 'نتیجه ثبت شد.' }); }
       return !!r;
     },
     expectations: expRows,
   };
-  return { vf, homePlan, homeView, openUpkeep, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, monitorsOpen, setMonitorsOpen, newLinkedTruth, linkToTruth };
+  return { vf, homePlan, openUpkeep, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, monitorsOpen, setMonitorsOpen, newLinkedTruth, linkToTruth };
 }

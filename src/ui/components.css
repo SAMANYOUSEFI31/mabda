@@ -798,6 +798,15 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* exactly the list's own gap: a longer piece lies over the one before it, and the line shows a darker tick at every joint */
 .gap-stack-xs>.mb-run{--run-gap:var(--stack-xs)}
 .mb-knowledge{position:relative;background:transparent;border:0;box-shadow:none;border-radius:var(--radius-container);padding-inline-start:var(--space-8)!important}
+/* a row of «منتظر تو» that is not a state of knowledge: its sign hangs where the nuqta of its neighbours does, so one column holds them all */
+.mb-waitrow{position:relative;padding-inline-start:var(--space-8);padding-block:var(--space-3)}
+.mb-waitrow__sign{position:absolute;inset-inline-start:var(--space-1);inline-size:var(--space-6);justify-content:center}
+/* a line parts two rows of the queue only where neither has a ground of its own */
+.mb-waitlist>li+li{border-block-start:var(--border-width-thin) solid var(--border-subtle)}
+.mb-waitlist>li:has(.mb-knowledge:is([data-knowledge=proposed],[data-knowledge=revised])),.mb-waitlist>li:has(.mb-knowledge:is([data-knowledge=proposed],[data-knowledge=revised]))+li{border-block-start-color:transparent}
+.mb-waitlist>li:has(.mb-knowledge:is([data-knowledge=proposed],[data-knowledge=revised]))+li:has(.mb-knowledge:is([data-knowledge=proposed],[data-knowledge=revised])){border-block-start-width:0;padding-block-start:0}
+/* a number is short; the act beside it ends before the corner «+» floats over on a phone */
+.mb-numberfield{flex:0 1 calc(var(--space-16) * 2.5);min-inline-size:0}
 /* the nuqta is the sign of the item's FIRST line (the «تراز» rule): its centre = the card's top padding + half that line. The first
    line is the item's title (headline) unless the card says otherwise (data-lead: a thought's first line is its own text) */
 .mb-knowledge{--knowledge-line:calc(var(--type-headline-size) * var(--type-headline-lh));--knowledge-dot:calc(var(--card-pad, var(--space-3)) + var(--knowledge-line) / 2)}

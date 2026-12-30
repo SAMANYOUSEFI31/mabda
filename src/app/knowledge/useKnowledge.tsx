@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import { nowMs } from '../../core/clock';
 import { useRef } from 'react';
 import type { Arrange } from '../../components/knowledge/ArrangeBar';
@@ -156,8 +157,8 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
   };
 
   /** one targeted edit with an optional reason (a Change): promote, assumption review, … */
-  const handlePatchObject = async (id: string, p: Parameters<typeof dataApi.updateObject>[2]) => {
-    const r = await attempt(() => dataApi.updateObject(wid, id, p));
+  const handlePatchObject = async (id: string, p: Parameters<typeof dataApi.updateObject>[2], here?: TellHere) => {
+    const r = await attempt(() => dataApi.updateObject(wid, id, p), undefined, here);
     if (!r) return undefined;
     showImpact(r.impact);
     return r.object;

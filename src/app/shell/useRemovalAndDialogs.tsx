@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TellHere } from '../../core/notStored';
 import { nowDate } from '../../core/clock';
 import { SectionPath } from '../../ui/SectionPath';
 import { requestAdd } from '../../core/addRequest';
@@ -108,13 +109,13 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
   const handleSaveProposals = async (ps: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string }>): Promise<boolean> =>
     !!(await together((add) => { for (const p of ps) add(p.title, () => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: { kind: 'coach', at: nowDate().toISOString() } })); }));
   /** inbox: confirm / reject a suggestion (confirming is the ONLY way an AI suggestion becomes a fact) */
-  const handleAcceptProposal = async (o: ContextObject, reason?: string) => {
+  const handleAcceptProposal = async (o: ContextObject, reason?: string, here?: TellHere) => {
     if (proposalBusy.current.has(o.id)) return;
     proposalBusy.current.add(o.id);
     try {
       track('action.accept-proposal');
       const aside = waitingExceptions(o, workspaceContexts, nodes, data?.relationships ?? []);
-      const impact = await setStatus(o.id, 'Confirmed', reason, o.updatedAt);
+      const impact = await setStatus(o.id, 'Confirmed', reason, o.updatedAt, here);
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
       if (!impact) return;
@@ -125,14 +126,14 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
     }
   };
   /** «رد کردن» a proposal: no question first, the message offers «واگرد» (patterns.md §۴) */
-  const handleRejectProposal = async (o: ContextObject, reason?: string) => {
+  const handleRejectProposal = async (o: ContextObject, reason?: string, here?: TellHere) => {
     if (proposalBusy.current.has(o.id)) return;
     proposalBusy.current.add(o.id);
     try {
       // the server reopens the thought only when this suggestion is what closed it (server/db/repo/objects.ts): the message says so then only
       const th = o.source?.thoughtId ? data?.thoughts?.find((t) => t.id === o.source!.thoughtId) : undefined;
       const reopens = !!th && th.status === 'resolved' && th.resolvedObjectId === o.id && !th.refutedAt;
-      if ((await setStatus(o.id, 'Archived', reason, o.updatedAt)) === undefined) return;
+      if ((await setStatus(o.id, 'Archived', reason, o.updatedAt, here)) === undefined) return;
       toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)); } } });
       return true;
     } finally {
@@ -140,14 +141,14 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchScope 
     }
   };
   /** accept a proposal that takes the place of an existing object (that one becomes Superseded, never deleted) */
-  const handleReplaceWithProposal = async (o: ContextObject, replacesId: string, reason?: string) => {
+  const handleReplaceWithProposal = async (o: ContextObject, replacesId: string, reason?: string, here?: TellHere) => {
     if (proposalBusy.current.has(o.id)) return;
     proposalBusy.current.add(o.id);
     try {
       const old = workspaceContexts.find((x) => x.id === replacesId);
       if (old && !(await askConfirm(replaceAsk(old.title, reachOfChange(replacesId), o.title)))) return;
       const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
-      const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
+      const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }), undefined, here);
       if (!r) return;
       showImpact(r.impact);
       toast.show({ intent: 'success', message: `«${o.title}» جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.` });

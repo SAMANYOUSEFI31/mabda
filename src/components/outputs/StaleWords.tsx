@@ -21,8 +21,8 @@ export const ChangedText: React.FC<{ texts: StaleTexts }> = ({ texts }) => texts
  * read where that button stands, as an item of «مبنا» has it (ReviewEvidence). Closed at first: one output can rest on many changes. With no
  * known text there is nothing to open, and no button promises it.
  */
-export const StaleWords: React.FC<{ output: GeneratedDeliverable; reasons: StaleReason[]; objects: ContextObject[]; changes?: ContextChange[] }> = ({ output, reasons, objects, changes = [] }) => {
-  const [open, setOpen] = useState(false);
+export const StaleWords: React.FC<{ output: GeneratedDeliverable; reasons: StaleReason[]; objects: ContextObject[]; changes?: ContextChange[]; /** it was open when she left the page */ opened?: boolean; onOpened?: (open: boolean) => void }> = ({ output, reasons, objects, changes = [], opened = false, onOpened }) => {
+  const [open, setOpen] = useState(opened);
   const id = useId();
   // two reasons can come from one change (an item, and another that rests on it): its words are shown once
   const texts = useMemo(() => {
@@ -32,7 +32,7 @@ export const StaleWords: React.FC<{ output: GeneratedDeliverable; reasons: Stale
   if (texts.length === 0) return null;
   return (
     <div className="flex flex-col gap-stack-xs" data-testid="stale-words">
-      <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconStart={open ? 'ChevronUp' : 'ChevronDown'} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((v) => !v)}>چه عوض شده؟</Button></div>
+      <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconStart={open ? 'ChevronUp' : 'ChevronDown'} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => { setOpen(!open); onOpened?.(!open); }}>چه عوض شده؟</Button></div>
       {open && <div id={id} className="flex flex-col gap-stack-xs">
         {texts.map((t, i) => (
           <div key={i} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md">

@@ -29,7 +29,7 @@ const CHECKED: Record<string, string[]> = {
 export const WORD_TABLES: Record<string, string> = {
   MX: 'src/core/metricsText.ts', CADENCE_FA: 'src/core/metricsText.ts', VERDICT_FA: 'src/core/metricsText.ts',
   THINKING_FA: 'src/core/thinkingMarkers.ts', KIND_WORD: 'src/core/kinds.ts', REACH_WORD: 'src/core/kinds.ts', KIND_INDEFINITE: 'src/core/kinds.ts', KIND_ASK: 'src/core/kinds.ts', KIND_EXAMPLE: 'src/core/kinds.ts', LAYOUT_FA: 'src/core/canvasScene.ts',
-  LANE_FA: 'src/core/canvasModel.ts', ACTS: 'src/core/itemActions.ts', ATTENTION_FA: 'src/components/shared/AttentionFilter.tsx', PURPOSE_LABEL: 'src/core/specs.ts', WAITING_GROUP_FA: 'src/core/homeActions.ts', ORIGIN_FA: 'src/components/knowledge/ProposalInbox.tsx', UPKEEP_ACT_FA: 'src/core/homeActions.ts',
+  LANE_FA: 'src/core/canvasModel.ts', ACTS: 'src/core/itemActions.ts', ATTENTION_FA: 'src/components/shared/AttentionFilter.tsx', PURPOSE_LABEL: 'src/core/specs.ts', WAITING_GROUP_FA: 'src/core/homeActions.ts', WAITING_ONE_FA: 'src/core/homeActions.ts', ORIGIN_FA: 'src/components/knowledge/ProposalCard.tsx', UPKEEP_ACT_FA: 'src/core/homeActions.ts',
   SECTION_VIEW_FA: 'src/core/place.ts', DESTINATION_FA: 'src/components/shell/destinations.ts',
   // derived: Object.fromEntries(REQUEST_KINDS → label); REQUEST_KINDS is checked as a table of literal labels below
   KIND_LABEL: 'src/core/aiRequest.ts',

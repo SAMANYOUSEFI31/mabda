@@ -62,6 +62,8 @@ export const WAITING_GROUPS = ['contradictions', 'reviews', 'outputs', 'proposal
 export type WaitingGroup = typeof WAITING_GROUPS[number];
 /** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
 export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فکرهای سررسیده', drafts: 'پیش‌نویس‌ها', proposals: 'پیشنهادها', reviews: 'موردهای قدیمی', outputs: 'خروجی‌های قدیمی', expired: 'اعتبارهای گذشته', outcomes: 'نتیجهٔ تصمیم‌ها', suggested: 'عددهای پیشنهادی', numbers: 'عددهای ثبت‌نشده', unlinked: 'عددهای بی‌مورد' };
+/** the name of ONE of them, where things of every kind stand in one list (Home, §۱۸۱): in the plural it counts them too («۵۲ پیشنهاد») */
+export const WAITING_ONE_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض', due: 'فکر سررسیده', drafts: 'پیش‌نویس', proposals: 'پیشنهاد', reviews: 'مورد قدیمی', outputs: 'خروجی قدیمی', expired: 'اعتبار گذشته', outcomes: 'نتیجهٔ تصمیم', suggested: 'عدد پیشنهادی', numbers: 'عدد ثبت‌نشده', unlinked: 'عدد بی‌مورد' };
 /** the groups upkeep.ts fills, one for one */
 export const UPKEEP_GROUPS: readonly UpkeepKind[] = ['expired', 'outcomes', 'suggested', 'numbers', 'unlinked'];
 /** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶). «قدیمی» has two reasons, so its line
@@ -153,21 +155,10 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
   return { top, rest, total: all.length };
 }
 
-/**
- * The home page: «منتظر تو» (every question that waits for her answer, decisions §۸۳, §۱۱۴), ranked best first.
- * What a template would ask is not here: nobody asked for it, and that nothing carries its name is no proof it is missing (§۱۲۹).
- */
-export interface HomeSections { waiting: HomeAction[]; empty: boolean }
-
-/** what Home says when every section is empty. It claims the emptiness of its own lists and nothing about what they cannot see: not «all
+/** what Home says when nothing waits. It claims the emptiness of its own lists and nothing about what they cannot see: not «all
  *  is up to date» or «nothing disagrees» (a conflict in other words is not read, engines.md), and not that no thought is open (a
  *  thought is not in «مبنا»; the margin counts them). decisions §۹۲ */
 export const HOME_CLEAR = 'در مبنا چیزی منتظر تو نیست.';
-
-export function homeSections(input: HomeInput): HomeSections {
-  const waiting = allActions(input);
-  return { waiting, empty: waiting.length === 0 };
-}
 
 /**
  * Answering a gap of the recipe she picked in the (frozen) studio: a «واقعیت», never silently a «تصمیم», bound to that gap.

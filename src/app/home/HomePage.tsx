@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/** Home: where to start — what needs you, this week, waiting decisions, the inbox, recent changes. */
+/** Home, always the whole space (decisions §۱۸۴): the work she left, what waits for her, the sections on a phone, and what only tells, last. */
 
 import { nowDate, nowMs } from '../../core/clock';
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
@@ -15,7 +15,7 @@ import { useMemo } from 'react';
 import { compareOpening } from '../../core/truthCompare';
 import { MainSections } from '../../components/home/MainSections';
 import { ResumeList } from '../../components/home/ResumeList';
-import { trailHits } from '../../core/trail';
+import { resumeWork } from '../../core/resumeWork';
 import { useUnsentDrafts } from '../../services/unsentDrafts';
 import { WaitingPanel } from './WaitingPanel';
 import type { WaitingPanelProps } from './WaitingPanel';
@@ -30,16 +30,13 @@ import { Button, EmptyState, PageHead, } from '../../ui';
 import type { ReadyScope } from '../shared';
 
 
-export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection' | 'trail' | 'searchIdx' | 'handlePick'>;
-
-/** the last few places on «ادامهٔ کار» */
-const RESUME_SHOWN = 4;
+export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection' | 'openSession' | 'setIsImportOpen'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
 export function HomePage(p: HomePageProps) {
-  const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, waiting, wid, workspaceContexts, openSection } = p;
+  const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, waiting, wid, workspaceContexts, openSection } = p;
   // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
   const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, nowDate()), [data.changes, workspaceContexts]);
   const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;
@@ -61,12 +58,8 @@ export function HomePage(p: HomePageProps) {
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
-  // «ادامهٔ کار»: a few, or it is a history; a closed thought is no work to go on with
   const drafts = useUnsentDrafts(p.wid);
-  const lately = useMemo(() => {
-    const closed = new Set((data?.thoughts ?? []).filter((t) => t.status !== 'open').map((t) => t.id));
-    return trailHits(p.searchIdx, nodes, p.trail, RESUME_SHOWN, (kind, id) => kind === 'thought' && closed.has(id));
-  }, [p.searchIdx, nodes, p.trail, data?.thoughts]);
+  const work = useMemo(() => resumeWork(drafts, thinking), [drafts, thinking]);
   const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => openSection(id, { view: 'basis' })} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;
   // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
   // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions §۴۹)
@@ -131,9 +124,8 @@ export function HomePage(p: HomePageProps) {
           })()}
           {started && (
             <HomeSections
-              sections={homeView}
-              waiting={<WaitingPanel {...p} />}
-              resume={drafts.length + lately.length > 0 ? <ResumeList drafts={drafts} hits={lately} onOpen={p.handlePick} /> : undefined}
+              waiting={(empty) => <WaitingPanel {...p} empty={empty} />}
+              resume={work.length > 0 ? <ResumeList work={work} onDraft={(d) => requestAdd({ kind: d.kind })} onSession={p.openSession} /> : undefined}
               places={<MainSections nodes={nodes} onOpen={(id) => openSection(id)} />}
               truthCount={count.truth}
               tally={stateRows}
