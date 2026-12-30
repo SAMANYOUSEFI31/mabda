@@ -140,7 +140,10 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     const id = item.id;
     const r = await attempt(() => dataApi.keepThoughtAsNote(wid, id));
     if (!r) return;
-    toast.show({ intent: 'success', message: 'حالا در «یادداشت‌ها» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void together((add) => { add('فکر', () => dataApi.reopenThought(wid, id)); add('یادداشت', () => dataApi.deleteNote(wid, r.note.id)); }); } } });
+    toast.show({ intent: 'success', message: 'حالا در «یادداشت‌ها» است.', duration: 10000, action: { label: 'واگرد', onClick: () => {
+      if (r.note.id === id) void attempt(() => dataApi.reopenThought(wid, id));
+      else void together((add) => { add('فکر', () => dataApi.reopenThought(wid, id)); add('یادداشت', () => dataApi.deleteNote(wid, r.note.id)); });
+    } } });
   };
   /** a closed thought she wants back (from «فکرهای بسته»): open again, as it was */
   const handleReopenThought = async (item: NoteThinkingItem) => {

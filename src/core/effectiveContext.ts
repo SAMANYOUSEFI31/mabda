@@ -79,7 +79,7 @@ export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: Tr
   const rank = (i: EffectiveItem) => (i.origin === 'own' ? 0 : i.origin === 'inherited' ? 1 : i.origin === 'global' ? 2 : 3);
   const out: EffectiveItem[] = [];
   for (const o of objects) {
-    if (!isActiveContext(o) || (o.status === 'Proposed' && !proposalHasScope(o))) continue;
+    if (!isActiveContext(o) || (o.status === 'Proposed' && (!o.nodeId || !proposalHasScope(o)))) continue;
     // «بخش‌های دیگر» (§۸۷): an item stands in each of its places; it reaches this node from the nearest one (one item, listed once)
     const anchors = effectPlacesOf(o);
     const at = chain.find((p) => anchors.includes(p));

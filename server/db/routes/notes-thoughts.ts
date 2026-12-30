@@ -66,7 +66,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req); const b = body(req);
     const was = { ...(b.note as import('../../../src/types/index.ts').Note), id: req.params.id };
     if (typeof was.content !== 'string' || typeof was.updatedAt !== 'string') throw new RepoError('invalid', 'یادداشت پیدا نشد.');
-    res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? '')), state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
+    res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? ''), b.convertedAt), state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
   }));
   on('POST /workspaces/:wid/thoughts/:id/reopen', wrapJoin((req) => {
     const s = scopeOf(req);

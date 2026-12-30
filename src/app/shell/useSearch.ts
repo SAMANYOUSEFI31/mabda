@@ -85,6 +85,8 @@ export function useSearch(p: AppCoreScope) {
   const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
   /** one thought, where it lives: «فکر» with no filter, at its own row */
   const openThought = (id: string) => {
+    const paired = myNotes.find((n) => n.id === id);
+    if (paired) { openNotes(paired.nodeId, id); return; }
     remember({ kind: 'thought', id });
     // a closed thought is under «فکرهای بسته» (§۱۰۶, §۱۲۵): that part opens with it
     openThinkingSpace(undefined, undefined, false, (data?.thoughts ?? []).find((x) => x.id === id)?.status === 'resolved'); revealWhenThere(`thought-${id}`);
@@ -94,7 +96,7 @@ export function useSearch(p: AppCoreScope) {
   };
   /** the row an item came from: a note among the notes, a thought (also one that was a note) as itself */
   const openNoteRow = (noteId: string, nodeId: string) => {
-    const t = (data?.thoughts ?? []).find((x) => x.sourceNoteId === noteId && !x.sourceState);
+    const t = (data?.thoughts ?? []).find((x) => x.id === noteId || (x.sourceNoteId === noteId && !x.sourceState));
     if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId, noteId); return; }
     openThought(t.id);
   };

@@ -168,7 +168,7 @@ export const CONTRACT = {
   'POST /workspaces/:wid/notes/restore': act<{ note: Note }>()(fields({ note: recordOf<Note>({ id: text, content: text }), position: opt(loose<{ x?: number; y?: number }>()) })),
   'POST /workspaces/:wid/notes/:id/move-node': act<{ note: Note }>()(fields({ nodeId: text })),
   'POST /workspaces/:wid/notes/:id/to-thought': plain<{ note: Note; was: Note; thought: Thought }>(),
-  'POST /workspaces/:wid/notes/:id/to-thought/undo': act<{ note: Note }>()(fields({ note: recordOf<Note>({ content: text, updatedAt: text }), thoughtId: text })),
+  'POST /workspaces/:wid/notes/:id/to-thought/undo': act<{ note: Note }>()(fields({ note: recordOf<Note>({ content: text, updatedAt: text }), thoughtId: text, convertedAt: opt(text) })),
   'POST /workspaces/:wid/notes/:id/split': act<{ created: TreeNode[] }>()(fields(why)),
   'GET /workspaces/:wid/notes/:id/source': plain<object>(),
   'POST /workspaces/:wid/notes/:id/extract': plain<{ created: ContextObject[]; usage: UsageSummary }>(),

@@ -17,7 +17,7 @@ import { foldLines, markdownExcerpt } from './markdownPlain';
 import { OPTION_LINE } from './lineShape';
 
 
-type Line = Pick<Thought, 'sourceNoteId' | 'sourceLineKey' | 'sourceState' | 'kind'>;
+type Line = Pick<Thought, 'sourceNoteId' | 'sourceLineKey' | 'sourceState' | 'kind'> & { id?: string };
 
 /** the thoughts written in a text, each with every line that is its own: the lines it goes on over, and the options under an open decision */
 function blocks(content: string, isDecision: (hash: string) => boolean): Array<{ hash: string; from: number; to: number }> {
@@ -58,6 +58,7 @@ export const writtenAsThought = (content: string): boolean => thoughtsOnly(conte
  */
 export function keepsThoughtsOnly(note: Pick<Note, 'id' | 'content' | 'asThought'>, thoughts: Line[]): boolean {
   if (note.asThought === false) return false;
+  if (note.asThought === true && thoughts.some((t) => t.id === note.id)) return true;
   const mine = thoughts.filter((t) => t.sourceNoteId === note.id && !t.sourceState);
   const hashes = thoughtsOnly(note.content, (h) => mine.some((t) => t.sourceLineKey === h && t.kind === 'open_decision'));
   if (!hashes) return false;
@@ -67,7 +68,10 @@ export function keepsThoughtsOnly(note: Pick<Note, 'id' | 'content' | 'asThought
 /** the notes that are notes to her: what every list and every «N یادداشت» reads */
 export function ownNotes<N extends Pick<Note, 'id' | 'content' | 'asThought'>>(notes: N[], thoughts: Line[]): N[] {
   const byNote = new Map<string, Line[]>();
-  for (const t of thoughts) if (t.sourceNoteId) byNote.set(t.sourceNoteId, [...(byNote.get(t.sourceNoteId) ?? []), t]);
+  for (const t of thoughts) {
+    if (t.sourceNoteId) byNote.set(t.sourceNoteId, [...(byNote.get(t.sourceNoteId) ?? []), t]);
+    if (t.id && t.id !== t.sourceNoteId) byNote.set(t.id, [...(byNote.get(t.id) ?? []), t]);
+  }
   return notes.filter((n) => !keepsThoughtsOnly(n, byNote.get(n.id) ?? []));
 }
 

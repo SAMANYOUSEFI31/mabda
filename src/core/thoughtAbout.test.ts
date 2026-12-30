@@ -22,14 +22,14 @@ test('stripAbout نامی را که وسط جمله است نگه می‌دار�
   assert.equal(stripAbout(`کانالش را از ${aboutToken('کانال اصلی تبلیغ')} برداریم؟`), 'کانالش را از «کانال اصلی تبلیغ» برداریم؟');
 });
 
-test('فکر در فیلتر هر بخشی که به آن اشاره می‌کند دیده می‌شود، نه فقط خانه‌اش', () => {
+test('اشاره به یک بخش یا دانش آن، عضویت تازه برای فکر نمی‌سازد', () => {
   const notes = [{ id: 'n1', nodeId: 'brand', content: `[ایده] قیمت و ارسال یکی شود ${aboutToken('قیمت اشتراک')} ${aboutToken('هزینهٔ ارسال')}` }];
   const inPrice = thinkingSpace({ objects: objs, notes, nodes }, { nodeId: 'price' });
   const inShip = thinkingSpace({ objects: objs, notes, nodes }, { nodeId: 'ship' });
-  const inBrandOnly = thinkingSpace({ objects: objs, notes: [{ ...notes[0], nodeId: 'brand', content: '[ایده] فقط برند' }], nodes }, { nodeId: 'price' });
-  assert.equal(inPrice.thoughts.length, 1);
-  assert.equal(inShip.thoughts.length, 1, 'via the knowledge it names');
-  assert.equal(inBrandOnly.thoughts.length, 0);
+  const inBrand = thinkingSpace({ objects: objs, notes, nodes }, { nodeId: 'brand', own: true });
+  assert.equal(inPrice.thoughts.length, 0);
+  assert.equal(inShip.thoughts.length, 0);
+  assert.equal(inBrand.thoughts.length, 1);
 });
 
 test('فکرهای باز دربارهٔ یک دانش', () => {

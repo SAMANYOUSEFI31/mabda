@@ -113,7 +113,7 @@ export function useNotes(p: AppCoreScope & SearchScope & ThinkingItemsScope) {
   const handleNoteToThought = async (id: string) => {
     const r = await attempt(() => dataApi.noteToThought(wid, id));
     if (!r) return;
-    toast.show({ intent: 'success', message: 'حالا در «فکرهای باز» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoNoteToThought(wid, r.was, r.thought.id)); } } });
+    toast.show({ intent: 'success', message: 'حالا در «فکرهای باز» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoNoteToThought(wid, r.was, r.thought.id, r.thought.updatedAt)); } } });
   };
   /** a note to another section, with the thoughts written in it (they are its lines) */
   const putNoteIn = async (id: string, nodeId: string) => {
