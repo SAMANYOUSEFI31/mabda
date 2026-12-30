@@ -3069,7 +3069,12 @@ try {
       await guard(`«مبنا» at ${width}: moving several changes where they are kept and leaves their effect, and «واگرد» takes the move back (§۱۱۳)`, async () => {
         await page.getByLabel('جستجو').locator('visible=true').last().fill('قیمت اشتراک');
         const boxes = page.getByRole('checkbox', { name: /^انتخاب «قیمت اشتراک ماهانه/ }).locator('visible=true');
-        await boxes.nth(0).check({ force: true }); await boxes.nth(1).check({ force: true });
+        // on a phone the lower row sits under the bottom bar until it is brought to the middle
+        for (const box of [boxes.nth(0), boxes.nth(1)]) {
+          await box.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+          await box.check({ force: true });
+          assert.equal(await box.isChecked(), true, 'the row was not selected');
+        }
         const before = await page.evaluate(async () => {
           const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') };
           const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name.includes('قهوه'));
