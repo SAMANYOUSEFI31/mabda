@@ -1746,10 +1746,11 @@ try {
       await page.getByRole('dialog').getByRole('button', { name: 'کپی', exact: true }).click();
       const news = page.locator('.mb-toast').filter({ hasText: 'کپی شد' });
       await news.waitFor();
-      await page.waitForTimeout(1600); // she looks at it, then goes on
-      await page.getByRole('dialog').getByRole('button', { name: ANSWER }).click();
+      // she closes the request, and the message lies under her resting pointer in the very moment she goes on: that keeps it only while it does
+      await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); await settled(page); await news.hover(); await page.waitForTimeout(1600);
+      await page.getByRole('main').getByRole('button', { name: ANSWER }).first().evaluate((b) => b.click());
       const box = page.getByRole('dialog').getByLabel('متن', { exact: true });
-      await box.waitFor();
+      await box.waitFor(); await page.mouse.move(5, 5);
       await news.waitFor({ state: 'detached', timeout: 1500 }).catch(() => { throw new Error('the news of the copy is still over the paste'); });
       await box.fill('یک سال تمدید کن.\n\nبازار تا تابستان روشن نیست.');
       await page.getByTestId('request-field').waitFor();
