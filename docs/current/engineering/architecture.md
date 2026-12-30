@@ -234,7 +234,7 @@
 | پوشه | فایل‌ها (هوک = منطق؛ صفحه و دیالوگ = رابط) |
 | --- | --- |
 | `src/app/` | `AppView.tsx` انتخاب صفحه · `shared.ts` (`AppScope`، `ReadyScope`، `errText`) · `lazy.tsx` بار شدن تکه‌تکه |
-| `shell/` | `useAppCore` بوت و state اصلی · `useSearchAndFocus` جست‌وجو و فوکوس · `useUsageCounters` شمارنده‌ها · `useRemovalAndDialogs` حذف، باز/بسته شدن دیالوگ‌ها و `renderCanvas` · `AppShell` قاب (ناوبری، نوار بالا، main) · `AppDialogs` همهٔ دیالوگ‌ها · `ShellDialogs` پالت فرمان · `FirstRunScreen`، `BootScreen` |
+| `shell/` | `useAppCore` بوت و state اصلی · `useSearch` جست‌وجو و فوکوس · `useUsageCounters` شمارنده‌ها · `useRemovalAndDialogs` حذف، باز/بسته شدن دیالوگ‌ها و `renderCanvas` · `AppShell` قاب (ناوبری، نوار بالا، main) · `AppDialogs` همهٔ دیالوگ‌ها · `ShellDialogs` پالت فرمان · `FirstRunScreen`، `BootScreen` |
 | `home/` | `useHome` · `HomePage` · `HomeDialogs` (وصل کردن عدد، «ثبت عددها») |
 | `knowledge/` | `useKnowledge` · `KnowledgePage` (مبنا) · `KnowledgeDialogs` |
 | `thinking/` | `useNotes`، `useThinkingItems` · `ThinkingPage` · `ThinkingDialogs` |

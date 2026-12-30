@@ -18,7 +18,7 @@ import { rawImportTitle } from '../../../src/core/importFlow.ts';
 import { renderAiRequest } from '../aiRequests.ts';
 import { toAiError } from '../../ai/errors.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
-import { LIMITS, importTextLimitMessage } from '../../../src/core/limits.ts';
+import { LIMITS, importTextLimitMessage, thoughtsPerRequestMessage } from '../../../src/core/limits.ts';
 import { SCOPE_LOST_FA, scopeLost, scopeSeeds } from '../../../src/core/packScope.ts';
 import { labelOf } from '../../../src/core/nodeTree.ts';
 import { listNames } from '../../../src/core/said.ts';
@@ -54,7 +54,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
       throw new RepoError('invalid', 'فهرست فکرهای انتخاب‌شده معتبر نیست.');
     }
     const thoughtIds = Array.isArray(b.thoughtIds) ? [...new Set((b.thoughtIds as string[]).filter(Boolean))] : undefined;
-    if (thoughtIds && thoughtIds.length > 12) throw new RepoError('invalid', 'حداکثر ۱۲ فکر را می‌توان برای یک درخواست انتخاب کرد.');
+    if (thoughtIds && thoughtIds.length > LIMITS.thoughtsPerRequest) throw new RepoError('invalid', thoughtsPerRequestMessage());
     // one record per copy: an id that already has one is an earlier copy, whose answer may still be on its way (§۱۳۴)
     const packId = typeof b.packId === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(b.packId) && !repo.getPack(s, b.packId) ? b.packId : newId('rq');
     const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && !!x.trim()))] : undefined);
@@ -63,10 +63,10 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     const scope = scopeSeeds(nodes, [...(strings(b.scopeNodeIds) ?? []), ...(typeof b.scopeNodeId === 'string' ? [b.scopeNodeId] : [])], withChildren ?? true);
     // a preview shows that nothing is left to read; a copy of it would be a request about nothing
     if (record && scopeLost(scope)) throw new RepoError('invalid', SCOPE_LOST_FA);
-    const extraIds = strings(b.extraIds), excludeIds = strings(b.excludeIds), facets = strings(b.facets);
+    const extraIds = strings(b.extraIds), excludeIds = strings(b.excludeIds), facets = strings(b.facets), only = b.only === true;
     const r = renderAiRequest(repo, s, {
       kind: b.kind, request, scopeNodeIds: [...scope.picked, ...scope.missing], withChildren,
-      tokenBudget: typeof b.tokenBudget === 'number' ? b.tokenBudget : undefined, extraIds, excludeIds, packId, thoughtIds, facets,
+      tokenBudget: typeof b.tokenBudget === 'number' ? b.tokenBudget : undefined, extraIds, excludeIds, only, packId, thoughtIds, facets,
     }, clock());
     // the line is optional (decisions §۲۴): without it the record is named by where it is about, like a saved pack is
     const where = scope.whole ? `کل ${ws.name}` : listNames(scope.picked.map((id) => labelOf(nodes, id, '')).filter(Boolean)).slice(0, 60);
@@ -74,7 +74,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     // «درخواست دوباره» of an output: the answer is offered as an update of that output (only one of this space's own)
     const replaces = typeof b.replaces === 'string' && repo.getDeliverable(s, b.replaces) ? b.replaces : undefined;
     // the sections are the ones that were read
-    const spec = { kind: b.kind, request, scopeNodeIds: scope.picked, withChildren, ...(facets?.length ? { facets } : {}), extraIds: extraIds ?? [], ...(excludeIds?.length ? { excludeIds } : {}), ...(replaces ? { replaces } : {}) };
+    const spec = { kind: b.kind, request, scopeNodeIds: scope.picked, withChildren, ...(facets?.length ? { facets } : {}), extraIds: extraIds ?? [], ...(excludeIds?.length ? { excludeIds } : {}), ...(only ? { only } : {}), ...(replaces ? { replaces } : {}) };
     const kept = record ? repo.recordCopy(s, { title: `${KIND_LABEL[b.kind]} — ${(request || where).slice(0, 60)}`, refs: r.refs, tokens: r.tokens, request: spec }, packId) : packId;
     res.json({ ...r, markdown: withMarker(r.markdown, packId, kept), packId: kept, recorded: record });
   }));

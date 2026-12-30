@@ -34,7 +34,7 @@ const notRead = (e: unknown): never => {
 };
 
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
-  const { appToast, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, toast, updateWorkspace, wid, workspacesRef } = p;
+  const { appToast, remember, attempt, currentWorkspace, data, liveWorkspaces, newWsName, reload, setActiveTab, setAiRequest, workspaceContexts, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
   const persistDeliverable = async (del: GeneratedDeliverable) => {
     // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)
@@ -57,6 +57,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
    * text it replaces. 'changed' = the output was saved elsewhere meanwhile: the screen takes the stored one and her words stay in the form.
    */
   const handleEditOutput = async (base: GeneratedDeliverable, edit: { title: string; content: string }, reasons: StaleReason[]): Promise<'saved' | 'changed' | 'failed'> => {
+    remember({ kind: 'asset', id: base.id });
     const put = async (d: GeneratedDeliverable, seen: GeneratedDeliverable) => {
       const r = await dataApi.saveDeliverable(wid, d, seen.updatedAt ?? seen.createdAt);
       return r.deliverable;
@@ -110,7 +111,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     const { pack } = read;
     const asked = pack?.request;
     const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts);
-    const same = { scopeNodeIds: r.scopeNodeIds, withChildren: r.withChildren, facets: r.facets, extraIds: r.extraIds, excludeIds: r.excludeIds, basisIds: r.basisIds };
+    const same = { scopeNodeIds: r.scopeNodeIds, withChildren: r.withChildren, facets: r.facets, extraIds: r.extraIds, excludeIds: r.excludeIds, only: r.only, basisIds: r.basisIds };
     // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
     if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, ...same, replaces: d.id });
     else { const q = requestOf(d); setAiRequest({ scopeNodeId: '', ...(q.kind ? { kind: q.kind } : {}), request: q.request, ...same, replaces: d.id }); }

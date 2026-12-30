@@ -10,7 +10,7 @@ import { SHORTCUTS, goTarget, letterKeysOn, setLetterKeys, typingIn } from '../.
 import { Button, Dialog, Switch } from '../../ui';
 
 interface Props {
-  onGoTab: (tab: 'home' | 'thinking' | 'context' | 'assets') => void;
+  onGoTab: (tab: 'home' | 'notes' | 'thinking' | 'context' | 'assets') => void;
   onGoSpace: (index: number) => void;
 }
 
@@ -36,10 +36,11 @@ export const Shortcuts: React.FC<Props> = ({ onGoTab, onGoSpace }) => {
       }
       if (e.code === 'KeyG') { pendingG.current = Date.now(); e.preventDefault(); }
     };
-    window.addEventListener('keydown', onKey);
+    // before the other keys of the page: «G سپس N» goes to «یادداشت» and must not also open «افزودن»
+    window.addEventListener('keydown', onKey, true);
     // also reachable without a keyboard shortcut: from search (after the palette has closed)
     const off = registerPaletteCommand({ id: 'shortcuts', title: 'میان‌برهای صفحه‌کلید', keywords: ['کلید', 'میان‌بر', 'صفحه‌کلید', 'shortcut'], run: () => setTimeout(() => setOpen(true), 120) });
-    return () => { window.removeEventListener('keydown', onKey); off(); };
+    return () => { window.removeEventListener('keydown', onKey, true); off(); };
   }, []);
   return (
     <Dialog open={open} onClose={() => setOpen(false)} size="sm" title="میان‌برهای صفحه‌کلید"

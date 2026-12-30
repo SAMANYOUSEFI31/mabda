@@ -1,7 +1,7 @@
 /** Helpers of the app shell shared by the hooks (src/app/*). */
 import { DataApiError } from '../services/dataApi';
 import type { AppCoreScope } from './shell/useAppCore';
-import type { SearchAndFocusScope } from './shell/useSearchAndFocus';
+import type { SearchScope } from './shell/useSearch';
 import type { UsageCountersScope } from './shell/useUsageCounters';
 import type { KnowledgeScope } from './knowledge/useKnowledge';
 import type { ThinkingItemsScope } from './thinking/useThinkingItems';
@@ -18,7 +18,7 @@ import type { RemovalAndDialogsScope } from './shell/useRemovalAndDialogs';
 export const errText = (e: unknown) => (e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.');
 
 /** everything the hooks of src/app/* produce */
-export type AppScope = AppCoreScope & SearchAndFocusScope & UsageCountersScope & KnowledgeScope & ThinkingItemsScope & HomeScope & MetricsScope & StartersScope & BoardsScope & NodeActionsScope & NotesScope & FilesScope & WorkspaceAssetsScope & RemovalAndDialogsScope;
+export type AppScope = AppCoreScope & SearchScope & UsageCountersScope & KnowledgeScope & ThinkingItemsScope & HomeScope & MetricsScope & StartersScope & BoardsScope & NodeActionsScope & NotesScope & FilesScope & WorkspaceAssetsScope & RemovalAndDialogsScope;
 
 /** the same, once the workspace is loaded: the pages never see a missing workspace or data (AppView checks that first) */
 export type ReadyScope = AppScope & { data: NonNullable<AppScope['data']>; currentWorkspace: NonNullable<AppScope['currentWorkspace']> };

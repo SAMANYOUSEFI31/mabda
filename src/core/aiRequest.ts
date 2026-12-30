@@ -115,7 +115,7 @@ export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا �
 export const AI_RESPONSE_FORMAT = answerTemplate({ assetFirst: true, lead: 'پاسخ را با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش داری)؛ بیرون از آن‌ها فقط بخش «نقل‌قول‌ها» مجاز است اگر خواسته شده:' });
 
 export type IncludeReason = 'constraint' | 'global_decision' | 'global_principle' | 'rank' | 'small' | 'manual' | 'changed';
-export type ExcludeReason = 'removed' | 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
+export type ExcludeReason = 'removed' | 'unchosen' | 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
 
 /** a principle guides, a red line binds (decisions §۸۳): the other tool may set one aside, but must say so and why */
 const PRINCIPLE_RULE = 'این‌ها اصل‌اند: راهنمای ترجیح، نه قاعدهٔ الزامی. تا جایی که می‌شود به آن‌ها پایبند بمان؛ اگر جایی کنارشان گذاشتی، صریح بگو کدام و چرا.';
@@ -132,6 +132,8 @@ export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
 export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
   // her own «برداشتن»: the one reason that is a choice, not a rule, so it is listed first and one tap brings it back
   removed: 'برداشتی',
+  // a request from a «نشست» takes what she put there, not the section it is in (decisions §۱۸۰)
+  unchosen: 'انتخابش نکردی',
   scope: 'از بخش‌های دیگر',
   child: 'در زیربخشی که انتخاب نشد',
   facet: 'برچسبش انتخاب نشده',
@@ -146,7 +148,7 @@ export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
   unranked: 'به درخواست ربطی پیدا نشد',
 };
 /** a skipped object the user may still add by hand */
-const ADDABLE: ReadonlySet<ExcludeReason> = new Set<ExcludeReason>(['removed', 'scope', 'child', 'facet', 'budget', 'unranked']);
+const ADDABLE: ReadonlySet<ExcludeReason> = new Set<ExcludeReason>(['removed', 'unchosen', 'scope', 'child', 'facet', 'budget', 'unranked']);
 
 export interface IncludedItem { id: string; version: number; type: ContextObject['type']; title: string; nodeLabel: string; reason: IncludeReason; tokens: number; assumption: boolean; /** «از "برند"، همه‌جا» — where it was written and why it reaches this scope */ from: string }
 export interface ExcludedItem { id: string; type: ContextObject['type']; title: string; nodeLabel: string; reason: ExcludeReason; tokens: number; canAdd: boolean; /** the reason as a sentence that names the node / the exception */ why: string }
@@ -180,6 +182,8 @@ export interface AiRequestInput {
   /** objects she took off by hand («برداشتن» on «شامل شد», or a truth she took off an output's basis since it was asked): they stay
    *  listed under «چه نیامد و چرا» as «برداشتی» with «افزودن». Red lines and «همه‌جا» decisions always come, so they cannot be taken off */
   excludeIds?: string[];
+  /** only what she chose (`extraIds`) and what always comes; the rest of the sections stays listed as «انتخابش نکردی» (decisions §۱۸۰) */
+  only?: boolean;
   /** the truths that need a look («قدیمی»: decisionGraph.needsReview, the one definition the tree, Home and «فکر» use). Absent =
    *  the stored status alone (old callers). A truth marked and then accepted is truth again; one whose base changed is not fact here */
   reviews?: { has: (id: string) => boolean };
@@ -252,6 +256,9 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const leave = (o: ContextObject, reason: ExcludeReason) => excluded.push({ id: o.id, type: o.type, title: o.title, nodeLabel: path(o.nodeId), reason, tokens: itemTokens(o), canAdd: ADDABLE.has(reason), why: whyOf(o, reason) });
 
   const removed = new Set((input.excludeIds ?? []).filter((id) => !(input.extraIds ?? []).includes(id)));
+  const chosen = new Set(input.extraIds ?? []);
+  /** never left to a choice: a red line in force, and a decision or principle for everywhere */
+  const always = (o: ContextObject) => o.type === 'Constraint' || (isChoice(o.type) && reachOf(o) === 'global');
   const candidates: ContextObject[] = [];
   for (const o of live) {
     const st = standing.get(o.id);
@@ -263,7 +270,8 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if (!isSettled(o, input.reviews)) leave(o, 'unconfirmed');
     else if (o.type !== 'Constraint' && !labelLets(o, facetSet, input.assumptionsByLabel)) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
-    else if (removed.has(o.id) && o.type !== 'Constraint' && !(isChoice(o.type) && reachOf(o) === 'global')) leave(o, 'removed');
+    else if (removed.has(o.id) && !always(o)) leave(o, 'removed');
+    else if (input.only && !chosen.has(o.id) && !always(o)) leave(o, 'unchosen');
     else candidates.push(o);
   }
 
@@ -272,7 +280,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const liveIds = new Set(live.filter((o) => !o.sample).map((o) => o.id));
   const changes = kind === 'change_review'
     ? (input.changes ?? [])
-      .filter((c) => liveIds.has(c.objectId) && (!input.focusObjectId || c.objectId === input.focusObjectId) && new Date(c.at).getTime() >= since && (c.before || c.after))
+      .filter((c) => liveIds.has(c.objectId) && (!input.only || chosen.has(c.objectId) || candidates.some((o) => o.id === c.objectId)) && (!input.focusObjectId || c.objectId === input.focusObjectId) && new Date(c.at).getTime() >= since && (c.before || c.after))
       .sort((a, b) => b.at.localeCompare(a.at) || a.objectId.localeCompare(b.objectId))
       .slice(0, CHANGE_LIMIT)
     : [];
@@ -309,9 +317,8 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if (o.type === 'Principle' && reachOf(o) === 'global') take(o, 'global_principle');
   }
   for (const id of [...changedIds].sort()) { const o = byId.get(id); if (o && !takenIds.has(id)) take(o, 'changed'); }
-  const extra = new Set(input.extraIds ?? []);
-  const wasLeft = new Map(excluded.map((e) => [e.id, e]));
-  for (const id of [...extra].sort()) {
+    const wasLeft = new Map(excluded.map((e) => [e.id, e]));
+  for (const id of [...chosen].sort()) {
     if (takenIds.has(id)) continue;
     const cand = byId.get(id);
     if (cand) { take(cand, 'manual'); continue; } // would have been ranked: the user's choice wins

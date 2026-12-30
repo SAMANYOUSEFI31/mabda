@@ -78,8 +78,18 @@ export interface Thought {
   facets?: string[];
   /** +1 on every revision of the text; what an output carried is compared with it (Context Replay). Absent = 1 */
   version?: number;
+  /** «نشست»: the work she is doing on this thought, with what she put beside it (core/workSession.ts, decisions §۱۸۰). Absent = none */
+  session?: ThoughtSession;
   createdAt: string;
   updatedAt: string;
+}
+/** one thing put beside a thought in its session. Of an item of «مبنا», the version she had: it does not move when the item does */
+export interface SessionSource { kind: 'object' | 'note' | 'thought' | 'asset'; id: string; version?: number }
+export interface ThoughtSession {
+  sources: SessionSource[];
+  draft?: string;
+  /** when it was last stored; a save says which one it saw (409 otherwise) */
+  at: string;
 }
 
 /** Only explicit semantic edits are recorded; presentation edits and reclassification do not create history. */

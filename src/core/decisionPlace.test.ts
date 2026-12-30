@@ -4,8 +4,8 @@
  */
 
 /**
- * decisions §۸۳: every waiting decision (suggestion, rewrite, contradiction, «قدیمی», due assumption) is decided in ONE place,
- * Home's «منتظر تو». «فکر» holds her own thoughts only. Red = re-read the reason in §۸۳ before changing it.
+ * decisions §۸۳: every waiting decision (suggestion, rewrite, contradiction, «قدیمی», due assumption) is decided in ONE list,
+ * «منتظر تو»: the whole space's on Home, a section's own part of it on that section's page (§۱۷۷). «فکر» holds her own thoughts only. Red = re-read the reason in §۸۳ before changing it.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,11 +20,12 @@ test('«فکر» draws no decision surface: no inbox, no contradiction, no rewri
   }
 });
 
-test('Home draws the waiting decisions, and a count that names «منتظر تو» opens Home', () => {
-  assert.ok(src('app/home/HomePage.tsx').includes('<WaitingDecisions'));
+test('Home and a section draw the one list of what waits, and a count that names «منتظر تو» opens it', () => {
+  assert.ok(src('app/home/WaitingPanel.tsx').includes('<WaitingDecisions'));
+  for (const p of ['app/home/HomePage.tsx', 'app/section/SectionPage.tsx']) assert.ok(src(p).includes('<WaitingPanel'), p);
   const core = src('app/shell/useAppCore.tsx');
   assert.match(core, /kinds\?\.includes\('waiting'\)\) \{ openWaiting/);
-  assert.match(core, /const openWaiting = [^\n]*setActiveTab\('home'\)/);
+  assert.match(core, /const openWaiting = [\s\S]{0,200}openSection\(nodeId, \{ own \}\); else setActiveTab\('home'\)/);
 });
 
 /**

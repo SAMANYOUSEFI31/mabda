@@ -350,6 +350,7 @@ export const dataApi = {
   convertThinkingItem: (id: string, thoughtId: string, type: ContextObject['type'], /** what the form says, when she went through it */ form?: Partial<import('../types').ContextDraft>, ties?: { dependsOn: string[]; affects: string[] }) => ask('POST /workspaces/:wid/thoughts/:id/promote', { wid: id, id: thoughtId }, { type, ...(form ? { form } : {}), ...ties }),
   reviseThought: (id: string, thoughtId: string, text: string, expectedUpdatedAt?: string, nodeId?: string, facets?: string[]) => ask('POST /workspaces/:wid/thoughts/:id/revise', { wid: id, id: thoughtId }, { text, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(nodeId !== undefined ? { nodeId } : {}), ...(facets ? { facets } : {}) }),
   /** an assumption: «رویش کار می‌کنم» on / off, or its review date (docs/decisions §۵۸) */
+  saveThoughtSession: (id: string, thoughtId: string, input: Sent<'PUT /workspaces/:wid/thoughts/:id/session'>) => ask('PUT /workspaces/:wid/thoughts/:id/session', { wid: id, id: thoughtId }, input),
   setAssumptionWork: (id: string, thoughtId: string, input: Sent<'POST /workspaces/:wid/thoughts/:id/working'>) => ask('POST /workspaces/:wid/thoughts/:id/working', { wid: id, id: thoughtId }, input),
   /** the review of an assumption: «درست بود» (a fact), «غلط بود» (closed), «هنوز زود است» (a new date) */
   reviewAssumption: (id: string, thoughtId: string, input: Sent<'POST /workspaces/:wid/thoughts/:id/review'>) => ask('POST /workspaces/:wid/thoughts/:id/review', { wid: id, id: thoughtId }, input),

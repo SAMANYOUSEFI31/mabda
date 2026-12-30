@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextChange, ContextObject, ContextRelationship, Contradiction, GeneratedDeliverable, Note, TreeNode } from '../../types';
 import { draftRenames } from '../../core/knowledgeGuess';
 import { decisionRuns, structureReason } from '../../core/decisionOrder';
@@ -19,7 +19,7 @@ import { thoughtTitle } from '../../core/openDecisions';
 import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, thinkingLabel } from '../../ui';
+import { Button, Card, Icon, InfoTip, ListItem, Menu, Nuqta, formatNumber, thinkingLabel } from '../../ui';
 import type { IconName, NuqtaState } from '../../ui';
 
 /** each group's mark (iconography.md): a nuqta says the state its items are in; what is asked by a date, a number or an output is not a
@@ -76,12 +76,14 @@ export interface WaitingDecisionsProps {
   changes?: ContextChange[];
   allObjects?: ContextObject[];
   workspaceId?: string;
-  /** opened from a section's counter: that section (and below, unless `own`) */
+  /** on a section's page: what waits in that section (and below, unless `own`) */
   nodeId?: string;
   own?: boolean;
-  onClearScope?: () => void;
-  /** the group she was sent to (a count that names one); `n` makes the same request open it again */
-  group?: { id: WaitingGroup; n: number };
+  /** the sections an output belongs to (core/outputPlace.ts) */
+  sectionsOf?: (d: GeneratedDeliverable) => readonly string[];
+  /** the group she was sent to (a count that names one), once */
+  group?: WaitingGroup;
+  onGroupOpened?: () => void;
   onOpenObject: (o: ContextObject) => void;
   onAcceptReview?: (id: string) => void;
   onApproveDraft: (shown: ContextObject) => Promise<unknown>;
@@ -105,7 +107,7 @@ export function waitingTotal(view: ReturnType<typeof thinkingSpace>): number {
 /**
  * «منتظر تو» (decisions §۸۳): every decision that waits for her, decided HERE, on Home, and nowhere else. A contradiction, a
  * thought whose day came, a rewrite of a truth, a suggestion that came from outside and a truth gone «قدیمی» are not her open thoughts: they
- * are an inbox. «فکر» keeps only her own thoughts, so thinking is never mixed with upkeep alarms, and the first page she opens answers
+ * are an inbox. A section's page shows its own part of it with the same means (§۱۷۷): one component, never two lists. «فکر» keeps only her own thoughts, so thinking is never mixed with upkeep alarms, and the first page she opens answers
  * «what needs me now» with the means to answer it (low floor: no second place to learn).
  */
 export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
@@ -114,8 +116,6 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, p.reviews, p.nodeId, p.own],
   );
   const nodeLabel = (id: string) => labelOf(p.nodes, id, '');
-  const hasSubs = !!p.nodeId && p.nodes.some((n) => n.parentId === p.nodeId);
-  const scopeLabel = (id: string) => (hasSubs ? (p.own ? `فقط ${nodeLabel(id)}` : `${nodeLabel(id)} و زیربخش‌ها`) : nodeLabel(id));
   const proposalsHere = view.waiting.filter((w) => w.type === 'proposal').map((w) => w.object);
   const reviews = view.waiting.filter((w) => w.type === 'review').map((w) => w.object);
   const drafts = view.waiting.filter((w) => w.type === 'draft').map((w) => w.object);
@@ -128,9 +128,8 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   const nameOf = (id: string) => { const t = p.thoughts?.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)} «${thoughtTitle(t)}»` : `«${titleOf(id)}»`; };
   for (const [id, on] of Object.entries(runs.waitsFor)) proposalHints[id] = [`منتظر ${joinMarked(on.map(nameOf))}`, proposalHints[id]].filter(Boolean).join('؛ ');
   for (const [id, others] of Object.entries(runs.withOthers)) { const th = others.filter((x) => p.thoughts?.some((t) => t.id === x)); if (th.length) proposalHints[id] = [`با ${joinMarked(th.map(nameOf))} با هم روشن می‌شود`, proposalHints[id]].filter(Boolean).join('؛ '); }
-  // an output belongs to no one section, so a section's scope does not ask about it (spaceCounter counts it the same way)
-  const outputs = p.nodeId ? [] : (p.stale ?? []).flatMap((s) => (p.outputs ?? []).filter((d) => d.id === s.deliverableId));
   const here = p.nodeId ? new Set(p.own ? [p.nodeId] : subtreeIds(p.nodes, p.nodeId)) : null;
+  const outputs = (p.stale ?? []).flatMap((s) => (p.outputs ?? []).filter((d) => d.id === s.deliverableId && (!here || !!p.sectionsOf?.(d).some((id) => here.has(id)))));
   const upkeep = (p.upkeep ?? []).filter((u) => (here ? !!u.nodeId && here.has(u.nodeId) : true));
   const upkeepIn = (k: UpkeepKind) => upkeep.filter((u) => u.kind === k);
   const count = waitingTotal(view) + outputs.length + upkeep.length;
@@ -239,18 +238,18 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     return items.length === 1 || g === 'numbers' ? items : undefined;
   };
   const counts = Object.fromEntries(groups.map((g) => [g.id, g.count])) as Record<WaitingGroup, number>;
-  // nothing is open until she picks a group (decisions §۸۶), unless she was sent to one (a new request, with a new nonce, opens it again).
+  // nothing is open until she picks a group (decisions §۸۶), unless she was sent to one.
   // Each row opens and closes itself only: closing another group for her moved the page under her finger (§۱۰۹)
   const [open, setOpen] = useState<ReadonlySet<WaitingGroup>>(new Set());
-  useEffect(() => { const g = openGroupOf(counts, p.group?.id); setOpen(new Set(g ? [g] : [])); }, [p.group, p.nodeId, p.own]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!p.group) return;
+    const g = openGroupOf(counts, p.group);
+    setOpen(new Set(g ? [g] : []));
+    p.onGroupOpened?.();
+  }, [p.group]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (id: WaitingGroup) => setOpen((cur) => { const n = new Set(cur); if (!n.delete(id)) n.add(id); return n; });
-  // the last waiting item of the section she was sent to is decided: the errand is over, so Home is the whole space again instead of
-  // an empty section with a button to press (§۹۸). A section that had nothing from the start still says so
-  const hadSome = useRef(false);
-  useEffect(() => { hadSome.current = false; }, [p.nodeId, p.own]);
-  useEffect(() => { if (count > 0) hadSome.current = true; else if (p.nodeId && hadSome.current) p.onClearScope?.(); }, [count, p.nodeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = groups.filter((g) => g.count > 0).sort((x, y) => WAITING_GROUPS.indexOf(x.id) - WAITING_GROUPS.indexOf(y.id));
-  if (count === 0 && !p.nodeId) return null;
+  if (count === 0) return p.nodeId ? <p className="body text-text-subtle" data-testid="nothing-waits">اینجا چیزی منتظر تو نیست.</p> : null;
   return (
     <section className="flex flex-col gap-stack-md" aria-labelledby="home-waiting" data-testid="waiting-decisions">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -260,13 +259,6 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
         </div>
         {previewItems.length > 0 && proposalsHere.length + drafts.length > 0 && <Menu label="پیش‌نمایش تأیید" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">پیش‌نمایش تأیید</Button>} items={previewItems} />}
       </div>
-      {/* opened from a section's counter: the section stays in sight, removable (the same chip «فکر» uses) */}
-      {p.nodeId && (
-        <div className="flex flex-wrap items-center gap-inline-xs" role="group" aria-label="فیلترهای فعال">
-          <Tag onRemove={p.onClearScope} removeLabel="برداشتن فیلتر">{scopeLabel(p.nodeId)}</Tag>
-        </div>
-      )}
-      {count === 0 && <EmptyState kind="filtered" title="در این بخش چیزی منتظر تو نیست" action={p.onClearScope && <Button variant="secondary" onClick={p.onClearScope}>همهٔ بخش‌ها</Button>} />}
       {/* decisions §۸۶: one row per group, by consequence, each with its count and why it matters; nothing is open until she picks
           one, so the first screen holds the whole of what waits. The chosen group opens in place under its row,
           whole (§۱۰۹: she asked for it, so a second press for «the rest» asked the same thing twice); when its last item is decided the

@@ -23,6 +23,8 @@ const OWN_ROWS: Record<string, string> = {
   'context/ImportAnswerDialog.tsx · *': 'a piece of an answer under review: it is not an item yet',
   // one step with several answers or targets
   'thinking/ThinkingList.tsx · انتقال فکر به مبنا': '«به مبنا»: which of the five kinds',
+  'session/SessionPage.tsx · ثبت نتیجه به‌عنوان': '«ثبت نتیجه»: what the draft becomes (§۱۸۰)',
+  'session/SourceRow.tsx · *': 'a thing standing beside a thought: open it, take it off, propose its next text (§۱۸۰); its own menu is on its own page',
   'thinking/AssumptionActions.tsx · *': 'the answers of a review (§۵۸)',
   'knowledge/ProposalInbox.tsx · *': 'the answers to a proposal',
   'thinking/NoteLines.tsx · علامت‌گذاری': 'which kind of thought a line is',
@@ -32,7 +34,7 @@ const OWN_ROWS: Record<string, string> = {
   // lists to go by
   'shared/MentionTextarea.tsx · *': 'what can be inserted in a text',
   'knowledge/ContextTreeDocView.tsx · فهرست بخش‌ها': 'the sections to go to',
-  'knowledge/ContextTreeDocView.tsx · بخش‌های میانی': 'the sections to go to',
+  'section/SectionCrumbs.tsx · بخش‌های میانی مسیر': 'the sections to go to',
   'knowledge/DocReader.tsx · فهرست سند': 'the parts to go to',
   'reading/ReadTogether.tsx · چه چیزی را بخوانی؟': 'the labels and sections to read',
 };

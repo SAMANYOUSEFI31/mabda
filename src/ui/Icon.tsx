@@ -16,7 +16,7 @@ import {
   Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarX, Bookmark, 
   Heading, Bold, Table, SquareCheck, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
-  Lightbulb, Anchor, Hourglass, ClipboardCheck,
+  Lightbulb, NotebookPen, Anchor, Hourglass, ClipboardCheck,
   createLucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -125,7 +125,7 @@ const ICONS = {
   Check: InkCheck, X, TriangleAlert, OctagonAlert, Info, CircleCheck: InkCircleCheck, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle,
   Minus, ArrowLeft, Plus, Search, Trash2, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
   Copy, Inbox, Pencil, LogOut, ExternalLink,
-  ChevronUp, ArrowRight, Download, MessageSquare, Lightbulb, Thought: InkThought, Anchor, Hourglass, ClipboardCheck, Palette, TagIcon,
+  ChevronUp, ArrowRight, Download, MessageSquare, NotebookPen, Lightbulb, Thought: InkThought, Anchor, Hourglass, ClipboardCheck, Palette, TagIcon,
   Shield, BookOpen: InkBookOpen, TrendingUp, Target, Package: InkOutput, Send, RefreshCw, Eye, Lock,
   Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks: ListChecksRtl, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,

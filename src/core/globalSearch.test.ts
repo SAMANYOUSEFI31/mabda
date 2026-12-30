@@ -118,19 +118,6 @@ test('a rule contradiction reads «تناقض» in search, not a solid truth dot
   assert.ok(hits.length === 2 && hits.every((h) => h.state === 'conflict' && /تناقض/.test(h.subtitle ?? '')));
 });
 
-test('recent: newest first, no duplicates, no commands, and only what still exists', async () => {
-  const { recentHits, pushRecent } = await import('./globalSearch');
-  const nodes = [{ id: 'r', label: 'ریشه', description: '', order: 0 }] as unknown as TreeNode[];
-  const o = (id: string) => ({ id, nodeId: 'r', type: 'Fact', status: 'Confirmed', title: `مورد ${id}`, content: 'x', provenance: 'User Input', version: 1 }) as unknown as ContextObject;
-  let rec = pushRecent([], { kind: 'object', id: 'a' });
-  rec = pushRecent(rec, { kind: 'object', id: 'gone' });
-  rec = pushRecent(rec, { kind: 'command', id: 'record' });
-  rec = pushRecent(rec, { kind: 'object', id: 'a' });
-  assert.deepEqual(rec.map((r) => r.id), ['a', 'gone']);
-  const hits = recentHits(buildSearchIndex({ nodes, objects: [o('a')] }), rec);
-  assert.deepEqual(hits.map((h) => h.id), ['a']);
-});
-
 test('a note that is only marked thoughts is not listed again as a note, and a mixed note keeps only its prose', async () => {
   const { noteProse } = await import('./globalSearch');
   assert.equal(noteProse('[ایده] یک روز به یزد برویم'), '');

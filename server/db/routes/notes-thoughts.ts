@@ -95,6 +95,12 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const thought = repo.setAssumptionWork(s, req.params.id, { ...(typeof b.working === 'boolean' ? { working: b.working } : {}), ...(reviewBy !== undefined ? { reviewBy } : {}) });
     res.json({ thought, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }), stale: repo.computeStale(s) }) });
   }));
+  /** «نشست»: the sources and the draft of the work on one thought (docs/decisions §۱۸۰) */
+  on('PUT /workspaces/:wid/thoughts/:id/session', wrap((req, res) => {
+    const s = scopeOf(req); const b = body(req);
+    const thought = repo.saveThoughtSession(s, req.params.id, b.session, typeof b.seen === 'string' ? b.seen : null);
+    res.json({ thought, state: () => ({ thoughts: repo.listThoughts(s, { includeResolved: true }) }) });
+  }));
   /** the review of an assumption: «درست بود» (a fact in «مبنا»), «غلط بود» (closed, in history); of any thought, «هنوز زود است» (a new date) */
   on('POST /workspaces/:wid/thoughts/:id/review', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);

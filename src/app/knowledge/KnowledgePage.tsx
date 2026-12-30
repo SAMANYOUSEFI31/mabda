@@ -5,11 +5,7 @@
 
 /** Source of truth («منبع»): the structure, the table and the map of the knowledge. */
 
-import { nowDate } from '../../core/clock';
-import { ContextTreeDocView } from '../../components/knowledge/ContextTreeDocView';
 import { labelOf } from '../../core/nodeTree';
-import { effectiveObjects } from '../../core/effectiveContext';
-import { dataApi } from '../../services/dataApi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { labelsOf } from '../../core/labels';
 import { inDocument } from '../../core/contextMarkdown';
@@ -17,8 +13,8 @@ import { isActiveContext } from '../../core/contextStatus';
 import { filterOn, inSection, inTruthFilter } from '../../core/truthFilter';
 import type { TruthFilter } from '../../core/truthFilter';
 import { TRUTH_FILTER_SLOT, TruthFilters, filterWords } from '../../components/knowledge/TruthFilters';
-import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
-import type { SectionCounts } from '../../components/knowledge/ContextTreeDocView';
+import { BasisTree } from './BasisTree';
+import type { BasisTreeProps } from './BasisTree';
 import { NodePicker } from '../../components/structure/NodePicker';
 import { Button, PageEnd, PageHead, SegmentedControl, formatNumber } from '../../ui';
 import type { MenuItem } from '../../ui';
@@ -33,51 +29,41 @@ import { BasisEmpty } from '../../components/knowledge/BasisEmpty';
 const ContextTableView = lazyNamed(() => import('../../components/knowledge/ContextTableView'), 'ContextTableView', { warm: true });
 const DocWorkspace = lazyNamed(() => import('../../components/knowledge/DocWorkspace'), 'DocWorkspace', { warm: true });
 
-const NO_COUNTS: SectionCounts = { thoughts: 0, waiting: 0 };
 const NO_RELATIONS: import('../../types').ContextRelationship[] = [];
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'arrange' | 'upkeep' | 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteSamples' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'attempt' | 'createSection' | 'canvasReveal' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectAside' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'openReading' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Omit<BasisTreeProps, 'branch' | 'only' | 'showPast'> & Pick<ReadyScope, 'approvals' | 'arrange' | 'canvasReveal' | 'contextViewMode' | 'createSection' | 'currentWorkspace' | 'openMemory' | 'openThinkingSpace' | 'pageFilter' | 'renderCanvas' | 'reviewIdSet' | 'setArchiveOpen' | 'setContextViewMode' | 'setIsStarterOpen' | 'setPageFilter'>;
 
-export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, setFilesOpen, focusNodeId, goFocus, handleDeleteSamples, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, attempt, createSection, canvasReveal, setActiveTab, setArchiveOpen, setContextViewMode, setEffectAside, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, openReading, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage(p: KnowledgePageProps) {
+  const { approvals, arrange, canvasReveal, contextViewMode, contradictions, createSection, currentWorkspace, data, nodes, openContext, openMemory, openReading, openThinkingSpace, pageFilter, renderCanvas, reviewIdSet, setArchiveOpen, setContextViewMode, setFilesOpen, setIsStarterOpen, setPageFilter, workspaceContexts } = p;
+  /** a filter of this page, not where she is: it ends when she leaves (§۱۷۶) */
+  const sectionId = pageFilter.nodeId ?? null;
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
-  // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
-  // when shown), so the number is what the page it opens lists. TWO scopes, by what the number sits on (docs/decisions/roots.md ر۷):
-  //   - a section's own row (its sub-sections are open right below it, with their own rows): the section ALONE, and it opens «فکر»
-  //     on «فقط همین بخش». Counting the sub-tree there said «۸» above a child's «۷» (15 on screen for 8) beside «یادداشت‌ها (۱)», which
-  //     counts the section alone;
-  //   - a closed «زیربخش‌ها» card (its insides are hidden): the whole sub-tree
-  const [ownCounts, treeCounts] = useMemo(() => {
-    const count = spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: openReviews, upkeep });
-    const of = (own: boolean) => new Map<string, SectionCounts>(nodes.map((n) => { const c = count(n.id, own); return [n.id, { thoughts: thoughtTotal(c), waiting: c.waiting }]; }));
-    return [of(true), of(false)];
-  }, [workspaceContexts, data.notes, data.relationships, thinking, nodes, contradictions, vf.contradictions, openReviews, upkeep]);
   // the files are an occasional task (§۵۴ ۱۴): a side panel (ShellDialogs) from «⋯ › فایل‌ها» and from «فکر», not a tail under every section
   // the four views sit side by side in the switch: the new one comes from the side of its key (pageTransition.ts)
   const axis = useViewAxis(contextViewMode, VIEW_ORDER);
   // a section picked inside «سند»/«جدول» fades in as a page does; entering the view itself already moves (no second entrance on top)
-  const sectionEnter = useEnterOnChange(contextViewMode, focusNodeId ?? '') ? pageEnterClass : undefined;
+  const sectionEnter = useEnterOnChange(contextViewMode, sectionId ?? '') ? pageEnterClass : undefined;
   // «گذشته‌ها» is a view option (what to show, how much), used now and then: in «⋯» with its count, not a switch on a row of the
   // page's own (root-cause audit, the role table: «گزینهٔ نمایش» goes in the view's menu)
   const [showPast, setShowPast] = useState(false);
-  // which part of the tree the page shows («بخش»): the sidebar lists the main sections on a computer, but a phone has no sidebar,
-  // the map and the table had no way in from the page itself, and a deeper section was only a sidebar away from none. One control
-  // in the title row, the same in all four views (the sidebar stays a shortcut to it, not the only door)
+  // which part of the tree the page shows: one filter in the title row, the same in all four views. A section's name in «ساختار» goes to
+  // the section's own page instead: a name is a place, this control is a filter
   const scopeBtn = useRef<HTMLButtonElement>(null);
   const [scopeOpen, setScopeOpen] = useState(false);
-  const scopeLabel = focusNodeId ? labelOf(nodes, focusNodeId) || undefined : undefined;
+  const scopeLabel = sectionId ? labelOf(nodes, sectionId) || undefined : undefined;
   const scope = nodes.length > 0 && (
     <>
-      <Button ref={scopeBtn} personal={!!focusNodeId} size="sm" variant={focusNodeId ? 'secondary' : 'ghost'} iconStart="FolderTree" iconEnd="ChevronDown" aria-haspopup="dialog" aria-expanded={scopeOpen} aria-label={`بخش: ${scopeLabel ?? 'همهٔ بخش‌ها'}`} onClick={() => setScopeOpen((o) => !o)}>{scopeLabel ?? 'همهٔ بخش‌ها'}</Button>
-      <NodePicker open={scopeOpen} onClose={() => setScopeOpen(false)} anchor={scopeBtn} title="کدام بخش را ببینی؟" nodes={nodes} value={focusNodeId ?? ''}
-        extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} onPick={(v) => { setScopeOpen(false); goFocus(v || null); }} />
+      <Button ref={scopeBtn} personal={!!sectionId} size="sm" variant={sectionId ? 'secondary' : 'ghost'} iconStart="FolderTree" iconEnd="ChevronDown" aria-haspopup="dialog" aria-expanded={scopeOpen} aria-label={`بخش: ${scopeLabel ?? 'همهٔ بخش‌ها'}`} onClick={() => setScopeOpen((o) => !o)}>{scopeLabel ?? 'همهٔ بخش‌ها'}</Button>
+      <NodePicker open={scopeOpen} onClose={() => setScopeOpen(false)} anchor={scopeBtn} title="کدام بخش را ببینی؟" nodes={nodes} value={sectionId ?? ''}
+        extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} onPick={(v) => { setScopeOpen(false); setPageFilter(v ? { nodeId: v } : {}); }} />
     </>
   );
   const pastCount = workspaceContexts.filter((o) => o.status === 'Superseded').length;
   const moreItems: MenuItem[] = [
                   ...(contextViewMode === 'doc' && pastCount > 0 ? [{ label: showPast ? `پنهان کردن گذشته‌ها (${formatNumber(pastCount)})` : `نمایش گذشته‌ها (${formatNumber(pastCount)})`, icon: 'Replace' as const, onSelect: () => setShowPast((v) => !v) }, { divider: true }] : []),
-                  ...(managedEnabled ? [{ label: 'افزودن فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: focusNodeId ?? undefined, scoped: true }) }] : []),
+                  ...(managedEnabled ? [{ label: 'افزودن فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: sectionId ?? undefined, scoped: true }) }] : []),
                   // «یا حافظه» only while another tool's memory can really be read (the managed AI); otherwise the dialog is the document alone
                   ...(managedEnabled ? [{ label: 'حافظهٔ ابزار دیگر', icon: 'FolderInput' as const, onSelect: () => openMemory('memory') }] : []),
                   ...(data.files.length ? [{ label: `فایل‌ها (${formatNumber(data.files.length)})`, icon: 'Paperclip' as const, onSelect: () => setFilesOpen(true) }] : []),
@@ -99,16 +85,16 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
    *  hides at rest (the replaced in «ساختار», the suggestions on the map) is no choice of its filter, or pressing it would ADD rows (§۱۲۵); one
    *  brought along from another view stays what she asked for */
   const inView = useMemo(() => {
-    const here = inSection(nodes, focusNodeId);
+    const here = inSection(nodes, sectionId);
     if (contextViewMode === 'table') return [...workspaceContexts, ...(data.samples ?? [])].filter(here);
     if (contextViewMode === 'read') return workspaceContexts.filter((o) => here(o) && inDocument(o));
     if (contextViewMode === 'canvas') return workspaceContexts.filter((o) => here(o) && isActiveContext(o) && (o.status !== 'Proposed' || mapPending || filter.state === 'Proposed'));
     return workspaceContexts.filter((o) => here(o) && (isActiveContext(o) || (o.status === 'Superseded' && (showPast || filter.state === 'Superseded'))));
-  }, [nodes, focusNodeId, contextViewMode, workspaceContexts, data.samples, showPast, mapPending, filter.state]);
+  }, [nodes, sectionId, contextViewMode, workspaceContexts, data.samples, showPast, mapPending, filter.state]);
   const left = useMemo(() => (filtering ? inView.filter((o) => inTruthFilter(o, filter, reviewIdSet)) : inView), [filtering, inView, filter, reviewIdSet]);
   const keep = useMemo(() => new Set(left.map((o) => o.id)), [left]);
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
-  const basisEmpty = <BasisEmpty nodes={nodes} focusNodeId={focusNodeId} onAdd={(nodeId) => openContext(null, nodeId)} />;
+  const basisEmpty = <BasisEmpty nodes={nodes} focusNodeId={sectionId} onAdd={(nodeId) => openContext(null, nodeId)} />;
   return (
         <div className="space-y-stack-lg">
           {/* the page frame every page shares (decisions §۵۳ ۹; only «نمای کلی», a canvas, takes the whole main area); the four views are one choice, all visible (patterns.md «نماها»);
@@ -143,7 +129,7 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
           {contextViewMode === 'read' ? (
             // a section chosen in the side bar is a new place, like a page: it arrives with the page's own entrance (motion.md);
             // «ساختار» has its own («رفتن به عمق»), «سند» and «جدول» had none, so a click there seemed to do nothing (round 4)
-            <div key={focusNodeId ?? ''} className={sectionEnter}>
+            <div key={sectionId ?? ''} className={sectionEnter}>
             <PageSuspense><DocWorkspace
                 nodes={nodes}
                 objects={workspaceContexts}
@@ -154,49 +140,15 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
                 empty={basisEmpty}
                 onAddToNode={(nodeId) => openContext(null, nodeId)}
                 onOpenSuggestions={() => openThinkingSpace()}
-                focusNodeId={focusNodeId}
-                onShowAll={() => { goFocus(null); clearFilter(); }}
+                focusNodeId={sectionId}
+                onShowAll={() => { setPageFilter({}); clearFilter(); }}
                 only={filtering ? { objects: left, words: words.join('، '), onClear: clearFilter } : undefined}
               /></PageSuspense>
             </div>
           ) : contextViewMode === 'doc' ? (
-            <ContextTreeDocView
-              showPast={showPast}
-              only={filtering ? { objects: left, onClear: clearFilter } : undefined}
-              objects={workspaceContexts}
-              conflicts={contradictions}
-              deliverables={deliverables}
-              onOpenAssets={() => setActiveTab('assets')}
-              relationships={data.relationships ?? []}
-              staleIds={reviewIdSet}
-              reviews={reviewNeeds}
-              openCounts={treeCounts}
-              focusId={focusNodeId}
-              onFocus={goFocus}
-              nodes={nodes}
-              notes={myNotes}
-              files={data.files}
-              onSelectObject={(obj) => openContext(obj)}
-              onAddNewToNode={(nodeId) => openContext(null, nodeId)}
-              onNodeAction={setNodeDialog}
-              onChatWithNode={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
-              onReadNode={(nodeId) => openReading({ nodeId })}
-              onShowEffect={(id) => { setEffectAside(null); setEffectNodeId(id); }}
-              effectIds={(id) => effectiveObjects(id, workspaceContexts, nodes, data.relationships ?? [], nowDate()).map((o) => o.id)}
-              openCount={(id) => ownCounts.get(id) ?? NO_COUNTS}
-              onOpenThinking={(id, kinds, own) => openThinkingSpace(id, kinds, own)}
-              onNewThought={(id) => setThoughtDialog({ nodeId: id })}
-              onOpenNotes={(id) => openNotes(id)}
-              samples={data.samples ?? []}
-              onDeleteSamples={handleDeleteSamples}
-              onSaveAsTemplate={(nodeId) => setTemplateDraft({ kind: 'node', sourceId: nodeId, name: labelOf(nodes, nodeId, '') })}
-              onOpenThread={setThreadNodeId}
-              onOpenAiRequest={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
-              onReorderNode={async (nodeId, index) => { await nodeOp(() => dataApi.moveNode(wid, nodeId, nodes.find((n) => n.id === nodeId)?.parentId ?? '', index)); }}
-              onUploadFile={async (file, nodeId) => { const r = await handleUploadFile(file, nodeId); if (r) toast.show({ intent: 'success', message: managedEnabled ? 'فایل اضافه شد؛ برای بیرون کشیدن مورد از آن، در «⋯ › فایل‌ها» پردازشش کن.' : 'فایل کنار این بخش نگه داشته شد؛ در «⋯ › فایل‌ها» پیدایش می‌کنی.', action: { label: 'فایل‌ها', onClick: () => setFilesOpen(true) } }); }}
-            />
+            <BasisTree {...p} branch={pageFilter.nodeId ? { nodeId: pageFilter.nodeId, own: pageFilter.own } : undefined} showPast={showPast} only={filtering ? { objects: left, onClear: clearFilter } : undefined} />
           ) : (
-            <div key={focusNodeId ?? ''} className={sectionEnter}>
+            <div key={sectionId ?? ''} className={sectionEnter}>
             <PageSuspense><ContextTableView
                 objects={left}
                 known={workspaceContexts}
@@ -215,7 +167,7 @@ export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextView
           )}
 
           </div>}
-          {contextViewMode !== 'canvas' && <div className="mb-page-frame"><PageEnd figure="basis" whole={!filtering && !focusNodeId} /></div>}
+          {contextViewMode !== 'canvas' && <div className="mb-page-frame"><PageEnd figure="basis" whole={!filtering && !sectionId} /></div>}
           </div>
         </div>
   );

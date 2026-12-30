@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { readTruthDraft, writeTruthDraft } from '../../services/unsentDrafts';
 import { nowDate, nowMs } from '../../core/clock';
 import { isActiveContext } from '../../core/contextStatus';
 import { HeldDraft } from '../shared/HeldDraft';
@@ -163,19 +164,6 @@ interface ContextDetailModalProps {
  * The form state is initialised from `object` every time the modal opens,
  * so the stateful part is a child that mounts fresh on open.
  */
-
-// one unsent NEW truth per space (the same rule as «ثبت سریع», QuickCapture.tsx)
-const truthDraftKey = (wid: string) => `mabda.truthDraft.${wid}`;
-const readTruthDraft = (wid: string): { title: string; content: string } => {
-  try {
-    const raw = sessionStorage.getItem(truthDraftKey(wid));
-    const v = raw ? (JSON.parse(raw) as { title?: unknown; content?: unknown }) : null;
-    return { title: typeof v?.title === 'string' ? v.title : '', content: typeof v?.content === 'string' ? v.content : '' };
-  } catch { return { title: '', content: '' }; }
-};
-const writeTruthDraft = (wid: string, d: { title: string; content: string }) => {
-  try { if (d.title.trim() || d.content.trim()) sessionStorage.setItem(truthDraftKey(wid), JSON.stringify(d)); else sessionStorage.removeItem(truthDraftKey(wid)); } catch { /* optional */ }
-};
 
 const clip = (t: string) => clipWords(t, 80);
 const normalizedSame = (d: ExactDuplicate, text: string) => normalizeForDuplicate(d.text) === normalizeForDuplicate(text);
@@ -551,6 +539,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       open
       onClose={onClose}
       onDiscard={dropUnsent}
+      keeps={keepsUnsent && !!(title.trim() || content.trim())}
       leaveRef={leave}
       waiting={acting}
       size="md"
@@ -579,14 +568,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               />
             )}
             <Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button>
-            {!object && onAgain && (
-              // «باز بماند» by the button it changes (like «Create more» beside «Create»), the same row as «افزودن ← فکر»
-              <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
-                <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div>
-            )}
             {many
               ? <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!batch.lines.length}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
               : <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!body.trim()}>{isEditing ? saveLabel : addLabel}</Button>}
+            {!object && onAgain && (
+              // «باز بماند» by the button it changes (like «Create more» beside «Create»), in the same order as the other kinds of «افزودن»: on a phone nothing jumps when the kind changes
+              <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
+                <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div>
+            )}
             {confirmedEdit && (
               // the choice that changes the button sits by the button (§۱۴: like «Create more» beside «Create»), always on screen:
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk

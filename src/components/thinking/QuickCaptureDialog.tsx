@@ -49,7 +49,7 @@ interface Props {
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   continuous: boolean;
   onContinuousChange: (on: boolean) => void;
-  /** «یادداشت است؛ فقط نگهش دار» (decisions §۱۴۴): the same words, kept as they are. Held by the caller, with the draft */
+  /** «یادداشت» in the switch (decisions §۱۷۸): the same words, kept as they are. Held by the caller, with the draft */
   note: boolean;
   onNoteChange: (note: boolean) => void;
   onSaveNote: (nodeId: string, content: string, quiet?: TellHere) => Promise<boolean>;
@@ -124,7 +124,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, open, onClose, nodes,
   const several = hasSeveralLines(text);
   // a pasted answer (headings, lists, a table) is cut along its own shape in «پاسخ ابزار»; offered once, never moved for her
   const structured = useMemo(() => !!onUseAnswer && open && !note && looksStructured(text), [onUseAnswer, open, note, text]);
-  // ticked, the text is one thing with no kind; what she chose before stays in `mode`, `kind` and `edits`, and is back when she unticks
+  // a note is one thing with no kind; what she chose before stays in `mode`, `kind` and `edits`, and is back with «فکر»
   const splitMode: SplitMode = several && !note ? (mode ?? defaultSplit(text)) : 'one';
   const split = splitMode !== 'one';
   const lines = split ? parseThoughtBatch(text, 'idea', splitMode) : [];
@@ -150,27 +150,27 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, open, onClose, nodes,
 
   const ownClose = useOwnClose(onClose, open);
   /** «ثبت پشت‌سرهم»: the box is hers again at once (§۱۷۱) */
-  const sendOn = (run: Run) => {
-    const from = opening.current, n = count;
-    void sendAdd({ wid, kind: note ? 'note' : 'thought', nodeId: note ? shownNode : node, text }, run, () => { if (opening.current === from) setSaved((s) => s + n); });
+  const sendOn = (run: Run, asNote: boolean) => {
+    const from = opening.current, n = asNote ? 1 : count;
+    void sendAdd({ wid, kind: asNote ? 'note' : 'thought', nodeId: asNote ? shownNode : node, text }, run, () => { if (opening.current === from) setSaved((s) => s + n); });
     savedInOpen.current = true;
     onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); setKindTouched(false);
     box.current?.querySelector('textarea')?.focus(); // in the same task as the tap: a phone keeps its keyboard
   };
-  const save = async () => {
+  const save = async (asNote = note) => {
     if (!text.trim() || busy) return;
-    const notes = split ? composeThoughtBatch(rows) : null;
+    const notes = split && !asNote ? composeThoughtBatch(rows) : null;
     // the label is a command, not content: «فرض: الف» is saved as the assumption «الف»
-    const content = notes ? '' : note ? text.trim() : composeThought(typed ? typed.rest : text, kind);
+    const content = notes ? '' : asNote ? text.trim() : composeThought(typed ? typed.rest : text, kind);
     if (notes ? !notes.length : !content) return;
-    const run = (quiet?: TellHere) => (notes ? onSaveMany(notes, count, quiet) : note ? onSaveNote(shownNode, content, quiet) : onSave(node, content, quiet));
+    const run = (quiet?: TellHere) => (notes ? onSaveMany(notes, count, quiet) : asNote ? onSaveNote(shownNode, content, quiet) : onSave(node, content, quiet));
     // quiet only while the dialog stays open and its footer says it; closing, the toast says where it went (§۴۸)
-    if (continuous) { sendOn(run); return; }
+    if (continuous) { sendOn(run, asNote); return; }
     setBusy(true); const close = ownClose();
     try {
       if (!(await run())) return; // the error toast («دوباره») is already shown and the draft stays
       savedInOpen.current = true;
-      setSaved((n) => n + count);
+      setSaved((n) => n + (asNote ? 1 : count));
       onTextChange((now) => (now === text ? '' : now)); // left meanwhile and written on: those words are not stored yet
       setMode(null);
       setEdits(NO_ROW_EDITS);
@@ -179,24 +179,20 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, open, onClose, nodes,
     } finally { setBusy(false); }
   };
 
-  const setAs = (next: boolean) => { if (next === note) return; logUi('feature', { key: 'action.add-switch', from: note ? 'note' : 'thought', to: next ? 'note' : 'thought' }); onNoteChange(next); };
-  // a tick, not a second «فکر / یادداشت» switch (§۱۴۴): it names what it does, stays off unless meant, and «فکر» is not said twice.
-  // The press leaves the focus in the box, so a phone's keyboard does not drop and come back
-  const keepTick = (
-    <div onMouseDown={(e) => e.preventDefault()}>
-      <Checkbox label="یادداشت است؛ فقط نگهش دار" checked={note} onChange={(e) => setAs(e.target.checked)} />
-    </div>
+  // «one line, kept»: a note is one press from whatever she is writing (§۱۷۸), with no switch first. The words go as they are
+  const keep = !note && (
+    <span><Button type="button" size="sm" variant="ghost" iconStart="StickyNote" disabled={!text.trim() || busy} onClick={() => void save(true)}>ذخیره به‌عنوان یادداشت</Button></span>
   );
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
     <Dialog activityKey="capture"
-      open={open} onClose={handleClose} size="md" title={note ? 'افزودن یادداشت' : switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
+      open={open} onClose={handleClose} size="md" title={switcher ? 'افزودن' : note ? 'افزودن یادداشت' : 'افزودن فکر'} steady={!!switcher}
       // the counterpart of «حقیقت»'s line under the same switch: what belongs here, in her words (content.md rule 13)
       description={note ? 'همان‌طور که هست می‌ماند و جایی فرستاده نمی‌شود.' : switcher ? 'هر چه هنوز قطعی نیست.' : undefined}
       // × / Esc with words in the box asks first; «دور ریختن» empties it (the draft lives in the caller, so «ادامه» loses nothing)
-      dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); }}
+      dirty={!!text.trim()} keeps onDiscard={() => { onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); }}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
-      footer={<><Button variant="ghost" data-cancel onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{note ? 'افزودن یادداشت' : count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
+      footer={<><Button variant="ghost" data-cancel onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && rows.length === 0)} onClick={() => void save()} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{note ? 'افزودن یادداشت' : count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
           {/* the proof of a save sits in the footer, which is always on screen: in the body it fell below a phone's fold (§۴۸) */}
           <span className="body-sm text-text-subtle" role="status">{savedText}</span></div></>}
@@ -213,7 +209,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ wid, open, onClose, nodes,
             placeholder={note ? 'بنویس یا بچسبان' : 'هر طولی، هر شکلی'}
             // under the words and what helps to write them, above what it decides about them; the box keeps its height and scrolls inside,
             // so a long paste never pushes it away
-            under={keepTick}
+            under={keep}
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
             // what can be typed is taught once, by example, where it is typed; keys only where there is a keyboard
             // a hint only for what the design cannot show: the typed kind (hidden until taught) and, where a line is a thought, how

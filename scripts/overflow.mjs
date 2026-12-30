@@ -261,7 +261,7 @@ for (const { width: w0, height, touch, rail } of SIZES) {
     await grip.dblclick().catch(() => {}); await settle();
     base = null; // the sidebar's own width moves main by design; measure sideways moves from here
   }
-  const PAGES = [['home', 'خانه'], ['thinking', 'فکر'], ['context', 'مبنا'], ['assets', 'خروجی‌ها']];
+  const PAGES = [['home', 'خانه'], ['notes', 'یادداشت'], ['thinking', 'فکر'], ['context', 'مبنا'], ['assets', 'خروجی‌ها']];
   for (const [id, label] of PAGES) {
     const nav = width < 768 ? page.getByRole('navigation', { name: 'منوی پایینی موبایل' }) : page.getByRole('navigation', { name: 'بخش‌های اصلی نرم‌افزار' });
     await nav.getByRole('button', { name: label, exact: true }).first().click().catch(() => {});
@@ -373,7 +373,7 @@ for (const KB of [{ width: 390, height: 844, vis: 450 }, { width: 1180, height: 
   await page.getByRole('button', { name: 'جستجو' }).first().click(); await page.waitForTimeout(700); k('search', await seen('search'));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   for (const kind of ['فکر', 'مبنا']) {
-    if (KB.width < 768) await page.locator('.mb-bottomnav__item.is-action').click(); else await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+    if (KB.width < 768) await page.locator('[data-testid=quick-capture-fab]').click(); else await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
     await page.waitForTimeout(700);
     await page.locator('[role=dialog] [role=radio], [role=dialog] [role=tab]').filter({ hasText: new RegExp(`^${kind}$`) }).first().click().catch(() => {});
     await page.waitForTimeout(400);

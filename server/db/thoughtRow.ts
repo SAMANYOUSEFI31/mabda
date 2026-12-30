@@ -3,7 +3,7 @@
  * tells about it, or why it tells nothing: a write that forgot its event cannot be typed. `scripts/writers.test.ts` keeps every other
  * file from writing these two tables. Plain functions over the database, so the permanent delete and the Repo use the same ones.
  */
-import type { Thought } from '../../src/types/index.ts';
+import type { Thought, ThoughtSession } from '../../src/types/index.ts';
 import { type Scope, newId, now } from './repo/shared.ts';
 import type { SqlDatabase } from './sql/types.ts';
 
@@ -20,17 +20,17 @@ export type ThoughtSaid = ThoughtEvent | ThoughtEvent[] | { quiet: string };
 export interface ThoughtSet {
   nodeId?: string; kind?: Thought['kind']; text?: string; status?: Thought['status']; inferred?: boolean; version?: number; facets?: string[] | null;
   sourceNoteId?: string; sourceLine?: number; sourceLineKey?: string; sourceQuote?: string; sourceState?: Thought['sourceState'] | null;
-  resolvedObjectId?: string | null; resolvedRemoved?: true; workingSince?: string | null; reviewBy?: string | null; refutedAt?: string;
+  resolvedObjectId?: string | null; resolvedRemoved?: true; workingSince?: string | null; reviewBy?: string | null; refutedAt?: string; session?: ThoughtSession | null;
   /** the day it was last touched; left out when something else moved it (its section was removed) */
   updatedAt?: string;
 }
 const COLUMN: Record<keyof ThoughtSet, string> = {
   nodeId: 'node_id', kind: 'kind', text: 'text', status: 'status', inferred: 'inferred', version: 'version', facets: 'facets',
   sourceNoteId: 'source_note_id', sourceLine: 'source_line', sourceLineKey: 'source_line_key', sourceQuote: 'source_quote', sourceState: 'source_state',
-  resolvedObjectId: 'resolved_object_id', resolvedRemoved: 'resolved_removed', workingSince: 'working_since', reviewBy: 'review_by', refutedAt: 'refuted_at',
+  resolvedObjectId: 'resolved_object_id', resolvedRemoved: 'resolved_removed', workingSince: 'working_since', reviewBy: 'review_by', refutedAt: 'refuted_at', session: 'work_session',
   updatedAt: 'updated_at',
 };
-const stored = (v: unknown): unknown => (typeof v === 'boolean' ? Number(v) : Array.isArray(v) ? JSON.stringify(v) : v);
+const stored = (v: unknown): unknown => (typeof v === 'boolean' ? Number(v) : v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
 
 /** a step in a thought's history whose change is in another table (what it is about, what it rests on) */
 export function sayThought(db: SqlDatabase, s: Scope, id: string, said: ThoughtEvent, at: string): void {

@@ -23,6 +23,7 @@ export const ACTS = {
   // made from it, or what it turns into («تبدیل» = it stops being what it was)
   derive: { label: 'فکر تازه از این', icon: 'CopyPlus' },
   thinkAbout: { label: 'فکر دربارهٔ این', icon: 'Thought' },
+  session: { label: 'کار در نشست', icon: 'NotebookPen' },
   options: { label: 'گزینه‌ها', icon: 'ListTree' },
   toSection: { label: 'تبدیل به بخش', icon: 'FolderPlus', asks: true },
   toNote: { label: 'تبدیل به یادداشت', icon: 'StickyNote' },
@@ -48,6 +49,7 @@ export const ACTS = {
   addBasis: { label: 'مبنا', icon: 'BookOpen' },
   addThought: { label: 'فکر', icon: 'Thought' },
   addNote: { label: 'یادداشت', icon: 'StickyNote' },
+  addOutput: { label: 'خروجی', icon: 'Package' },
   addFile: { label: 'فایل', icon: 'Upload' },
   addSection: { label: 'زیربخش', icon: 'SubSection' },
   coach: { label: 'مربی دانش', icon: 'GraduationCap' },
@@ -79,13 +81,13 @@ interface Group { heading?: string; acts: readonly ActId[] }
  * two groups. `card` is not a kind of thing but the board it stands on: what is done with a card, after the item's own acts.
  */
 export const ITEM_ACTS = {
-  thought: [{ acts: ['options', 'toBasis'] }, { acts: ['edit', 'changeSection', 'derive', 'toSection', 'toNote'] }, { acts: ['goSection', 'request', 'history'] }, { acts: ['setAside'] }],
+  thought: [{ acts: ['options', 'toBasis'] }, { acts: ['session'] }, { acts: ['edit', 'changeSection', 'derive', 'toSection', 'toNote'] }, { acts: ['goSection', 'request', 'history'] }, { acts: ['setAside'] }],
   note: [{ acts: ['edit', 'changeSection', 'toBasis', 'toThought', 'versions'] }, { acts: ['delete'] }],
   basis: [{ acts: ['open', 'changeSection', 'thinkAbout', 'stopMonitor'] }, { acts: ['archive'] }],
   output: [{ acts: ['edit', 'critique', 'rebuild', 'rerequest', 'thinkAbout', 'toBasis', 'linkBasis', 'place', 'versions'] }, { acts: ['archive', 'delete'] }],
   section: [
     { heading: 'این بخش', acts: ['thoughts', 'request', 'read', 'thread'] },
-    { heading: 'افزودن', acts: ['addBasis', 'addThought', 'addNote', 'addFile', 'addSection'] },
+    { heading: 'افزودن', acts: ['addBasis', 'addThought', 'addNote', 'addOutput', 'addFile', 'addSection'] },
     { heading: 'مدیریت بخش', acts: ['coach', 'saveTemplate', 'rename', 'reorder'] },
     { acts: ['delete'] },
   ],
@@ -111,7 +113,7 @@ export interface ItemState {
 /** the condition of an act; an act that is not here is always there */
 export const WHEN: { [K in ItemKind]: { [A in ActOf<K>]?: (s: ItemState[K]) => boolean } } = {
   thought: {
-    options: (s) => s.open && s.choice, toBasis: (s) => s.open && s.settles,
+    options: (s) => s.open && s.choice, toBasis: (s) => s.open && s.settles, session: (s) => s.open,
     edit: (s) => s.open, changeSection: (s) => s.open, derive: (s) => s.open, toSection: (s) => s.open, request: (s) => s.open,
     toNote: (s) => s.open && s.plain,
     // requests are built on an assumption she works on: it is reviewed («غلط بود»، «دیگر رویش کار نمی‌کنم»), never dropped in silence

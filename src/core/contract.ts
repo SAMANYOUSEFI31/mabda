@@ -9,7 +9,7 @@
  */
 import type {
   ChatSession, ContextChange, ContextDraft, ContextObject, ContextProvenance, ContextStatus, ContextType, DecisionRecord, ExpectationVerdict, GeneratedDeliverable, LedgerEntry,
-  Measurement, Metric, MetricCadence, MetricDirection, Note, ObjectSource, PackSelection, RedlineExample, SavedPack, StoredFile, TextVersion, Thought, ThoughtHistoryReport, ThoughtKind,
+  Measurement, Metric, MetricCadence, MetricDirection, Note, ObjectSource, PackSelection, RedlineExample, SavedPack, SessionSource, StoredFile, TextVersion, Thought, ThoughtHistoryReport, ThoughtKind,
   ThoughtRevision, TreeNode, Workspace, WorkstreamSpec,
 } from '../types';
 import type { ContentBlock, UsageSummary } from '../types/ai';
@@ -59,8 +59,8 @@ export interface DocumentPreviewInfo {
   duplicate?: { fileId: string; name: string; importedAt: string; noteCount: number };
 }
 export interface DocumentImportResult { duplicate: boolean; file: StoredFile; notes: Note[]; thoughts: Thought[]; nodes: TreeNode[] }
-/** what an «درخواست برای ابزار دیگر» asked, kept on its record so «درخواست دوباره» reopens the same one. `excludeIds`: taken off by hand; `replaces`: the output its answer updates */
-export interface PackRequest { kind: RequestKind; request: string; scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[]; replaces?: string }
+/** what an «درخواست برای ابزار دیگر» asked, kept on its record so «درخواست دوباره» reopens the same one. `excludeIds`: taken off by hand; `only`: nothing but what she chose; `replaces`: the output its answer updates */
+export interface PackRequest { kind: RequestKind; request: string; scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[]; only?: boolean; replaces?: string }
 export interface SavedTemplate { id: string; kind: 'node' | 'workstream'; name: string; payload: unknown; createdAt: string }
 type PackCounts = Record<string, number>;
 /** what each act of a group answered with, in order */
@@ -184,6 +184,8 @@ export const CONTRACT = {
   'POST /workspaces/:wid/thoughts/:id/decision-note': plain<{ thought: Thought; note?: Note }>(),
   /** an assumption: «رویش کار می‌کنم» on / off, or its review date (docs/decisions §۵۸) */
   'POST /workspaces/:wid/thoughts/:id/working': act<{ thought: Thought }>()(fields({ working: opt(flag), reviewBy: opt(orNull(text)) })),
+  /** «نشست» (§۱۸۰): its sources and draft as they are now, or null to clear it. `seen`: the `at` of the one she worked on (null: there was none) */
+  'PUT /workspaces/:wid/thoughts/:id/session': act<{ thought: Thought }>()(fields({ session: orNull(fields({ sources: listOf(fields({ kind: word<SessionSource['kind']>(), id: text, version: opt(num) })), draft: opt(text) })), seen: opt(orNull(text)) })),
   /** the review of an assumption: «درست بود» (a fact), «غلط بود» (closed), «هنوز زود است» (a new date) */
   'POST /workspaces/:wid/thoughts/:id/review': act<{ thought: Thought; object?: ContextObject }>()(fields({ verdict: word<'right' | 'wrong' | 'later'>(), note: opt(text), reviewBy: opt(text) })),
   'GET /workspaces/:wid/thoughts/:id/history': plain<ThoughtHistoryReport>(),
@@ -240,7 +242,7 @@ export const CONTRACT = {
   'GET /workspaces/:wid/packs/:id': plain<{ pack: { id: string; title: string; request?: PackRequest; refs?: Array<{ id: string; version: number }> } }>(),
   'POST /workspaces/:wid/ai-requests': act<AiRequestResult & { packId: string; recorded: boolean }>()(fields({
     kind: word<RequestKind>(), request: opt(text), scopeNodeId: opt(text), scopeNodeIds: opt(listOf(text)), withChildren: opt(flag), facets: opt(listOf(text)), tokenBudget: opt(num),
-    extraIds: opt(listOf(text)), excludeIds: opt(listOf(text)), thoughtIds: opt(listOf(text)), packId: opt(text), record: opt(flag), replaces: opt(text),
+    extraIds: opt(listOf(text)), excludeIds: opt(listOf(text)), only: opt(flag), thoughtIds: opt(listOf(text)), packId: opt(text), record: opt(flag), replaces: opt(text),
   })),
   'GET /workspaces/:wid/saved-packs': plain<{ packs: Array<SavedPack & { tokens: number; counts: PackCounts }> }>(),
   'POST /workspaces/:wid/saved-packs': act<{ pack: SavedPack }>()(fields(savedPack)),

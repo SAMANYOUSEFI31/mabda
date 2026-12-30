@@ -19,6 +19,7 @@ import type { StoredFile, Thought } from '../types';
 import { sectionPath } from './nodeTree';
 import { normalizeText, tokenize } from './retrieval';
 import { kindWord } from './kinds';
+import type { SectionPlace } from './place';
 
 export type SearchKind = 'command' | 'node' | 'object' | 'thought' | 'note' | 'asset' | 'file';
 export const SEARCH_GROUP_LABEL: Record<SearchKind, string> = { command: 'فرمان‌ها', node: 'بخش‌ها', object: 'مبنا', thought: 'فکرها', note: 'یادداشت‌ها', asset: 'خروجی‌ها', file: 'فایل‌ها' };
@@ -44,6 +45,10 @@ export interface SearchHit {
   /** a piece of the text around the match, when the match is not in the title */
   snippet?: string;
   score: number;
+  /** «آخرین‌ها»: the list and reach she had in this section (core/trail.ts) */
+  section?: SectionPlace;
+  /** «آخرین‌ها»: she was at work on this thought, so it leads back to that («نشست», §۱۸۰) */
+  session?: true;
   /** the match is not in the title, so a snippet belongs under it (cut with `snippetFor` when not already present) */
   wantsSnippet?: boolean;
   /** the labels («برچسب») a typed word was found in, when its title and text do not have that word: the row says why it is here */
@@ -59,6 +64,7 @@ export const COMMANDS: SearchCommand[] = [
   { id: 'changes', title: 'تغییرهای مبنا', keywords: ['چه عوض شد', 'تغییر', 'تاریخچه', 'همهٔ تغییرها', 'آخرین تغییرها'] },
   { id: 'compare', title: 'مقایسهٔ مبنا', keywords: ['مقایسهٔ حقیقت', 'دو لحظه', 'چه عوض شد', 'تغییر', 'هفتهٔ پیش', 'قبل و بعد', 'مقایسهٔ منبع'] },
   { id: 'thought', title: 'افزودن فکر', keywords: ['فکر تازه', 'ایده', 'سؤال', 'فرض', 'تصمیم باز', 'فکر خام', 'فوری', 'Ctrl+J'] },
+  { id: 'output', title: 'افزودن خروجی', keywords: ['خروجی تازه', 'نوشتن خروجی', 'متن خودم'] },
   { id: 'note', title: 'افزودن یادداشت', keywords: ['یادداشت تازه', 'یادداشت جدید', 'صورت‌جلسه', 'متن خام', 'نگه داشتن متن'] },
   { id: 'go-thinking', title: 'رفتن به فکر', keywords: ['فضای فکر', 'فکرها', 'پیشنهاد', 'منتظر', 'ایده', 'سؤال'] },
   { id: 'go-notes', title: 'رفتن به یادداشت‌ها', keywords: ['یادداشت', 'صورت‌جلسه', 'متن خام'] },
@@ -128,7 +134,8 @@ export function buildSearchIndex(input: {
   const beside = new Map((input.notes ?? []).filter((n) => !own.has(n.id)).map((n) => [n.id, noteProse(n.content)]));
   for (const t of input.thoughts ?? []) {
     const more = (t.sourceNoteId && beside.get(t.sourceNoteId)) || '';
-    const title = clipWords(firstLine(t.text), 90);
+    // a mention is read as its name, as everywhere on the page: the sign is only how it was typed
+    const title = clipWords(firstLine(t.text).replace(/@(?=«)/g, ''), 90);
     raw.push({ kind: 'thought', id: t.id, title, content: more ? `${t.text}\n${more}` : t.text, text: `${title} ${t.text} ${more} ${(t.facets ?? []).join(' ')}`, subtitle: t.status === 'resolved' ? 'بسته' : undefined, path: path(t.nodeId), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
   }
   for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content} ${(d.facets ?? []).join(' ')}`, labels: d.facets });
@@ -303,22 +310,6 @@ export function groupOrder(g: SearchGroups): SearchKind[] {
 export const FIRST_SHOWN = 5;
 export const MORE_STEP = 10;
 export const shownCount = (expanded: number | undefined): number => FIRST_SHOWN + (expanded ?? 0) * MORE_STEP;
-
-/**
- * «آخرین‌ها» (navigation.md «جست‌وجو و فرمان»: empty box = the latest): the ids last opened, newest first, read back
- * against the CURRENT index so a deleted or archived item never comes back. Commands are not remembered.
- */
-export function recentHits(index: SearchIndex, recent: Array<{ kind: SearchKind; id: string }>, max = 5): SearchHit[] {
-  const out: SearchHit[] = [];
-  for (const r of recent) {
-    const d = index.docs.find((x) => x.kind === r.kind && x.id === r.id);
-    if (d) out.push({ kind: d.kind, id: d.id, title: d.title, ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.path?.length ? { path: d.path } : {}), ...(d.state ? { state: d.state } : {}), score: 0 });
-    if (out.length >= max) break;
-  }
-  return out;
-}
-export const pushRecent = (recent: Array<{ kind: SearchKind; id: string }>, hit: Pick<SearchHit, 'kind' | 'id'>, max = 8) =>
-  hit.kind === 'command' ? recent : [{ kind: hit.kind, id: hit.id }, ...recent.filter((r) => !(r.kind === hit.kind && r.id === hit.id))].slice(0, max);
 
 /** a note's text without its marked thoughts (and the lines that continue them) */
 export function noteProse(content: string): string {

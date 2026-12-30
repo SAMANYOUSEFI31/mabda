@@ -7,20 +7,29 @@ import { SectionPath } from '../../ui/SectionPath';
 import { track } from '../../services/usage';
 import { logUi } from '../../services/activity';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { MORE_STEP, SEARCH_GROUP_LABEL, groupOrder, pushRecent, recentHits, registeredCommand, searchIndex, shownCount, snippetFor } from '../../core/globalSearch';
+import { MORE_STEP, SEARCH_GROUP_LABEL, groupOrder, registeredCommand, searchIndex, shownCount, snippetFor } from '../../core/globalSearch';
 import type { SearchCommand, SearchHit, SearchIndex, SearchKind } from '../../core/globalSearch';
 import { Button, Dialog, Icon, Nuqta, formatNumber } from '../../ui';
-import type { IconName } from '../../ui';
 import { reveal } from '../../ui/keyboard';
 import { listNames } from '../../core/said';
 
-const ICON: Record<SearchHit['kind'], IconName> = { command: 'CornerDownLeft', node: 'FolderTree', object: 'BookOpen', asset: 'Package', note: 'StickyNote', thought: 'Thought', file: 'Paperclip' };
+import { trailHits } from '../../core/trail';
+import type { TrailStep } from '../../core/trail';
+import { primarySections } from '../../core/nodeTree';
+import type { TreeNode } from '../../types';
+import { hitIcon } from './hitIcon';
+
+/** before anything is typed: the last few places, and the main sections as a way to any of them (§۱۷۹) */
+const RECENT_SHOWN = 5;
 
 type Row = { type: 'hit'; hit: SearchHit } | { type: 'more'; kind: SearchKind; remaining: number };
 
 interface Props {
   open: boolean;
   index: SearchIndex;
+  nodes: TreeNode[];
+  /** where she was last, newest first: the same list «ادامهٔ کار» reads */
+  trail: readonly TrailStep[];
   onClose: () => void;
   onPick: (hit: SearchHit) => void;
   /** nothing found: keep the words as a thought instead of losing them */
@@ -39,10 +48,7 @@ interface Props {
 
 export const CommandPalette: React.FC<Props> = (props) => (props.open ? <Palette {...props} /> : null);
 
-const RECENT_KEY = 'mabda.recent';
-const readRecent = (): Array<{ kind: SearchKind; id: string }> => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
-
-const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, commands }) => {
+const Palette: React.FC<Props> = ({ index, nodes, trail, onClose, onPick, onAddThought, commands }) => {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const uid = useId();
@@ -51,19 +57,24 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
   // the dialog places focus on its own after mounting; the search box takes it right after
   useEffect(() => { input.current?.focus(); const t = setTimeout(() => input.current?.focus(), 60); return () => clearTimeout(t); }, []);
   const [expanded, setExpanded] = useState<Partial<Record<SearchKind, number>>>({});
-  const groups = useMemo(() => searchIndex(index, query, { commands }), [index, query, commands]);
+  const groups = useMemo(() => {
+    const found = searchIndex(index, query, { commands });
+    return query.trim() ? found : { ...found, node: primarySections(nodes).map((s) => ({ kind: 'node' as const, id: s.id, title: s.label, score: 0 })) };
+  }, [index, nodes, query, commands]);
+  // typed: a command she named comes first; nothing typed: the sections, then the commands
+  const order = useMemo(() => (query.trim() ? groupOrder(groups) : groupOrder(groups).reverse()), [groups, query]);
   // an empty box shows the latest opened as their own group, never a blank list
-  const recent = useMemo(() => (query.trim() ? [] : recentHits(index, readRecent())), [index, query]);
+  const recent = useMemo(() => (query.trim() ? [] : trailHits(index, nodes, trail, RECENT_SHOWN)), [index, nodes, trail, query]);
   // the rows in the order they are shown: the visible hits of each group, then its «نمایش بیشتر» row while hits remain
   const rows = useMemo(() => {
     const out: Row[] = recent.map((hit) => ({ type: 'hit', hit }));
-    for (const k of groupOrder(groups)) {
+    for (const k of order) {
       const shown = k === 'command' ? groups[k].length : shownCount(expanded[k]);
       for (const hit of groups[k].slice(0, shown)) out.push({ type: 'hit', hit });
       if (groups[k].length > shown) out.push({ type: 'more', kind: k, remaining: groups[k].length - shown });
     }
     return out;
-  }, [groups, expanded, recent]);
+  }, [groups, order, expanded, recent]);
   const optionId = (i: number) => `${uid}-o${i}`;
 
   useEffect(() => { setActive(0); setExpanded({}); }, [query]);
@@ -77,7 +88,6 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
     if (own?.run) own.run(); else onPick(r.hit);
     track('action.palette-pick');
     logUi('search', { picked: true, kind: r.hit.kind, rank: active });
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(pushRecent(readRecent(), r.hit))); } catch { /* optional */ }
     onClose();
   };
   const flat = rows;
@@ -99,7 +109,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
         onMouseMove={() => setActive(i)} onClick={() => pick(rows[i])}
         className={`flex min-h-touch cursor-pointer items-start gap-inline-sm rounded-control-sm px-inset-sm py-inset-xs ${i === active ? 'bg-bg-neutral-subtle' : ''}`}
       >
-        <span className="mb-lead body text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={ICON[h.kind]} size="md" />}</span>
+        <span className="mb-lead body text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={hitIcon(h)} size="md" />}</span>
         <span className="flex min-w-space-0 flex-1 flex-col">
           <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}
@@ -141,7 +151,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
               {recent.map(option)}
             </div>
           )}
-          {groupOrder(groups).map((k) => {
+          {order.map((k) => {
             const shown = k === 'command' ? groups[k].length : shownCount(expanded[k]);
             const remaining = groups[k].length - shown;
             return (

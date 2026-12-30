@@ -43,6 +43,8 @@ export interface DialogProps {
   top?: boolean;
   /** «دور ریختن» was chosen: the caller drops the draft it keeps (called before onClose) */
   onDiscard?: () => void;
+  /** the caller keeps these words where she can find them again («ادامهٔ کار» on «خانه»): the question has a third answer, «نگه داشتن برای بعد» */
+  keeps?: boolean;
   /** set by the dialog while it is open: another way out of the form (a link to another item) goes through the same question as ×,
    *  so what she wrote is never dropped or carried along unasked */
   leaveRef?: { current: ((go: () => void) => void) | null };
@@ -134,7 +136,7 @@ function measureFoot(id: string, foot: HTMLElement | null) {
   return () => ro.disconnect();
 }
 
-export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false, leaveRef, waiting = false }: DialogProps) {
+export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, keeps = false, steady = false, personal = false, leaveRef, waiting = false }: DialogProps) {
   const wait = useFormWait(waiting);
   const panel = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -358,8 +360,8 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
     </div>
   );
   const discard = dirty && onClose ? (
-    <Dialog open={asking} onClose={() => setAsking(false)} alert size="sm" activityKey="discard" title="تغییرها دور ریخته شود؟" description="آنچه نوشته‌ای و ذخیره نشده از دست می‌رود."
-      footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); (goTo.current ?? onClose)(); }}>دور ریختن</Button><Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
+    <Dialog open={asking} onClose={() => setAsking(false)} alert size="sm" activityKey="discard" title="تغییرها دور ریخته شود؟" description={keeps ? 'اگر نگهش داری، تا این برگه باز است در «ادامهٔ کار» خانه می‌ماند.' : 'آنچه نوشته‌ای و ذخیره نشده از دست می‌رود.'}
+      footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); (goTo.current ?? onClose)(); }}>دور ریختن</Button>{keeps && <Button variant="secondary" onClick={() => { setAsking(false); (goTo.current ?? onClose)(); }}>نگه داشتن برای بعد</Button>}<Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
   ) : null;
   return <><FormWait.Provider value={wait}>{inline ? node : createPortal(node, document.body)}</FormWait.Provider>{discard}</>;
 }

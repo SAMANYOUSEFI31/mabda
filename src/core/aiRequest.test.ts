@@ -179,6 +179,17 @@ test('manual add: a skipped object comes with reason «manual» and leaves the s
   assert.ok(r2.markdown.includes(`${left.id}@v2`));
 });
 
+test('only what she chose (§۱۸۰): the rest of the section stays, said as hers to choose; what always comes still comes', () => {
+  const objects = [...base().objects, o('d_other', { type: 'Decision', title: 'تصمیم دیگر', nodeId: 'offer' })];
+  const changes = [{ objectId: 'd_other', fromVersion: 1, toVersion: 2, kind: 'edited' as const, actor: 'user' as const, at: '2026-05-30T00:00:00Z', before: { content: 'پیش' }, after: { content: 'پس' } }];
+  for (const kind of KINDS) {
+    const r = buildAiRequest(base({ kind, objects, changes, extraIds: ['f_price'], only: true }));
+    assert.deepEqual(r.included.map((i) => i.id).sort(), ['c_nodiscount', 'd_global', 'f_price'], kind);
+    assert.deepEqual(r.excluded.map((e) => [e.id, e.reason, e.canAdd]).sort(), [['d_other', 'unchosen', true], ['f_aud', 'unchosen', true]], kind);
+    assert.ok(!r.markdown.includes('تصمیم دیگر') && !r.markdown.includes('فریلنسرهای طراح'), kind);
+  }
+});
+
 test('rejected options of a decision are listed with the rule; an expired decision cannot leak them', () => {
   const d = o('d_ch', { type: 'Decision', reach: 'global', title: 'کانال', record: { options: [{ title: 'تبلیغ تلویزیونی', rejectedReason: 'گران است' }, { title: 'اینستاگرام' }] } });
   const r = buildAiRequest(base({ kind: 'decision', objects: [...base().objects, d] }));

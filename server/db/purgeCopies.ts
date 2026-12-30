@@ -90,11 +90,11 @@ export function findCopies(repo: Repo, s: Scope, o: ContextObject): Copies {
     return { id: n.id, nodeLabel: labelOf(n.nodeId), lines: now.length, earlier: past.length, sure: o.source?.noteId === n.id && [now, ...past].every((l) => onlySaysRemoved(l.join('\n'), w)) };
   }).filter((n) => n.lines + n.earlier > 0);
 
-  const textsOf = (t: Thought) => [t.text, t.sourceQuote ?? '', recordOf(records.get(t.sourceNoteId ?? '') ?? '', t)?.text ?? '', ...repo.listThoughtRevisions(s, t.id).flatMap((r) => [r.beforeText, r.afterText]),
+  const textsOf = (t: Thought) => [t.text, t.sourceQuote ?? '', t.session?.draft ?? '', recordOf(records.get(t.sourceNoteId ?? '') ?? '', t)?.text ?? '', ...repo.listThoughtRevisions(s, t.id).flatMap((r) => [r.beforeText, r.afterText]),
     ...(records.has(t.sourceNoteId ?? '') ? repo.listTextVersions(s, 'note', t.sourceNoteId!).map((v) => v.content) : [])];
   const thoughtCopies = thoughts.filter((t) => textsOf(t).some((x) => containsAny(x, needles))).map((t) => {
     const became = items.find((x) => x.source?.thoughtId === t.id);
-    return { id: t.id, nodeLabel: labelOf(t.nodeId), status: t.status, sure: !became && (o.source?.thoughtId === t.id || t.resolvedObjectId === o.id) && onlySaysRemoved(t.text, w), ...(became ? { origin: became.title } : {}) };
+    return { id: t.id, nodeLabel: labelOf(t.nodeId), status: t.status, sure: !became && (o.source?.thoughtId === t.id || t.resolvedObjectId === o.id) && onlySaysRemoved(t.text, w) && !t.session?.draft, ...(became ? { origin: became.title } : {}) };
   });
 
   const madeFrom = new Set(repo.listDeliverables(s).filter((d) => o.source?.outputId === d.id || [d, ...(d.previous ? [d.previous] : [])].some((x) => (x.usedContext ?? []).some((c) => c.id === o.id))).map((d) => d.id));

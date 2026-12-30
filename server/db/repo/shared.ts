@@ -2,7 +2,7 @@
 import { readStatus } from '../../../src/core/contextStatus.ts';
 import { KIND_ORDER } from '../../../src/core/kinds.ts';
 import { isIsoDate } from '../../../src/core/metrics.ts';
-import type { ContextChangeActor, ContextChangeKind, ContextObject, ContextProvenance, ContextState, ContextType, DecisionRecord, FileStatus, MetricExpectation, Note, ObjectDraft, ObjectSource, RedlineExample, StoredFile, Thought, ThoughtKind, TreeNode } from '../../../src/types/index.ts';
+import type { ContextChangeActor, ContextChangeKind, ContextObject, ContextProvenance, ContextState, ContextType, DecisionRecord, FileStatus, MetricExpectation, Note, ObjectDraft, ObjectSource, RedlineExample, StoredFile, Thought, ThoughtSession, ThoughtKind, TreeNode } from '../../../src/types/index.ts';
 import crypto from 'node:crypto';
 import { nowIso } from '../clock.ts';
 import { tehranDay } from '../../../src/core/tehranDate.ts';
@@ -132,6 +132,7 @@ export const rowToThought = (r: Record<string, unknown>, about?: { objectIds: st
   ...(r.review_by ? { reviewBy: r.review_by as string } : {}),
   ...(r.refuted_at ? { refutedAt: r.refuted_at as string } : {}),
   ...(typeof r.version === 'number' && r.version > 1 ? { version: r.version } : {}),
+  ...(r.work_session ? { session: JSON.parse(r.work_session as string) as ThoughtSession } : {}),
   ...(r.facets ? { facets: JSON.parse(r.facets as string) as string[] } : {}),
   createdAt: r.created_at as string, updatedAt: r.updated_at as string,
 });

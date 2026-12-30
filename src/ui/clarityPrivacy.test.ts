@@ -30,6 +30,7 @@ export const WORD_TABLES: Record<string, string> = {
   MX: 'src/core/metricsText.ts', CADENCE_FA: 'src/core/metricsText.ts', VERDICT_FA: 'src/core/metricsText.ts',
   THINKING_FA: 'src/core/thinkingMarkers.ts', KIND_WORD: 'src/core/kinds.ts', REACH_WORD: 'src/core/kinds.ts', KIND_INDEFINITE: 'src/core/kinds.ts', KIND_ASK: 'src/core/kinds.ts', KIND_EXAMPLE: 'src/core/kinds.ts', LAYOUT_FA: 'src/core/canvasScene.ts',
   LANE_FA: 'src/core/canvasModel.ts', ACTS: 'src/core/itemActions.ts', ATTENTION_FA: 'src/components/shared/AttentionFilter.tsx', PURPOSE_LABEL: 'src/core/specs.ts', WAITING_GROUP_FA: 'src/core/homeActions.ts', ORIGIN_FA: 'src/components/knowledge/ProposalInbox.tsx', UPKEEP_ACT_FA: 'src/core/homeActions.ts',
+  SECTION_VIEW_FA: 'src/core/place.ts', DESTINATION_FA: 'src/components/shell/destinations.ts',
   // derived: Object.fromEntries(REQUEST_KINDS → label); REQUEST_KINDS is checked as a table of literal labels below
   KIND_LABEL: 'src/core/aiRequest.ts',
 };
@@ -47,6 +48,7 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('outputs', 'خروجی‌ها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('workspaces', 'فضاها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ContextDetailModal.tsx', expr: 'items={KIND_CHIPS}', why: 'KIND_CHIPS: a literal list in the same file' },
+  { file: 'src/components/session/SourcePicker.tsx', expr: 'label: k.label', why: 'k is an entry of KINDS: a literal table in the same file' },
   { file: 'src/components/thinking/AssumptionActions.tsx', expr: 'copy.title', why: 'copy = COPY[mode]: a literal table in the same file' },
   { file: 'src/components/thinking/AssumptionActions.tsx', expr: '{copy.action}', why: 'copy = COPY[mode]: a literal table in the same file' },
   { file: 'src/components/thinking/AssumptionActions.tsx', expr: 'copy.field', why: 'copy = COPY[mode]: a literal table in the same file' },

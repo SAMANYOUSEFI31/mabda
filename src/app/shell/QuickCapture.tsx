@@ -9,31 +9,28 @@
  * The dialog is a separate chunk, loaded the first time it opens. Saving goes through the existing thought path (useNotes).
  */
 
-import { partsInView } from '../../core/thinkingParts';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture';
 import { ADD_EVENT, defaultAddKind, dialogOpen, opensAsNote, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
 import type { AddRequest } from '../../core/addRequest';
 import { AddKindSwitch, switchAdd } from '../../components/shared/AddKindSwitch';
-import { Button, Dialog, IconButton, formatNumber } from '../../ui';
+import { Button, Dialog, IconButton, formatNumber, useToast } from '../../ui';
 import { NodePickerField } from '../../components/structure/NodePicker';
 import { useAiStatus } from '../../services/aiStatus';
 import { registerPaletteCommand } from '../../core/globalSearch';
+import { labelsOf } from '../../core/labels';
+import { nowMs } from '../../core/clock';
+import { logUi } from '../../services/activity';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 import { letterKeysOn } from '../../core/shortcuts';
 import { useUnsentReminder } from '../../components/shared/UnsentAdds';
+import { readDraft, writeDraft } from '../../services/unsentDrafts';
+import type { DraftOf } from '../../services/unsentDrafts';
 import { useContinuous } from '../../components/shared/continuousAdd';
 
 const QuickCaptureDialog = lazyNamed(() => import('../../components/thinking/QuickCaptureDialog'), 'QuickCaptureDialog', { warm: true });
-
-// one unsent draft PER SPACE: a thought begun in one space must never show up (or be saved) in another
-// («quickNote»: the tick under those words, so a refresh does not turn minutes into an open thought. «noteDraft»: the separate note box
-// of a page open since before §۱۴۴; its words are taken into this box, ticked, never left behind)
-type DraftOf = 'quickDraft' | 'quickNote' | 'noteDraft';
-const draftKey = (of: DraftOf, wid: string) => `mabda.${of}.${wid}`;
-const readDraft = (of: DraftOf, wid: string): string => { try { return sessionStorage.getItem(draftKey(of, wid)) ?? ''; } catch { return ''; } };
-const writeDraft = (of: DraftOf, wid: string, text: string) => { try { if (text) sessionStorage.setItem(draftKey(of, wid), text); else sessionStorage.removeItem(draftKey(of, wid)); } catch { /* optional */ } };
+const NewOutputDialog = lazyNamed(() => import('../../components/outputs/NewOutputDialog'), 'NewOutputDialog', { warm: true });
 
 /** the unsent text survives a refresh (sessionStorage: it goes with the tab, so it never lingers on a shared device), and belongs
  *  to the space it was typed in: switching spaces shows that space's own draft (or none) */
@@ -49,12 +46,14 @@ function useDraft(of: DraftOf, wid: string): [string, (next: string | ((t: strin
   return [draft.wid === wid ? draft.text : readDraft(of, wid), setText];
 }
 
-export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'focusNodeId' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleSaveNote' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'workspaceContexts' | 'thinkingView' | 'thinkingBeside' | 'spaceNode'>;
+export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'hereNode' | 'sectionPlace' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleSaveNote' | 'handleUploadFile' | 'persistDeliverable' | 'setFocusAsset' | 'deliverables' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'workspaceContexts'>;
 
 
-export function QuickCapture({ createSection, activeTab, data, focusNodeId, handleSaveThought, handleSaveThoughts, handleSaveNote, handleUploadFile, nodes, openContext, setActiveTab, setIsImportOpen, workspaceContexts, thinkingView, thinkingBeside, spaceNode }: QuickCaptureProps) {
+export function QuickCapture({ createSection, activeTab, data, hereNode, sectionPlace, handleSaveThought, handleSaveThoughts, handleSaveNote, handleUploadFile, persistDeliverable, setFocusAsset, deliverables, nodes, openContext, setActiveTab, setIsImportOpen, workspaceContexts }: QuickCaptureProps) {
   const [open, setOpen] = useState(false);
   const wid = data.workspace.id;
+  const toast = useToast();
+  const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, deliverables), [data.objects, data.thoughts, deliverables]);
   const [text, setText] = useDraft('quickDraft', wid);
   const [noteMark, setNoteMark] = useDraft('quickNote', wid);
   const note = noteMark === '1';
@@ -64,50 +63,50 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
   // another space: its own place too. A dialog opened while the space was still loading stays open (closing what she just opened
   // would lose her place); it takes the new space's draft and place
   // … and only then: a refreshed tree or a section opened behind the dialog does not move the place she picked in it
-  useEffect(() => { setNode(defaultSectionFor(focusNodeId, nodes)); }, [wid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setNode(defaultSectionFor(hereNode, nodes)); }, [wid]); // eslint-disable-line react-hooks/exhaustive-deps
   // «ثبت پشت‌سرهم»: one preference for every kind of «افزودن» (src/components/shared/continuousAdd.ts)
   const [continuous, setContinuous] = useContinuous();
   /** opened from a scoped «+ فکر» (the thinking page): locked to «فکر», no switch */
   const [scoped, setScoped] = useState(false);
-  // the section «فکر» is narrowed to is where she is, as the chosen section of «مبنا» is: what she adds shows in the list in front of her
-  const inThinking = activeTab === 'thinking';
-  const inSight = partsInView(thinkingView, thinkingBeside);
-  const here = (inThinking && spaceNode) || defaultSectionFor(focusNodeId, nodes);
-  /** the tick she had set when she left for another kind: it comes back with the words */
-  const left = useRef<boolean | null>(null);
+  // the section whose page she is on, or the one the list in front of her is narrowed to: what she adds shows where she stands
+  const here = defaultSectionFor(hereNode, nodes);
+  /** the list in front of her: a destination, or one of a section's lists */
+  const page = sectionPlace?.view ?? activeTab;
 
   /** opening picks the place from where she is NOW; an unsent draft is kept (Esc never loses it) */
-  const show = (prefill?: string, isScoped = false, asked?: 'note' | 'thought', switched = false) => {
+  const show = (prefill?: string, isScoped = false, asked?: 'note' | 'thought') => {
     setNode(here);
     setScoped(isScoped);
     const old = text.trim() ? '' : readDraft('noteDraft', wid);
     if (old.trim()) { setText(old); writeDraft('noteDraft', wid, ''); }
-    const back = switched ? left.current : null; // said by the request, not read from the mark on <html>: that one is for the motion, and its own timer takes it away
-    left.current = null;
-    setNote(opensAsNote({ asked, draft: back ?? (old.trim() ? true : text.trim() ? note : undefined), notesInView: inThinking && inSight.notes && !inSight.thoughts }));
+    setNote(opensAsNote({ asked, draft: old.trim() ? true : text.trim() ? note : undefined, page }));
     if (prefill?.trim()) setText((t) => (t.trim() ? `${t}\n${prefill}` : prefill));
     setOpen(true);
   };
   // «افزودن» (patterns.md §۳): one event for every entry; `N` opens it with the kind that fits this page
   const [fileOpen, setFileOpen] = useState<{ nodeId: string; scoped: boolean } | null>(null);
-  const tab = useRef(activeTab); tab.current = activeTab;
+  const [outputOpen, setOutputOpen] = useState<{ nodeId: string; scoped: boolean } | null>(null);
+  const [outputText, setOutputText] = useDraft('outputDraft', wid);
+  const [outputName, setOutputName] = useDraft('outputName', wid);
   // in the same moment as the page on the screen (layout effects): an effect that waits for an idle moment leaves the last page's answers
   // here, and «افزودن» pressed right after a move opened for the place she had left
   useLayoutEffect(() => {
     const onAdd = (e: Event) => {
       if (dialogOpen()) return;
       const r = (e as CustomEvent<AddRequest>).detail;
-      if (r.kind === 'thought' || r.kind === 'note') { show(r.text, !!r.scoped, r.kind === 'note' ? 'note' : r.named ? 'thought' : undefined, !!r.switched); if (r.nodeId) setNode(r.nodeId); }
-      else if (r.kind === 'truth') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); openContext(null, r.nodeId || undefined); }
-      else if (r.kind === 'answer') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); setIsImportOpen(true); }
+      const kind = r.kind ?? defaultAddKind(page); // the global button names no kind; words still in the text box keep theirs (`show`)
+      if (kind === 'thought' || kind === 'note') { show(r.text, !!r.scoped, r.kind ? kind : undefined); if (r.nodeId) setNode(r.nodeId); }
+      else if (kind === 'truth') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); openContext(null, r.nodeId || here || undefined); }
+      else if (kind === 'output') { if (r.text?.trim()) setOutputText((t) => (t.trim() ? `${t}\n${r.text}` : r.text!)); setOutputOpen({ nodeId: r.nodeId || hereNode || '', scoped: !!r.scoped }); }
+      else if (kind === 'answer') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); setIsImportOpen(true); }
       else setFileOpen({ nodeId: r.nodeId || here || nodes[0]?.id || '', scoped: !!r.scoped });
     };
     const onN = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyN' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.code !== 'KeyN' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (dialogOpen() || !letterKeysOn()) return;
-      e.preventDefault(); requestAdd({ kind: defaultAddKind(tab.current) });
+      e.preventDefault(); requestAdd({});
     };
     window.addEventListener(ADD_EVENT, onAdd);
     window.addEventListener('keydown', onN);
@@ -138,8 +137,16 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
           onSave={handleSaveThought} onSaveMany={handleSaveThoughts} onCreateSection={createSection}
           onWriteAsTruth={scoped ? undefined : (t) => switchAdd('thought', 'truth', t, node, () => { setOpen(false); setText(''); })}
           onUseAnswer={scoped ? undefined : (t) => switchAdd('thought', 'answer', t, node, () => { setOpen(false); setText(''); })}
-          switcher={scoped ? undefined : <AddKindSwitch value="thought" text={text} nodeId={node} onLeave={() => { left.current = note; setOpen(false); setText(''); /* the words travel with the switch (carryAddText), also across «فایل» */ }} />}
+          switcher={scoped ? undefined : <AddKindSwitch value={note ? 'note' : 'thought'} text={text} nodeId={node}
+            onHere={(to) => { if (to !== 'note' && to !== 'thought') return false; logUi('feature', { key: 'action.add-switch', from: note ? 'note' : 'thought', to }); setNote(to === 'note'); return true; }}
+            onLeave={() => { setOpen(false); setText(''); /* the words travel with the switch (carryAddText), also across «فایل» */ }} />}
         />
+      </Deferred>
+      <Deferred when={!!outputOpen}>
+        {outputOpen && <NewOutputDialog wid={wid} nodes={nodes} initialNode={outputOpen.nodeId} knownLabels={knownLabels} onCreateSection={createSection}
+          name={outputName} onName={setOutputName} text={outputText} onText={setOutputText} onClose={() => setOutputOpen(null)} onSave={persistDeliverable}
+          onSaved={(d) => toast.show({ intent: 'success', message: 'خروجی ثبت شد.', action: { label: 'دیدن', onClick: () => { setActiveTab('assets'); setFocusAsset({ id: d.id, n: nowMs() }); } } })}
+          switcher={outputOpen.scoped ? undefined : (at) => <AddKindSwitch value="output" text={outputText} nodeId={at} onLeave={() => { setOutputOpen(null); setOutputText(''); }} />} />}
       </Deferred>
       {fileOpen && <FileAdd nodeId={fileOpen.nodeId} scoped={fileOpen.scoped} nodes={nodes} onClose={() => setFileOpen(null)} onUpload={handleUploadFile} onImportInstead={(f) => { setFileOpen(null); setPendingImportFile(f); setIsImportOpen(true); }} />}
     </>

@@ -23,6 +23,7 @@ const TABS = [
   { id: 'home', label: 'خانه' },
   { id: 'context', label: 'مبنا', desktopLabel: 'مبنا' },
   { id: 'assets', label: 'خروجی‌ها' },
+  { id: 'notes', label: 'یادداشت' },
   { id: 'thinking', label: 'فکر' },
 ];
 
@@ -37,7 +38,7 @@ const audit = () => {
   const lapis = getComputedStyle(document.documentElement).getPropertyValue('--button-primary-bg').trim();
   const probe = document.createElement('i'); probe.style.background = lapis; document.body.append(probe);
   const lapisRgb = getComputedStyle(probe).backgroundColor; probe.remove();
-  out.primaries = [...document.querySelectorAll('.mb-btn--primary, .mb-bottomnav .is-action .mb-bottomnav__icon')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[inert]') && getComputedStyle(e).backgroundColor === lapisRgb; }).length;
+  out.primaries = [...document.querySelectorAll('.mb-btn--primary, [data-testid=quick-capture-fab]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[inert]') && getComputedStyle(e).backgroundColor === lapisRgb; }).length;
   const de = document.documentElement;
   if (de.scrollWidth > de.clientWidth + 1) {
     const wide = [...document.querySelectorAll('body *')].filter((e) => (e.getBoundingClientRect().right > de.clientWidth + 1 || e.getBoundingClientRect().left < -1) && e.getBoundingClientRect().width > 0 && !e.closest('[data-testid=canvas-stage]')).slice(0, 3).map((e) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''}[${(e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 20)}]`);
@@ -342,7 +343,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   const spaceItem = async (name) => { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.waitForTimeout(150); await page.getByRole('menuitem', { name }).first().click(); await page.waitForTimeout(250); };
   await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.waitForTimeout(150); await shoot('menu-space'); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   // the personal sample («زندگی من», docs/current/product/audience.md): its truth and its thoughts
-  await spaceItem(/زندگی من/); await goTab(TABS[1]); await page.waitForTimeout(300); await shoot('life-truth'); await goTab(TABS[3]); await page.waitForTimeout(300); await shoot('life-thinking'); await goTab(TABS[0]);
+  await spaceItem(/زندگی من/); await goTab(TABS[1]); await page.waitForTimeout(300); await shoot('life-truth'); await goTab(TABS[4]); await page.waitForTimeout(300); await shoot('life-thinking'); await goTab(TABS[0]);
   if (size.width >= 1024) {
     // the narrow rail (icons only): its account menu must sit fully inside the window; then open the bar again
     await page.getByRole('button', { name: 'باریک کردن نوار کناری' }).click(); await page.waitForTimeout(200); await shoot('sidebar-narrow');
@@ -396,7 +397,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
     await page.getByRole('button', { name: /^متناسب/ }).first().click({ timeout: 800 }).catch(() => {});
   }
   // the thinking canvas: one free canvas (with the tray and section frames)
-  await goTab(TABS[3]); await shoot('thinking-list');
+  await goTab(TABS[4]); await shoot('thinking-list');
   await page.getByRole('radiogroup', { name: 'نمای فکر' }).getByRole('radio', { name: 'بوم' }).click();
   await page.getByTestId('canvas-stage').waitFor();
   await shoot('canvas-free');
@@ -449,7 +450,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await page.getByText(`خانه: ${emptyName}`).waitFor({ timeout: 8000 });
   await page.getByRole('button', { name: 'بستن' }).first().click({ timeout: 800 }).catch(() => {});
   await shoot('empty-home');
-  await goTab(TABS[3]); await shoot('empty-thinking');
+  await goTab(TABS[4]); await shoot('empty-thinking');
   await page.getByRole('radiogroup', { name: 'نمای فکر' }).getByRole('radio', { name: 'بوم' }).click().catch(() => {}); await shoot('empty-thinking-canvas');
   await goTab(TABS[1]); await shoot('empty-truth');
   await page.getByRole('radiogroup', { name: 'نمای حقیقت' }).getByRole('radio', { name: 'نمای کلی' }).click().catch(() => {}); await shoot('empty-truth-canvas');

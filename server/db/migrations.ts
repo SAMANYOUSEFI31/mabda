@@ -979,6 +979,13 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 44,
+    name: 'thoughts.work_session: the work on one thought (its sources and draft, JSON; decisions §۱۸۰). Additive (docs/current/engineering/architecture.md §۱۲): NULL on every existing row; a build before it ignores the column',
+    up(db) {
+      db.exec('ALTER TABLE thoughts ADD COLUMN work_session TEXT');
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
