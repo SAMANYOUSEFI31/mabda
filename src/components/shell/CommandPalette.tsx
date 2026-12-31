@@ -31,7 +31,7 @@ interface Props {
   /** where she was last, newest first: the same list «ادامهٔ کار» reads */
   trail: readonly TrailStep[];
   onClose: () => void;
-  onPick: (hit: SearchHit, fromSearch: boolean) => void;
+  onPick: (hit: SearchHit) => void;
   /** nothing found: keep the words as a thought instead of losing them */
   onAddThought?: (text: string) => void;
   /** the commands this app offers right now (default: all) */
@@ -85,7 +85,7 @@ const Palette: React.FC<Props> = ({ index, nodes, trail, onClose, onPick, onAddT
     if (!r) return;
     if (r.type === 'more') { more(r.kind); return; } // the focus stays on the row; the next hits appear above it
     const own = r.hit.kind === 'command' ? registeredCommand(r.hit.id) : undefined;
-    if (own?.run) own.run(); else onPick(r.hit, !!query.trim());
+    if (own?.run) own.run(); else onPick(r.hit);
     track('action.palette-pick');
     logUi('search', { picked: true, kind: r.hit.kind, rank: active });
     onClose();

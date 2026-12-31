@@ -4435,7 +4435,7 @@ try {
       });
     });
 
-    await guard('daily · closed thought from search is read as itself over the same filtered list', async () => {
+    await guard('daily · closed thought from search and recents is read as itself over the same filtered list', async () => {
       const text = 'آیا سفارش پل سفید به مقصد رسید؟';
       const thought = (await api('POST', '/notes', { nodeId, content: `[سؤال] ${text}` })).thoughts.find((t) => t.text === text);
       await api('POST', `/thoughts/${thought.id}/set-aside`, {});
@@ -4457,33 +4457,38 @@ try {
         await filter.waitFor();
         const origin = page.url();
 
-        await page.keyboard.press('Control+KeyK');
         const search = page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' });
-        await search.getByRole('combobox', { name: 'جستجو' }).fill(text);
-        const result = search.getByRole('option').filter({ hasText: text });
-        await result.getByText(/بسته/).waitFor();
-        await result.click();
-
         const reader = page.getByTestId('thought-reader');
-        await reader.getByText(text, { exact: true }).waitFor();
-        assert.equal(await reader.getAttribute('data-thought-id'), closed.id);
         const dialog = page.getByRole('dialog', { name: 'فکر', exact: true });
-        await dialog.getByText('بسته', { exact: true }).waitFor();
-        assert.equal(await page.getByRole('dialog', { name: 'ویرایش فکر' }).count(), 0);
-        assert.equal(await dialog.getByRole('button', { name: /ویرایش|کار در نشست|تعیین بخش/ }).count(), 0);
-        assert.equal(page.url(), origin, 'reading changed the destination');
+        const readAndClose = async (list) => {
+          const result = list.getByRole('option').filter({ hasText: text });
+          await result.getByText(/بسته/).waitFor();
+          await result.click();
+          await reader.getByText(text, { exact: true }).waitFor();
+          assert.equal(await reader.getAttribute('data-thought-id'), closed.id);
+          await dialog.getByText('بسته', { exact: true }).waitFor();
+          assert.equal(await page.getByRole('dialog', { name: 'ویرایش فکر' }).count(), 0);
+          assert.equal(await dialog.getByRole('button', { name: /ویرایش|کار در نشست|تعیین بخش/ }).count(), 0);
+          assert.equal(page.url(), origin, 'reading changed the destination');
 
-        await dialog.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
-        await page.getByRole('menuitem', { name: 'تاریخچه' }).waitFor();
-        assert.equal(await page.getByRole('menuitem', { name: /ویرایش|کار در نشست|به مبنا|کنار گذاشتن|تبدیل به یادداشت/ }).count(), 0);
-        await page.keyboard.press('Escape');
-        await page.getByRole('menuitem', { name: 'تاریخچه' }).waitFor({ state: 'hidden' });
-        await page.keyboard.press('Escape'); await reader.waitFor({ state: 'detached' });
-        await search.waitFor({ state: 'detached' });
-        assert.equal(page.url(), origin, 'closing changed the destination');
-        assert.match(await page.locator('main h1').innerText(), /^فکر:/);
-        await filter.waitFor();
-        await page.locator(`#thought-${openIdea.id}`).waitFor();
+          await dialog.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+          await page.getByRole('menuitem', { name: 'تاریخچه' }).waitFor();
+          assert.equal(await page.getByRole('menuitem', { name: /ویرایش|کار در نشست|به مبنا|کنار گذاشتن|تبدیل به یادداشت/ }).count(), 0);
+          await page.keyboard.press('Escape');
+          await page.getByRole('menuitem', { name: 'تاریخچه' }).waitFor({ state: 'hidden' });
+          await page.keyboard.press('Escape'); await reader.waitFor({ state: 'detached' });
+          await search.waitFor({ state: 'detached' });
+          assert.equal(page.url(), origin, 'closing changed the destination');
+          assert.match(await page.locator('main h1').innerText(), /^فکر:/);
+          await filter.waitFor();
+          await page.locator(`#thought-${openIdea.id}`).waitFor();
+        };
+
+        await page.keyboard.press('Control+KeyK');
+        await search.getByRole('combobox', { name: 'جستجو' }).fill(text);
+        await readAndClose(search);
+        await page.keyboard.press('Control+KeyK');
+        await readAndClose(search.getByRole('group', { name: 'آخرین‌ها' }));
       });
       assert.deepEqual((await state()).thoughts.find((t) => t.id === closed.id), closed, 'reading changed the stored thought');
       assert.deepEqual(await history(), earlier, 'reading changed the thought’s history');
