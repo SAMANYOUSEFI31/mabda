@@ -23,7 +23,7 @@ import { letterKeysOn } from '../../core/shortcuts';
 export type SearchScope = ReturnType<typeof useSearch>;
 
 export function useSearch(p: AppCoreScope) {
-  const { data, remember, myNotes, nodes, openNotes, openThinkingSpace, workspaceContexts, toast } = p;
+  const { data, remember, myNotes, nodes, openNotes, workspaceContexts, toast } = p;
   // ── global search (Ctrl/⌘+K): the index is built once per data change; notes are for DISPLAY here, never for an AI ──
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
@@ -83,16 +83,21 @@ export function useSearch(p: AppCoreScope) {
   const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string; from?: string; returned?: boolean; ofChanges?: boolean } | null>(null);
   /** «تغییرهای مبنا», the list Home's «آخرین تغییرهای مبنا» begins */
   const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
-  /** one thought, where it lives: «فکر» with no filter, at its own row */
-  const openThought = (id: string) => {
+  const [readingThought, setReadingThought] = useState<string | null>(null);
+  const [thoughtStartEdit, setThoughtStartEdit] = useState(false);
+  const [readingNote, setReadingNote] = useState<string | null>(null);
+  /** one note, as itself, over the page she is on: search does not take her to the notes list */
+  const openNote = (id: string) => {
+    remember({ kind: 'note', id });
+    setReadingNote(id);
+  };
+  /** one thought, as itself: the same record from Home, search, the list or a section */
+  const openThought = (id: string, opts?: { edit?: boolean }) => {
     const paired = myNotes.find((n) => n.id === id);
     if (paired) { openNotes(paired.nodeId, id); return; }
     remember({ kind: 'thought', id });
-    // a closed thought is under «فکرهای بسته» (§۱۰۶, §۱۲۵): that part opens with it
-    openThinkingSpace(undefined, undefined, false, (data?.thoughts ?? []).find((x) => x.id === id)?.status === 'resolved'); revealWhenThere(`thought-${id}`);
-    // one row among many, often near the end of the page where it can't reach the top: it is marked for a moment, so it is found at once
-    let tries = 0;
-    const t = setInterval(() => { const el = document.getElementById(`thought-${id}`); if (el || ++tries > 20) clearInterval(t); if (el) { el.setAttribute('data-arrived', ''); setTimeout(() => el.removeAttribute('data-arrived'), 3000); } }, 60);
+    setThoughtStartEdit(!!opts?.edit);
+    setReadingThought(id);
   };
   /** the row an item came from: a note among the notes, a thought (also one that was a note) as itself */
   const openNoteRow = (noteId: string, nodeId: string) => {
@@ -100,5 +105,5 @@ export function useSearch(p: AppCoreScope) {
     if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId, noteId); return; }
     openThought(t.id);
   };
-  return { allChangesOpen, setAllChangesOpen, openNoteRow, openThought, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
+  return { allChangesOpen, setAllChangesOpen, openNote, openNoteRow, openThought, readingNote, setReadingNote, readingThought, setReadingThought, thoughtStartEdit, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
 }

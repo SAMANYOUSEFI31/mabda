@@ -121,6 +121,21 @@ const nav = async (page, name) => {
 };
 /** a note is its first words in the list; its text, and everything done to it, is in the window it opens (§۱۷۴) */
 const noteWindow = (page) => page.getByRole('dialog').filter({ has: page.getByTestId('note-reader') });
+/** the note reader that is open now; a copy still leaving is not a second reader */
+const currentNoteReader = (page) => page.locator('.mb-dialog-layer:not([data-state=closed])').getByTestId('note-reader');
+const oneNoteReader = async (page) => {
+  await page.waitForFunction(() => document.querySelectorAll('.mb-dialog-layer[data-state=closed] [data-testid=note-reader]').length === 0 && document.querySelectorAll('.mb-dialog-layer:not([data-state=closed]) [data-testid=note-reader]').length === 1);
+  const reader = currentNoteReader(page);
+  await reader.waitFor();
+  return reader;
+};
+/** an existing item opens to read; the form is one «ویرایش» away */
+const beginEdit = async (page) => {
+  const box = page.locator('#context-content');
+  if (await box.isVisible().catch(() => false)) return;
+  const edit = page.getByRole('dialog').getByRole('button', { name: 'ویرایش', exact: true }).first();
+  await edit.waitFor(); await edit.click(); await box.waitFor();
+};
 const openNote = async (page, row) => { if (!(await noteWindow(page).count())) await row.locator('[role=button]').first().click(); const w = noteWindow(page); await w.waitFor(); return w; };
 /** which of the four «افزودن» is on (§۱۷۸), and changing it as she does */
 const kindOf = (d) => { const key = (n) => d.getByRole('radio', { name: n, exact: true }); return { on: async (n) => (await key(n).getAttribute('aria-checked')) === 'true', pick: async (n) => { await key(n).evaluate((r) => r.click()); await d.page().waitForFunction((n) => [...document.querySelectorAll('[role=dialog] [role=radio][aria-checked=true]')].some((r) => r.textContent.trim() === n), n); } }; };
@@ -285,12 +300,14 @@ try {
       const name = (await line.innerText()).match(/«([^»]+)»/)[1].replace(/ …$/, '');
       await line.click();
       const dlg = page.getByRole('dialog'); await dlg.waitFor();
-      assert.ok((await dlg.getByLabel('عنوان', { exact: true }).inputValue()).startsWith(name), `«${name}» did not open`);
+      assert.ok((await dlg.innerText()).includes(name), `«${name}» did not open`);
       await page.keyboard.press('Escape'); await dlg.waitFor({ state: 'detached' });
       const thought = page.locator('main button.mb-textrow:not([data-testid=waiting-queue] *)', { hasNotText: '»' }).first();
       const words = (await thought.innerText()).trim().slice(0, 14);
       await thought.click();
-      await page.waitForFunction((w) => document.activeElement?.id?.startsWith('thought-') && document.activeElement.textContent.includes(w), words, { timeout: 4000 });
+      const reader = page.getByTestId('thought-reader'); await reader.waitFor();
+      assert.ok((await reader.innerText()).includes(words), `«${words}» did not open`);
+      await page.keyboard.press('Escape'); await reader.waitFor({ state: 'detached' });
     });
     await guard(`[${width}] §۱۰۹ «خروجی‌ها» is one list; «N خروجی قدیمی شده» keeps those, and the last answer gives the list back`, async () => {
       await nav(page, 'خروجی‌ها');
@@ -567,7 +584,7 @@ try {
     // a second tab of the same browser: the same person, the same space
     const bp = await a.ctx.newPage(); await bp.goto(BASE, { waitUntil: 'networkidle' }); await bp.getByText(/^خانه: /).waitFor();
     if (!(await bp.getByText('خانه: قهوهٔ تخصصی آنلاین').count())) { await bp.getByRole('button', { name: /^فضا: / }).first().click(); await bp.getByRole('menuitem', { name: /قهوهٔ تخصصی آنلاین/ }).first().click(); await bp.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor(); }
-    for (const p of [a.page, bp]) { await nav(p, 'مبنا'); await radio(p, 'ساختار'); await p.getByRole('button', { name: /لحن پاسخ به مشتری/ }).first().click(); await p.locator('#context-content').waitFor(); }
+    for (const p of [a.page, bp]) { await nav(p, 'مبنا'); await radio(p, 'ساختار'); await p.getByRole('button', { name: /لحن پاسخ به مشتری/ }).first().click(); await beginEdit(p); }
     await a.page.locator('#context-content').fill('متن تب اول');
     await a.page.locator('button[form=context-detail-form]').click();
     await a.page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
@@ -590,7 +607,7 @@ try {
     const slow = (answer) => { let left = 1; return page.route(ACT, async (r) => { if (r.request().method() === 'GET' || left-- <= 0) return r.fallback(); await wait(1500); return answer ? answer(r) : r.continue(); }); };
     const newer = (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: { code: 'conflict', message: 'این مورد جای دیگری عوض شده است (آزمون)' } }) });
     await guard('written after «ذخیره» while the line is slow: the stored text is all that the box ever held', async () => {
-      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متن پیش از ذخیره');
+      await row(/لحن پاسخ به مشتری/).click(); await beginEdit(page); await box.fill('متن پیش از ذخیره');
       const sent = page.waitForResponse(act, { timeout: 8000 }).then((r) => r.text(), () => ''); await slow();
       await page.locator('button[form=context-detail-form]').click(); await box.focus(); await page.keyboard.type(' و ادامه', { delay: 20 });
       const held = await box.inputValue(), stored = await sent;
@@ -598,22 +615,22 @@ try {
       assert.ok(stored.includes(JSON.stringify(held)), `the box took words that were not stored, and closed over them: «${held}»`);
     });
     await guard('a decision that comes back «newer elsewhere» does not put another text over words written meanwhile', async () => {
-      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await slow(newer);
+      await row(/لحن پاسخ به مشتری/).click(); await beginEdit(page); await slow(newer);
       const was = await box.inputValue(); await page.getByRole('dialog').getByRole('button', { name: 'رد کردن' }).click(); await box.focus(); await page.keyboard.type('نوشتهٔ میان راه', { delay: 20 });
       const held = await box.inputValue(); await page.getByText('جای دیگری عوض شده است (آزمون)').first().waitFor({ timeout: 5000 }); await settled(page); await page.unrouteAll();
       assert.ok(held === was || (await box.inputValue()).includes('نوشتهٔ میان راه'), 'the words she wrote gave way to the stored text');
     });
     await guard('an answer that comes after the form was left does not close or change the next form', async () => {
       if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
-      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متن فرم اول'); await slow();
+      await row(/لحن پاسخ به مشتری/).click(); await beginEdit(page); await box.fill('متن فرم اول'); await slow();
       const sent = page.waitForResponse(act, { timeout: 8000 });
       await page.locator('button[form=context-detail-form]').click(); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' });
-      await page.locator('main .mb-items-host [class*=mb-card]').filter({ hasNotText: 'لحن پاسخ به مشتری' }).first().click(); await box.waitFor(); await box.fill('متن فرم دوم'); await sent; await wait(600); await page.unrouteAll();
+      await page.locator('main .mb-items-host [class*=mb-card]').filter({ hasNotText: 'لحن پاسخ به مشتری' }).first().click(); await beginEdit(page); await box.fill('متن فرم دوم'); await sent; await wait(600); await page.unrouteAll();
       assert.equal(await box.count() ? await box.inputValue() : '(closed)', 'متن فرم دوم');
     });
     await guard('while it waits the box keeps the focus and its look; an answer that never comes sets the form free, with the words in it', async () => {
       if (await page.getByRole('dialog').count()) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'دور ریختن' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); }
-      await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('متنی که جوابش نمی‌آید'); await box.focus();
+      await row(/لحن پاسخ به مشتری/).click(); await beginEdit(page); await box.fill('متنی که جوابش نمی‌آید'); await box.focus();
       const look = () => box.evaluate((e) => { const c = getComputedStyle(e); return [document.activeElement === e, e.selectionStart, c.backgroundColor, c.borderColor, c.color, e.offsetHeight].join(); });
       await wait(400); const was = await look(); await page.route(ACT, (r) => (r.request().method() === 'GET' ? r.fallback() : undefined)); // held for good
       await page.clock.install(); await page.keyboard.press('Control+Enter'); await page.waitForFunction(() => document.querySelector('#context-content').readOnly, null, { timeout: 3000 });
@@ -632,7 +649,7 @@ try {
       const field = w.getByRole('textbox', { name: 'ویرایش یادداشت' }); await field.fill('کلید دیررس، دوباره');
       const still = await pressAndType(w.getByRole('button', { name: 'ذخیره', exact: true }), await field.elementHandle());
       await field.waitFor({ state: 'detached', timeout: 5000 }); await closeNote(page); assert.ok(still, 'the note took a key after the press');
-      await nav(page, 'مبنا'); await radio(page, 'ساختار'); await row(/لحن پاسخ به مشتری/).click(); await box.waitFor(); await box.fill('کلید دیررس در فرم'); await settled(page);
+      await nav(page, 'مبنا'); await radio(page, 'ساختار'); await row(/لحن پاسخ به مشتری/).click(); await beginEdit(page); await box.fill('کلید دیررس در فرم'); await settled(page);
       assert.ok(await pressAndType(page.locator('button[form=context-detail-form]'), await box.elementHandle()), 'the form took a key after the press'); await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
     });
     await guard('a note edited in its own place: the same, and the answer does not close another note she opened meanwhile', async () => {
@@ -1117,6 +1134,7 @@ try {
     await guard('[1280] the kind control in an item\'s form: the raised key rests exactly on the chosen kind after the dialog opens', async () => {
       await nav(page, 'مبنا');
       await page.locator('main .mb-items-host [class*=mb-card]').first().click();
+      await beginEdit(page);
       const off = () => page.evaluate(() => {
         const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="نوع"] > .mb-tab-glide');
         const c = document.querySelector('[role=dialog] [role=radiogroup][aria-label="نوع"] > [aria-checked=true]');
@@ -2024,7 +2042,7 @@ try {
       await page.getByRole('dialog').getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'تغییر بخش…' }).click();
       await m.waitFor(); assert.equal(await page.getByRole('dialog').count(), 1); await m.getByRole('button', { name: /دربارهٔ من|بخش/ }).first().click();
       await page.getByRole('option', { name: /بخش دیگر/ }).or(page.getByRole('treeitem', { name: /بخش دیگر/ })).or(page.getByRole('button', { name: 'بخش دیگر', exact: true })).last().click();
-      await m.getByRole('button', { name: 'تغییر بخش', exact: true }).click(); await page.locator('.mb-toast').filter({ hasText: 'ساعت کار' }).getByRole('button', { name: 'واگرد' }).waitFor();
+      await m.getByRole('button', { name: 'تغییر بخش', exact: true }).click(); await page.locator('.mb-toast').filter({ hasText: 'محل نگهداری به' }).getByRole('button', { name: 'واگرد' }).waitFor();
       assert.notEqual((await api('GET', 'state')).objects.find((o) => o.id === item.id).nodeId, item.nodeId);
       await nav(page, 'فکر');
       await radio(page, 'بوم'); await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
@@ -2196,12 +2214,12 @@ try {
         return [live.get(r.sourceId), live.get(r.targetId)].map((o) => ({ title: o.title, content: o.content }));
       });
       const field = page.locator('#context-content');
-      const shows = async (o, why) => { await page.waitForFunction((t) => document.querySelector('#context-content')?.value.trim() === t, o.content.trim(), { timeout: 3000 }).catch(async () => { throw new Error(`${why}: «${o.title}» is open with the text «${await field.inputValue()}»`); }); };
+      const shows = async (o, why) => { await page.getByRole('dialog').getByText(o.content.trim(), { exact: false }).first().waitFor({ timeout: 3000 }).catch(async () => { throw new Error(`${why}: «${o.title}» is open without its text`); }); };
       const search = async (o) => { await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').last().locator('input').first().fill(o.title); await page.getByRole('option', { name: o.title }).first().click(); };
       const around = async (o) => { await page.getByRole('tab', { name: 'اطراف این مورد' }).click(); await page.getByTestId('around').locator('li').filter({ hasText: o.title }).getByRole('button', { name: 'باز کردن' }).first().click(); };
       const influence = async (o) => { await page.getByRole('tab', { name: 'اطراف این مورد' }).click(); await page.getByRole('dialog').getByRole('button', { name: o.title, exact: true }).first().click(); };
       const asked = page.getByText('تغییرها دور ریخته شود؟');
-      const edit = () => page.getByRole('tab', { name: 'ویرایش' }).click();
+      const edit = async () => { await beginEdit(page); };
       await search(a); await shows(a, 'first open');
       for (const [name, way] of [['«اطراف این مورد»', around], ['what it stands on and what stands on it', influence], ['search over the form', search]]) {
         // nothing unsaved: there and back, no question
@@ -2238,12 +2256,13 @@ try {
       await page.getByText('خانه: زندگی من').waitFor(); await settled(page);
       await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('اجارهٔ ماهانه');
       await page.getByRole('option', { name: /اجارهٔ ماهانه/ }).first().click();
-      const link = page.getByTestId('same-title').getByRole('button');
-      const first = await page.locator('#context-content').inputValue(), other = (await link.innerText()).trim();
-      assert.notEqual(other, first.trim());
+      const open = page.locator('.mb-dialog-layer:not([data-state=closed])');
+      const link = open.getByTestId('same-title').getByRole('button');
+      const first = (await open.getByTestId('record-read').innerText()).trim(), other = (await link.innerText()).trim();
+      assert.ok(!first.includes(other), 'the other item is named, not shown as this one');
       await link.click();
-      await page.waitForFunction((t) => document.querySelector('#context-content')?.value.trim() === t, other, { timeout: 3000 });
-      assert.equal((await link.innerText()).trim(), first.trim(), 'it names the one she came from');
+      await open.getByTestId('record-read').getByText(other, { exact: false }).waitFor({ timeout: 3000 });
+      assert.ok((await open.getByTestId('same-title').innerText()).includes(first.split('\n').find((l) => l.trim()) ?? first), 'it names the one she came from');
     } finally { await ctx.close(); }
   });
 
@@ -2582,7 +2601,7 @@ try {
         await find.locator('input').first().fill(title);
         await find.getByRole('option').filter({ hasText: title }).first().waitFor();
         await page.keyboard.press('Enter');
-        await page.locator('#context-content').waitFor();
+        await beginEdit(page);
       };
       const form = page.getByRole('dialog');
       const title = form.getByLabel('عنوان', { exact: true });
@@ -2640,7 +2659,7 @@ try {
         await find.locator('input').first().fill(title);
         await find.getByRole('option').filter({ hasText: title }).first().waitFor();
         await page.keyboard.press('Enter');
-        await page.locator('#context-content').waitFor();
+        await beginEdit(page);
       };
       const form = page.getByRole('dialog');
       for (const [o, act] of [[yes, 'جایگزینی'], [no, 'رد کردن']]) {
@@ -2718,8 +2737,9 @@ try {
         assert.equal(await short.locator('.mb-output-toggle').count(), 0, 'a short text has nothing to open');
         await card.getByText('به موردی وصل نیست').waitFor();
         // the row opens by its words; its own buttons stay its buttons
-        await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click(); await page.getByRole('menuitem', { name: 'ویرایش' }).waitFor(); await page.keyboard.press('Escape');
-        await page.getByRole('menuitem', { name: 'ویرایش' }).waitFor({ state: 'detached' });
+        await card.getByRole('button', { name: 'ویرایش', exact: true }).waitFor();
+        await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).waitFor(); await page.keyboard.press('Escape');
+        await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).waitFor({ state: 'detached' });
         assert.equal(await card.locator('.mb-output-preview').count(), 0, 'its menu does not open the text');
         await card.scrollIntoViewIfNeeded();
         const at = await card.getByTestId('output-excerpt').boundingBox();
@@ -3213,6 +3233,7 @@ try {
       });
       await guard('replacing an item says at once which item now needs a look (§۱۲۳)', async () => {
         await page.getByText('مخاطب اصلی', { exact: true }).locator('visible=true').first().click(); const d = page.getByRole('dialog').first(); await d.waitFor();
+        await beginEdit(page);
         await d.getByRole('textbox', { name: 'متن', exact: true }).first().fill('دانشجوها و استادها');
         await d.getByText('همین حالا جایگزین شود').click(); await d.getByRole('button', { name: /ذخیره|جایگزینی/ }).last().click();
         await page.locator('.mb-toast').getByText(/«کانال فروش» به این تکیه دارد و قدیمی شد/).waitFor();
@@ -3256,20 +3277,21 @@ try {
         await applies.click(); await page.getByText('آنچه در «مغازه» اثر دارد').waitFor(); await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click();
         assert.equal(await page.getByText('چیزی از مبنا در این بخش نیست.').locator('visible=true').first().locator('..').getByRole('button').count(), 0, 'said only where something applies');
         await page.getByText('بدون تخفیف', { exact: true }).locator('visible=true').first().click();
+        await beginEdit(page);
         const form = page.locator('#context-detail-form'); await form.waitFor();
         const said = form.getByTestId('reach-sentence');
         assert.equal(await said.innerText(), 'در «فروش» و زیربخش‌هایش به کار می‌رود.'); await said.scrollIntoViewIfNeeded(); await shot('2-form');
         const pick = async (label) => { await form.getByRole('button', { name: /به کار نرفتن در یک بخش/ }).click(); await page.getByRole('treeitem', { name: new RegExp(`^${label}`) }).or(page.getByRole('option', { name: new RegExp(`^${label}`) })).first().click(); };
         // a section with nothing of its own: it says what is missing, and closing goes back to the red line
         await pick('مغازه'); await page.getByTestId('aside-needs-item').waitFor(); await shot('3-empty');
-        await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click(); await form.waitFor();
+        await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click(); await beginEdit(page); await form.waitFor();
         await pick('عمده'); const ask = page.getByRole('group', { name: 'کنار گذاشتن برای این بخش' }); await ask.waitFor(); await shot('4-ask');
         // it comes into sight by itself (the sheet is still rising when the question is first there)
         const inSight = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; };
         await page.waitForFunction(inSight, await ask.elementHandle(), { timeout: 5000 }).catch(() => assert.fail('the question is out of sight'));
         await ask.getByLabel(/دلیل/).fill('عمده حاشیهٔ سود جدا دارد'); await ask.getByRole('button', { name: 'کنار گذاشتن', exact: true }).click();
         await ask.waitFor({ state: 'detached' }); await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click();
-        await form.waitFor(); await said.getByText('جز در').waitFor(); assert.equal(await said.innerText(), 'در «فروش» و زیربخش‌هایش به کار می‌رود، جز در «عمده».'); await said.scrollIntoViewIfNeeded(); await shot('5-form-after');
+        await beginEdit(page); await form.waitFor(); await said.getByText('جز در').waitFor(); assert.equal(await said.innerText(), 'در «فروش» و زیربخش‌هایش به کار می‌رود، جز در «عمده».'); await said.scrollIntoViewIfNeeded(); await shot('5-form-after');
         assert.ok(shop);
       } finally { await ctx.close(); }
     });
@@ -3678,7 +3700,7 @@ try {
         await page.keyboard.press('Control+KeyK');
         const box = page.getByRole('dialog'); await box.locator('input').first().fill(hours.title);
         await box.getByRole('option').filter({ hasText: hours.title }).first().waitFor(); await page.keyboard.press('Enter');
-        await page.locator('#context-content').waitFor();
+        await beginEdit(page);
         return box;
       };
       const saveNow = async (box) => { await box.getByText('همین حالا جایگزین شود').click(); await page.locator('.mb-dialog__foot .mb-btn--primary').last().click(); await box.waitFor({ state: 'detached' }); };
@@ -3749,7 +3771,7 @@ try {
         await read;
         await page.keyboard.press('Control+KeyK');
         const box = page.getByRole('dialog'); await box.locator('input').first().fill(made.title);
-        await box.getByRole('option').filter({ hasText: made.title }).first().waitFor(); await page.keyboard.press('Enter');
+        await box.getByRole('option').filter({ hasText: made.title }).first().waitFor();         await page.keyboard.press('Enter'); await beginEdit(page);
         await page.locator('#context-content').fill('۹ تا ۶');
         await box.getByText('همین حالا جایگزین شود').click();
         await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
@@ -3983,7 +4005,7 @@ try {
         for (let i = 0; i < 12 && !(await at(wanted)); i++) await page.keyboard.press('ArrowDown');
         assert.ok(await at(wanted), 'the arrows do not reach it');
         await page.keyboard.press('Enter');
-        await page.waitForFunction((t) => [...document.querySelectorAll('[role=dialog] input, [role=dialog] textarea')].some((i) => i.value === t), wanted.title);
+        await page.getByRole('dialog').getByText(wanted.title, { exact: false }).first().waitFor();
         await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
       });
     });
@@ -4049,6 +4071,7 @@ try {
       const { object: choice } = await api('POST', '/objects', { type: 'Decision', status: 'Confirmed', provenance: 'User Input', nodeId, title: 'فروش ماهانه', content: 'فقط ماهانه می‌فروشیم.', record: { expectation: 'مشترک بیشتر', reviewOn: day } });
       await inSpace(1280, async (page) => {
         await nav(page, 'مبنا'); await radio(page, 'جدول'); await page.getByText(price.title, { exact: true }).locator('visible=true').first().click();
+        await beginEdit(page);
         const panel = page.getByTestId('monitor-panel'); await panel.getByRole('textbox').first().fill('۱۱۸'); await panel.getByRole('button', { name: 'ثبت', exact: true }).click();
         await becomes('the number is not kept', (st) => st.measurements.some((m) => m.metricId === metric.id && m.value === 118 && m.status === 'Confirmed'));
         await panel.getByText(/۱۱۸/).first().waitFor(); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
@@ -4178,6 +4201,313 @@ try {
         for (const h of [one, two, three]) assert.ok(h[0] > body[0] || h[1] > body[1], `${width}: a heading looks like its text`);
       });
     });
+    await guard('record · opening a note or a basis item is reading; «ویرایش» is the way into the form, and a save that fails keeps her words', async () => {
+      const note = (await api('POST', '/notes', { nodeId, content: 'صورت‌جلسهٔ رکورد نگهبان', as: 'note' })).note;
+      const item = await fact('موجودی انبار', 'دوازده جعبه');
+      await inSpace(390, async (page) => {
+        await nav(page, 'یادداشت');
+        const row = page.getByTestId('notes-list').locator('li').filter({ hasText: 'صورت‌جلسهٔ رکورد نگهبان' });
+        const w = await openNote(page, row);
+        assert.equal(await w.getByRole('textbox', { name: 'ویرایش یادداشت' }).count(), 0, 'opening a note started editing');
+        assert.equal(await w.getByRole('button', { name: 'ذخیره', exact: true }).count(), 0, 'reading showed a save');
+        await w.getByRole('button', { name: 'ویرایش یادداشت' }).click();
+        await w.getByRole('textbox', { name: 'ویرایش یادداشت' }).waitFor();
+        await w.getByRole('textbox', { name: 'ویرایش یادداشت' }).fill('صورت‌جلسهٔ عوض‌شده');
+        await page.route('**/notes/**', (r) => r.request().method() === 'PATCH' ? r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { message: 'ذخیره نشد' } }) }) : r.continue());
+        await w.getByRole('button', { name: 'ذخیره', exact: true }).click();
+        await page.getByText(/ذخیره نشد|دوباره/).first().waitFor({ timeout: 5000 });
+        assert.equal(await w.getByRole('textbox', { name: 'ویرایش یادداشت' }).inputValue(), 'صورت‌جلسهٔ عوض‌شده');
+        await page.unrouteAll();
+        await page.keyboard.press('Escape');
+        const ask = page.getByRole('button', { name: 'دور ریختن' }); if (await ask.count()) await ask.click();
+        await w.waitFor({ state: 'detached' });
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(item.title);
+        await page.getByRole('option', { name: item.title }).first().click();
+        const read = page.getByTestId('record-read'); await read.waitFor();
+        assert.ok((await read.innerText()).includes('دوازده جعبه'));
+        assert.equal(await page.locator('#context-content').isVisible(), false, 'opening a basis item started the form');
+        assert.equal(await page.getByRole('dialog').getByRole('button', { name: /^ذخیره/ }).count(), 0, 'reading showed a save');
+        assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), 'TEXTAREA', 'opening a record raised the keyboard');
+        await page.getByRole('dialog').getByRole('button', { name: 'ویرایش', exact: true }).click();
+        await page.locator('#context-content').waitFor();
+        await page.locator('#context-content').fill('سیزده جعبه');
+        await page.route('**/together', (r) => r.request().method() === 'POST' ? r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { message: 'ذخیره نشد' } }) }) : r.continue());
+        await page.locator('button[form=context-detail-form]').click();
+        await page.getByText('ذخیره نشد؛ متن تو همین‌جا مانده است').waitFor({ timeout: 5000 });
+        assert.equal(await page.locator('#context-content').inputValue(), 'سیزده جعبه');
+        await page.unrouteAll();
+      });
+      assert.equal((await state()).notes.find((n) => n.id === note.id)?.content, 'صورت‌جلسهٔ رکورد نگهبان');
+    });
+
+    await guard('record · a proposal, a confirmed item, a waiting draft and a past item are told apart on opening', async () => {
+      const proposal = (await api('POST', '/objects', { type: 'Fact', status: 'Proposed', provenance: 'User Input', nodeId, title: 'پیشنهاد رکورد', content: 'کانال تلگرام است' })).object;
+      const incomplete = (await api('POST', '/objects', { type: 'Fact', status: 'Proposed', provenance: 'User Input', nodeId: '', title: 'پیشنهاد ناقص رکورد', content: 'هنوز جایش معلوم نیست' })).object;
+      const live = await fact('مبنای زنده', 'متن معتبر');
+      await api('PATCH', `/objects/${live.id}`, { content: 'متن پیش‌نویس', asDraft: true, expectedUpdatedAt: live.updatedAt });
+      const past = await fact('مبنای گذشته', 'دیگر برقرار نیست');
+      await api('PATCH', `/objects/${past.id}`, { status: 'Archived', expectedUpdatedAt: past.updatedAt });
+      await inSpace(1280, async (page) => {
+        const openTitle = async (title) => { await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(title); await page.getByRole('option').filter({ hasText: title }).first().click(); await page.getByRole('dialog').waitFor(); };
+        await openTitle(proposal.title);
+        await page.getByRole('dialog').getByText('پیشنهاد').first().waitFor();
+        await page.getByRole('dialog').getByRole('button', { name: 'تأیید', exact: true }).waitFor();
+        await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
+        await openTitle(live.title);
+        const liveRead = page.locator('.mb-dialog-layer:not([data-state=closed])');
+        await liveRead.getByText('یک پیش‌نویس در انتظار تأیید داری').waitFor();
+        await liveRead.getByText('متن معتبر', { exact: true }).first().waitFor();
+        await liveRead.getByText('متن پیش‌نویس', { exact: true }).first().waitFor();
+        await page.getByRole('dialog').getByRole('button', { name: 'ویرایش', exact: true }).waitFor();
+        await beginEdit(page);
+        await page.getByTestId('draft-choice').getByText('پیش‌نویس بماند').waitFor();
+        await page.getByTestId('draft-choice').getByText('همین حالا جایگزین شود').waitFor();
+        await page.locator('#context-content').fill('متن پیش‌نویس تازه');
+        await page.locator('button[form=context-detail-form]').click();
+        await page.getByRole('dialog').waitFor({ state: 'detached' });
+        await becomes('keeping the draft changed the text in force', (st) => {
+          const o = st.objects.find((x) => x.id === live.id);
+          return o?.content === 'متن معتبر' && o?.draft?.content === 'متن پیش‌نویس تازه';
+        });
+        await page.getByRole('button', { name: /^حساب کاربری/ }).locator('visible=true').first().click(); await page.getByRole('menuitem', { name: 'بایگانی' }).click();
+        const archived = page.getByTestId('archive-knowledge'); await archived.getByText(past.title).waitFor();
+        await archived.getByRole('button', { name: `خواندن متن «${past.title}»` }).click();
+        await archived.getByText('دیگر برقرار نیست').waitFor();
+        await archived.getByText('گذشته (بایگانی)').waitFor();
+        await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
+        await openTitle(incomplete.title);
+        await page.getByRole('dialog').getByRole('button', { name: 'تأیید', exact: true }).click();
+        const held = page.getByRole('dialog', { name: 'تأیید پیشنهاد' }); await held.waitFor();
+        assert.equal(await held.getByRole('button', { name: 'تأیید', exact: true }).isDisabled(), true, 'an incomplete proposal could be confirmed');
+        await held.getByRole('button', { name: 'انصراف' }).click();
+        await held.waitFor({ state: 'detached' });
+        assert.equal((await state()).objects.find((o) => o.id === incomplete.id)?.status, 'Proposed');
+        await page.getByRole('dialog').getByRole('button', { name: 'تأیید', exact: true }).click();
+        await held.waitFor();
+        await held.getByRole('button', { name: 'بخش نگهداری، انتخاب بخش' }).click();
+        await page.getByRole('treeitem', { name: 'فروش', exact: true }).click();
+        assert.equal(await held.getByRole('button', { name: 'تأیید', exact: true }).isDisabled(), true, 'a proposal without a scope could be confirmed');
+        await held.getByRole('button', { name: 'کجا اعمال شود؟، انتخاب بخش' }).click();
+        await page.getByRole('treeitem', { name: 'فروش', exact: true }).click();
+        await held.getByRole('button', { name: 'تأیید', exact: true }).click();
+        await becomes('the incomplete proposal did not become the same confirmed record', (st) => st.objects.some((o) => o.id === incomplete.id && o.status === 'Confirmed' && o.nodeId === nodeId && o.content === incomplete.content));
+        await openTitle(proposal.title);
+        await page.getByRole('dialog').getByRole('button', { name: 'تأیید', exact: true }).click();
+        const ask = page.getByRole('dialog', { name: 'تأیید پیشنهاد' }); await ask.waitFor();
+        assert.equal(await ask.getByRole('button', { name: 'تأیید', exact: true }).isDisabled(), false, 'a complete proposal asked again');
+        await ask.getByRole('button', { name: 'تأیید', exact: true }).click();
+        await becomes('the proposal did not become the same confirmed record', (st) => st.objects.some((o) => o.id === proposal.id && o.status === 'Confirmed' && o.content === proposal.content));
+      });
+    });
+
+    await guard('record · a version conflict keeps her words and leaves the newer stored text untouched', async () => {
+      const item = await fact('تعارض نسخهٔ رکورد', 'متن اول');
+      await inSpace(1280, async (page) => {
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(item.title);
+        await page.getByRole('option', { name: item.title }).first().click();
+        await beginEdit(page);
+        await page.locator('#context-content').fill('متن همین برگه');
+        const now = (await state()).objects.find((o) => o.id === item.id);
+        await api('PATCH', `/objects/${item.id}`, { content: 'متن تازه‌تر جای دیگر', expectedUpdatedAt: now.updatedAt });
+        await page.locator('button[form=context-detail-form]').click();
+        await page.getByText(/جای دیگری عوض شده|نسخه/).first().waitFor({ timeout: 5000 });
+        assert.equal(await page.locator('#context-content').inputValue(), 'متن همین برگه');
+        assert.equal((await state()).objects.find((o) => o.id === item.id)?.content, 'متن تازه‌تر جای دیگر');
+      });
+    });
+
+    await guard('record · moving storage keeps the effect, and taking the last section leaves the output unsectioned', async () => {
+      const ops = (await api('POST', '/nodes', { label: 'عملیات' })).node;
+      const sales = (await api('POST', '/nodes', { label: 'فروش رکورد' })).node;
+      const kept = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', nodeId: ops.id, title: 'شیفت شب', content: 'از ده تا شش', reach: 'position', effectNodeIds: [ops.id] })).object;
+      const out = { id: 'del_record_place', workspaceId: wid, title: 'برنامهٔ رکورد', content: 'متن برنامه', executionMode: 'auto', usedContext: [], createdAt: new Date().toISOString(), nodeIds: [nodeId] };
+      await api('PUT', `/deliverables/${out.id}`, out);
+      await inSpace(1280, async (page) => {
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(kept.title);
+        await page.getByRole('option', { name: kept.title }).first().click();
+        await page.getByRole('dialog').getByRole('button', { name: /بیشتر|کارهای دیگر/ }).last().click();
+        await page.getByRole('menuitem', { name: 'تغییر بخش…' }).click();
+        await page.getByRole('dialog', { name: 'تغییر بخش' }).getByRole('button', { name: /^بخش،/ }).click();
+        await page.getByRole('treeitem', { name: new RegExp(`^${sales.label}`) }).or(page.getByRole('option', { name: new RegExp(`^${sales.label}`) })).first().click();
+        await page.getByRole('dialog', { name: 'تغییر بخش' }).getByRole('button', { name: 'تغییر بخش', exact: true }).click();
+        await page.locator('.mb-toast').getByText(/محل نگهداری به «فروش رکورد» منتقل شد؛ دامنهٔ اثر همچنان عملیات/).waitFor({ timeout: 5000 });
+        const after = (await state()).objects.find((o) => o.id === kept.id);
+        assert.equal(after.nodeId, sales.id); assert.deepEqual(after.effectNodeIds, [ops.id]);
+        await nav(page, 'خروجی‌ها');
+        const card = page.getByRole('article', { name: out.title }); await card.waitFor();
+        await card.getByRole('button', { name: `بیشتر دربارهٔ ${out.title}` }).click();
+        await page.getByRole('menuitem', { name: 'بخش و برچسب' }).click();
+        await page.getByRole('button', { name: `برداشتن از فروش` }).click();
+        await page.getByRole('dialog', { name: 'بخش و برچسب' }).getByRole('button', { name: 'ذخیره', exact: true }).click();
+        await becomes('the last section left the output deleted or whole-space', (st) => {
+          const d = st.deliverables.find((x) => x.id === out.id);
+          return !!d && !d.archivedAt && Array.isArray(d.nodeIds) && d.nodeIds.length === 0;
+        });
+      });
+    });
+
+    await guard('record · converting a plain note keeps the same id, and a thought with a session is refused', async () => {
+      const note = (await api('POST', '/notes', { nodeId, content: 'کل این یادداشت یک فکر است', as: 'note' })).note;
+      await inSpace(1280, async (page) => {
+        await nav(page, 'خانه');
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('کل این یادداشت یک فکر است');
+        await page.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
+        const opened = await oneNoteReader(page);
+        await opened.getByText('کل این یادداشت یک فکر است').waitFor();
+        await page.keyboard.press('Escape'); await opened.waitFor({ state: 'detached' });
+        await page.waitForFunction(() => document.querySelectorAll('[data-testid=note-reader]').length === 0);
+        await page.keyboard.press('Control+KeyK');
+        await page.getByRole('group', { name: 'آخرین‌ها' }).getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().waitFor();
+        await page.keyboard.press('Escape'); await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).waitFor({ state: 'detached' });
+        await nav(page, 'یادداشت');
+        const row = page.getByTestId('notes-list').locator('li').filter({ hasText: 'کل این یادداشت یک فکر است' });
+        const w = await openNote(page, row);
+        await w.getByRole('button', { name: 'کارهای یادداشت' }).click();
+        await page.getByRole('menuitem', { name: 'تبدیل به فکر' }).click();
+        await w.waitFor({ state: 'detached' });
+        await becomes('the note did not become a thought with the same id', (st) => st.thoughts.some((t) => t.id === note.id && t.status === 'open') && !st.notes.some((n) => n.id === note.id && n.asThought === false));
+        await page.keyboard.press('Control+KeyK');
+        const recent = page.getByRole('group', { name: 'آخرین‌ها' }); await recent.waitFor();
+        await recent.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
+        await page.getByTestId('thought-reader').waitFor();
+        await page.getByTestId('thought-reader').getByText('کل این یادداشت یک فکر است').waitFor();
+        assert.equal(await currentNoteReader(page).count(), 0, 'the kept reference opened the old note form');
+        await page.getByRole('dialog').getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+        await page.getByRole('menuitem', { name: 'تبدیل به یادداشت' }).click();
+        await becomes('the thought did not come back as the same note', (st) => st.notes.some((n) => n.id === note.id && n.content === 'کل این یادداشت یک فکر است') && !st.thoughts.some((t) => t.id === note.id && t.status === 'open'));
+        await page.waitForFunction(() => document.querySelectorAll('.mb-dialog-layer:not([data-state=closed]) [data-testid=thought-reader]').length === 0);
+        assert.equal(await currentNoteReader(page).count(), 0, 'conversion opened the note again with no press');
+        await page.waitForFunction(() => document.querySelectorAll('.mb-dialog-layer[data-state=closed] [data-testid=note-reader]').length === 0);
+        await page.keyboard.press('Control+KeyK');
+        const again = page.getByRole('group', { name: 'آخرین‌ها' }); await again.waitFor();
+        await again.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
+        const back = await oneNoteReader(page);
+        await back.getByText('کل این یادداشت یک فکر است').waitFor();
+        assert.equal(await page.locator('.mb-dialog-layer:not([data-state=closed])').getByTestId('thought-reader').count(), 0, 'the old thought form stayed active');
+        assert.equal((await state()).notes.some((n) => n.id === note.id && n.content === 'کل این یادداشت یک فکر است'), true);
+      });
+      const held = (await api('POST', '/notes', { nodeId, content: '[فکر] نشست دارد برای تبدیل' })).note;
+      const heldThought = (await state()).thoughts.find((t) => t.text === 'نشست دارد برای تبدیل' || t.id === held.id);
+      await api('PUT', `/thoughts/${heldThought.id}/session`, { session: { sources: [], draft: 'پیش‌نویس نشست' } });
+      await inSpace(1280, async (page) => {
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('نشست دارد برای تبدیل');
+        await page.getByRole('option').filter({ hasText: 'نشست دارد برای تبدیل' }).first().click();
+        await page.getByTestId('thought-reader').waitFor();
+        assert.ok((await page.getByRole('dialog').count()) <= 2, 'more than two layers opened');
+        await page.getByRole('dialog').getByRole('button', { name: 'ویرایش', exact: true }).click();
+        await page.getByRole('dialog', { name: 'ویرایش فکر' }).waitFor();
+        assert.ok((await page.getByRole('dialog').count()) <= 2, 'edit opened a third layer');
+        await page.keyboard.press('Escape'); await page.getByRole('dialog', { name: 'ویرایش فکر' }).waitFor({ state: 'detached' });
+        await page.getByRole('dialog').getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+        await page.getByRole('menuitem', { name: 'تبدیل به یادداشت' }).click();
+        await page.locator('.mb-toast').getByText('این فکر گزینه، برچسب، وابستگی، بازبینی یا نشست دارد که در یادداشت جا ندارد.').waitFor({ timeout: 4000 });
+      });
+      const still = (await state()).thoughts.find((t) => t.id === heldThought.id);
+      assert.equal(still?.status, 'open'); assert.equal(still?.text, 'نشست دارد برای تبدیل'); assert.equal(still?.session?.draft, 'پیش‌نویس نشست');
+    });
+
+    await guard('record · an output says why it needs review, «هنوز درست است» keeps its text, and a removed support shows no content', async () => {
+      const basis = await fact('پایهٔ خروجی رکورد', 'متن پایهٔ خروجی');
+      const gone = await fact('تکیه‌گاه رفتنی', 'راز تکیه‌گاه حذف‌شدنی');
+      const out = { id: 'del_record_review', workspaceId: wid, title: 'خروجی بازبینی رکورد', content: 'متن خروجی بازبینی', executionMode: 'auto', usedContext: [{ id: basis.id, version: basis.version }], createdAt: new Date().toISOString(), nodeIds: [nodeId] };
+      const lost = { id: 'del_record_lost', workspaceId: wid, title: 'خروجی تکیه‌گاه رفته', content: 'متن خروجی بی‌تکیه‌گاه', executionMode: 'auto', usedContext: [{ id: gone.id, version: gone.version }], createdAt: new Date().toISOString(), nodeIds: [nodeId] };
+      await api('PUT', `/deliverables/${out.id}`, out); await api('PUT', `/deliverables/${lost.id}`, lost);
+      const newer = (await state()).objects.find((o) => o.id === basis.id);
+      await api('PATCH', `/objects/${basis.id}`, { content: 'متن تازهٔ پایه', expectedUpdatedAt: newer.updatedAt });
+      await api('PATCH', `/objects/${gone.id}`, { status: 'Archived', expectedUpdatedAt: gone.updatedAt });
+      const impact = await api('GET', `/objects/${gone.id}/purge-impact`);
+      await api('DELETE', `/objects/${gone.id}/permanent`, { confirm: true, seen: impact.impact.seen, copies: { notes: [], thoughts: [], sessions: [], deliverables: [], items: [] } });
+      await inSpace(1280, async (page) => {
+        await nav(page, 'خروجی‌ها');
+        const card = page.getByRole('article', { name: out.title }); await card.waitFor();
+        await card.getByText('«پایهٔ خروجی رکورد» از نسخهٔ ۱ به ۲ تغییر کرد.').waitFor();
+        const before = (await state()).deliverables.find((d) => d.id === out.id);
+        await card.getByRole('button', { name: 'هنوز درست است' }).click();
+        await becomes('«هنوز درست است» changed the output text or its historic reference', (st) => {
+          const d = st.deliverables.find((x) => x.id === out.id);
+          return d?.content === before.content && JSON.stringify(d.usedContext) === JSON.stringify(before.usedContext) && !(st.stale ?? []).some((s) => s.id === out.id);
+        });
+        const goneCard = page.getByRole('article', { name: lost.title }); await goneCard.waitFor();
+        if (!(await goneCard.getByText('متن خروجی بی‌تکیه‌گاه').count())) await goneCard.getByRole('button', { name: lost.title, exact: true }).click();
+        await goneCard.getByText('تکیه‌گاه حذف شده است').waitFor();
+        assert.equal(await goneCard.getByText('راز تکیه‌گاه حذف‌شدنی').count(), 0, 'the removed support’s words were shown');
+        assert.equal(await goneCard.getByText(gone.title).count(), 0, 'the removed support’s title was shown');
+      });
+    });
+
+    await guard('record · recording an output from a thought leaves the thought open, and closing returns to the same list', async () => {
+      const thought = (await api('POST', '/notes', { nodeId, content: '[ایده] فکر ثبت نتیجهٔ رکورد' })).thoughts.find((t) => t.text === 'فکر ثبت نتیجهٔ رکورد');
+      await inSpace(1280, async (page) => {
+        await nav(page, 'خانه');
+        await page.getByText('فکر ثبت نتیجهٔ رکورد').first().click();
+        await page.getByTestId('thought-reader').waitFor();
+        await page.keyboard.press('Escape'); await page.getByTestId('thought-reader').waitFor({ state: 'detached' });
+        assert.match(await page.locator('main h1').innerText(), /^خانه:/);
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('فکر ثبت نتیجهٔ رکورد');
+        await page.getByRole('option').filter({ hasText: 'فکر ثبت نتیجهٔ رکورد' }).first().click();
+        await page.getByTestId('thought-reader').waitFor();
+        await page.keyboard.press('Escape'); await page.getByTestId('thought-reader').waitFor({ state: 'detached' });
+        assert.equal(await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).count(), 0, 'closing the record left search open');
+        assert.match(await page.locator('main h1').innerText(), /^خانه:/);
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(price.title);
+        await page.getByRole('option', { name: price.title }).first().click();
+        await page.getByTestId('record-read').waitFor();
+        await page.keyboard.press('Escape'); await page.getByTestId('record-read').waitFor({ state: 'detached' });
+        assert.equal(await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).count(), 0, 'closing the basis item left search open');
+        assert.match(await page.locator('main h1').innerText(), /^خانه:/);
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('صورت‌جلسهٔ رکورد نگهبان');
+        await page.getByRole('option').filter({ hasText: 'صورت‌جلسهٔ رکورد نگهبان' }).first().click();
+        const noteRead = await oneNoteReader(page);
+        await page.keyboard.press('Escape'); await noteRead.waitFor({ state: 'detached' });
+        await page.waitForFunction(() => document.querySelectorAll('[data-testid=note-reader]').length === 0);
+        assert.equal(await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).count(), 0, 'closing the note left search open');
+        assert.match(await page.locator('main h1').innerText(), /^خانه:/);
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('فکر ثبت نتیجهٔ رکورد');
+        await page.getByRole('option').filter({ hasText: 'فکر ثبت نتیجهٔ رکورد' }).first().click();
+        await page.getByTestId('thought-reader').waitFor();
+        await page.getByRole('dialog').getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+        await page.getByRole('menuitem', { name: 'کار در نشست' }).click();
+        await page.getByTestId('thought-reader').waitFor({ state: 'detached' });
+        const s = page.getByTestId('session-page'); await s.waitFor();
+        await s.getByLabel('پیش‌نویس', { exact: true }).last().fill('نتیجهٔ ثبت‌شده از فکر');
+        await s.getByText('ذخیره شد', { exact: true }).waitFor({ timeout: 8000 });
+        await s.getByRole('button', { name: 'ثبت نتیجه' }).click(); await page.getByRole('menuitem', { name: 'خروجی' }).click();
+        await page.getByRole('dialog').locator('.mb-dialog__foot .mb-btn--primary').click(); await page.getByRole('dialog').waitFor({ state: 'detached' });
+        await becomes('recording an output closed the thought', (st) => st.thoughts.some((t) => t.id === thought.id && t.status === 'open') && st.deliverables.some((d) => d.content === 'نتیجهٔ ثبت‌شده از فکر'));
+        await nav(page, 'فکر');
+        await page.locator(`#thought-${thought.id}`).waitFor();
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(thought.text);
+        await page.getByRole('option').filter({ hasText: thought.text }).first().click();
+        await page.getByTestId('thought-reader').waitFor();
+        await page.keyboard.press('Escape'); await page.getByTestId('thought-reader').waitFor({ state: 'detached' });
+        assert.match(await page.locator('main h1').innerText(), /فکر/);
+      });
+      const placed = (await api('POST', '/notes', { nodeId, content: 'یادداشت فهرست بخش رکورد', as: 'note' })).note;
+      await inSpace(1280, async (page) => {
+        await page.getByTestId('section-tree').getByRole('button', { name: 'فروش', exact: true }).click();
+        await page.getByTestId('section-page').waitFor();
+        await radio(page, 'یادداشت');
+        await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('یادداشت‌های فروش'));
+        const row = page.getByTestId('notes-list').locator('li').filter({ hasText: placed.content });
+        const w = await openNote(page, row);
+        await w.getByText(placed.content).waitFor();
+        await page.keyboard.press('Escape'); await w.waitFor({ state: 'detached' });
+        assert.match(await page.locator('main h1').innerText(), /^یادداشت‌های فروش/);
+      });
+      const leaving = (await api('POST', '/notes', { nodeId, content: 'یادداشتی که از فهرست می‌رود', as: 'note' })).note;
+      await inSpace(1280, async (page) => {
+        await nav(page, 'یادداشت');
+        const row = page.getByTestId('notes-list').locator('li').filter({ hasText: leaving.content });
+        const w = await openNote(page, row);
+        await w.getByRole('button', { name: 'کارهای یادداشت' }).click();
+        await page.getByRole('menuitem', { name: 'تبدیل به فکر' }).click();
+        await w.waitFor({ state: 'detached' });
+        await becomes('the converted note stayed a note', (st) => st.thoughts.some((t) => t.id === leaving.id && t.status === 'open'));
+        assert.match(await page.locator('main h1').innerText(), /^یادداشت:/);
+        await page.getByTestId('notes-list').locator('li').filter({ hasText: leaving.content }).waitFor({ state: 'detached', timeout: 5000 });
+      });
+    });
+
     await fetch(`${BASE}/api/workspaces/${wid}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) });
   }
 

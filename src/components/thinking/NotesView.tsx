@@ -62,6 +62,8 @@ export const NotesView: React.FC<Props> = ({ notes, files, onOpenFiles, nodes, o
   const { rows, rowRef } = useLeaving(ahead ? all.slice(0, FIRST_ROWS) : all, (r) => r.id);
   const [reading, setReading] = useState<string | null>(null);
   const read = reading ? notes.find((n) => n.id === reading) : undefined; // deleted, or made a thought: there is nothing left to read
+  // the id must not stay: when that note comes back, the list would open it again with no press
+  useEffect(() => { if (reading && !notes.some((n) => n.id === reading)) setReading(null); }, [reading, notes]);
   const focusRow = (id: string) => { const row = document.getElementById(`note-${id}`); row?.scrollIntoView({ block: 'center' }); (row?.querySelector<HTMLElement>('[role=button],button') ?? row)?.focus({ preventScroll: true }); };
   // a search or an item's source came for one note: its row first, so closing the text leaves her on it
   useEffect(() => {

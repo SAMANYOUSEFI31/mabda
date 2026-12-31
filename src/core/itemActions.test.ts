@@ -14,6 +14,11 @@ test('every kind of open thought has the same acts, but for what the kind itself
   assert.ok(idea.includes('setAside') && idea.includes('toSection'));
 });
 
+test('an open thought still offers «تبدیل به یادداشت»; one that holds more than words is refused with the reason, not hidden', () => {
+  assert.ok(flat('thought', thought).includes('toNote'));
+  assert.ok(flat('thought', { ...thought, plain: false }).includes('toNote'));
+});
+
 test('no thought is stuck: a raw assumption can be set aside, one she relies on is reviewed instead', () => {
   assert.ok(flat('thought', { ...thought, settles: false }).includes('setAside'));
   assert.ok(!flat('thought', { ...thought, settles: false, relied: true }).includes('setAside'));
@@ -23,9 +28,10 @@ test('a closed thought is only read', () => {
   assert.deepEqual(flat('thought', { ...thought, open: false }), ['goSection', 'history']);
 });
 
-test('an output that is behind shows «ویرایش» and «درخواست دوباره» on its row, so its menu does not repeat them', () => {
+test('«ویرایش» of an output stands beside «کپی», so its menu does not repeat it; one that is behind also keeps «درخواست دوباره» on the row', () => {
   const s = { stale: false, managed: false, critique: false, linked: true, earlier: false };
-  assert.deepEqual(flat('output', s).filter((a) => !flat('output', { ...s, stale: true }).includes(a)), ['edit', 'rerequest']);
+  assert.ok(!flat('output', s).includes('edit') && !flat('output', { ...s, stale: true }).includes('edit'));
+  assert.deepEqual(flat('output', s).filter((a) => !flat('output', { ...s, stale: true }).includes(a)), ['rerequest']);
 });
 
 test('a card has the board\'s acts for what it is', () => {
