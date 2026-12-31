@@ -4341,6 +4341,15 @@ try {
     await guard('record · converting a plain note keeps the same id, and a thought with a session is refused', async () => {
       const note = (await api('POST', '/notes', { nodeId, content: 'کل این یادداشت یک فکر است', as: 'note' })).note;
       await inSpace(1280, async (page) => {
+        await nav(page, 'خانه');
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('کل این یادداشت یک فکر است');
+        await page.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
+        const opened = page.getByTestId('note-reader'); await opened.waitFor();
+        await opened.getByText('کل این یادداشت یک فکر است').waitFor();
+        await page.keyboard.press('Escape'); await opened.waitFor({ state: 'detached' });
+        await page.keyboard.press('Control+KeyK');
+        await page.getByRole('group', { name: 'آخرین‌ها' }).getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().waitFor();
+        await page.keyboard.press('Escape'); await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).waitFor({ state: 'detached' });
         await nav(page, 'یادداشت');
         const row = page.getByTestId('notes-list').locator('li').filter({ hasText: 'کل این یادداشت یک فکر است' });
         const w = await openNote(page, row);
@@ -4348,22 +4357,20 @@ try {
         await page.getByRole('menuitem', { name: 'تبدیل به فکر' }).click();
         await w.waitFor({ state: 'detached' });
         await becomes('the note did not become a thought with the same id', (st) => st.thoughts.some((t) => t.id === note.id && t.status === 'open') && !st.notes.some((n) => n.id === note.id && n.asThought === false));
-        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('کل این یادداشت یک فکر است');
-        await page.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
+        await page.keyboard.press('Control+KeyK');
+        const recent = page.getByRole('group', { name: 'آخرین‌ها' }); await recent.waitFor();
+        await recent.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
         await page.getByTestId('thought-reader').waitFor();
         await page.getByTestId('thought-reader').getByText('کل این یادداشت یک فکر است').waitFor();
-        await page.keyboard.press('Escape');
-        await page.getByRole('dialog').waitFor({ state: 'detached' });
-      });
-      await inSpace(1280, async (page) => {
-        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('کل این یادداشت یک فکر است');
-        await page.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
-        await page.getByTestId('thought-reader').waitFor();
+        assert.equal(await page.getByTestId('note-reader').count(), 0, 'the kept reference opened the old note form');
         await page.getByRole('dialog').getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
         await page.getByRole('menuitem', { name: 'تبدیل به یادداشت' }).click();
         await becomes('the thought did not come back as the same note', (st) => st.notes.some((n) => n.id === note.id && n.content === 'کل این یادداشت یک فکر است') && !st.thoughts.some((t) => t.id === note.id && t.status === 'open'));
-        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('کل این یادداشت یک فکر است');
-        await page.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
+        if (await page.getByTestId('note-reader').count()) { await page.keyboard.press('Escape'); await page.getByTestId('note-reader').waitFor({ state: 'detached' }); }
+        if (await page.getByTestId('thought-reader').count()) { await page.keyboard.press('Escape'); await page.getByTestId('thought-reader').waitFor({ state: 'detached' }); }
+        await page.keyboard.press('Control+KeyK');
+        const again = page.getByRole('group', { name: 'آخرین‌ها' }); await again.waitFor();
+        await again.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
         await page.getByTestId('note-reader').waitFor();
         await page.getByTestId('note-reader').getByText('کل این یادداشت یک فکر است').waitFor();
         assert.equal(await page.getByTestId('thought-reader').count(), 0, 'the old thought form stayed active');
@@ -4425,6 +4432,26 @@ try {
         await page.getByTestId('thought-reader').waitFor();
         await page.keyboard.press('Escape'); await page.getByTestId('thought-reader').waitFor({ state: 'detached' });
         assert.match(await page.locator('main h1').innerText(), /^خانه:/);
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('فکر ثبت نتیجهٔ رکورد');
+        await page.getByRole('option').filter({ hasText: 'فکر ثبت نتیجهٔ رکورد' }).first().click();
+        await page.getByTestId('thought-reader').waitFor();
+        await page.keyboard.press('Escape'); await page.getByTestId('thought-reader').waitFor({ state: 'detached' });
+        assert.equal(await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).count(), 0, 'closing the record left search open');
+        assert.match(await page.locator('main h1').innerText(), /^خانه:/);
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(price.title);
+        await page.getByRole('option', { name: price.title }).first().click();
+        await page.getByTestId('record-read').waitFor();
+        await page.keyboard.press('Escape'); await page.getByTestId('record-read').waitFor({ state: 'detached' });
+        assert.equal(await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).count(), 0, 'closing the basis item left search open');
+        assert.match(await page.locator('main h1').innerText(), /^خانه:/);
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('صورت‌جلسهٔ رکورد نگهبان');
+        await page.getByRole('option').filter({ hasText: 'صورت‌جلسهٔ رکورد نگهبان' }).first().click();
+        await page.getByTestId('note-reader').waitFor();
+        await page.keyboard.press('Escape'); await page.getByTestId('note-reader').waitFor({ state: 'detached' });
+        assert.equal(await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).count(), 0, 'closing the note left search open');
+        assert.match(await page.locator('main h1').innerText(), /^یادداشت:/);
+        await page.locator(`#note-${(await state()).notes.find((n) => n.content === 'صورت‌جلسهٔ رکورد نگهبان').id}`).waitFor();
+        await nav(page, 'خانه');
         await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('فکر ثبت نتیجهٔ رکورد');
         await page.getByRole('option').filter({ hasText: 'فکر ثبت نتیجهٔ رکورد' }).first().click();
         await page.getByTestId('thought-reader').waitFor();
