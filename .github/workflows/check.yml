@@ -72,7 +72,8 @@ jobs:
   # the same guards in Safari's engine, for the phones that have nothing else (docs/decisions §۱۵۷)
   guards-safari:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # the same suite as guards; WebKit finished the guards and was still in sign-out when the 30 minute job limit cancelled it
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
