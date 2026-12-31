@@ -6,6 +6,7 @@
 /** The dialogs of thinking: the thought dialog and the note-removal question. Each lazy dialog loads the first time it is opened. */
 
 import { useEffect } from 'react';
+import { lineDraft } from '../../core/noteDraft';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { Button, Checkbox, Dialog, formatNumber } from '../../ui';
 import { Deferred, lazyNamed } from '../lazy';
@@ -14,13 +15,16 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ThoughtDialog = lazyNamed(() => import('../../components/thinking/ThoughtDialog'), 'ThoughtDialog', { warm: true });
 const ThoughtReader = lazyNamed(() => import('../../components/thinking/ThoughtReader'), 'ThoughtReader');
+const NoteReader = lazyNamed(() => import('../../components/thinking/NoteReader'), 'NoteReader');
 
-export type ThinkingDialogsProps = Pick<ReadyScope, 'createSection' | 'data' | 'handleDeleteNote' | 'handleSaveThought' | 'handleSaveThoughts' | 'nodes' | 'noteDeleteAsk' | 'noteDeleteWithThoughts' | 'readingThought' | 'setReadingThought' | 'setNoteDeleteAsk' | 'setNoteDeleteWithThoughts' | 'setThoughtDialog' | 'thoughtActs' | 'thoughtDialog' | 'thoughtStartEdit' | 'workspaceContexts'>;
+export type ThinkingDialogsProps = Pick<ReadyScope, 'askDeleteNote' | 'createSection' | 'data' | 'extractingNoteId' | 'handleDeleteNote' | 'handleExtractNote' | 'handleMoveNote' | 'handleNoteToThought' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleSplitNote' | 'handleUpdateNote' | 'myNotes' | 'nodes' | 'noteDeleteAsk' | 'noteDeleteWithThoughts' | 'openContext' | 'openVersions' | 'readingNote' | 'readingThought' | 'setReadingNote' | 'setReadingThought' | 'setNoteDeleteAsk' | 'setNoteDeleteWithThoughts' | 'setThoughtDialog' | 'thinking' | 'thoughtActs' | 'thoughtDialog' | 'thoughtStartEdit' | 'workspaceContexts'>;
 
-export function ThinkingDialogs({ createSection, data, handleDeleteNote, handleSaveThought, handleSaveThoughts, nodes, noteDeleteAsk, noteDeleteWithThoughts, readingThought, setReadingThought, setNoteDeleteAsk, setNoteDeleteWithThoughts, setThoughtDialog, thoughtActs, thoughtDialog, thoughtStartEdit, workspaceContexts }: ThinkingDialogsProps) {
+export function ThinkingDialogs({ askDeleteNote, createSection, data, extractingNoteId, handleDeleteNote, handleExtractNote, handleMoveNote, handleNoteToThought, handleSaveThought, handleSaveThoughts, handleSplitNote, handleUpdateNote, myNotes, nodes, noteDeleteAsk, noteDeleteWithThoughts, openContext, openVersions, readingNote, readingThought, setReadingNote, setReadingThought, setNoteDeleteAsk, setNoteDeleteWithThoughts, setThoughtDialog, thinking, thoughtActs, thoughtDialog, thoughtStartEdit, workspaceContexts }: ThinkingDialogsProps) {
   const held = readingThought ? (data.thoughts ?? []).find((t) => t.id === readingThought) : undefined;
   const openThought = held && held.status !== 'resolved' ? thoughtItem(held) : undefined;
+  const note = readingNote ? myNotes.find((n) => n.id === readingNote) : undefined;
   useEffect(() => { if (held?.status === 'resolved') setReadingThought(null); }, [held?.status, setReadingThought]);
+  useEffect(() => { if (readingNote && !note) setReadingNote(null); }, [readingNote, note, setReadingNote]);
   return (
     <>
     {/* Context Object Add/Edit Modal */}
@@ -36,6 +40,7 @@ export function ThinkingDialogs({ createSection, data, handleDeleteNote, handleS
     </Dialog>
     <Deferred when={!!thoughtDialog}><ThoughtDialog wid={data.workspace.id} open={!!thoughtDialog} onClose={() => setThoughtDialog(null)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts ?? []} nodeId={thoughtDialog?.nodeId} initialKind={thoughtDialog?.initialKind} initialAbout={thoughtDialog?.initialAbout} initialText={thoughtDialog?.initialText} onSave={handleSaveThought} onSaveMany={handleSaveThoughts} onCreateSection={createSection} /></Deferred>
     <Deferred when={!!openThought}>{openThought && <ThoughtReader item={openThought} acts={thoughtActs} startEdit={thoughtStartEdit} onClose={() => setReadingThought(null)} />}</Deferred>
+    <Deferred when={!!note}>{note && <NoteReader note={note} onClose={() => setReadingNote(null)} nodes={nodes} thoughts={thinking} objects={workspaceContexts} onOpenObject={(o) => openContext(o)} acts={{ extractingId: extractingNoteId, onUpdate: handleUpdateNote, onDelete: askDeleteNote, onExtract: handleExtractNote, onSplit: handleSplitNote, onToThought: handleNoteToThought, onVersions: (id) => openVersions('note', id), onMove: handleMoveNote, onCreateSection: thoughtActs.onCreateSection, onToBasis: (n, raw) => openContext(lineDraft(n, raw), n.nodeId) }} />}</Deferred>
     </>
   );
 }

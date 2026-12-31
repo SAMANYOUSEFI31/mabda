@@ -85,6 +85,12 @@ export function useSearch(p: AppCoreScope) {
   const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
   const [readingThought, setReadingThought] = useState<string | null>(null);
   const [thoughtStartEdit, setThoughtStartEdit] = useState(false);
+  const [readingNote, setReadingNote] = useState<string | null>(null);
+  /** one note, as itself, over the page she is on: search does not take her to the notes list */
+  const openNote = (id: string) => {
+    remember({ kind: 'note', id });
+    setReadingNote(id);
+  };
   /** one thought, as itself: the same record from Home, search, the list or a section */
   const openThought = (id: string, opts?: { edit?: boolean }) => {
     const paired = myNotes.find((n) => n.id === id);
@@ -99,5 +105,5 @@ export function useSearch(p: AppCoreScope) {
     if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId, noteId); return; }
     openThought(t.id);
   };
-  return { allChangesOpen, setAllChangesOpen, openNoteRow, openThought, readingThought, setReadingThought, thoughtStartEdit, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
+  return { allChangesOpen, setAllChangesOpen, openNote, openNoteRow, openThought, readingNote, setReadingNote, readingThought, setReadingThought, thoughtStartEdit, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
 }

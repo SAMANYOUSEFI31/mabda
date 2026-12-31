@@ -26,7 +26,7 @@ import { effectStaySaid, movedKeepEffect } from '../../core/recordMove';
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope) {
-  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, nodes, openContext, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, openAnswer, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
+  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, nodes, openContext, openNote, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, openAnswer, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -40,7 +40,7 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     if (hit.kind === 'note') {
       const note = data?.notes.find((x) => x.id === hit.id);
       if (livingKind(hit.id, data?.notes ?? [], data?.thoughts ?? []) === 'thought') { openThought(hit.id); return; }
-      if (note) openNotes(note.nodeId, hit.id);
+      if (note) openNote(hit.id);
       return;
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }

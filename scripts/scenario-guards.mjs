@@ -4449,9 +4449,7 @@ try {
         await page.getByTestId('note-reader').waitFor();
         await page.keyboard.press('Escape'); await page.getByTestId('note-reader').waitFor({ state: 'detached' });
         assert.equal(await page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' }).count(), 0, 'closing the note left search open');
-        assert.match(await page.locator('main h1').innerText(), /^یادداشت:/);
-        await page.locator(`#note-${(await state()).notes.find((n) => n.content === 'صورت‌جلسهٔ رکورد نگهبان').id}`).waitFor();
-        await nav(page, 'خانه');
+        assert.match(await page.locator('main h1').innerText(), /^خانه:/);
         await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('فکر ثبت نتیجهٔ رکورد');
         await page.getByRole('option').filter({ hasText: 'فکر ثبت نتیجهٔ رکورد' }).first().click();
         await page.getByTestId('thought-reader').waitFor();
