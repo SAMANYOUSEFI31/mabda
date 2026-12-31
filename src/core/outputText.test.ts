@@ -63,6 +63,8 @@ test('«هنوز درست است» on an output answers exactly the changes she 
   const d = out({ usedContext: [{ id: 'a', version: 1 }, { id: 'b', version: 1 }] });
   const [s] = computeStaleAssets([d], [obj('a', 2), obj('b', 1)]);
   const kept = answerStale(d, s.reasons);
+  assert.equal(kept.content, d.content);
+  assert.deepEqual(kept.usedContext, d.usedContext);
   assert.deepEqual(computeStaleAssets([kept], [obj('a', 2), obj('b', 1)]), [], 'the change she saw is settled');
   assert.deepEqual(computeStaleAssets([kept], [obj('a', 2), obj('b', 2)])[0].reasons.map((r) => r.objectId), ['b'], 'another item changed: only that one is said');
   assert.deepEqual(computeStaleAssets([kept], [obj('a', 3), obj('b', 1)])[0].reasons.map((r) => r.currentVersion), [3], 'the same item changed again');

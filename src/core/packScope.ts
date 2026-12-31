@@ -152,12 +152,12 @@ export const LEFT_REASON_FA: Record<LeftReason, string> = {
 };
 
 /** it sits in a subsection of a picked section, not in a picked section itself (the request and the saved pack both ask here) */
-export const inPickedSub = (scope: Pick<ScopeSeeds, 'picked'>, nodes: TreeNode[], o: Pick<ContextObject, 'nodeId'>): boolean =>
-  scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
+export const inPickedSub = (scope: Pick<ScopeSeeds, 'picked'>, nodes: TreeNode[], o: Pick<ContextObject, 'nodeId' | 'alsoIn' | 'effectNodeIds'>): boolean =>
+  effectPlacesOf(o).some((at) => scope.picked.some((p) => p !== at && subtreeIds(nodes, p).includes(at)));
 
 /** the sentence for one skipped object (it names the node, the exception or the way to bring it in) */
 export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'validUntil' | 'alsoIn' | 'effectNodeIds'>, nodes: TreeNode[], extra?: { overriddenByTitle?: string }): string {
-  const name = label(nodes, o.nodeId);
+  const name = label(nodes, effectPlacesOf(o)[0] ?? o.nodeId);
   switch (reason) {
     case 'scope': return o.type === 'Constraint' ? `خط قرمز فقط ${reachWhere(o, nodes)} به کار می‌رود` : `مال «${name}» است و به بخش‌های انتخاب‌شده نمی‌رسد`;
     case 'child': return `در زیربخش «${name}» است؛ «با زیربخش‌ها» را روشن کن یا خودش را تیک بزن`;

@@ -15,6 +15,10 @@ import type { UpkeepKind } from './upkeep';
 import { formatNumber } from '../ui/format';
 import { joinNames } from './said';
 
+/** something of hers is already here: knowledge, a thought, a note, a to-do, or an output. Only with none of it is Home the empty page */
+export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number; outputs: number }): boolean =>
+  p.knowledge + p.actions + p.openThoughts + p.notes + p.outputs > 0;
+
 export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-thoughts' | 'suggested' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
 

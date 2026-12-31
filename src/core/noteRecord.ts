@@ -65,6 +65,13 @@ export function keepsThoughtsOnly(note: Pick<Note, 'id' | 'content' | 'asThought
   return isPendingNote(note.id) || hashes.every((h) => mine.some((t) => t.sourceLineKey === h));
 }
 
+/** the form this id has now: an open thought, or a note that is still a note. A kept id opens that form, not the one it had */
+export function livingKind(id: string, notes: Array<Pick<Note, 'id' | 'content' | 'asThought'>>, thoughts: Array<Line & { status?: string }>): 'note' | 'thought' | undefined {
+  if (thoughts.some((t) => t.id === id && t.status !== 'resolved')) return 'thought';
+  if (ownNotes(notes, thoughts).some((n) => n.id === id)) return 'note';
+  return undefined;
+}
+
 /** the notes that are notes to her: what every list and every «N یادداشت» reads */
 export function ownNotes<N extends Pick<Note, 'id' | 'content' | 'asThought'>>(notes: N[], thoughts: Line[]): N[] {
   const byNote = new Map<string, Line[]>();

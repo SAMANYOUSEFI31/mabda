@@ -45,7 +45,13 @@ export function influenceOf(objectId: string, objects: ContextObject[], nodes: T
 
   // above
   const dependencies = liveOf(relations.filter((r) => r.type === 'depends_on' && r.sourceId === objectId).map((r) => r.targetId));
-  const here = inForce(effectiveFor(me.nodeId, objects, nodes, relations, now)).filter((i) => i.object.id !== objectId);
+  const anchors = effectPlacesOf(me);
+  const seen = new Set<string>([objectId]);
+  const here = (anchors.length ? anchors : me.nodeId ? [me.nodeId] : []).flatMap((at) => inForce(effectiveFor(at, objects, nodes, relations, now))).filter((i) => {
+    if (seen.has(i.object.id)) return false;
+    seen.add(i.object.id);
+    return true;
+  });
   const constraints = here.filter((i) => i.object.type === 'Constraint');
   const inputs = here.filter((i) => i.object.type !== 'Constraint' && i.origin === 'inherited').slice(0, INPUT_CAP);
   const exceptions: ExceptionLink[] = [];
@@ -60,7 +66,6 @@ export function influenceOf(objectId: string, objects: ContextObject[], nodes: T
   const reaching = new Set([objectId, ...dependents.map((o) => o.id)]);
   const assets = deliverables.filter((d) => (d.usedContext ?? []).some((u) => reaching.has(u.id)));
   const kind = reachOf(me) === 'global' ? 'global' : 'subtree';
-  const anchors = effectPlacesOf(me);
   const nodeIds = me.status === 'Proposed' ? [] : kind === 'global' ? nodes.map((n) => n.id) : [...new Set(anchors.filter((id) => nodes.some((n) => n.id === id)).flatMap((p) => subtreeIds(nodes, p)))];
   const except = new Set<string>();
   for (const by of exceptionsOf(me, objects, nodes, relations, now)) for (const n of subtreeIds(nodes, effectPlacesOf(by)[0])) if (!anchors.includes(n)) except.add(n);

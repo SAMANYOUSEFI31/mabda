@@ -26,14 +26,13 @@ import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
 import { readyLine, readyRequestsFor } from '../../core/readyRequests';
+import { homeHasStarted } from '../../core/homeActions';
 import { Button, EmptyState, PageHead, } from '../../ui';
 import type { ReadyScope } from '../shared';
 
 
 export type HomePageProps = Omit<WaitingPanelProps, 'within'> & Pick<ReadyScope, 'myNotes' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'homePlan' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'setAiRequest' | 'setContextViewMode' | 'openNotes' | 'openAnswer' | 'setIsOnboardingOpen' | 'setAllChangesOpen' | 'wid' | 'openSection' | 'openSession'>;
 
-/** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
-export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
 export function HomePage(p: HomePageProps) {
   const { myNotes, pendingExternalWorkspace, setPendingExternalWorkspace, contradictions, currentWorkspace, data, deliverables, homePlan, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, openAnswer, setIsOnboardingOpen, setAllChangesOpen, openThought, thinking, waiting, wid, workspaceContexts, openSection } = p;
@@ -57,7 +56,7 @@ export function HomePage(p: HomePageProps) {
     { icon: 'StickyNote' as const, count: myNotes.length, label: 'یادداشت', onSelect: () => openNotes() },
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
-  const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
+  const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0, outputs: deliverables.filter((d) => !d.archivedAt).length });
   const drafts = useUnsentDrafts(p.wid);
   const work = useMemo(() => resumeWork(drafts, thinking), [drafts, thinking]);
   const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => openSection(id, { view: 'basis' })} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;

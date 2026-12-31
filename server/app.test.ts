@@ -81,12 +81,14 @@ test('global redline separation records a local override, returns stale outputs,
       title: 'متن', content: 'متن', executionMode: 'auto', usedContext: [{ id: rule.id, version: rule.version }],
       rebuildCount: 0, createdAt: '2026-01-01T00:00:00Z',
     });
+    assert.equal((await t.call('PATCH', `${path}/objects/${fact.id}`, { effectNodeIds: [ruleNode.id] })).status, 200);
     const invalid = await t.call('POST', `${path}/contradictions/resolve`, {
       aId: rule.id, bId: fact.id, action: 'separate', moveId: fact.id, nodeId: ruleNode.id,
     });
-    assert.equal(invalid.status, 400);
+    assert.equal(invalid.status, 400, 'an override is refused when the effect already stands where the rule stands');
     const unchanged = (await t.call('GET', `${path}/state`)).json;
     assert.equal(unchanged.objects.find((o: { id: string }) => o.id === fact.id).nodeId, branch.id, 'failed override rolls back the move');
+    assert.equal((await t.call('PATCH', `${path}/objects/${fact.id}`, { effectNodeIds: [branch.id] })).status, 200);
     const separated = await t.call('POST', `${path}/contradictions/resolve`, {
       aId: rule.id, bId: fact.id, action: 'separate', moveId: fact.id, nodeId: branch.id,
     });

@@ -127,6 +127,12 @@ const kindOf = (d) => { const key = (n) => d.getByRole('radio', { name: n, exact
 /** the way from one text to several items, and the way an answer comes in (§۱۸۵، §۱۸۶) */
 const CUT = 'جدا کردن به چند مورد', ANSWER = 'ثبت پاسخ';
 const openAdd = async (page) => { await page.evaluate(() => scrollTo(0, 0)); await page.getByRole('button', { name: 'افزودن', exact: true }).locator('visible=true').first().click(); await page.getByRole('dialog').locator('textarea').first().waitFor(); };
+/** a long tree opens folded, and a sectionless draft shows only «بی‌بخش» and the root: search reaches the section she means */
+const pickSection = async (page, name) => {
+  const search = page.getByRole('textbox', { name: 'جستجوی بخش' });
+  if (await search.count()) await search.fill(name);
+  await page.getByRole('treeitem', { name: new RegExp(name) }).first().click();
+};
 const addNote = async (page, text) => {
   await page.getByRole('button', { name: 'افزودن', exact: true }).first().click(); const d = page.getByRole('dialog'), kind = kindOf(d);
   await d.getByRole('radio', { name: 'یادداشت', exact: true }).waitFor(); if (!(await kind.on('یادداشت'))) await kind.pick('یادداشت');
@@ -206,11 +212,13 @@ try {
         assert.equal(await page.locator('[data-wait-rest] button').first().getAttribute('aria-expanded'), 'true', 'the rest closed by itself');
         await page.getByRole('button', { name: 'بستن عددها' }).click();
       });
-      await guard(`[${width}] §۱۸۲ a suggestion refused stays with the reason beside it; approved, it alone leaves; «واگرد» brings it to its own place`, async () => {
+      await guard(`[${width}] §۱۸۲ a suggestion refused stays with the reason beside it; approved, it alone leaves, and the result offers no «واگرد»`, async () => {
         const all = await total(), was = await order(); const mine = page.locator(`[data-wait-item="proposals:${ids.chain[0]}"]`);
         const again = await refuse('PATCH'); await mine.getByRole('button', { name: 'تأیید', exact: true }).click(); await mine.locator('[data-wait-failed]').waitFor(); assert.equal(await total(), all); assert.deepEqual(await order(), was); await again();
         await mine.locator('[data-wait-failed]').getByRole('button', { name: 'دوباره' }).click(); await becomes(all - 1); await mine.waitFor({ state: 'detached' }); assert.deepEqual(await order(), was.filter((x) => !x.endsWith(ids.chain[0])));
-        await page.getByRole('button', { name: 'واگرد' }).first().click(); await becomes(all); assert.deepEqual(await order(), was, 'it came back somewhere else');
+        // an undo without the seen version put a later edit back to a proposal, so the result says what happened and offers no way back
+        assert.equal(await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).count(), 0, 'confirming a proposal offered «واگرد»');
+        assert.equal(await total(), all - 1);
       });
       await guard(`[${width}] §۱۸۲ she goes and comes back: the rest is still open, at the same line; a form closed gives the focus back to its row`, async () => {
         const was = await order(); const out = asked(page, 'outputs').first(); await out.getByRole('button', { name: 'چه عوض شده؟' }).click(); await out.getByRole('button', { name: 'ویرایش' }).click();
@@ -1452,7 +1460,7 @@ try {
         assert.ok(await page.waitForFunction((t) => { const r = t.getBoundingClientRect(); return t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }, await keep.elementHandle(), { timeout: 5000 }).then(() => true, () => false), '«ذخیره به‌عنوان یادداشت» is not in sight');
         if (width < 768) await page.setViewportSize({ width, height: 844 });
         // the place she chose goes with the words through every kind (§۱۸۵)
-        const place = box.getByRole('button', { name: /^در: / }); await place.click(); await page.getByRole('treeitem').nth(2).click(); const chosen = (await place.innerText()).trim();
+        const place = box.getByRole('button', { name: /^در: / }); await place.click(); await pickSection(page, 'محصول و خدمت'); const chosen = (await place.innerText()).trim();
         await kind.pick('یادداشت'); await box.getByLabel('متن یادداشت').waitFor(); assert.equal(await box.getByTestId('thought-kind').count(), 0, 'a note is asked the questions of a thought'); assert.equal((await place.innerText()).trim(), chosen, 'the place changed with the kind');
         // through «مبنا» and «خروجی» and back
         await kind.pick('مبنا'); await box.locator('#context-content').waitFor(); assert.equal(await box.locator('#context-content').inputValue(), long);
@@ -1500,8 +1508,10 @@ try {
       await box.getByText('۲ مورد ثبت شد.', { exact: true }).waitFor();
       await box.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' }).uncheck();
       await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
-      await row(next).getByTestId('facts').getByText('فرض', { exact: true }).waitFor();
-      await row(`${next}؟`).getByTestId('facts').getByText('سؤال', { exact: true }).waitFor();
+      // the kind sits beside the screen-reader label «نوع:», so the facts line is the proof, not a node whose whole text is the kind
+      await row(next).getByTestId('facts').getByText('فرض').waitFor();
+      await row(`${next}؟`).getByTestId('facts').getByText('سؤال').waitFor();
+      assert.equal(await row(next).getByText('بخش حذف‌شده').count(), 0, 'a sectionless thought is shown as a deleted section');
     } finally { await ctx.close(); }
   });
   await guard('§۱۸۵ · thought-kind: editing, temporary deletion, and draft recovery keep the explicit choice', async () => {
@@ -1513,7 +1523,7 @@ try {
       const idea = picker.getByRole('button', { name: 'ایده', exact: true });
       const place = box.getByRole('button', { name: /^در: / });
       const text = `متن پیش‌نویس ${Date.now()}؟`, edited = `${text} دوباره؟`;
-      await place.click(); await page.getByRole('treeitem').nth(2).click();
+      await place.click(); await pickSection(page, 'محصول و خدمت');
       const chosen = (await place.innerText()).trim();
       await field.fill(text); await idea.click();
       assert.equal(await field.inputValue(), text);
@@ -1598,15 +1608,15 @@ try {
           await page.setViewportSize({ width, height: 460 });
           for (const k of ['فکر', 'یادداشت', 'مبنا', 'خروجی']) {
             await kind.pick(k); await settled(page);
-            const out = await box.evaluate((d) => { const see = (e) => { if (!e) return false; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2); return !!hit && (e.contains(hit) || hit.contains(e)); }; const place = [...d.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('در:')); return { words: see(d.querySelector('textarea')), kind: see(d.querySelector('[role=radiogroup]')), place: see(place), save: see(d.querySelector('.mb-dialog__foot .mb-btn--primary')) }; });
+            const out = await box.evaluate((d) => { const see = (e) => { if (!e) return false; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2); return !!hit && (e.contains(hit) || hit.contains(e)); }; const place = [...d.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('در:') || (b.getAttribute('aria-label') || '').startsWith('بخش')); return { words: see(d.querySelector('textarea')), kind: see(d.querySelector('[role=radiogroup]')), place: see(place), save: see(d.querySelector('.mb-dialog__foot .mb-btn--primary')) }; });
             assert.deepEqual(out, { words: true, kind: true, place: true, save: true }, k);
           }
           await page.setViewportSize({ width, height: 844 });
         }
         await box.locator('textarea').first().fill(''); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
         await nav(page, 'مبنا'); await page.getByTestId('open-notes').last().click(); await page.getByTestId('section-page').waitFor(); await openAdd(page); const id = Date.now();
-        const here = (await box.getByRole('button', { name: /^در: / }).innerText()).trim(); await kind.pick('خروجی'); await box.getByLabel('متن', { exact: true }).fill(`متن فروش ${id}`);
-        assert.equal((await box.getByRole('button', { name: /^در: / }).innerText()).trim(), here, 'the output leaves the section she is in');
+        const here = (await box.getByRole('button', { name: /^در: / }).innerText()).replace(/^در:\s*/, '').trim(); await kind.pick('خروجی'); await box.getByLabel('متن', { exact: true }).fill(`متن فروش ${id}`);
+        assert.equal(await box.getByRole('button', { name: `برداشتن از ${here}` }).count(), 1, 'the output leaves the section she is in');
         await box.locator('.mb-dialog__foot .mb-btn--primary').click(); await box.waitFor({ state: 'hidden' }); await nav(page, 'خروجی‌ها');
         const out = page.locator('main article').filter({ hasText: `متن فروش ${id}` }).first(); await out.waitFor(); await out.getByText('به موردی وصل نیست').first().waitFor();
       } finally { await ctx.close(); }
@@ -1627,12 +1637,17 @@ try {
         assert.equal(await page.evaluate(() => { const [here, open, subs] = ['here', 'thoughts', 'subs'].map((x) => document.querySelector(`[data-testid=summary-${x}]`)); const before = (a, b) => !!(a.compareDocumentPosition(b) & 4); return before(here, open) && before(open, subs); }), true, 'the sub-sections stand before what the section holds');
         // the same record from here and from the whole list: its lists, with the reach named
         for (const [view, name] of [['یادداشت', 'یادداشت‌های'], ['فکر', 'فکرهای'], ['مبنا', 'مبنای'], ['خروجی', 'خروجی‌های']]) { await radio(page, view); await says(`${name} محصول و خدمت و زیربخش‌ها`); }
-        await page.locator('main article').first().waitFor(); const inside = await page.locator('main article').count(); assert.ok(inside < whole, 'the outputs of a section are those of the space');
+        // sample outputs have no explicit section: a support is not a place. One output written here is what the section list must show
+        await openAdd(page); const placed = page.getByRole('dialog'), mark = `خروجی بخش ${Date.now()}`;
+        await placed.getByRole('radio', { name: 'خروجی', exact: true }).click(); await placed.getByLabel('متن', { exact: true }).fill(mark);
+        await placed.locator('.mb-dialog__foot .mb-btn--primary').click(); await placed.waitFor({ state: 'hidden' });
+        await radio(page, 'خروجی'); await says('خروجی‌های محصول و خدمت و زیربخش‌ها');
+        await page.locator('main article').filter({ hasText: mark }).waitFor(); const inside = await page.locator('main article').count(); assert.ok(inside < whole + 1, 'the outputs of a section are those of the space');
         await page.getByRole('checkbox', { name: 'با زیربخش‌ها' }).evaluate((c) => c.click()); await page.waitForFunction(() => !document.querySelector('main h1').textContent.includes('زیربخش')); assert.ok(await page.locator('main article').count() <= inside);
         // the same view and reach after a refresh
         const was = await title(); await page.reload({ waitUntil: 'networkidle' }); await says(was);
         // the tab of the bar is the whole space again; back from it is the section as it was
-        assert.equal(await outputs(), whole, 'the section came along to «خروجی‌ها»');
+        assert.equal(await outputs(), whole + 1, 'the section came along to «خروجی‌ها»');
         await page.goBack(); await says(was);
         for (const name of ['خانه', 'یادداشت', 'فکر', 'مبنا']) { await nav(page, name); await says(`${name}:`); assert.equal(await page.getByTestId('thinking-active-filters').count(), 0, `«${name}» is narrowed`); }
       } finally { await ctx.close(); }
@@ -2423,7 +2438,7 @@ try {
       await page.getByTestId('basis-starts').getByRole('button', { name: names[1], exact: true }).click(); await page.getByRole('dialog').waitFor(); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
       await view('سند'); await page.getByRole('button', { name: `افزودن به مبنا در ${names[2]}` }).click();
       const dialog = page.getByRole('dialog'); await dialog.waitFor(); await dialog.locator('textarea').first().fill('اجاره ماهی ۲۵ میلیون تومان است');
-      await dialog.getByRole('button', { name: /^افزودن/ }).last().click(); await dialog.waitFor({ state: 'detached' });
+      await dialog.getByRole('button', { name: 'افزودن به مبنا' }).click(); await dialog.waitFor({ state: 'detached' });
       await doc.getByRole('heading', { name: /اجاره ماهی/ }).waitFor();
       assert.equal(await page.getByRole('button', { name: `افزودن به مبنا در ${names[2]}` }).count(), 0, 'a filled section is read, not asked for');
       await doc.getByRole('heading', { name: names[0], exact: true }).waitFor();
@@ -2650,6 +2665,20 @@ try {
       await openItem(a.title);
       await form.getByRole('button', { name: 'باز کردن', exact: true }).first().click();
       const unit = page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' }).last();
+      await unit.getByTestId('together-member').first().waitFor();
+      // this space is not the sample: choose a section it actually has, and only the choice the dialog still asks for
+      const pickHere = async () => {
+        const items = page.getByRole('treeitem');
+        await items.first().waitFor();
+        const names = (await items.allInnerTexts()).map((s) => s.trim()).filter((s) => s && s !== 'بی‌بخش');
+        await page.getByRole('treeitem', { name: names[0], exact: true }).first().click();
+      };
+      for (const member of await unit.getByTestId('together-member').all()) {
+        const section = member.getByRole('button', { name: /^بخش نگهداری/ });
+        if (await section.count()) { await section.click(); await pickHere(); }
+        const scope = member.getByRole('button', { name: /^کجا اعمال شود/ });
+        if (await scope.count()) { await scope.click(); await pickHere(); }
+      }
       await unit.getByTestId('together-member').filter({ hasText: a.content }).getByRole('button', { name: 'ویرایش' }).click();
       const text = unit.getByLabel('متن', { exact: true });
       await text.fill('');
@@ -3039,17 +3068,47 @@ try {
         await page.getByRole('button', { name: 'واگرد' }).click();
         await tagged.first().waitFor({ state: 'detached' }); assert.equal(await tagged.count(), 0);
       });
-      await guard(`«مبنا» at ${width}: moving several says first which red line begins to hold, and cancel moves nothing (§۱۱۳)`, async () => {
-        await page.getByLabel('جستجو').locator('visible=true').last().fill('قیمت');
-        const boxes = page.getByRole('checkbox', { name: /^انتخاب «/ }).locator('visible=true');
-        await boxes.nth(0).check({ force: true }); await boxes.nth(1).check({ force: true });
+      await guard(`«مبنا» at ${width}: moving several changes where they are kept and leaves their effect, and «واگرد» takes the move back (§۱۱۳)`, async () => {
+        await page.getByLabel('جستجو').locator('visible=true').last().fill('قیمت اشتراک');
+        const boxes = page.getByRole('checkbox', { name: /^انتخاب «قیمت اشتراک ماهانه/ }).locator('visible=true');
+        // on a phone the lower row sits under the bottom bar until it is brought to the middle
+        for (const box of [boxes.nth(0), boxes.nth(1)]) {
+          await box.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+          await box.check({ force: true });
+          assert.equal(await box.isChecked(), true, 'the row was not selected');
+        }
+        const before = await page.evaluate(async () => {
+          const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name.includes('قهوه'));
+          return (await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json()).objects.filter((o) => o.title === 'قیمت اشتراک ماهانه').map((o) => ({ id: o.id, nodeId: o.nodeId, alsoIn: o.alsoIn, effectNodeIds: o.effectNodeIds, reach: o.reach }));
+        });
         await page.getByRole('button', { name: /^تغییر بخش/ }).click();
-        await page.getByRole('textbox', { name: 'جستجوی بخش' }).fill('کارگاه برشته');
-        await page.getByRole('treeitem', { name: /^کارگاه برشته‌کاری/ }).first().click();
-        const said = page.getByTestId('move-effect');
-        await said.waitFor(); assert.match(await said.innerText(), /خط قرمز «بازگشت وجه کارگاه» از این پس/);
-        await page.keyboard.press('Escape'); await said.waitFor({ state: 'detached' });
-        assert.equal(await page.getByTestId('arrange-bar').count(), 1);
+        await pickSection(page, 'کارگاه برشته‌کاری');
+        // storage moved and effect stayed, so no red line begins to hold and the move is not asked again
+        await page.locator('.mb-toast').getByText(/مورد به «کارگاه برشته‌کاری» رفت/).waitFor();
+        assert.equal(await page.getByTestId('move-effect').count(), 0, 'a storage move claimed a red line began to hold');
+        const read = () => page.evaluate(async () => {
+          const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name.includes('قهوه'));
+          return (await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json()).objects.filter((o) => o.title === 'قیمت اشتراک ماهانه').map((o) => ({ id: o.id, nodeId: o.nodeId, alsoIn: o.alsoIn, effectNodeIds: o.effectNodeIds, reach: o.reach }));
+        });
+        const places = (o) => o.effectNodeIds ?? [o.nodeId, ...(o.alsoIn ?? [])].filter(Boolean);
+        const after = await read();
+        const workshop = await page.evaluate(async () => {
+          const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name.includes('قهوه'));
+          return (await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json()).nodes.find((n) => n.label === 'کارگاه برشته‌کاری')?.id;
+        });
+        assert.equal(before.length, 2, 'the two subscription prices were not both there');
+        for (const was of before) {
+          const now = after.find((o) => o.id === was.id);
+          assert.equal(now?.nodeId, workshop, `«${was.id}» did not move to the chosen section`);
+          assert.deepEqual([places(now), now.reach ?? null], [places(was), was.reach ?? null], `moving storage changed the effect of «${was.id}»`);
+        }
+        await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click();
+        let undone = await read();
+        for (let i = 0; i < 20 && !before.every((b) => undone.find((o) => o.id === b.id)?.nodeId === b.nodeId); i += 1) { await wait(150); undone = await read(); }
+        for (const was of before) assert.equal(undone.find((o) => o.id === was.id)?.nodeId, was.nodeId, `«واگرد» did not put «${was.id}» back`);
       });
     } finally { await ctx.close(); }
   }

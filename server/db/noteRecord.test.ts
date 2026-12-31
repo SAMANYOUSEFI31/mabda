@@ -205,7 +205,13 @@ test('«نگه داشتن به‌عنوان یادداشت»: the words and the 
   const open = (x: string) => repo.listThoughts(s).find((y) => y.text === x)!.id;
   repo.setDependencies(s, open('چه روزی؟'), [open('کجا؟')]);
   for (const x of ['چه روزی؟', 'کجا؟']) assert.throws(() => repo.keepThoughtAsNote(s, open(x)), /وابستگی/);
-  assert.equal(hers(f).length, 0);
+  repo.createNote(s, nodeId, '[فکر] نشست دارد');
+  const held = repo.listThoughts(s).find((x) => x.text === 'نشست دارد')!;
+  repo.saveThoughtSession(s, held.id, { sources: [], draft: 'پیش‌نویس نشست' }, null);
+  assert.throws(() => repo.keepThoughtAsNote(s, held.id), /نشست/);
+  assert.equal(repo.getThought(s, held.id)?.text, 'نشست دارد');
+  assert.equal(repo.getThought(s, held.id)?.session?.draft, 'پیش‌نویس نشست');
+  assert.equal(repo.listThoughts(s).some((x) => x.id === held.id), true);
 });
 
 test('«تبدیل به فکر»: the whole note is one open thought with her exact words, no note is left beside it, and «واگرد» brings it back as it was', () => {

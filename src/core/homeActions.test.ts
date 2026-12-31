@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_TOP, UPKEEP_GROUPS, WAITING_GROUPS, waitingGroupWhy, gapDraft, homeActions } from './homeActions';
+import { HOME_TOP, UPKEEP_GROUPS, WAITING_GROUPS, waitingGroupWhy, gapDraft, homeActions, homeHasStarted } from './homeActions';
 import type { HomeInput } from './homeActions';
 import type { ReviewNeed } from './decisionGraph';
 
@@ -10,6 +10,11 @@ const dl = (id: string, title: string, daysAgo: number) => ({ id, title, created
 
 /** every line, the first ones and the rest */
 const homeSections = (input: Parameters<typeof homeActions>[0]) => { const r = homeActions(input); const waiting = [...r.top, ...r.rest]; return { waiting, empty: r.total === 0 }; };
+
+test('an output alone starts Home; a truly empty space does not', () => {
+  assert.equal(homeHasStarted({ knowledge: 0, actions: 0, openThoughts: 0, notes: 0, outputs: 1 }), true);
+  assert.equal(homeHasStarted({ knowledge: 0, actions: 0, openThoughts: 0, notes: 0, outputs: 0 }), false);
+});
 
 test('nothing to do → no actions (the page says everything is in order)', () => {
   assert.deepEqual(homeActions(base()), { top: [], rest: [], total: 0 });

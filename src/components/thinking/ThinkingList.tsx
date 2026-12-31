@@ -64,7 +64,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
   const waitName = (id: string) => { const t = thoughtsAll.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)} «${thoughtTitle(t)}»` : `«${nameOf(id)}»`; };
   const { menu, dialogs } = useThoughtMenu(acts);
 
-  const label = (id: string) => nodes?.find((n) => n.id === id)?.label ?? DELETED_SECTION;
+  const label = (id: string) => !id ? '' : (nodes?.find((n) => n.id === id)?.label ?? DELETED_SECTION);
   const run = async (item: NoteThinkingItem, type: ContextObject['type']) => { setBusy(item.key); try { await onConvert(item, type); } finally { setBusy(null); } };
 
   // a thought that leaves this list (made into a proposal, deleted, moved) fades and its gap closes; one just captured comes in
