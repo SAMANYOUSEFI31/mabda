@@ -72,8 +72,9 @@ export const NoteReader: React.FC<Props> = ({ note: n, onClose, acts, nodes, tho
           {/* the list goes by the day a note was written, so that day is what it says; an edit on another day is said beside it (§۱۴۶) */}
           <Facts className="min-w-space-0 flex-1" sections={[labelOf(nodes, n.nodeId, '')].filter(Boolean)} rest={[written, edited !== written && `ویرایش ${edited}`]} />
           <div className="flex items-center gap-inline-xs">
+            {!n.nodeId && <Button size="sm" variant="secondary" onClick={() => setMoving(true)}>تعیین بخش</Button>}
             {managedEnabled && <Button size="sm" variant="secondary" iconStart="ScanText" loading={acts.extractingId === n.id} onClick={() => void acts.onExtract(n.id)}>استخراج</Button>}
-            <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => edit.start({ id: n.id, text: n.content, base: n.updatedAt })} />
+            <Button size="sm" variant="secondary" iconStart="Pencil" aria-label="ویرایش یادداشت" onClick={() => edit.start({ id: n.id, text: n.content, base: n.updatedAt })}>ویرایش</Button>
             <Menu label="کارهای یادداشت" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای یادداشت" size="sm" />} items={itemMenu('note', state, {
               edit: notHere('the pencil beside this menu'), changeSection: () => setMoving(true), toBasis: onToBasis && line !== null && !madeOf(line) ? () => onToBasis(n, line) : notHere('each line has its own: a note is raw text, and one line of it settles something'),
               toThought: () => void acts.onToThought(n.id), versions: () => acts.onVersions(n.id), delete: () => void acts.onDelete(n.id),

@@ -115,7 +115,7 @@ export const WHEN: { [K in ItemKind]: { [A in ActOf<K>]?: (s: ItemState[K]) => b
   thought: {
     options: (s) => s.open && s.choice, toBasis: (s) => s.open && s.settles, session: (s) => s.open,
     edit: (s) => s.open, changeSection: (s) => s.open, derive: (s) => s.open, toSection: (s) => s.open, request: (s) => s.open,
-    toNote: (s) => s.open && s.plain,
+    toNote: (s) => s.open,
     // requests are built on an assumption she works on: it is reviewed («غلط بود»، «دیگر رویش کار نمی‌کنم»), never dropped in silence
     setAside: (s) => s.open && !s.relied,
   },
@@ -126,7 +126,7 @@ export const WHEN: { [K in ItemKind]: { [A in ActOf<K>]?: (s: ItemState[K]) => b
     critique: (s) => s.critique,
     // behind its basis, correcting it and asking again are the row's own visible steps, not lines of the menu too; the same for naming
     // the basis of one that rests on nothing yet
-    edit: (s) => !s.stale, rebuild: (s) => s.managed && !s.stale, rerequest: (s) => !s.managed && !s.stale, linkBasis: (s) => s.linked,
+    edit: () => false, rebuild: (s) => s.managed && !s.stale, rerequest: (s) => !s.managed && !s.stale, linkBasis: (s) => s.linked,
     versions: (s) => s.earlier,
   },
   section: { thread: (s) => s.managed, addFile: (s) => s.managed, coach: (s) => s.managed, addBasis: (s) => s.folded },

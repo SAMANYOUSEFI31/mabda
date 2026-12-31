@@ -6,7 +6,7 @@
 import { changeDraft, dropDraft, storedWhole, useDraft } from '../../services/unsentDrafts';
 import { addBox, closeAddBox, switchKind } from '../../services/addBox';
 import { nowDate, nowMs } from '../../core/clock';
-import { isActiveContext } from '../../core/contextStatus';
+import { isActiveContext, isPastStatus } from '../../core/contextStatus';
 import { HeldDraft } from '../shared/HeldDraft';
 import { Names, SaidText } from '../shared/Names';
 import { WaitingAside } from './WaitingAside';
@@ -65,7 +65,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { useOwnClose, thinkingLabel, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { useOwnClose, thinkingLabel, DateField, stopAtUnreadDate, Alert, Badge, Button, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Tabs, TextBody, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { REACH_WORD, KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -155,6 +155,8 @@ interface ContextDetailModalProps {
   /** «جایی به کار نرود…»: the item is set aside for one section, in that section's own list (decisions §۱۲۸) */
   onSetAside?: (object: ContextObject, nodeId: string) => void;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
+  /** she pressed «ویرایش»: the form, not the reading view */
+  startEdit?: boolean;
 }
 
 /**
@@ -252,6 +254,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onSetAside, onPatchObject,
   onOpenTogether: onOpenTogetherRaw,
   onCreateSection,
+  startEdit,
   again,
   onAgain,
   leaveRef,
@@ -272,6 +275,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onChangeSection = out(onChangeSectionRaw)!, onOpenNote = out(onOpenNoteRaw);
   const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
+  const [reading, setReading] = useState(() => isEditing && !startEdit);
   // a NEW item of «مبنا» is one kind of «افزودن»: its words, title, kind and place are the draft that is open in the box (§۱۸۵), so another
   // kind, the review, a closed box and a refresh all find them again
   const [box] = useState(() => (object ? null : addBox()));
@@ -333,6 +337,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const continueDraft = () => {
     if (!object?.draft) return;
     setContent(object.draft.content); setTitle(object.draft.title ?? object.title); setTitleTouched(!isAutoTitle(object.draft.title ?? object.title, object.draft.content)); if (object.draft.examples) setExamples(object.draft.examples); setOnDraft(true);
+    setReading(false);
     setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); reveal(el); }, 30);
   };
   // «بخش‌های دیگر» (decisions §۸۷): other sections this item belongs to; set on an item she already has, never while adding
@@ -507,7 +512,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
   const addLabel = captured ? 'ذخیرهٔ پیشنهاد' : 'افزودن به مبنا';
   const title_ = isEditing
-    ? `ویرایش ${kindWord(type)}`
+    ? (reading ? (object?.title || kindWord(type)) : `ویرایش ${kindWord(type)}`)
     : switchable ? 'افزودن' : addLabel;
   // the main button names what it will do, and only HER choice changes it: the «متن تازه» choice sits right above it from the
   // moment the dialog opens, so typing never renames the button (it did: «ذخیرهٔ تغییرات» turned into «ذخیرهٔ پیش‌نویس» at the
@@ -518,6 +523,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
   return (
     <Dialog activityKey="truth"
+      personal={reading && !!object?.title}
       open
       onClose={shut}
       onDiscard={dropUnsent}
@@ -527,15 +533,30 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       size="md"
       steady={switchable || goesOn}
       // the words of a form she took back («واگرد») are nowhere else until she saves them again (§۱۷۲)
-      dirty={(!object?.id && !!object?.source?.thoughtId && !!content.trim() && content.trim() !== object.source.quote?.trim()) || content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen)}
+      dirty={!reading && ((!object?.id && !!object?.source?.thoughtId && !!content.trim() && content.trim() !== object.source.quote?.trim()) || content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen))}
       title={title_}
       // one line, only where the switch «فکر · حقیقت» is shown: the two names alone do not say the one difference that matters,
       // which of them outputs are built from (content.md rule 13, a concept at first encounter; bench B8)
       description={captured ? 'تا خودت تأیید نکنی، این پیشنهاد در مبنا به کار نمی‌رود.' : switchable ? 'آنچه قطعی است؛ خروجی‌ها از همین ساخته می‌شوند.' : undefined}
       footer={
-        isEditing && tab !== 'edit' ? (
-          // nothing to save on «نسخه‌ها» or «اطراف»: one way out, no save button
-          <Button variant="secondary" data-cancel onClick={aside(onClose)}>بستن</Button>
+        isEditing && (reading || tab !== 'edit') ? (
+          // reading, or «تاریخچه» / «اطراف»: nothing to save. «ویرایش» is the way into the form
+          <div className="flex w-full flex-wrap items-center justify-end gap-inline-sm">
+            {reading && object && !object.nodeId && object.status === 'Proposed' && <Button variant="secondary" onClick={() => onChangeSection(object)}>تعیین بخش</Button>}
+            {reading && object && !isPastStatus(object.status) && <Button variant="secondary" iconStart="Pencil" onClick={() => { setTab('edit'); setReading(false); }}>ویرایش</Button>}
+            {reading && object && (
+              <Menu
+                label="کارهای دیگر با این مورد"
+                side="top"
+                trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
+                items={itemMenu('basis', { confirmed: object.status === 'Confirmed', monitored: !!(currentMonitor && onStopMonitor) }, {
+                  open: notHere('this is its window'), changeSection: () => onChangeSection(object), thinkAbout: notHere('a button in the window'),
+                  stopMonitor: aside(() => { void onStopMonitor!(currentMonitor!.id); onClose(); }), archive: aside(() => { onArchive(object.id); onClose(); }),
+                })}
+              />
+            )}
+            <Button variant="secondary" data-cancel onClick={aside(onClose)}>بستن</Button>
+          </div>
         ) : (
           <>
             {isEditing && object && (
@@ -596,7 +617,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               {namesakes.length > 3 && <p>و موردهای دیگر</p>}
             </div>
           )}
-          <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: 'تاریخچه' }, { id: 'around', label: 'اطراف این مورد' }]} />
+          <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: reading ? 'متن' : 'ویرایش' }, { id: 'history', label: 'تاریخچه' }, { id: 'around', label: 'اطراف این مورد' }]} />
         </div>
       )}
       {tab === 'around' && isEditing && object && (
@@ -622,7 +643,70 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {object && <EarlierLives chain={earlier} originOf={originOf} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />}
         </div>
       )}
-      <form id="context-detail-form" noValidate onSubmit={handleSubmit} className={`${(tab === 'history' || tab === 'around') && isEditing ? 'hidden' : 'flex'} flex-col gap-stack-md`}>
+      {reading && isEditing && object && tab === 'edit' && (
+        <div data-testid="record-read" className="flex flex-col gap-stack-md">
+          {object.status === 'Proposed' && <p className="body-sm text-text-default">پیشنهاد</p>}
+          {isPastStatus(object.status) && <p className="body-sm text-text-subtle">{object.status === 'Archived' ? 'بایگانی' : 'جایگزین‌شده'}</p>}
+          {object.draft && (
+            <div data-decide>
+            <Alert intent="info" title="یک پیش‌نویس در انتظار تأیید داری">
+              <div className="flex flex-col gap-stack-sm">
+                <p className="body-sm text-text-default">متن فعلی همه‌جا به کار می‌رود. پیش‌نویس در برابرش:</p>
+                {draftRenames(object) && (
+                  <div className="flex flex-col gap-stack-xs">
+                    <span className="label-sm text-text-subtle">تغییر عنوان</span>
+                    <BeforeAfter before={object.title} after={object.draft.title!} />
+                  </div>
+                )}
+                <BeforeAfter before={object.content} after={object.draft.content} />
+                <div className="flex flex-wrap gap-inline-sm">
+                  {onApproveDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async (close) => { if (await onApproveDraft(object)) close(); })}>جایگزینی</Button>}
+                  <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={continueDraft}>ادامهٔ ویرایش پیش‌نویس</Button>
+                  {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async (close) => { if (await onRejectDraft(object)) close(); })}>رد کردن</Button>}
+                </div>
+              </div>
+            </Alert>
+            </div>
+          )}
+          {reviewNeed && onAcceptReview && (
+            <Alert intent="warning" title="قدیمی" action={<Button size="sm" variant="secondary" iconStart="Check" onClick={aside(() => { onAcceptReview(object); onClose(); })}>هنوز درست است</Button>}>
+              <ReviewEvidence need={reviewNeed} objects={allObjects} changes={workspaceChanges ?? []} titleOf={(id) => titleOf?.(id) ?? id} />
+            </Alert>
+          )}
+          {object.validUntil && object.status !== 'Proposed' && isExpired(object, nowMs()) && (
+            <Alert intent="warning" title="گذشته">{`تا ${formatJalaliDate(object.validUntil)} معتبر بود و دیگر در خروجی‌ها به کار نمی‌رود.`}</Alert>
+          )}
+          <TextBody text={object.content} />
+          {object.nodeId ? <p className="body-sm text-text-subtle">{`محل نگهداری: «${labelOf(nodes, object.nodeId, '')}»`}</p> : object.status === 'Proposed' ? <p className="body-sm text-text-subtle">بی‌بخش</p> : null}
+          {object.status !== 'Proposed' && <p className="body-sm text-text-default" data-testid="reach-sentence"><SaidText said={reachSaid(object, nodes, setAsideIn.map((b) => effectPlacesOf(b)[0] ?? b.nodeId))} /></p>}
+          {object.status === 'Proposed' && onDecideProposal && !unit?.concurrent && (() => {
+            const { replaces } = proposalContext(object, allObjects);
+            return (
+              <div data-decide>
+              <Alert intent="info" title="پیشنهاد">
+                <div className="flex flex-col gap-stack-sm">
+                  <p className="body-sm text-text-default">{replaces ? `اگر بپذیری، جای «${replaces.title}» را می‌گیرد.` : 'تا تأیید نکنی، به مبنا نمی‌رود.'}</p>
+                  {replaces && <BeforeAfter before={replaces.content} after={object.content} />}
+                  <WaitingAside item={object} replaces={replaces ?? undefined} objects={allObjects} nodes={nodes} relationships={relationships ?? []} />
+                  <div className="flex flex-wrap gap-inline-sm">
+                    <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={() => setApproval({ replaces: replaces?.id })}>{replaces ? 'جایگزینی' : 'تأیید'}</Button>
+                    {approval && <ProposalApproval proposal={object} nodes={nodes} replace={!!approval.replaces} onClose={() => setApproval(null)}
+                      onApprove={async (next) => {
+                        const close = ownClose();
+                        const ok = await (approval.replaces ? onDecideProposal.replace(next, approval.replaces) : onDecideProposal.accept(next));
+                        if (ok) close();
+                        return !!ok;
+                      }} />}
+                    <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async (close) => { if (await onDecideProposal.reject(object)) close(); })}>رد کردن</Button>
+                  </div>
+                </div>
+              </Alert>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+      {!reading && <form id="context-detail-form" noValidate onSubmit={handleSubmit} className={`${(tab === 'history' || tab === 'around') && isEditing ? 'hidden' : 'flex'} flex-col gap-stack-md`}>
         {saveFailed && (
           // the reason is in the toast; here, the one thing she needs to know: nothing she wrote is lost (§۵۳ ۲)
           <Alert intent="danger" title="ذخیره نشد؛ متن تو همین‌جا مانده است">
@@ -949,7 +1033,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
           </div>
         )}
-      </form>
+      </form>}
     </Dialog>
   );
 };

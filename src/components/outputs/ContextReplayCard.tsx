@@ -9,10 +9,10 @@ import { Facts } from '../shared/Facts';
 import React, { useEffect, useState } from 'react';
 import { ACTS } from '../../core/itemActions';
 import { itemMenu, notHere } from '../shared/itemMenu';
+import { isPastStatus } from '../../core/contextStatus';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import type { OutputPlace } from '../../core/outputPlace';
 import { labelOf } from '../../core/nodeTree';
-import { isActiveContext } from '../../core/contextStatus';
 import { dataApi } from '../../services/dataApi';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { Alert, Badge, Button, Icon, IconButton, cx, Markdown, TextBody, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
@@ -111,7 +111,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   // exactly what was injected: id + the version the model saw; the object may have moved on since
   const usedObjects = (deliverable.usedContext || [])
     .map((ref) => ({ ref, obj: allContextObjects.find((c) => c.id === ref.id) }))
-    .filter((x): x is { ref: typeof x.ref; obj: ContextObject } => !!x.obj && isActiveContext(x.obj) && x.obj.status === 'Confirmed');
+    .filter((x): x is { ref: typeof x.ref; obj: ContextObject } => !!x.obj);
   // what was taken out of this text is linked to it too, but it was not made from that (§۱۱۶)
   const sources = usedObjects.filter((u) => !u.ref.takenAt).map((u) => u.obj);
   const taken = usedObjects.length - sources.length;
@@ -162,12 +162,13 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
             <div className="mb-output-acts flex shrink-0 items-center gap-inline-xs">
               {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از مبنا</Button>}
               <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی'}</Button>
+              {onEdit && !stale && <Button variant="secondary" size="sm" iconStart="Pencil" onClick={() => onEdit(deliverable)}>ویرایش</Button>}
               <Menu
                 label="بیشتر دربارهٔ این خروجی"
                 align="end"
                 trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
                 items={itemMenu('output', { stale: !!stale, managed: canRebuild && !sample, critique: !!deliverable.critiqueFeedback, linked: usedObjects.length > 0, earlier: !!deliverable.earlierTexts }, {
-                  edit: here(onEdit),
+                  edit: notHere('the button beside «کپی»'),
                   critique: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); },
                   rebuild: () => { if (!isRebuilding) onRebuild(deliverable); },
                   rerequest: here(onRerequest),
@@ -248,11 +249,12 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 const saved = versions.find((v) => v.id === ref.id && v.version === ref.version);
                 const current = usedObjects.find((u) => u.obj.id === ref.id)?.obj;
                 const key = `${ref.id}-${ref.version}`;
-                if (!saved) return <span key={key} className="body-sm text-text-subtle">تکیه‌گاه در دسترس نیست</span>;
+                if (!saved) return <span key={key} className="body-sm text-text-subtle">{deliverable.removedSources ? 'تکیه‌گاه حذف شده است' : 'تکیه‌گاه در دسترس نیست'}</span>;
                 const description = `${saved.title}، نسخهٔ ${formatNumber(saved.version)}`;
-                return current?.version === ref.version
+                const past = current && (isPastStatus(current.status) || current.status !== 'Confirmed');
+                return current?.version === ref.version && !past
                   ? <Button personal key={key} variant="secondary" size="sm" onClick={() => onOpenContextObject(current)}>{description}</Button>
-                  : <span key={key} className="body-sm text-text-default">{description}{!current && ' (تاریخی)'}</span>;
+                  : <span key={key} className="body-sm text-text-default">{description}{past ? ` (${isPastStatus(current!.status) ? (current!.status === 'Archived' ? 'بایگانی' : 'جایگزین‌شده') : 'تاریخی'})` : !current ? ' (تاریخی)' : ''}</span>;
               })}
             </div>
             {/* what changed since this output was built: the text of the version it saw next to the text now */}

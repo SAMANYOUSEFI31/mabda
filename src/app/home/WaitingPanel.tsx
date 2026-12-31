@@ -66,7 +66,7 @@ export function WaitingPanel({ within, empty = null, metricHandlers, openAtTop, 
     onPreviewTruth: previewTruth, onCompareIfApproved: () => setCompare({ mode: 'pending', scopeNodeId: within?.nodeId }),
     proposals: { originOf,
       together: (id) => { const u = togetherPlan.find((x) => x.includes(id)); return u?.filter((x) => x !== id); }, onTogether: openTogether,
-      onAccept: handleAcceptProposal, onReplace: handleReplaceWithProposal, onEdit: (o) => openContext(o), onReject: handleRejectProposal,
+      onAccept: handleAcceptProposal, onReplace: handleReplaceWithProposal, onEdit: (o) => openContext(o, undefined, undefined, { edit: true }), onReject: handleRejectProposal,
     },
   };
   return (

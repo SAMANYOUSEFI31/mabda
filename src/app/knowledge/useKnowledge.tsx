@@ -21,11 +21,12 @@ import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchScope } from '../shell/useSearch';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
 import { impactMessage } from '../../core/impactEngine';
+import { effectStaySaid, movedKeepEffect } from '../../core/recordMove';
 
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope) {
-  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, openContext, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, openAnswer, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
+  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, nodes, openContext, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, openAnswer, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -122,7 +123,9 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
           : existing.draft ? 'پیش‌نویس برداشته شد؛ متن تأییدشده همان است.' : 'ذخیره شد؛ متن عوض نشده بود، پس پیش‌نویسی ساخته نشد.'
         : replaced ? 'جایگزین شد؛ متن قبلی در «تاریخچه» می‌ماند.' : 'ذخیره شد.';
       const effect = opts?.asDraft ? '' : impactMessage(r.impact);
-      toast.show(effect ? { intent: 'warning', message: `${said} ${effect}`, duration: 7000 } : { intent: 'success', message: said });
+      const moved = existing.nodeId !== r.object.nodeId;
+      const place = moved ? movedKeepEffect(`«${nodes.find((n) => n.id === r.object.nodeId)?.label ?? 'بخش تازه'}»`, effectStaySaid(r.object, nodes)) : said;
+      toast.show(effect ? { intent: 'warning', message: `${place} ${effect}`, duration: 7000 } : { intent: 'success', message: place });
       return r.object;
     }
     // the form of a thought on its way to «مبنا»: the same act as «به مبنا», so it closes the thought and has the same «واگرد»
@@ -174,7 +177,10 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     };
     const made = await send(items);
     if (!made) return false;
-    toast.show({ intent: 'success', message: done, duration: 10000, action: { label: 'واگرد', onClick: () => {
+    const one = items.length === 1 ? made.find((o) => o.id === items[0].id) : undefined;
+    const moved = one && items[0].nodeId && before.get(one.id)?.nodeId !== one.nodeId;
+    const said = moved && one ? movedKeepEffect(`«${nodes.find((n) => n.id === one.nodeId)?.label ?? 'بخش تازه'}»`, effectStaySaid(one, nodes)) : done;
+    toast.show({ intent: 'success', message: said, duration: 10000, action: { label: 'واگرد', onClick: () => {
       void send(made.map((o) => { const was = before.get(o.id)!; return { id: o.id, nodeId: was.nodeId, alsoIn: was.alsoIn ?? null, facets: was.facets ?? null, expectedUpdatedAt: o.updatedAt }; }))
         .then((back) => { if (back) toast.show({ intent: 'success', message: 'برگشت.' }); });
     } } });

@@ -5,16 +5,22 @@
 
 /** The dialogs of thinking: the thought dialog and the note-removal question. Each lazy dialog loads the first time it is opened. */
 
+import { useEffect } from 'react';
+import { thoughtItem } from '../../core/thinkingMarkers';
 import { Button, Checkbox, Dialog, formatNumber } from '../../ui';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ThoughtDialog = lazyNamed(() => import('../../components/thinking/ThoughtDialog'), 'ThoughtDialog', { warm: true });
+const ThoughtReader = lazyNamed(() => import('../../components/thinking/ThoughtReader'), 'ThoughtReader');
 
-export type ThinkingDialogsProps = Pick<ReadyScope, 'createSection' | 'data' | 'handleDeleteNote' | 'handleSaveThought' | 'handleSaveThoughts' | 'nodes' | 'noteDeleteAsk' | 'noteDeleteWithThoughts' | 'setNoteDeleteAsk' | 'setNoteDeleteWithThoughts' | 'setThoughtDialog' | 'thoughtDialog' | 'workspaceContexts'>;
+export type ThinkingDialogsProps = Pick<ReadyScope, 'createSection' | 'data' | 'handleDeleteNote' | 'handleSaveThought' | 'handleSaveThoughts' | 'nodes' | 'noteDeleteAsk' | 'noteDeleteWithThoughts' | 'readingThought' | 'setReadingThought' | 'setNoteDeleteAsk' | 'setNoteDeleteWithThoughts' | 'setThoughtDialog' | 'thoughtActs' | 'thoughtDialog' | 'thoughtStartEdit' | 'workspaceContexts'>;
 
-export function ThinkingDialogs({ createSection, data, handleDeleteNote, handleSaveThought, handleSaveThoughts, nodes, noteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteAsk, setNoteDeleteWithThoughts, setThoughtDialog, thoughtDialog, workspaceContexts }: ThinkingDialogsProps) {
+export function ThinkingDialogs({ createSection, data, handleDeleteNote, handleSaveThought, handleSaveThoughts, nodes, noteDeleteAsk, noteDeleteWithThoughts, readingThought, setReadingThought, setNoteDeleteAsk, setNoteDeleteWithThoughts, setThoughtDialog, thoughtActs, thoughtDialog, thoughtStartEdit, workspaceContexts }: ThinkingDialogsProps) {
+  const held = readingThought ? (data.thoughts ?? []).find((t) => t.id === readingThought) : undefined;
+  const openThought = held && held.status !== 'resolved' ? thoughtItem(held) : undefined;
+  useEffect(() => { if (held?.status === 'resolved') setReadingThought(null); }, [held?.status, setReadingThought]);
   return (
     <>
     {/* Context Object Add/Edit Modal */}
@@ -29,6 +35,7 @@ export function ThinkingDialogs({ createSection, data, handleDeleteNote, handleS
       </div>
     </Dialog>
     <Deferred when={!!thoughtDialog}><ThoughtDialog wid={data.workspace.id} open={!!thoughtDialog} onClose={() => setThoughtDialog(null)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts ?? []} nodeId={thoughtDialog?.nodeId} initialKind={thoughtDialog?.initialKind} initialAbout={thoughtDialog?.initialAbout} initialText={thoughtDialog?.initialText} onSave={handleSaveThought} onSaveMany={handleSaveThoughts} onCreateSection={createSection} /></Deferred>
+    <Deferred when={!!openThought}>{openThought && <ThoughtReader item={openThought} acts={thoughtActs} startEdit={thoughtStartEdit} onClose={() => setReadingThought(null)} />}</Deferred>
     </>
   );
 }
