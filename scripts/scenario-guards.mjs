@@ -4375,9 +4375,9 @@ try {
         await page.getByRole('dialog').getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
         await page.getByRole('menuitem', { name: 'تبدیل به یادداشت' }).click();
         await becomes('the thought did not come back as the same note', (st) => st.notes.some((n) => n.id === note.id && n.content === 'کل این یادداشت یک فکر است') && !st.thoughts.some((t) => t.id === note.id && t.status === 'open'));
-        if (await currentNoteReader(page).count()) { await page.keyboard.press('Escape'); await currentNoteReader(page).waitFor({ state: 'detached' }); }
-        if (await page.getByTestId('thought-reader').count()) { await page.keyboard.press('Escape'); await page.locator('.mb-dialog-layer:not([data-state=closed])').getByTestId('thought-reader').waitFor({ state: 'detached' }); }
-        await page.waitForFunction(() => document.querySelectorAll('.mb-dialog-layer:not([data-state=closed]) [data-testid=note-reader], .mb-dialog-layer:not([data-state=closed]) [data-testid=thought-reader]').length === 0);
+        await page.waitForFunction(() => document.querySelectorAll('.mb-dialog-layer:not([data-state=closed]) [data-testid=thought-reader]').length === 0);
+        assert.equal(await currentNoteReader(page).count(), 0, 'conversion opened the note again with no press');
+        await page.waitForFunction(() => document.querySelectorAll('.mb-dialog-layer[data-state=closed] [data-testid=note-reader]').length === 0);
         await page.keyboard.press('Control+KeyK');
         const again = page.getByRole('group', { name: 'آخرین‌ها' }); await again.waitFor();
         await again.getByRole('option').filter({ hasText: 'کل این یادداشت یک فکر است' }).first().click();
