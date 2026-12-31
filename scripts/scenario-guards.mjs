@@ -4435,6 +4435,60 @@ try {
       });
     });
 
+    await guard('daily · closed thought from search is read as itself over the same filtered list', async () => {
+      const text = 'آیا سفارش پل سفید به مقصد رسید؟';
+      const thought = (await api('POST', '/notes', { nodeId, content: `[سؤال] ${text}` })).thoughts.find((t) => t.text === text);
+      await api('POST', `/thoughts/${thought.id}/set-aside`, {});
+      const openIdea = (await api('POST', '/notes', { nodeId, content: '[ایده] زمان‌بندی نگهبان جست‌وجو' })).thoughts.find((t) => t.text === 'زمان‌بندی نگهبان جست‌وجو');
+      const before = await state();
+      const closed = before.thoughts.find((t) => t.id === thought.id);
+      assert.equal(closed.status, 'resolved');
+      assert.ok(!before.notes.some((n) => n.id === closed.id && !n.asThought), 'an active note has the thought’s id');
+      const history = () => api('GET', `/thoughts/${closed.id}/history`);
+      const earlier = await history();
+
+      await inSpace(1280, async (page) => {
+        await nav(page, 'فکر'); await radio(page, 'فهرست');
+        await page.getByTestId('thinking-filter-button').click();
+        const kinds = page.getByRole('group', { name: 'کدام نوع فکر؟' });
+        await kinds.getByRole('checkbox', { name: /^ایده/ }).check();
+        await page.keyboard.press('Escape'); await kinds.waitFor({ state: 'hidden' });
+        const filter = page.getByTestId('thinking-active-filters').getByText('ایده', { exact: true });
+        await filter.waitFor();
+        const origin = page.url();
+
+        await page.keyboard.press('Control+KeyK');
+        const search = page.getByRole('dialog', { name: 'جستجو و فرمان‌ها' });
+        await search.getByRole('combobox', { name: 'جستجو' }).fill(text);
+        const result = search.getByRole('option').filter({ hasText: text });
+        await result.getByText(/بسته/).waitFor();
+        await result.click();
+
+        const reader = page.getByTestId('thought-reader');
+        await reader.getByText(text, { exact: true }).waitFor();
+        assert.equal(await reader.getAttribute('data-thought-id'), closed.id);
+        const dialog = page.getByRole('dialog', { name: 'فکر', exact: true });
+        await dialog.getByText('بسته', { exact: true }).waitFor();
+        assert.equal(await page.getByRole('dialog', { name: 'ویرایش فکر' }).count(), 0);
+        assert.equal(await dialog.getByRole('button', { name: /ویرایش|کار در نشست|تعیین بخش/ }).count(), 0);
+        assert.equal(page.url(), origin, 'reading changed the destination');
+
+        await dialog.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+        await page.getByRole('menuitem', { name: 'تاریخچه' }).waitFor();
+        assert.equal(await page.getByRole('menuitem', { name: /ویرایش|کار در نشست|به مبنا|کنار گذاشتن|تبدیل به یادداشت/ }).count(), 0);
+        await page.keyboard.press('Escape');
+        await page.getByRole('menuitem', { name: 'تاریخچه' }).waitFor({ state: 'hidden' });
+        await page.keyboard.press('Escape'); await reader.waitFor({ state: 'detached' });
+        await search.waitFor({ state: 'detached' });
+        assert.equal(page.url(), origin, 'closing changed the destination');
+        assert.match(await page.locator('main h1').innerText(), /^فکر:/);
+        await filter.waitFor();
+        await page.locator(`#thought-${openIdea.id}`).waitFor();
+      });
+      assert.deepEqual((await state()).thoughts.find((t) => t.id === closed.id), closed, 'reading changed the stored thought');
+      assert.deepEqual(await history(), earlier, 'reading changed the thought’s history');
+    });
+
     await guard('record · recording an output from a thought leaves the thought open, and closing returns to the same list', async () => {
       const thought = (await api('POST', '/notes', { nodeId, content: '[ایده] فکر ثبت نتیجهٔ رکورد' })).thoughts.find((t) => t.text === 'فکر ثبت نتیجهٔ رکورد');
       await inSpace(1280, async (page) => {

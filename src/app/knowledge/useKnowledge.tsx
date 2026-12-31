@@ -30,7 +30,7 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
-  const handlePick = (hit: SearchHit) => {
+  const handlePick = (hit: SearchHit, fromSearch: boolean) => {
     const n = nowMs();
     // looking at the truth canvas: Ctrl/⌘K to an item SHOWS it there (the inspector has «باز کردن»); anywhere else it opens
     if (hit.kind === 'object' || hit.kind === 'file') remember({ kind: hit.kind, id: hit.id });
@@ -45,7 +45,7 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }
     if (hit.session) { openSession(hit.id); return; }
-    if (hit.kind === 'thought') { openThought(hit.id); return; }
+    if (hit.kind === 'thought') { openThought(hit.id, { readClosed: fromSearch }); return; }
     if (hit.kind === 'file') { const nodeId = (data?.files ?? []).find((x) => x.id === hit.id)?.nodeId; if (nodeId) openSection(nodeId, { view: 'notes', own: true }); else setFilesOpen(true); return; }
     switch (hit.id) {
       case 'record': openContext(null, hereNode); break;
