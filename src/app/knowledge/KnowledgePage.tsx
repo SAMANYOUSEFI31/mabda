@@ -168,7 +168,7 @@ export function KnowledgePage(p: KnowledgePageProps) {
           )}
 
           </div>}
-          {contextViewMode !== 'canvas' && <div className="mb-page-frame"><PageEnd figure="basis" whole={!filtering && !sectionId} /></div>}
+          {contextViewMode !== 'canvas' && <div className="mb-page-frame"><PageEnd figure="basis" whole={inView.length > 0 && !filtering && !sectionId && !(contextViewMode === 'table' && pageFilter.search)} /></div>}
           </div>
         </div>
   );
