@@ -63,6 +63,14 @@ test('what holds in the second section and below it: the item, once, from its ne
   assert.deepEqual(effectiveFor('sales', objects, NODES, [], NOW).map((i) => i.origin), ['own']);
 });
 
+test('where it is kept and where it applies are two facts: the name beside it is the section it is registered in (§۱۹۰)', () => {
+  const kept = price({ nodeId: 'sales', reach: 'position', effectNodeIds: ['mkt'] });
+  const at = (id: string) => effectiveFor(id, [kept], NODES, [], NOW).map((i) => [i.origin, i.fromNodeId]);
+  assert.deepEqual(at('mkt'), [['own', 'sales']], 'it applies to «بازاریابی» itself and is kept in «فروش»');
+  assert.deepEqual(at('mkt_ig'), [['inherited', 'sales']]);
+  assert.deepEqual(at('sales'), [], 'keeping it there does not make it apply there');
+});
+
 test('a request for the second section takes the item, and says it is that section\'s', () => {
   const item = price({ alsoIn: ['mkt'] });
   const scope = scopeSeeds(NODES, ['mkt'], false);

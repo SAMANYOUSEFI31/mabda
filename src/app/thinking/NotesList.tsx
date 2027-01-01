@@ -12,12 +12,12 @@ import type { ReadyScope } from '../shared';
 
 const NotesView = lazyNamed(() => import('../../components/thinking/NotesView'), 'NotesView', { warm: true });
 
-export type NotesListProps = Pick<ReadyScope, 'data' | 'myNotes' | 'nodes' | 'workspaceContexts' | 'thinking' | 'pageFilter' | 'setPageFilter' | 'setActiveTab' | 'landing' | 'setLanding' | 'setFilesOpen' | 'openContext' | 'extractingNoteId' | 'handleUpdateNote' | 'askDeleteNote' | 'handleExtractNote' | 'handleSplitNote' | 'handleNoteToThought' | 'openVersions' | 'handleMoveNote' | 'thoughtActs'> & {
+export type NotesListProps = Pick<ReadyScope, 'data' | 'myNotes' | 'nodes' | 'workspaceContexts' | 'thinking' | 'pageFilter' | 'narrow' | 'setActiveTab' | 'landing' | 'setLanding' | 'setFilesOpen' | 'openContext' | 'extractingNoteId' | 'handleUpdateNote' | 'askDeleteNote' | 'handleExtractNote' | 'handleSplitNote' | 'handleNoteToThought' | 'openVersions' | 'handleMoveNote' | 'thoughtActs'> & {
   /** a section's page: its notes and no others */
   within?: SectionPlace;
 };
 
-export function NotesList({ within, data, myNotes, nodes, workspaceContexts, thinking, pageFilter, setPageFilter, setActiveTab, landing, setLanding, setFilesOpen, openContext, extractingNoteId, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote, handleNoteToThought, openVersions, handleMoveNote, thoughtActs }: NotesListProps) {
+export function NotesList({ within, data, myNotes, nodes, workspaceContexts, thinking, pageFilter, narrow, setActiveTab, landing, setLanding, setFilesOpen, openContext, extractingNoteId, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote, handleNoteToThought, openVersions, handleMoveNote, thoughtActs }: NotesListProps) {
   const at = within ?? pageFilter;
   return (
     <PageSuspense><NotesView
@@ -29,8 +29,8 @@ export function NotesList({ within, data, myNotes, nodes, workspaceContexts, thi
       thoughts={thinking}
       nodeId={at.nodeId}
       own={at.own}
-      onNodeChange={(nodeId) => setPageFilter({ nodeId })}
-      onOwnChange={(own) => setPageFilter({ ...pageFilter, own })}
+      onNodeChange={(nodeId) => narrow({ nodeId })}
+      onOwnChange={(own) => narrow({ own })}
       onWhole={within && (() => setActiveTab('notes'))}
       shown={landing?.noteId}
       onShown={() => setLanding(undefined)}

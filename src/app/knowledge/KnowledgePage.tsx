@@ -6,11 +6,11 @@
 /** Source of truth («منبع»): the structure, the table and the map of the knowledge. */
 
 import { labelOf } from '../../core/nodeTree';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { labelsOf } from '../../core/labels';
 import { inDocument } from '../../core/contextMarkdown';
 import { isActiveContext } from '../../core/contextStatus';
-import { filterOn, inSection, inTruthFilter } from '../../core/truthFilter';
+import { NO_TRUTH_FILTER, filterOn, inSection, inTruthFilter } from '../../core/truthFilter';
 import type { TruthFilter } from '../../core/truthFilter';
 import { TRUTH_FILTER_SLOT, TruthFilters, filterWords } from '../../components/knowledge/TruthFilters';
 import { BasisTree } from './BasisTree';
@@ -32,11 +32,11 @@ const DocWorkspace = lazyNamed(() => import('../../components/knowledge/DocWorks
 const NO_RELATIONS: import('../../types').ContextRelationship[] = [];
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Omit<BasisTreeProps, 'branch' | 'only' | 'showPast'> & Pick<ReadyScope, 'approvals' | 'arrange' | 'canvasReveal' | 'contextViewMode' | 'createSection' | 'currentWorkspace' | 'openMemory' | 'openThinkingSpace' | 'pageFilter' | 'renderCanvas' | 'reviewIdSet' | 'setArchiveOpen' | 'setContextViewMode' | 'setIsStarterOpen' | 'setPageFilter'>;
+export type KnowledgePageProps = Omit<BasisTreeProps, 'branch' | 'only' | 'showPast'> & Pick<ReadyScope, 'approvals' | 'arrange' | 'contextViewMode' | 'createSection' | 'currentWorkspace' | 'openMemory' | 'openThinkingSpace' | 'pageFilter' | 'renderCanvas' | 'reviewIdSet' | 'setArchiveOpen' | 'setContextViewMode' | 'setIsStarterOpen' | 'narrow'>;
 
 export function KnowledgePage(p: KnowledgePageProps) {
-  const { approvals, arrange, canvasReveal, contextViewMode, contradictions, createSection, currentWorkspace, data, nodes, openContext, openMemory, openReading, openThinkingSpace, pageFilter, renderCanvas, reviewIdSet, setArchiveOpen, setContextViewMode, setFilesOpen, setIsStarterOpen, setPageFilter, workspaceContexts } = p;
-  /** a filter of this page, not where she is: it ends when she leaves (§۱۷۶) */
+  const { approvals, arrange, contextViewMode, contradictions, createSection, currentWorkspace, data, nodes, openContext, openMemory, openReading, openThinkingSpace, pageFilter, renderCanvas, reviewIdSet, setArchiveOpen, setContextViewMode, setFilesOpen, setIsStarterOpen, narrow, workspaceContexts } = p;
+  /** a filter of this page, not where she is: a new visit starts without it, back brings it (§۱۹۳) */
   const sectionId = pageFilter.nodeId ?? null;
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
@@ -47,7 +47,7 @@ export function KnowledgePage(p: KnowledgePageProps) {
   const sectionEnter = useEnterOnChange(contextViewMode, sectionId ?? '') ? pageEnterClass : undefined;
   // «گذشته‌ها» is a view option (what to show, how much), used now and then: in «⋯» with its count, not a switch on a row of the
   // page's own (root-cause audit, the role table: «گزینهٔ نمایش» goes in the view's menu)
-  const [showPast, setShowPast] = useState(false);
+  const showPast = !!pageFilter.past;
   // which part of the tree the page shows: one filter in the title row, the same in all four views. A section's name in «ساختار» goes to
   // the section's own page instead: a name is a place, this control is a filter
   const scopeBtn = useRef<HTMLButtonElement>(null);
@@ -57,12 +57,12 @@ export function KnowledgePage(p: KnowledgePageProps) {
     <>
       <Button ref={scopeBtn} personal={!!sectionId} size="sm" variant={sectionId ? 'secondary' : 'ghost'} iconStart="FolderTree" iconEnd="ChevronDown" aria-haspopup="dialog" aria-expanded={scopeOpen} aria-label={`بخش: ${scopeLabel ?? 'همهٔ بخش‌ها'}`} onClick={() => setScopeOpen((o) => !o)}>{scopeLabel ?? 'همهٔ بخش‌ها'}</Button>
       <NodePicker open={scopeOpen} onClose={() => setScopeOpen(false)} anchor={scopeBtn} title="کدام بخش را ببینی؟" nodes={nodes} value={sectionId ?? ''}
-        extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} onPick={(v) => { setScopeOpen(false); setPageFilter(v ? { nodeId: v } : {}); }} />
+        extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} onPick={(v) => { setScopeOpen(false); narrow({ nodeId: v || undefined }); }} />
     </>
   );
   const pastCount = workspaceContexts.filter((o) => o.status === 'Superseded').length;
   const moreItems: MenuItem[] = [
-                  ...(contextViewMode === 'doc' && pastCount > 0 ? [{ label: showPast ? `پنهان کردن گذشته‌ها (${formatNumber(pastCount)})` : `نمایش گذشته‌ها (${formatNumber(pastCount)})`, icon: 'Replace' as const, onSelect: () => setShowPast((v) => !v) }, { divider: true }] : []),
+                  ...(contextViewMode === 'doc' && pastCount > 0 ? [{ label: showPast ? `پنهان کردن گذشته‌ها (${formatNumber(pastCount)})` : `نمایش گذشته‌ها (${formatNumber(pastCount)})`, icon: 'Replace' as const, onSelect: () => narrow({ past: !showPast }) }, { divider: true }] : []),
                   ...(managedEnabled ? [{ label: 'افزودن فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: sectionId ?? undefined, scoped: true }) }] : []),
                   // «یا حافظه» only while another tool's memory can really be read (the managed AI); otherwise the dialog is the document alone
                   ...(managedEnabled ? [{ label: 'حافظهٔ ابزار دیگر', icon: 'FolderInput' as const, onSelect: () => openMemory('memory') }] : []),
@@ -73,10 +73,9 @@ export function KnowledgePage(p: KnowledgePageProps) {
                   { label: 'بایگانی و حذف‌های اخیر', icon: 'Archive', onSelect: () => setArchiveOpen(true) },
                 ];
   // «فیلترها» (§۱۱۳): one choice of kind, state and label for the four views, beside «بخش», and it stays when the view changes
-  const [filter, setFilter] = useState<TruthFilter>({});
-  const clearFilter = () => setFilter({});
-  // «نشان دادن روی نما» of one item: what she came for is never hidden behind a filter
-  useEffect(() => { if (canvasReveal) setFilter({}); }, [canvasReveal]);
+  const filter: TruthFilter = pageFilter;
+  const setFilter = ({ type, state, label }: TruthFilter) => narrow({ type, state, label });
+  const clearFilter = () => narrow(NO_TRUTH_FILTER);
   /** «نشان بده چه در راه است» of the map is on */
   const [mapPending, setMapPending] = useState(false);
   const filtering = filterOn(filter) > 0;
@@ -141,7 +140,7 @@ export function KnowledgePage(p: KnowledgePageProps) {
                 onAddToNode={(nodeId) => openContext(null, nodeId)}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={sectionId}
-                onShowAll={() => { setPageFilter({}); clearFilter(); }}
+                onShowAll={() => { narrow({ nodeId: undefined, ...NO_TRUTH_FILTER }); }}
                 only={filtering ? { objects: left, words: words.join('، '), onClear: clearFilter } : undefined}
               /></PageSuspense>
             </div>
@@ -157,6 +156,8 @@ export function KnowledgePage(p: KnowledgePageProps) {
                 nodes={nodes}
                 onSelectObject={(obj) => openContext(obj)}
                 empty={basisEmpty}
+                search={pageFilter.search}
+                onSearch={(search) => narrow({ search })}
                 onClearFilters={filtering ? clearFilter : undefined}
                 relationships={data.relationships ?? NO_RELATIONS}
                 onArrange={arrange}

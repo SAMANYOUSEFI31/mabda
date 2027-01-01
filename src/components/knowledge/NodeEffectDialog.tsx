@@ -81,10 +81,10 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, asideId, nodes, ob
               <div key={i.object.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                   <button type="button" className="label text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpenObject(i.object)}>{i.object.title}</button>
-                  <span className="flex flex-wrap items-center gap-inline-xs"><OriginBadge value={i.origin} /><TypeBadge value={i.object.type} /><ReachBadge object={i.object} /><StatusBadge value={i.object.status} /></span>
+                  <span className="flex flex-wrap items-center gap-inline-xs">{/* «مال این بخش» only of what is registered here; the line under it names the other place */}{(i.origin !== 'own' || i.fromNodeId === nodeId) && <OriginBadge value={i.origin} />}<TypeBadge value={i.object.type} /><ReachBadge object={i.object} /><StatusBadge value={i.object.status} /></span>
                 </div>
                 <p className="body-sm text-text-subtle">
-                  {i.origin === 'own' ? 'ثبت‌شده در همین بخش.' : `از «${label(i.fromNodeId)}»${i.origin === 'global' ? ' (همه‌جا)' : ''}.`}
+                  {i.fromNodeId === nodeId ? 'ثبت‌شده در همین بخش.' : `از «${label(i.fromNodeId)}»${i.origin === 'global' ? ' (همه‌جا)' : ''}.`}
                   {i.origin === 'overridden' && i.overriddenBy ? ` کنار گذاشته شد با «${title(i.overriddenBy)}».` : ''}
                   {i.origin === 'expired' && i.object.validUntil ? ` تا ${formatJalaliDate(i.object.validUntil)} معتبر بود.` : ''}
                   {i.origin !== 'expired' && i.object.validUntil ? ` معتبر تا ${formatJalaliDate(i.object.validUntil)}.` : ''}

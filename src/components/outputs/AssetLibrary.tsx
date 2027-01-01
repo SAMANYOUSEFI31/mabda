@@ -16,6 +16,7 @@ import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
 import { ALL, filterCounts, inBranch, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
 import { byTextAge, textFits } from '../../core/outputText';
+import type { PageFilter } from '../../core/place';
 import { Button, Checkbox, EmptyState, PageEnd, Select, formatNumber } from '../../ui';
 
 interface AssetLibraryProps {
@@ -61,6 +62,11 @@ interface AssetLibraryProps {
   within?: { nodeId: string; own: boolean; onWhole: () => void };
   /** the global search points at one asset: show it among all and scroll to it */
   focus?: { id: string; n: number } | null;
+  /** it has been shown, so it is not asked for again */
+  onFocused: () => void;
+  /** what the list is narrowed to: the section, the label, only the «قدیمی». The page holds it */
+  filter: Pick<PageFilter, 'place' | 'label' | 'asks'>;
+  onFilter: (more: Pick<PageFilter, 'place' | 'label' | 'asks'>) => void;
 }
 
 /**
@@ -88,6 +94,9 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   asked = stale,
   changes,
   focus,
+  onFocused,
+  filter,
+  onFilter,
   onArchive,
   onDelete,
   onLinkBasis,
@@ -98,19 +107,21 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
 }) => {
   const { managedEnabled } = useAiStatus();
   // «بخش» and «برچسب» (decisions §۱۰۵): the outputs sort themselves, from the request each came from; here she only narrows the list
-  const [section, setSection] = useState(ALL);
-  const [label, setLabel] = useState(ALL);
-  const [behindOnly, setBehindOnly] = useState(false);
+  const { place: section = ALL, label = ALL, asks: behindOnly = false } = filter;
+  const setSection = (x: string) => onFilter({ place: x === ALL ? undefined : x });
+  const setLabel = (x: string) => onFilter({ label: x === ALL ? undefined : x });
+  const setBehindOnly = (asks: boolean) => onFilter({ asks });
+  const clearFilters = () => onFilter({ place: undefined, label: undefined, asks: undefined });
   // a list is for choosing, so each output is a closed row until she opens it; an only output is not a list, so it stands open (§۱۰۴).
   // What she opened or closed herself wins over both
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (!focus) return undefined;
-    setSection(ALL); setLabel(ALL); setBehindOnly(false); // the one she came for is never hidden behind a filter
+    clearFilters(); // the one she came for is never hidden behind a filter
     setOpened((o) => ({ ...o, [focus.id]: true }));
-    const t = setTimeout(() => { const el = document.getElementById(`asset-${focus.id}`); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); }, 80);
+    const t = setTimeout(() => { const el = document.getElementById(`asset-${focus.id}`); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); onFocused(); }, 80);
     return () => clearTimeout(t);
-  }, [focus]);
+  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mine = useMemo(() => byTextAge(deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt)), [deliverables, currentWorkspace.id]);
   const { nodeId: branch, own } = within ?? {};
@@ -128,7 +139,6 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   // the last one was answered or asked for again: the filter has nothing left to keep, and the whole list is back
   const narrowed = behindOnly && behind.length > 0;
   const live = narrowed ? behind : inPlace;
-  const clearFilters = () => { setSection(ALL); setLabel(ALL); setBehindOnly(false); };
   const chips = [
     ...(at !== ALL ? [{ id: 'section', label: filters.sections.find((x) => x.value === at)!.label.trim(), onRemove: () => setSection(ALL) }] : []),
     ...(tagged !== ALL ? [{ id: 'label', label: `برچسب: ${tagged}`, onRemove: () => setLabel(ALL) }] : []),

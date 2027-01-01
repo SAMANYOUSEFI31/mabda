@@ -257,7 +257,7 @@ export const SplitReviewDialog: React.FC<Props> = ({ wid, draft, nodes, objects,
                 <span><Select label={<span className="sr-only">نوع همه</span>} size="sm" disabled={busy} value={sameKind ? all[0].kind : ''} options={[...(sameKind ? [] : [{ value: '', label: 'چند نوع', disabled: true }]), ...KIND_OPTIONS]}
                   onChange={(e) => setAll('kind', (r) => ({ ...r, kind: e.target.value as ParsedKind, kindGuessed: false }))} /></span>
                 {placed.length > 0 && <NodePlaceChip prefix="در: " label="همه کجا بروند؟" nodes={nodes} value={samePlace ? placeOf(placed[0]) : ''} shown={samePlace ? undefined : 'چند جا'} onCreate={on.onCreateSection}
-                  extra={placed.every((r) => r.kind === 'asset') ? [{ value: '', label: 'کل فضا' }] : []}
+                  extra={placed.every((r) => r.kind === 'asset') ? [{ value: '', label: 'بی‌بخش' }] : []}
                   onChange={(v) => setAll('place', (r) => (r.choice?.action === 'new' ? { ...r, choice: { ...r.choice, nodeId: v, newLabel: undefined, parentId: undefined } } : r))} />}
               </span>
             ) : <span className="body-sm text-text-subtle">{formatNumber(live.length)} مورد</span>}

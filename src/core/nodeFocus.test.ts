@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { abbreviate, childSummaries, fromAbove, pathTo } from './nodeFocus.ts';
+import { abbreviate, childSummaries, fromElsewhere, pathTo } from './nodeFocus.ts';
 import type { ContextObject, TreeNode } from '../types';
 
 const nodes = [{ id: 'a', label: 'آفر' }, { id: 'b', label: 'قیمت', parentId: 'a' }, { id: 'c', label: 'تخفیف', parentId: 'b' }, { id: 'd', label: 'پلن‌ها', parentId: 'c' }, { id: 'z', label: 'برند' }] as unknown as TreeNode[];
@@ -24,9 +24,9 @@ test('خلاصهٔ زیربخش‌ها روی کل زیردرخت شمرده م�
   assert.deepEqual([s.node.id, s.knowledge, s.openThoughts, s.stale, s.subSections], ['b', 3, 2, 1, 2]);
 });
 
-test('از بالا: خط قرمز والد و «همه‌جا» با منشأ؛ همتا و پایین نمی‌آیند', () => {
+test('از جای دیگر: خط قرمز والد و «همه‌جا» با منشأ؛ همتا و پایین نمی‌آیند', () => {
   const objs = [ob('c1', 'a', { type: 'Constraint', reach: 'position', title: 'لحن' }), ob('g1', 'z', { type: 'Constraint', title: 'ممنوع' }), ob('own', 'd'), ob('below', 'd')];
-  const r = fromAbove(nodes, objs, [], 'c', '2026-01-01');
+  const r = fromElsewhere(nodes, objs, [], 'c', '2026-01-01');
   assert.ok(r.some((x) => x.item.object.id === 'c1' && x.fromLabel === 'آفر'));
   assert.ok(r.some((x) => x.item.object.id === 'g1' && x.fromLabel === 'برند'));
   assert.ok(!r.some((x) => x.item.object.id === 'own' || x.item.object.id === 'below'));

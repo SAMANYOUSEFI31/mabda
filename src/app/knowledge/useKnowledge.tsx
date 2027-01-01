@@ -20,13 +20,14 @@ import { track } from '../../services/usage';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchScope } from '../shell/useSearch';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
+import { NO_TRUTH_FILTER } from '../../core/truthFilter';
 import { impactMessage } from '../../core/impactEngine';
 import { effectStaySaid, movedKeepEffect } from '../../core/recordMove';
 
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope) {
-  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, nodes, openContext, openNote, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, openAnswer, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
+  const { activeTab, remember, attempt, together, contextViewMode, data, hereNode, narrow, nodes, openContext, openNote, openSection, openSession, openThinkingSpace, openThought, setAllChangesOpen, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, openAnswer, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -34,7 +35,7 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     const n = nowMs();
     // looking at the truth canvas: Ctrl/⌘K to an item SHOWS it there (the inspector has «باز کردن»); anywhere else it opens
     if (hit.kind === 'object' || hit.kind === 'file') remember({ kind: hit.kind, id: hit.id });
-    if (hit.kind === 'object' && activeTab === 'context' && contextViewMode === 'canvas') { setCanvasReveal({ id: hit.id, n }); return; }
+    if (hit.kind === 'object' && activeTab === 'context' && contextViewMode === 'canvas') { narrow(NO_TRUTH_FILTER); setCanvasReveal({ id: hit.id, n }); return; } // what she came for is never hidden behind a filter
     if (hit.kind === 'object') { const o = workspaceContexts.find((x) => x.id === hit.id); if (o) openContext(o); return; }
     if (hit.kind === 'node') { openSection(hit.id, hit.section); return; }
     if (hit.kind === 'note') {
