@@ -114,7 +114,7 @@ export const NotesView: React.FC<Props> = ({ notes, files, onOpenFiles, nodes, o
               </span>
             )} />}
           </section>}
-      <PageEnd figure="notes" whole={nodeId === undefined} />
+      <PageEnd figure="notes" whole={nodeId === undefined && !ahead} />
       {read && <NoteReader key={read.id} note={read} onClose={() => setReading(null)} acts={acts} nodes={nodes} thoughts={thoughts} objects={objects} onOpenObject={onOpenObject} />}
     </div>
   );

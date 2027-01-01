@@ -2484,6 +2484,15 @@ try {
       assert.ok(await page.evaluate(() => document.querySelector('.mb-page').offsetHeight >= 2 * document.documentElement.clientHeight), 'the narrowed list is not long enough to say anything');
       assert.equal(await end.count(), 0, 'a narrowed list ends as if it were all of it');
       await page.getByTestId('thinking-active-filters').getByRole('button').first().evaluate((e) => e.click()); await end.waitFor({ state: 'attached' });
+      // a section's own page holds a part of each place, with no filter to say so
+      await page.setViewportSize({ width, height }); await nav(page, 'خانه');
+      await page.getByTestId(width < 768 ? 'home-sections' : 'section-tree').getByRole('button', { name: 'محصول و خدمت', exact: true }).click(); await page.getByTestId('section-page').waitFor();
+      await page.setViewportSize({ width, height: 90 });
+      for (const view of ['یادداشت', 'فکر', 'مبنا', 'خروجی']) {
+        await radio(page, view);
+        assert.ok(await page.evaluate(() => document.querySelector('.mb-page').offsetHeight > document.documentElement.clientHeight), `${view}: the page of a section is not long enough to say anything`);
+        assert.equal(await end.count(), 0, `${view}: the page of a section ends as if it were all of the place`);
+      }
     } finally { await ctx.close(); }
   });
 

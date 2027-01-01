@@ -288,7 +288,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         </section>
       )}
       </div>
-      <PageEnd figure="thinking" whole={!chips.length && !narrowed} />
+      <PageEnd figure="thinking" whole={!p.onWhole && !chips.length && !narrowed} />
       {synthesis && (
         <Dialog
           open

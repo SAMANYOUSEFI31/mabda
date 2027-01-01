@@ -199,7 +199,7 @@ export function Figure({ name, place = 'empty', className }: { name: FigureName;
  * words all day: it is there only when its place begins below the first screen (measured here). The home has none: its drawing is about the
  * first line.
  */
-export function PageEnd({ figure, whole }: { figure: Exclude<FigureName, 'start'>; /** nothing is left out by a filter, a chosen section or another list in its place */ whole: boolean }) {
+export function PageEnd({ figure, whole }: { figure: Exclude<FigureName, 'start'>; /** nothing is left out by a filter, a chosen section, a section's own page or rows still on their way */ whole: boolean }) {
   const el = useRef<HTMLDivElement>(null);
   const [below, setBelow] = useState(false);
   useEffect(() => {
