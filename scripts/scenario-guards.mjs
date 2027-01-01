@@ -4382,6 +4382,20 @@ try {
       });
     });
 
+    await guard('record · §۱۹۰ · an item kept in one branch that applies in another is found in the section it applies in, named by where it is kept', async () => {
+      const at = (await api('POST', '/nodes', { label: 'انبار' })).node, to = (await api('POST', '/nodes', { label: 'پشتیبانی' })).node;
+      const kept = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', nodeId: at.id, title: 'ساعت تحویل کالا', content: 'تا پنج عصر', reach: 'position', effectNodeIds: [to.id] })).object;
+      for (const width of [1280, 390]) await inSpace(width, async (page) => {
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(to.label); await page.getByRole('group', { name: 'بخش‌ها' }).getByRole('option').first().click(); await page.getByTestId('section-page').waitFor();
+        const from = page.getByTestId('summary-elsewhere'); const row = from.locator('li').filter({ hasText: kept.title }); await row.getByText('ثبت‌شده در «انبار»').waitFor({ timeout: 5000 });
+        assert.equal(await page.getByTestId('summary-here').count(), 0, 'it stands among what is registered here');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+        await from.getByRole('button', { name: /^همهٔ/ }).click(); const why = page.getByRole('dialog'); await why.getByText('از «انبار».').waitFor(); assert.equal(await why.getByText('ثبت‌شده در همین بخش.').count(), 0, '«همه» calls it registered here');
+        await page.keyboard.press('Escape'); await why.waitFor({ state: 'detached' }); await row.getByRole('button').click(); await page.getByRole('dialog').getByText('محل نگهداری: «انبار»').waitFor();
+      });
+      const now = (await state()).objects.filter((o) => o.title === kept.title); assert.deepEqual(now.map((o) => [o.id, o.nodeId, o.effectNodeIds]), [[kept.id, at.id, [to.id]]], 'looking at it changed it, or made a second one');
+    });
+
     await guard('record · converting a plain note keeps the same id, and a thought with a session is refused', async () => {
       const note = (await api('POST', '/notes', { nodeId, content: 'کل این یادداشت یک فکر است', as: 'note' })).note;
       await inSpace(1280, async (page) => {
