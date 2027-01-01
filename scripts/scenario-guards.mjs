@@ -1098,6 +1098,7 @@ try {
       for (const v of ['بوم', 'فهرست']) assert.equal(await watch(v), 0, `«${v}»: frames with a placeholder or a blank page`);
     });
     await guard('[390] a page she comes back to from the bar opens where she left it; pressing the page she is on takes her to its top', async () => {
+      await nav(page, 'فکر'); // wherever the guard before this one ended
       // a place well inside the page, whatever its length (§۸۳ made «فکر» shorter: the decisions are on Home)
       const at = await page.evaluate(() => Math.min(900, Math.floor((document.documentElement.scrollHeight - innerHeight) * 0.7)));
       assert.ok(at > 200, `«فکر» in the sample is too short to scroll (${at})`);
