@@ -26,6 +26,7 @@ import { errText } from '../shared';
 import { refusedForGood, troubleOnTheWay } from '../../core/notStored';
 import type { TellHere } from '../../core/notStored';
 import type { WaitingGroup } from '../../core/homeActions';
+import { livingFilter } from '../../core/place';
 import type { Landing } from '../../core/place';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { LogView, type Asked } from '../../core/changeLogView';
@@ -291,12 +292,12 @@ export function useAppCore() {
 
   // UI state
   const [selectedSpecId, setSelectedSpecId] = useState<string>('main_positioning');
-  const { activeTab, sectionPlace, sessionPlace, setActiveTab, openSection, openSession, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading, openAtTop } = usePlace(currentWorkspaceId);
+  const { activeTab, sectionPlace, sessionPlace, setActiveTab, openSection, openSession, goPlace, pageFilter: asked, narrow, reading, openReading, closeReading, openAtTop } = usePlace(currentWorkspaceId);
   const { trail, remember } = useTrail(currentWorkspaceId);
   const [contextViewMode, setContextViewMode] = useState<'doc' | 'read' | 'table' | 'canvas'>(() => (docAnchor() ? 'read' : 'doc'));
   /** «فکر»: a list to review and decide, and a board to think on */
   const [thinkingView, setThinkingView] = useState<'list' | 'canvas'>('list');
-  /** what a link asked the page it opens for, once: the kinds of thought it counted, the closed ones, one note, one group of «منتظر تو».
+  /** what a link asked the page it opens for, once: one note, one group of «منتظر تو».
    *  A new object each time, so the same ask twice still applies; the page forgets it as soon as it has done it */
   const [landing, setLanding] = useState<Landing | undefined>(undefined);
   /** a new value makes the truth map show what is on its way (the thinking space asks «اگر همه را تأیید کنم؟») */
@@ -341,6 +342,7 @@ export function useAppCore() {
 
   const nodes = data?.nodes ?? [];
   const workspaceContexts = data?.objects ?? [];
+  const pageFilter = useMemo(() => livingFilter(asked, data?.nodes ?? []), [asked, data?.nodes]);
   useEffect(() => { const on = () => { if (docAnchor()) setContextViewMode('read'); }; window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
   // the section she is in is gone (deleted, or an address of another space): the one it was under, or «خانه»
   const above = useRef<string | undefined>(undefined);
@@ -373,8 +375,8 @@ export function useAppCore() {
   /** thoughts: a section's on its own page, else the whole space's */
   const openThinkingSpace = (nodeId?: string, kinds?: SpaceKind[], own = false, closed = false) => {
     if (kinds?.includes('waiting')) { openWaiting(nodeId, own); return; }
-    setLanding({ kinds: kinds ?? [], closed }); setThinkingView('list');
-    if (nodeId && known(nodeId)) openSection(nodeId, { view: 'thoughts', own }); else setActiveTab('thinking');
+    setThinkingView('list');
+    goPlace(nodeId && known(nodeId) ? { tab: 'section', section: { nodeId, view: 'thoughts', own } } : { tab: 'thinking' }, { filter: { kinds, closed, label: undefined } });
   };
   /** notes: one of them, among all; a section's, on its own page */
   const openNotes = (nodeId?: string, noteId?: string) => {
@@ -422,5 +424,5 @@ export function useAppCore() {
     if (!o || o.status === 'Archived') return leaveContext();
     setSelectedContextObject(o); setOpening((n) => n + 1);
   };
-  return { openAtTop, trail, remember, sessionPlace, sessionThought, openSession, appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, sectionPlace, setActiveTab, openSection, pageFilter, setPageFilter, hereNode, landing, setLanding, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, openAnswer, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, openThinkingSpace, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, contextStartEdit, togetherId, setTogetherId, openTogether };
+  return { openAtTop, trail, remember, sessionPlace, sessionThought, openSession, appToast, here, showNow, myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, ahead, wid, attempt, together, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, sectionPlace, setActiveTab, openSection, pageFilter, narrow, hereNode, landing, setLanding, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, openAnswer, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, openThinkingSpace, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, contextStartEdit, togetherId, setTogetherId, openTogether };
 }

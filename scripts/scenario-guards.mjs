@@ -1671,6 +1671,35 @@ try {
       } finally { await ctx.close(); }
     }
   });
+  await guard('§۱۹۳ · back brings a list as it was left, filter and all, from a session and from another page; a press on a destination starts whole', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page);
+        const on = (of) => page.getByTestId(`${of}-active-filters`); const words = async (of) => (await on(of).count() ? (await on(of).innerText()).replace(/\s+/g, ' ').trim() : '');
+        const title = (t) => page.waitForFunction((t) => (document.querySelector('main h1')?.textContent ?? '').trim().startsWith(t), t, { timeout: 5000 });
+        const close = async () => { if (width < 768) await page.getByRole('button', { name: /^نمایش/ }).click(); else await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
+        const toSection = async () => { await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('محصول و خدمت'); await page.getByRole('group', { name: 'بخش‌ها' }).getByRole('option').first().click(); await title('محصول و خدمت'); };
+        const kept = async (of, t, was) => { await page.goBack(); await title(t); await on(of).waitFor({ timeout: 5000 }).catch(() => assert.fail(`«${t}» came back whole at ${width}: «${was}» is gone`)); assert.equal(await words(of), was); };
+
+        await nav(page, 'فکر'); await page.getByTestId('thinking-filter-button').click();
+        await page.getByRole('group', { name: 'کدام نوع فکر؟' }).getByRole('checkbox').first().evaluate((e) => e.click()); await close(); await on('thinking').waitFor(); const kinds = await words('thinking');
+        await toSection(); await kept('thinking', 'فکر:', kinds);
+        await page.locator('main li[data-knowledge]').first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کار در نشست' }).click(); await page.getByTestId('session-page').waitFor();
+        await kept('thinking', 'فکر:', kinds);
+        // the same page opened again from the bar is another visit: whole, and the first one is still under it as it was left
+        await toSection(); await nav(page, 'فکر'); assert.equal(await words('thinking'), '', 'a press on «فکر» opened it narrowed');
+        await page.goBack(); await title('محصول و خدمت'); await kept('thinking', 'فکر:', kinds);
+
+        await nav(page, 'مبنا'); await page.getByTestId('truth-filter-button').click(); await page.getByLabel('کدام برچسب؟').selectOption({ index: 1 }); await close(); await on('truth').waitFor(); const label = await words('truth');
+        await toSection(); await kept('truth', 'مبنا:', label);
+        await radio(page, 'جدول'); await page.getByRole('region', { name: 'جدول مبنا' }).getByLabel('جستجو').fill('قیمت'); await settled(page);
+        await toSection(); await page.goBack(); await title('مبنا:'); assert.equal(await page.getByRole('region', { name: 'جدول مبنا' }).getByLabel('جستجو').inputValue(), 'قیمت', 'the words looked for in the table are gone');
+        await radio(page, 'ساختار');
+        for (const name of ['فکر', 'مبنا']) { await nav(page, name); assert.equal(await words(name === 'فکر' ? 'thinking' : 'truth'), ''); }
+      } finally { await ctx.close(); }
+    }
+  });
   await guard('§۱۸۳ · a page only looked at is not work left undone; an empty search has the main sections and the last places', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);

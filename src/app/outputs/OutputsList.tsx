@@ -31,12 +31,12 @@ import type { ReadyScope } from '../shared';
 /** separate chunk: loaded the first time it is needed (src/app/lazy.tsx) */
 const AssetLibrary = lazyNamed(() => import('../../components/outputs/AssetLibrary'), 'AssetLibrary', { warm: true });
 
-export type OutputsListProps = Pick<ReadyScope, 'openReading' | 'openVersions' | 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'persistDeliverable' | 'rerequestOutput' | 'handleOutputStillRight' | 'handleEditOutput' | 'setActiveTab' | 'setAiRequest' | 'setPendingRebuild' | 'setSelectedSpecId' | 'setThoughtDialog' | 'nodes' | 'stale' | 'openStale' | 'workspaceContexts'> & {
+export type OutputsListProps = Pick<ReadyScope, 'openReading' | 'openVersions' | 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'assetShown' | 'pageFilter' | 'narrow' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'persistDeliverable' | 'rerequestOutput' | 'handleOutputStillRight' | 'handleEditOutput' | 'setActiveTab' | 'setAiRequest' | 'setPendingRebuild' | 'setSelectedSpecId' | 'setThoughtDialog' | 'nodes' | 'stale' | 'openStale' | 'workspaceContexts'> & {
   /** a section's page: its outputs and no others */
   within?: SectionPlace;
 };
 
-export function OutputsList({ within, openReading, openVersions, currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, persistDeliverable, rerequestOutput, handleOutputStillRight, handleEditOutput, setActiveTab, setAiRequest, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, stale, openStale, workspaceContexts }: OutputsListProps) {
+export function OutputsList({ within, openReading, openVersions, currentWorkspace, data, deliverables, extractingAssetId, focusAsset, assetShown, pageFilter, narrow, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, persistDeliverable, rerequestOutput, handleOutputStillRight, handleEditOutput, setActiveTab, setAiRequest, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, stale, openStale, workspaceContexts }: OutputsListProps) {
   const toast = useToast();
   const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
   const [placing, setPlacing] = useState<GeneratedDeliverable | null>(null);
@@ -78,6 +78,9 @@ export function OutputsList({ within, openReading, openVersions, currentWorkspac
     <>
       <PageSuspense><AssetLibrary
         focus={focusAsset}
+        onFocused={assetShown}
+        filter={pageFilter}
+        onFilter={narrow}
         within={within && { nodeId: within.nodeId, own: within.own, onWhole: () => setActiveTab('assets') }}
         currentWorkspace={currentWorkspace}
         deliverables={deliverables}

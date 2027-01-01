@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { TreeNode } from '../types';
-import { SECTION_VIEWS, sectionHash, sectionOfHash, sectionTitle, sessionHash, sessionOfHash, stepTo } from './place';
+import { SECTION_VIEWS, livingFilter, narrowed, sectionHash, sectionOfHash, sectionTitle, sessionHash, sessionOfHash, stepTo } from './place';
 import type { Entry, Place } from './place';
 
 const nodes = [{ id: 'biz', label: 'کسب‌وکار' }, { id: 's', label: 'فروش', parentId: 'biz' }, { id: 's1', label: 'تهران', parentId: 's' }, { id: 'm', label: 'بازار', parentId: 'biz' }] as TreeNode[];
@@ -74,4 +74,18 @@ test('a session is a place of its own: back leads to where she opened it, and it
   assert.equal(browser().go(s('t1')).go({ tab: 'home' }).depth, 1);
   assert.equal(sessionOfHash(sessionHash('فکر &۱')), 'فکر &۱');
   for (const bad of ['', '#node=s', '#session=%E0%A4%A']) assert.equal(sessionOfHash(bad), null);
+});
+
+test('one value holds what a list is narrowed to: a choice adds to the others, and another section starts with its sub-sections', () => {
+  const f = narrowed({ kinds: ['idea'], label: 'بهار' }, { nodeId: 's' });
+  assert.deepEqual(f, { kinds: ['idea'], label: 'بهار', own: undefined, nodeId: 's' });
+  const own = narrowed(f, { own: true });
+  assert.equal(own.own, true);
+  assert.equal(narrowed(own, { label: undefined }).own, true, 'taking the label off leaves the section as it was');
+  assert.equal(narrowed(own, { nodeId: 'm' }).own, undefined);
+});
+
+test('a filter brought back after its section was removed leaves the list whole, with the other choices; «بی‌بخش» is no section to lose', () => {
+  assert.deepEqual(livingFilter({ nodeId: 'gone', own: true, label: 'بهار' }, nodes), { nodeId: undefined, own: undefined, label: 'بهار' });
+  for (const nodeId of ['s', '', undefined]) { const f = { nodeId, label: 'بهار' }; assert.equal(livingFilter(f, nodes), f); }
 });

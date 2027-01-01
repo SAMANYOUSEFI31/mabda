@@ -7,13 +7,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReadScope } from '../../core/readTogether';
-import { pageOf, samePlace, sectionHash, sectionOfHash, sessionHash, sessionOfHash, stepTo } from '../../core/place';
-import type { Entry, Place, SectionPlace } from '../../core/place';
+import { narrowed, pageOf, samePlace, sectionHash, sectionOfHash, sessionHash, sessionOfHash, stepTo } from '../../core/place';
+import type { Entry, PageFilter, Place, SectionPlace } from '../../core/place';
 import { pageHistory } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
-
-/** what a list is narrowed to by section, chosen by hand on the page that is on the screen */
-export interface PageFilter { nodeId?: string; own?: boolean }
 
 /** a document address (#o-<object> / #n-<section>, «پیوند این بخش») opens «مبنا › سند» at it: a pasted link, or one typed into the address bar */
 export const docAnchor = (): boolean => { try { return /^#[on]-/.test(window.location.hash) && !(window.history.state as Entry | null)?.tab; } catch { return false; } };
@@ -29,16 +26,23 @@ function placeOfHistory(): Place {
     return { tab: typeof st?.tab === 'string' && st.tab !== 'section' && st.tab !== 'session' ? st.tab : docAnchor() ? 'context' : 'home' };
   } catch { return { tab: 'home' }; }
 }
+/** a name for one visit, unlike those a reload left in the entries behind her */
+const newVisit = () => Math.random().toString(36).slice(2);
 const readingOfHistory = () => { try { return (window.history.state as { reading?: ReadScope } | null)?.reading ?? null; } catch { return null; } };
 
 export function usePlace(currentWorkspaceId: string) {
   const [place, setPlace] = useState<Place>(placeOfHistory);
   const [pageFilter, setPageFilter] = useState<PageFilter>({});
+  const filterNow = useRef(pageFilter);
+  useLayoutEffect(() => { filterNow.current = pageFilter; }, [pageFilter]);
+  const narrow = useCallback((more: PageFilter) => setPageFilter((f) => narrowed(f, more)), []);
   // the place we are going to, set at once: a second call for the same place in the same click must not start a second fade over the first
   const goingTo = useRef(place);
-  // where she was on each page of each space (taste-review.md «جای اسکرول»): a page she comes BACK to from the bars, a shortcut or the
-  // browser opens where she left it, like a tab bar on iOS and Android; anywhere else (a link, a new destination) opens at its top
-  const scrollMemo = useRef(new Map<string, number>());
+  // how she left each page of each space: by the page, for the line she was on (taste-review.md «جای اسکرول»: a page she comes BACK to from
+  // the bars, a shortcut or the browser opens where she left it, like a tab bar on iOS and Android; a link or a new destination opens at its
+  // top); and by the visit, for the browser's back, which also brings what the list was narrowed to (§۱۹۳)
+  const leftAt = useRef(new Map<string, { y: number; filter: PageFilter }>());
+  const visit = useRef('');
   const scrollTarget = useRef(0);
   const wid = useRef(currentWorkspaceId);
   wid.current = currentWorkspaceId;
@@ -59,35 +63,50 @@ export function usePlace(currentWorkspaceId: string) {
   const closeReading = () => pageHistory.write(pageHistory.back);
 
   /** the one door: every change of place goes through it, so it moves the same way wherever it starts (motion.md «رفتن بین صفحه‌ها») */
-  const goPlace = useCallback((to: Place, opts?: { restore?: boolean; fromHistory?: boolean; instead?: boolean }) => {
+  const goPlace = useCallback((to: Place, opts?: { restore?: boolean; fromHistory?: boolean; instead?: boolean; /** a link that counted some of them opens the page with only those */ filter?: PageFilter }) => {
     const from = goingTo.current;
     if (readingNow.current && !opts?.fromHistory) {
       readingNow.current = null; switchPage(() => setReading(null));
       if (samePlace(from, to)) pageHistory.write(() => pageHistory.replace({ ...pageHistory.state(), reading: undefined }, window.location.href));
     }
-    if (samePlace(from, to)) return;
+    const entered = (opts?.fromHistory && pageHistory.state<Entry>().visit) || undefined, otherVisit = !!entered && entered !== visit.current;
+    if (samePlace(from, to) && !otherVisit) { if (opts?.filter) narrow(opts.filter); return; }
+    const turning = otherVisit || pageOf(from) !== pageOf(to), here = (by: string) => `${wid.current}:${by}`;
+    if (turning) {
+      // the page on screen is the one last shown (a page still being built is not on screen yet)
+      const was = { y: window.scrollY, filter: filterNow.current };
+      leftAt.current.set(here(pageSeen.current), was);
+      if (pageSeen.current === pageOf(from)) leftAt.current.set(here(visit.current), was);
+      visit.current = entered ?? newVisit();
+    }
+    const now = visit.current;
     if (!opts?.fromHistory) pageHistory.write(() => {
       const url = to.section ? sectionHash(to.section) : to.session ? sessionHash(to.session) : undefined;
       const step = opts?.instead ? { how: 'replace' as const, entry: { tab: to.tab, section: to.section, session: to.session } } : stepTo(from, pageHistory.state<Entry>(), to);
       // the page itself has already turned, so a step back is a quiet one
-      if (step.how === 'back') pageHistory.backQuietly(); else pageHistory[step.how](step.entry, url);
+      if (step.how !== 'back') { pageHistory[step.how]({ ...step.entry, visit: now }, url); return; }
+      pageHistory.backQuietly();
+      // the entry she lands on keeps its place and is this visit from now on
+      pageHistory.write(() => pageHistory.replace({ ...pageHistory.state(), visit: now }, window.location.href));
     });
     goingTo.current = to;
-    const turning = pageOf(from) !== pageOf(to);
-    if (turning) {
-      // the page on screen is the one last shown (a page still being built is not on screen yet)
-      scrollMemo.current.set(`${wid.current}:${pageSeen.current}`, window.scrollY);
-      scrollTarget.current = opts?.restore ? scrollMemo.current.get(`${wid.current}:${pageOf(to)}`) ?? 0 : 0;
-    }
-    // a filter belongs to the page it was chosen on, and ends with it: nothing is carried to the next one
-    switchPage(() => { setPlace(to); if (turning) setPageFilter({}); });
-  }, []);
+    const back = entered ? leftAt.current.get(here(entered)) : undefined;
+    if (turning) scrollTarget.current = opts?.restore ? (back ?? leftAt.current.get(here(pageOf(to))))?.y ?? 0 : 0;
+    // a filter belongs to the visit it was chosen in: nothing is carried to the next page, and back finds it there
+    switchPage(() => { setPlace(to); if (turning) setPageFilter(back?.filter ?? opts?.filter ?? {}); });
+  }, [narrow]);
   const setActiveTab = useCallback((tab: string, opts?: { restore?: boolean }) => goPlace({ tab }, opts), [goPlace]);
   /** a section's own page. From elsewhere: its summary with its sub-sections, unless the link says which */
   const openSection = useCallback((nodeId: string, to: Partial<Omit<SectionPlace, 'nodeId'>> = {}) => goPlace({ tab: 'section', section: { nodeId, view: to.view ?? 'summary', own: !!to.own } }), [goPlace]);
 
   /** the work on one thought (§۱۸۰) */
   const openSession = useCallback((thoughtId: string) => goPlace({ tab: 'session', session: thoughtId }), [goPlace]);
+
+  // the entry she came in on is a visit like the others; after a reload it is the one it was
+  useEffect(() => pageHistory.write(() => {
+    visit.current ||= pageHistory.state<Entry>().visit ?? newVisit();
+    pageHistory.replace({ ...pageHistory.state(), visit: visit.current }, window.location.href);
+  }), []);
 
   useEffect(() => {
     const on = () => {
@@ -125,5 +144,5 @@ export function usePlace(currentWorkspaceId: string) {
     go();
   }, [page]);
 
-  return { activeTab: place.tab, sectionPlace: place.section, sessionPlace: place.session, setActiveTab, openSection, openSession, goPlace, pageFilter, setPageFilter, reading, openReading, closeReading, openAtTop };
+  return { activeTab: place.tab, sectionPlace: place.section, sessionPlace: place.session, setActiveTab, openSection, openSession, goPlace, pageFilter, narrow, reading, openReading, closeReading, openAtTop };
 }
