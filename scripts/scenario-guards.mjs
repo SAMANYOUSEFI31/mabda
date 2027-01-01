@@ -2634,7 +2634,7 @@ try {
       }, [path, method, body]);
       // the space on screen, as the page itself asked for it
       const wid = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => /\/workspaces\/([^/]+)\/state/.exec(e.name)?.[1]).filter(Boolean).pop());
-      const make = async (title, content) => (await api(`/workspaces/${wid}/objects`, 'POST', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId: '' })).object;
+      const make = async (title, content) => (await api(`/workspaces/${wid}/objects`, 'POST', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content })).object;
       const was = (what) => `${what} ۸۰۰ هزار تومان است`, now = (what) => `${what} ۹۰۰ هزار تومان است`;
       await make(was('نرخ مشاوره'), `${was('نرخ مشاوره')}.`);
       await make('نام خودم', `${was('نرخ تمدید')}.`);
@@ -2690,7 +2690,7 @@ try {
         const r = await fetch(`/api/workspaces/${p}`, { method: m, headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: b ? JSON.stringify(b) : undefined });
         return r.json();
       }, [`${wid}${path}`, method, body]);
-      const make = async (words, type = 'Fact', status = 'Confirmed') => (await api('/objects', 'POST', { type, status, provenance: 'User Input', title: words, content: `${words}.`, nodeId: '' })).object;
+      const make = async (words, type = 'Fact', status = 'Confirmed') => (await api('/objects', 'POST', { type, status, provenance: 'User Input', title: words, content: `${words}.` })).object;
       const now = async (id) => { const o = (await api('/state', 'GET')).objects.find((x) => x.id === id); return [o.title, o.content, o.draft?.title, o.draft?.content]; };
       const both = (w) => [w, `${w}.`];
       const nothing = [undefined, undefined];
@@ -4710,10 +4710,11 @@ try {
           await nav(page, 'مبنا'); await main.getByText('راز فضای همزاد').first().waitFor();
           await page.route(`**/${wid}/state`, async (r) => { const response = await r.fetch(); await wait(1500); await r.fulfill({ response }); }, { times: 1 });
           await go(page, NAME); await page.getByRole('button', { name: `فضا: ${NAME}` }).first().waitFor(); await settled(page);
-          const meanwhile = { title: await main.locator('h1').innerText(), twin: await main.getByText('راز فضای همزاد').count() };
+          const named = () => main.locator('h1').evaluate((e) => e.getAttribute('aria-label') ?? e.textContent); // on a phone the bar above shows the space, the heading still says it
+          const meanwhile = { title: await named(), twin: await main.getByText('راز فضای همزاد').count() };
           assert.ok(!(meanwhile.title.includes(NAME) && meanwhile.twin), `${width}: what is in «${B.name}» stands under «${meanwhile.title}» while the other space is read`);
           await go(page, B.name); await wait(1800);
-          await main.getByText('راز فضای همزاد').first().waitFor(); assert.match(await main.locator('h1').innerText(), new RegExp(B.name)); assert.equal(await main.getByText('راز فضای روزمره').count(), 0, 'the data of the other space is shown under this name');
+          await main.getByText('راز فضای همزاد').first().waitFor(); assert.match(await named(), new RegExp(B.name)); assert.equal(await main.getByText('راز فضای روزمره').count(), 0, 'the data of the other space is shown under this name');
           // the address of a section of the other space is not opened here under the same name
           await page.evaluate((h) => { location.hash = h; }, `#node=${here.id}`); await page.locator('.mb-toast').getByText('این بخش دیگر در این فضا نیست.').waitFor();
         });
@@ -4736,6 +4737,36 @@ try {
           await row.waitFor({ state: 'detached' });
         });
       }
+    });
+
+    await guard('record · «درست بود» on an assumption with no section, and «به مبنا» in a space with no section at all: each asks where, and stores nothing before', async () => {
+      const words = 'مشتری‌ها شنبه‌ها خرید می‌کنند', to = (await api('POST', '/nodes', { label: 'مقصد فرض' })).node;
+      await api('POST', '/notes', { nodeId: '', content: `[فرض] ${words}` });
+      await inSpace(390, async (page) => {
+        await nav(page, 'فکر'); const row = page.locator('main [data-knowledge]').filter({ hasText: words }).first();
+        await row.getByRole('button', { name: 'بازبینی', exact: true }).click(); await page.getByRole('menuitem', { name: 'درست بود…' }).click();
+        const box = page.getByRole('dialog'), save = box.getByRole('button', { name: 'ثبت: درست بود' }); await save.click();
+        await box.getByRole('alert').getByText('بخشش را انتخاب کن.').waitFor(); assert.equal((await state()).objects.some((o) => o.content === words), false, 'it was stored with no section said');
+        await page.locator('#assumption-place button').click(); await pickSection(page, to.label); await save.click(); await box.waitFor({ state: 'detached' });
+        await becomes('the assumption did not land where she said', (st) => st.objects.some((o) => o.content === words && o.nodeId === to.id && o.status === 'Confirmed'));
+      });
+      // a space that has no section yet: the same form lets her make one, in place
+      const B = { id: 'ws_daily_bare', name: 'فضای بی‌بخش‌ها' };
+      const r = await fetch(`${BASE}/api/workspaces/${B.id}`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: JSON.stringify({ id: B.id, name: B.name, slug: B.id, description: '', purpose: 'work', startTemplate: 'blank', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() }) }); assert.ok(r.ok);
+      await fetch(`${BASE}/api/workspaces/${B.id}/notes`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: JSON.stringify({ nodeId: '', content: '[فکر] روزهای جمعه تعطیلیم' }) });
+      const there = async () => (await fetch(`${BASE}/api/workspaces/${B.id}/state`, { headers: { 'x-mabda-kinds': '2' } })).json();
+      try {
+        await inSpace(390, async (page) => {
+          await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(B.name) }).first().click(); await page.getByText(`خانه: ${B.name}`).waitFor();
+          await nav(page, 'فکر'); const row = page.locator('main [data-knowledge]').filter({ hasText: 'روزهای جمعه تعطیلیم' }).first();
+          await row.getByRole('button', { name: 'به مبنا', exact: true }).click(); await page.getByRole('menuitem', { name: 'واقعیت…' }).click();
+          const form = page.getByRole('dialog'), save = page.locator('.mb-dialog__foot .mb-btn--primary').last(); await form.waitFor(); await save.click();
+          await form.getByRole('alert').getByText('اول یک بخش برایش بساز.').waitFor(); assert.equal((await there()).objects.length, 0, 'it was stored in no section');
+          await page.locator('#context-place button').click(); await page.getByRole('button', { name: /بخش تازه/ }).first().click(); await page.getByLabel('نام بخش تازه').fill('ساعت کار'); await page.getByRole('button', { name: 'ساخت و انتخاب' }).click();
+          await page.getByLabel('نام بخش تازه').waitFor({ state: 'detached' }); await save.click(); await form.waitFor({ state: 'detached' });
+          const st = await there(); assert.deepEqual(st.objects.map((o) => [o.content, o.nodeId]), [['روزهای جمعه تعطیلیم', st.nodes.find((n) => n.label === 'ساعت کار').id]]);
+        });
+      } finally { await fetch(`${BASE}/api/workspaces/${B.id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: B.name }) }); }
     });
 
     await guard('§۱۹۵ · a section removed: the window says beforehand where the effect goes, that is what happens, and «واگرد» brings it back', async () => {

@@ -406,7 +406,7 @@ export const objectsMethods = {
     const t = text.trim();
     if (!t) throw new RepoError('invalid', 'نتیجه را بنویس.');
     return this.db.transaction(() => {
-      const o = this.createObject(s, { type: 'Observation', provenance: 'User Input', title: guessTitle(t), content: t, nodeId: d.nodeId }, meta);
+      const o = this.createObject(s, { type: 'Observation', provenance: 'User Input', title: guessTitle(t), content: t, nodeId: d.nodeId || this.placeNode(s, undefined) }, meta);
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, o.id, d.id, 'derived_from', now());
       return o;
     })();

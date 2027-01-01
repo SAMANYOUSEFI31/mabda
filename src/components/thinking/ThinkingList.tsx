@@ -110,7 +110,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
               {!done && onOptions && it.kind === 'open_decision' && (it.id || it.noteId) && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{acts.optionCount(it) ? `گزینه‌ها (${formatNumber(acts.optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {/* work she has begun is in sight; beginning it is in «⋯» (§۱۸۰) */}
               {!done && it.id && it.session && <Button size="sm" variant="secondary" iconStart={ACTS.session.icon} onClick={() => acts.onSession(it.id!)}>{ACTS.session.label}</Button>}
-              {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
+              {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} nodes={acts.nodes} onCreateSection={acts.onCreateSection} handlers={assumption} inline={inlineReview} />}
               {/* an assumption reaches «مبنا» only by its review («درست بود», §۵۸): it has no promotion types */}
               {/* a question or an open decision goes by its answer: the button opens the form, where the kind is chosen too (§۱۷۲) */}
               {!done && needsAnswer(it.kind) && it.id && <Button size="sm" variant="secondary" iconStart={ACTS.toBasis.icon} aria-haspopup="dialog" onClick={() => void run(it, promotionTypesForThought(it.kind)[0])}>{ACTS.toBasis.label}</Button>}

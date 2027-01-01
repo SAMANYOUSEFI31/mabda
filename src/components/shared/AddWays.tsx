@@ -67,6 +67,15 @@ export const AddPlace: React.FC<{ nodes: TreeNode[]; value: string; onChange: (i
   <NodePlaceChip prefix="در: " nodes={nodes} value={value} onChange={onChange} onCreate={onCreate} marks={marks} extra={none ? [{ value: '', label: none }] : undefined} />
 );
 
+/** the place where it has to be said (what is confirmed is never «بی‌بخش», §۱۹۰): a press without one says so here, and `askPlace` takes her to it */
+export const AskedPlace: React.FC<React.ComponentProps<typeof AddPlace> & { id: string; missing: boolean }> = ({ id, missing, ...place }) => (
+  <span id={id} className="flex flex-wrap items-center gap-inline-xs">
+    <AddPlace {...place} />
+    {missing && <span role="alert" className="body-sm text-text-danger">{place.nodes.length ? 'بخشش را انتخاب کن.' : 'اول یک بخش برایش بساز.'}</span>}
+  </span>
+);
+export const askPlace = (id: string) => document.getElementById(id)?.querySelector('button')?.focus();
+
 /** she goes on with words kept from before: said, with the way to a new one that leaves these where they are */
 export const Resumed: React.FC<{ on: boolean; onLeave: () => void }> = ({ on, onLeave }) => (on ? (
   <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="resumed">

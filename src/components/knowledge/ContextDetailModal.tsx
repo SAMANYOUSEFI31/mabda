@@ -54,7 +54,7 @@ import { EarlierThought } from '../shared/ThoughtPath';
 import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistoryView';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
-import { AddPlace, isAnswer, packOf, Resumed, useAddWays } from '../shared/AddWays';
+import { isAnswer, packOf, Resumed, useAddWays, AskedPlace, askPlace } from '../shared/AddWays';
 import type { AddDraft } from '../../core/addDraft';
 import { reasonAllowed, versionHistory, earlierLives } from '../../core/versionHistory';
 import type { ContextChange, Measurement, Note } from '../../types';
@@ -457,7 +457,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     const finalTitle = title.trim() || guessTitle(body);
     if (!body.trim()) { setContentError('اول متن را بنویس.'); logUi('validation_error', { form: 'truth', field: 'content' }); document.getElementById('context-content')?.focus(); return; }
     if (kindOpen) { setKindError(true); logUi('validation_error', { form: 'truth', field: 'kind' }); document.querySelector<HTMLElement>('#context-kind [role=radio]')?.focus(); return; }
-    if (!nodeId && status !== 'Proposed') { setPlaceError(true); logUi('validation_error', { form: 'truth', field: 'place' }); document.querySelector<HTMLElement>('#context-place button')?.focus(); return; }
+    if (!isEditing && !nodeId && status !== 'Proposed') { setPlaceError(true); logUi('validation_error', { form: 'truth', field: 'place' }); askPlace('context-place'); return; }
     if (type === 'Decision' && !recordDraftOk(record)) { logUi('validation_error', { form: 'truth', field: 'expectation' }); setRecordOpen(true); return; }
     if (canMonitor && !monitorDraftOk(monitor)) { logUi('validation_error', { form: 'truth', field: 'monitor' }); setMoreOpen(true); return; }
 
@@ -577,10 +577,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {!isEditing && (
               // where it goes and «باز بماند» sit by the button they change, in the same place in every kind of «افزودن» (§۱۸۹)
               <div className="mb-dialog__foot-row flex flex-wrap items-center justify-between gap-inline-sm">
-                <span id="context-place" className="flex flex-wrap items-center gap-inline-xs">
-                  <AddPlace nodes={nodes} value={nodeId} none={captured ? 'بی‌بخش' : undefined} onChange={(v) => { setNodeId(v); setPlaceError(false); change({ nodeId: v, nodePicked: true }); }} onCreate={onCreateSection} />
-                  {placeError && <span role="alert" className="body-sm text-text-danger">بخشش را انتخاب کن.</span>}
-                </span>
+                <AskedPlace id="context-place" missing={placeError} nodes={nodes} value={nodeId} none={captured ? 'بی‌بخش' : undefined} onChange={(v) => { setNodeId(v); setPlaceError(false); change({ nodeId: v, nodePicked: true }); }} onCreate={onCreateSection} />
                 {draft && onAgain && <span className="flex flex-wrap items-center gap-inline-sm"><span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} /></span>}
               </div>
             )}

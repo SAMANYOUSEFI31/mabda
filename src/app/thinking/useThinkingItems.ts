@@ -19,6 +19,7 @@ import { needsAnswer } from '../../core/answering';
 import { answerToThought, asksFirst, observationOfThought } from '../../core/noteDraft';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
+import type { VerdictSaid } from '../../components/thinking/AssumptionActions';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { KnowledgeScope } from '../knowledge/useKnowledge';
 
@@ -165,9 +166,9 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
       : input.working === false ? 'دوباره یک فرض ساده است و در درخواست‌ها نمی‌رود.' : input.reviewBy ? 'تاریخ بازبینی ثبت شد.' : 'تاریخ بازبینی برداشته شد.' });
     return true;
   };
-  const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string, here?: TellHere): Promise<boolean> => {
+  const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', said: VerdictSaid = {}, here?: TellHere): Promise<boolean> => {
     const prevReviewBy = (data?.thoughts ?? []).find((t) => t.id === thoughtId)?.reviewBy ?? null;
-    const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(note?.trim() ? { note: note.trim() } : {}) }), undefined, here);
+    const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(said.note?.trim() ? { note: said.note.trim() } : {}), ...(said.nodeId ? { nodeId: said.nodeId } : {}) }), undefined, here);
     if (!r) return false;
     if (verdict === 'later') {
       toast.show({
