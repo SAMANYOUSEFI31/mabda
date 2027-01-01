@@ -47,7 +47,7 @@ export const ThoughtReader: React.FC<{
             {it.id && <Menu label="کارهای بیشتر برای فکر" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای بیشتر برای فکر" size="sm" />} items={menu(it)} />}
           </div>
         </div>}>
-        <div data-testid="thought-reader" className="flex flex-col gap-stack-md">
+        <div data-testid="thought-reader" data-thought-id={it.id} className="flex flex-col gap-stack-md">
           <TextBody text={stripAbout(it.text) || it.text || thoughtTitle(it)} />
         </div>
       </Dialog>

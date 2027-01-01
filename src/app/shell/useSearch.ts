@@ -83,8 +83,7 @@ export function useSearch(p: AppCoreScope) {
   const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string; from?: string; returned?: boolean; ofChanges?: boolean } | null>(null);
   /** «تغییرهای مبنا», the list Home's «آخرین تغییرهای مبنا» begins */
   const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
-  const [readingThought, setReadingThought] = useState<string | null>(null);
-  const [thoughtStartEdit, setThoughtStartEdit] = useState(false);
+  const [readingThought, setReadingThought] = useState<{ id: string; mode: 'read' | 'edit' | 'closed' } | null>(null);
   const [readingNote, setReadingNote] = useState<string | null>(null);
   /** one note, as itself, over the page she is on: search does not take her to the notes list */
   const openNote = (id: string) => {
@@ -92,12 +91,12 @@ export function useSearch(p: AppCoreScope) {
     setReadingNote(id);
   };
   /** one thought, as itself: the same record from Home, search, the list or a section */
-  const openThought = (id: string, opts?: { edit?: boolean }) => {
+  const openThought = (id: string, opts?: { edit?: boolean; readClosed?: boolean }) => {
     const paired = myNotes.find((n) => n.id === id);
     if (paired) { openNotes(paired.nodeId, id); return; }
     remember({ kind: 'thought', id });
-    setThoughtStartEdit(!!opts?.edit);
-    setReadingThought(id);
+    const closed = opts?.readClosed && data?.thoughts?.some((t) => t.id === id && t.status === 'resolved');
+    setReadingThought({ id, mode: closed ? 'closed' : opts?.edit ? 'edit' : 'read' });
   };
   /** the row an item came from: a note among the notes, a thought (also one that was a note) as itself */
   const openNoteRow = (noteId: string, nodeId: string) => {
@@ -105,5 +104,5 @@ export function useSearch(p: AppCoreScope) {
     if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId, noteId); return; }
     openThought(t.id);
   };
-  return { allChangesOpen, setAllChangesOpen, openNote, openNoteRow, openThought, readingNote, setReadingNote, readingThought, setReadingThought, thoughtStartEdit, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
+  return { allChangesOpen, setAllChangesOpen, openNote, openNoteRow, openThought, readingNote, setReadingNote, readingThought, setReadingThought, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
 }

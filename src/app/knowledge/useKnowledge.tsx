@@ -45,7 +45,7 @@ export function useKnowledge(p: AppCoreScope & SearchScope & UsageCountersScope)
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }
     if (hit.session) { openSession(hit.id); return; }
-    if (hit.kind === 'thought') { openThought(hit.id); return; }
+    if (hit.kind === 'thought') { openThought(hit.id, { readClosed: true }); return; }
     if (hit.kind === 'file') { const nodeId = (data?.files ?? []).find((x) => x.id === hit.id)?.nodeId; if (nodeId) openSection(nodeId, { view: 'notes', own: true }); else setFilesOpen(true); return; }
     switch (hit.id) {
       case 'record': openContext(null, hereNode); break;
