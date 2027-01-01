@@ -71,7 +71,7 @@ export const AddPlace: React.FC<{ nodes: TreeNode[]; value: string; onChange: (i
 export const AskedPlace: React.FC<React.ComponentProps<typeof AddPlace> & { id: string; missing: boolean }> = ({ id, missing, ...place }) => (
   <span id={id} className="flex flex-wrap items-center gap-inline-xs">
     <AddPlace {...place} />
-    {missing && <span role="alert" className="body-sm text-text-danger">{place.nodes.length ? 'بخشش را انتخاب کن.' : 'اول یک بخش برایش بساز.'}</span>}
+    {missing && <span role="alert" className="body-sm text-text-danger">بخشش را انتخاب کن.</span>}
   </span>
 );
 export const askPlace = (id: string) => document.getElementById(id)?.querySelector('button')?.focus();
