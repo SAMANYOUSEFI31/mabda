@@ -16,9 +16,10 @@ import { formatJalaliDate, formatNumber } from '../../ui';
 import { labelOf } from '../../core/nodeTree';
 import { livingRelations } from '../../core/openDecisions';
 import { needsAnswer } from '../../core/answering';
-import { answerToThought, observationOfThought } from '../../core/noteDraft';
+import { answerToThought, asksFirst, observationOfThought } from '../../core/noteDraft';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
+import type { VerdictSaid } from '../../components/thinking/AssumptionActions';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { KnowledgeScope } from '../knowledge/useKnowledge';
 
@@ -30,9 +31,8 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   const thinking = useMemo(() => (data?.thoughts ?? []).map(thoughtItem).filter((t): t is NoteThinkingItem => !!t), [data?.thoughts]);
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type'], here?: TellHere) => {
     if (!item.id) return;
-    // an observation claims a day, and the thought may be about another one («دیروز دیدم…»): its form opens, filled in (§۹۸)
     const thought = (data?.thoughts ?? []).find((t) => t.id === item.id);
-    if (thought && type === 'Observation' && !needsAnswer(thought.kind)) { openContext(observationOfThought(thought), thought.nodeId); return; }
+    if (thought && !needsAnswer(thought.kind) && asksFirst(type, thought)) { openContext({ ...observationOfThought(thought), type }, thought.nodeId); return; }
     // a question goes there by its answer, so the form opens on it, from every screen (§۱۷۲)
     if (thought && needsAnswer(thought.kind)) { openContext(answerToThought(thought), thought.nodeId); return; }
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type), undefined, here);
@@ -166,9 +166,9 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
       : input.working === false ? 'دوباره یک فرض ساده است و در درخواست‌ها نمی‌رود.' : input.reviewBy ? 'تاریخ بازبینی ثبت شد.' : 'تاریخ بازبینی برداشته شد.' });
     return true;
   };
-  const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string, here?: TellHere): Promise<boolean> => {
+  const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', said: VerdictSaid = {}, here?: TellHere): Promise<boolean> => {
     const prevReviewBy = (data?.thoughts ?? []).find((t) => t.id === thoughtId)?.reviewBy ?? null;
-    const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(note?.trim() ? { note: note.trim() } : {}) }), undefined, here);
+    const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(said.note?.trim() ? { note: said.note.trim() } : {}), ...(said.nodeId ? { nodeId: said.nodeId } : {}) }), undefined, here);
     if (!r) return false;
     if (verdict === 'later') {
       toast.show({

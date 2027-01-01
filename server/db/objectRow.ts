@@ -8,7 +8,7 @@ import { storedStatus, readStatus, isPastStatus } from '../../src/core/contextSt
 import type { ContextObject, ContextState } from '../../src/types/index.ts';
 import type { Repo, Scope } from './repo.ts';
 import { RepoError } from './repo/shared.ts';
-import { placesOf, proposalHasScope } from '../../src/core/effectiveContext.ts';
+import { effectPlacesOf, placesOf, proposalHasScope } from '../../src/core/effectiveContext.ts';
 import { restoreTarget } from './restoreTarget.ts';
 
 /** what the change log says; `quiet` = it says nothing, and why */
@@ -34,9 +34,15 @@ export function changeObject(repo: Repo, s: Scope, id: string, asked: ObjectSet,
     const was = asked.status !== undefined || asked.version !== undefined || placement ? repo.getObjectAny(s, id) : undefined;
     // an item kept as history stays with the section it was in, also when that section is gone; on every way back it needs one that
     // stands («برگردان» shows the same place beforehand: restoreTarget)
-    const home = was && was.nodeId && isPastStatus(was.status) && asked.status !== undefined && !isPastStatus(asked.status) ? restoreTarget(repo, s, asked.nodeId ?? was.nodeId) : undefined;
+    const back = was && isPastStatus(was.status) && asked.status !== undefined && !isPastStatus(asked.status) ? was : undefined;
+    const home = back?.nodeId ? restoreTarget(repo, s, asked.nodeId ?? back.nodeId) : undefined;
     const moved = was && home !== undefined && home !== (asked.nodeId ?? was.nodeId);
     const set: ObjectSet = moved ? { ...asked, nodeId: home } : { ...asked };
+    // its effect comes back the same way (§۱۹۵): what pointed at its own gone section goes with it, the rest to the nearest one that stands
+    const effectWas = back && (asked.effectNodeIds ?? effectPlacesOf(back));
+    const effectIs = effectWas && [...new Set(effectWas.map((p) => { const at = restoreTarget(repo, s, p); return at !== p && p === back.nodeId ? home ?? at : at; }))];
+    const reanchored = !!effectIs && JSON.stringify(effectIs) !== JSON.stringify(effectWas);
+    if (reanchored) set.effectNodeIds = effectIs;
     if (was && was.effectNodeIds === undefined && set.effectNodeIds === undefined && (
       (set.nodeId !== undefined && set.nodeId !== was.nodeId) ||
       ('alsoIn' in set && JSON.stringify(set.alsoIn ?? []) !== JSON.stringify(was.alsoIn ?? []))
@@ -57,7 +63,11 @@ export function changeObject(repo: Repo, s: Scope, id: string, asked: ObjectSet,
     if (was && is && is.version !== was.version) repo.snapshot(s, is, is.updatedAt);
     if ('quiet' in said) return;
     for (const c of [said].flat()) {
-      repo.recordChange(s, { objectId: id, ...c, ...(moved && c.after?.status !== undefined ? { before: { ...c.before, nodeId: was.nodeId }, after: { ...c.after, nodeId: home } } : {}) });
+      const returned = c.after?.status !== undefined;
+      repo.recordChange(s, { objectId: id, ...c, ...(returned && (moved || reanchored) ? {
+        before: { ...c.before, ...(moved ? { nodeId: was.nodeId } : {}), ...(reanchored ? { effectNodeIds: effectWas } : {}) },
+        after: { ...c.after, ...(moved ? { nodeId: home } : {}), ...(reanchored ? { effectNodeIds: effectIs } : {}) },
+      } : {}) });
       if (was && is && c.after?.status !== undefined) repo.noteExceptionsTurn(s, id, was.version, was.status, is.status);
     }
   });

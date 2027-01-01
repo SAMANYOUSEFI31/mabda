@@ -801,17 +801,27 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
   const t = await boot(() => decide);
   try {
     await t.call('POST', '/bootstrap', {});
-    const made = await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: 'شاید قیمت را کم کنیم\nیک فکر خام', x: 40, y: 80 });
+    const made = await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { nodeId: 'offer', content: 'شاید قیمت را کم کنیم\nیک فکر خام', x: 40, y: 80 });
     const id = made.json.note.id;
     assert.deepEqual(made.json.canvas.free.find((i: any) => i.itemRef === `note:${id}`), { itemRef: `note:${id}`, x: 40, y: 80 });
     const before = (await t.call('GET', '/workspaces/ws_studio/state')).json.objects.length;
     await t.call('PUT', `/workspaces/ws_studio/canvas/free/items/${id}`, { x: 300, y: 10 });
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.canvas.free[0].x, 300);
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.objects.length, before, 'a note is not Context');
+    // §۱۹۰: «بی‌بخش» is no section to fill in for her. Nothing is made, and the note and the thought are as they were
+    for (const content of ['کاغذ بی‌بخش', '[فکر] فکر بی‌بخش']) {
+      const loose = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content })).json.note.id;
+      const held = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === loose);
+      const r = await t.call('POST', held ? `/workspaces/ws_studio/thoughts/${held.id}/promote` : `/workspaces/ws_studio/canvas/free/notes/${loose}/to-knowledge`, { type: 'Constraint' });
+      assert.deepEqual([r.status, r.json.error.message], [400, 'بخش نگهداری را انتخاب کن.']);
+      const now = (await t.call('GET', '/workspaces/ws_studio/state')).json;
+      assert.equal(now.objects.length, before); if (held) assert.equal(now.thoughts.find((x: any) => x.id === held.id).status, 'open');
+      await t.call('DELETE', `/workspaces/ws_studio/notes/${loose}?thoughts=remove`);
+    }
     const k = await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${id}/to-knowledge`, { type: 'Decision' });
     assert.deepEqual([k.json.object.status, k.json.object.type, k.json.object.title, k.json.object.source.kind], ['Confirmed', 'Decision', 'شاید قیمت را کم کنیم', 'note']);
     assert.ok(k.json.notes.some((n: any) => n.id === id), 'the note stays');
-    const marked = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[ایده] کارگاه آنلاین\n[سؤال] چند نفر؟', x: 0, y: 0 })).json.note.id;
+    const marked = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { nodeId: 'offer', content: '[ایده] کارگاه آنلاین\n[سؤال] چند نفر؟', x: 0, y: 0 })).json.note.id;
     const m = (await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${marked}/to-knowledge`, { type: 'Fact' })).json.object;
     assert.deepEqual([m.title, m.content], ['کارگاه آنلاین', 'کارگاه آنلاین\nچند نفر؟'], 'the thought signs are not part of a truth\'s words');
     // §۱۴۲: with no kind said, it is asked for, not guessed; the note is as it was
@@ -825,20 +835,20 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.notes.find((n: any) => n.id === marked).content, '[ایده] کارگاه آنلاین\n[سؤال] چند نفر؟');
     await t.call('DELETE', `/workspaces/ws_studio/notes/${marked}?thoughts=remove`);
     // §۸۴: free writing has no kind, and it goes to «مبنا» like any thought (the server refused it: «فکر قابل تبدیل پیدا نشد»)
-    const free = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[فکر] شعبهٔ دوم', x: 0, y: 0 })).json.note.id;
+    const free = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { nodeId: 'offer', content: '[فکر] شعبهٔ دوم', x: 0, y: 0 })).json.note.id;
     const th = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === free);
     assert.equal(th.kind, null);
     const up = await t.call('POST', `/workspaces/ws_studio/thoughts/${th.id}/promote`, { type: 'Fact' });
     assert.deepEqual([up.status, up.json.object?.status, up.json.object?.content], [200, 'Confirmed', 'شعبهٔ دوم']);
     assert.equal(up.json.thoughts.find((x: any) => x.id === th.id).status, 'resolved', 'it left «فکر»');
     // §۹۸: an observation made from a thought is dated by the day the thought was written, not the day it was sorted
-    const seen = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[فکر] مشتری رفت', x: 0, y: 0 })).json.note.id;
+    const seen = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { nodeId: 'offer', content: '[فکر] مشتری رفت', x: 0, y: 0 })).json.note.id;
     t.db.prepare('UPDATE thoughts SET created_at = ? WHERE source_note_id = ?').run('2026-11-01T08:00:00.000Z', seen);
     const old = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === seen);
     const obs = (await t.call('POST', `/workspaces/ws_studio/thoughts/${old.id}/promote`, { type: 'Observation' })).json.object;
     assert.equal(obs.observedOn, '2026-11-01');
     // through the form: the day and the words she left there; it still closes the thought and still names it as its origin
-    const yesterday = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[ایده] دیروز دیدم در شکسته است' })).json.note.id;
+    const yesterday = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { nodeId: 'offer', content: '[ایده] دیروز دیدم در شکسته است' })).json.note.id;
     const y = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === yesterday);
     const viaForm = await t.call('POST', `/workspaces/ws_studio/thoughts/${y.id}/promote`, { type: 'Observation', form: { title: 'در شکسته', content: 'در پارکینگ شکسته است', nodeId: y.nodeId, observedOn: '2026-10-30', source: { thoughtId: 'x' } } });
     assert.deepEqual([viaForm.json.object.title, viaForm.json.object.observedOn, viaForm.json.object.status, viaForm.json.object.source.thoughtId], ['در شکسته', '2026-10-30', 'Confirmed', y.id]);

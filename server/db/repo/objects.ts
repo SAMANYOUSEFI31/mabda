@@ -158,6 +158,8 @@ export const objectsMethods = {
     this.assertWorkspace(s);
     if (input.source?.kind === 'mcp') throw new RepoError('invalid', 'این نوع منشأ فقط برای خواندن داده‌های تاریخی پشتیبانی می‌شود.');
     noAssumption(input);
+    // «بی‌بخش» is no section of hers to fill in: what is confirmed needs one she chose (§۱۹۰)
+    if (input.nodeId === '' && input.status !== 'Proposed') throw new RepoError('invalid', 'بخش نگهداری را انتخاب کن.');
     if (input.nodeId || input.status !== 'Proposed') input = { ...input, nodeId: this.placeNode(s, input.nodeId) };
     else input = { ...input, nodeId: '', effectNodeIds: input.effectNodeIds ?? [] };
     if (input.effectNodeIds !== undefined) {
@@ -404,7 +406,7 @@ export const objectsMethods = {
     const t = text.trim();
     if (!t) throw new RepoError('invalid', 'نتیجه را بنویس.');
     return this.db.transaction(() => {
-      const o = this.createObject(s, { type: 'Observation', provenance: 'User Input', title: guessTitle(t), content: t, nodeId: d.nodeId }, meta);
+      const o = this.createObject(s, { type: 'Observation', provenance: 'User Input', title: guessTitle(t), content: t, nodeId: d.nodeId || this.placeNode(s, undefined) }, meta);
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, o.id, d.id, 'derived_from', now());
       return o;
     })();

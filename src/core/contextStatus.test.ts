@@ -35,6 +35,7 @@ test('«is it history?» is answered in one place: no other file compares an ite
   const OWN: Record<string, string> = {
     'src/core/contextStatus.ts': 'the owner',
     'server/db/assumptionMove.ts': 'part of a migration: it keeps the rule of its own time',
+    'server/db/deadEffect.ts': 'the same',
   };
   const files = ['src', 'server'].flatMap((d) => (fs.readdirSync(path.join(root, d), { recursive: true }) as string[]).map((f) => `${d}/${f.replaceAll('\\', '/')}`)).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
   assert.deepEqual(files.filter((f) => both.test(fs.readFileSync(path.join(root, f), 'utf8'))).sort(), Object.keys(OWN).sort());

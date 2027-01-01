@@ -51,6 +51,7 @@ import type { ConnectOption } from '../../core/connectRules';
 import { lineageText } from '../../core/lineage';
 import { beside, clearOf, frameAt, freeFrames, outlineOf, partsOf, shiftFrame, tidyFree } from '../../core/canvasFrames';
 import { usePanZoom } from './usePanZoom';
+import { asksFirst } from '../../core/noteDraft';
 import { promotionTypesForThought, sectionNameFromThought } from '../../core/thoughts';
 import { needsAnswer } from '../../core/answering';
 import { GUTTER, PAD } from '../../core/swimlane';
@@ -1432,7 +1433,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
             {toKnowledge.noteId && <p className="body text-text-default">{toKnowledge.thought ? 'یادداشتش روی بوم می‌ماند.' : 'یادداشت هم می‌ماند.'}</p>}
-            <div className="flex flex-wrap gap-inline-xs">{(toKnowledge.thought ? promotionTypesForThought(toKnowledge.thought.kind) : KIND_ORDER).map((t) => [t, t === 'Observation' ? 'مشاهده…' : kindWord(t)] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const it = toKnowledge; setToKnowledge(null); if (it.thought) await p.onThoughtToKnowledge(it.thought, t); else if (it.noteId) await p.onNoteToKnowledge(it.noteId, t); }}>{label}</Button>)}</div>
+            <div className="flex flex-wrap gap-inline-xs">{(toKnowledge.thought ? promotionTypesForThought(toKnowledge.thought.kind) : KIND_ORDER).map((t) => [t, `${kindWord(t)}${asksFirst(t, toKnowledge.thought ?? p.notes.find((n) => n.id === toKnowledge.noteId)) ? '…' : ''}`] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const it = toKnowledge; setToKnowledge(null); if (it.thought) await p.onThoughtToKnowledge(it.thought, t); else if (it.noteId) await p.onNoteToKnowledge(it.noteId, t); }}>{label}</Button>)}</div>
           </div>
         )}
       </Dialog>

@@ -187,7 +187,7 @@ export const CONTRACT = {
   /** «نشست» (§۱۸۰): its sources and draft as they are now, or null to clear it. `seen`: the `at` of the one she worked on (null: there was none) */
   'PUT /workspaces/:wid/thoughts/:id/session': act<{ thought: Thought }>()(fields({ session: orNull(fields({ sources: listOf(fields({ kind: word<SessionSource['kind']>(), id: text, version: opt(num) })), draft: opt(text) })), seen: opt(orNull(text)) })),
   /** the review of an assumption: «درست بود» (a fact), «غلط بود» (closed), «هنوز زود است» (a new date) */
-  'POST /workspaces/:wid/thoughts/:id/review': act<{ thought: Thought; object?: ContextObject }>()(fields({ verdict: word<'right' | 'wrong' | 'later'>(), note: opt(text), reviewBy: opt(text) })),
+  'POST /workspaces/:wid/thoughts/:id/review': act<{ thought: Thought; object?: ContextObject }>()(fields({ verdict: word<'right' | 'wrong' | 'later'>(), note: opt(text), nodeId: opt(text), reviewBy: opt(text) })),
   'GET /workspaces/:wid/thoughts/:id/history': plain<ThoughtHistoryReport>(),
   'POST /workspaces/:wid/thoughts/:id/about': act<{ thought: Thought }>()(fields({ targets: listOf(fields({ kind: word<'object' | 'node'>(), id: text })) })),
   'POST /workspaces/:wid/thoughts/:id/split': act<{ parent: Thought; children: Thought[] }>()(fields({ children: listOf(fields({ text, kind: word<ThoughtKind>(), nodeId: opt(text) })) })),

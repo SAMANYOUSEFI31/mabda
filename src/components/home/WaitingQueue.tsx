@@ -208,7 +208,7 @@ export const WaitingQueue: React.FC<WaitingQueueProps> = (p) => {
         <ThinkingList
           stacked items={[i.thought]} objects={p.objects} nodes={p.nodes} acts={p.acts} {...p.thoughtSteps} inlineReview onConvert={(t, type) => go((here) => p.onToKnowledge(t, type, here))}
           // a verdict is written in a dialog that stays open when it is refused, so its failure is the page's message; «هنوز زود است» is a press in the row
-          assumption={p.assumption && { onWork: p.assumption.onWork, onReview: (id, verdict, note) => go((here) => p.assumption!.onReview(id, verdict, note, verdict === 'later' ? here : undefined)) }}
+          assumption={p.assumption && { onWork: p.assumption.onWork, onReview: (id, verdict, said) => go((here) => p.assumption!.onReview(id, verdict, said, verdict === 'later' ? here : undefined)) }}
         />
       );
       case 'outcomes': {

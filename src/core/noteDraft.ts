@@ -42,6 +42,10 @@ export function answerToThought(thought: Pick<Thought, 'id' | 'kind' | 'nodeId' 
   return { ...observationOfThought(thought, now), type: thought.kind === 'open_decision' ? 'Decision' : 'Fact', title: '', content: '', observedOn: undefined };
 }
 
+/** «به مبنا» opens the item's form first, filled in, when there is one thing only she can say: the day of what she saw (§۹۸), or the section
+ *  of words that have none (§۱۹۰). Else the press itself is the act, and its label names where it lands */
+export const asksFirst = (type: ContextType, from: { nodeId: string } | undefined): boolean => type === 'Observation' || !from?.nodeId;
+
 function draftOf(from: { nodeId: string; createdAt: string; workspaceId: string }, text: string, source: ObjectSource, now: string): ContextObject {
   return {
     id: '', workspaceId: from.workspaceId, type: 'Observation', status: 'Confirmed', provenance: 'User Input',

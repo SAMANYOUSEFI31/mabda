@@ -3,6 +3,7 @@ import { postgresSchemaAt } from './sql/pgSchema.ts';
 import type { SqlDatabase, SqlLike } from './sql/types.ts';
 import { seededText } from './sampleIds.ts';
 import { moveAssumptionsToThinking } from './assumptionMove.ts';
+import { EFFECT_FOLLOWS_AT, moveDeadEffects } from './deadEffect.ts';
 
 /**
  * Forward-only, versioned migrations. Every table carries user_id + workspace_id so the same schema moves to
@@ -991,6 +992,13 @@ export const MIGRATIONS: Migration[] = [
     name: 'context_objects.effect_nodes: separate effect from storage without rewriting existing records',
     up(db) {
       db.exec('ALTER TABLE context_objects ADD COLUMN effect_nodes TEXT');
+    },
+  },
+  {
+    version: EFFECT_FOLLOWS_AT,
+    name: 'an effect left behind on a removed section goes where the removal took the content (decisions §۱۹۵). No text is touched and each item says it in its history; a second run finds nothing (docs/current/engineering/architecture.md §۱۲)',
+    up(db) {
+      moveDeadEffects(db);
     },
   },
 ];
