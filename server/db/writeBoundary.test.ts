@@ -359,7 +359,7 @@ test('the change log is written in one file only, so no act can change it withou
   const bare = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
     .filter((f) => readFileSync(new URL(f, root), 'utf8').split('\n').some((l) => /(INSERT( OR \w+)? INTO|UPDATE|DELETE FROM) context_changes\b/.test(l) && !l.includes('rewriteChanges(')));
   // the other two run before the server answers anyone: they build the table, and move old rows
-  assert.deepEqual(bare.sort(), ['db/assumptionMove.ts', 'db/migrations.ts', 'db/repo/changes.ts']);
+  assert.deepEqual(bare.sort(), ['db/assumptionMove.ts', 'db/deadEffect.ts', 'db/migrations.ts', 'db/repo/changes.ts']);
 });
 
 test('every changing route is behind the boundary, and the ones that wait for something outside are these', () => {

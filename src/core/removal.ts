@@ -11,8 +11,9 @@ import { latinDigits, persianKeys } from './persianFold';
 import { nowDate } from './clock';
 import { saidText } from './said';
 import type { Said } from './said';
+import { formatNumber } from '../ui/format';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../types';
-import { effectiveFor, inForce } from './effectiveContext';
+import { effectAfterRemoval, effectiveFor, inForce, reachOf } from './effectiveContext';
 import { canDelete, defaultTransferTarget, flatten, subtreeIds , labelOf } from './nodeTree';
 import type { NodeContent } from './nodeTree';
 import { isActiveContext } from './contextStatus';
@@ -22,6 +23,10 @@ export type RemovalMode = 'move' | 'archive';
 
 export interface TreePreviewRow { id: string; label: string; depth: number; state: 'kept' | 'removed' | 'moved'; /** where a section ends up when it moves (its new parent) */ to?: string }
 export interface RemovalEffect {
+  /** every item whose effect pointed at a section that goes, with the sections it applies in after (§۱۹۵); the server writes exactly these */
+  moves: Array<{ id: string; to: string[] }>;
+  /** how many of her items the move changes, and from where to where; absent when none */
+  moved?: string;
   lost: Array<{ object: ContextObject; nodes: string[] }>;
   gained: Array<{ object: ContextObject; nodes: string[] }>;
   /** its sentences with the names whole (core/said.ts); `sentences` the same in plain text */
@@ -62,7 +67,7 @@ export function nodeRemovalPlan(input: {
   const direct = { objects: objects.filter((o) => o.nodeId === id && !o.sample).length, notes: input.notes.filter((n) => n.nodeId === id).length, thoughts: thoughts.filter((t) => t.nodeId === id).length, files: files.filter((f) => f.nodeId === id).length, children: nodes.filter((n) => n.parentId === id).length };
   const branchObjects = objects.filter((o) => inBranch.has(o.nodeId) && isLive(o));
   const empty0 = { objects: 0, notes: 0, thoughts: 0, files: 0, children: 0, archived: 0, branchNodes: branch.length };
-  const fail = (reason: string): NodeRemovalPlan => ({ ok: false, reason, mode, removed, tree: [], counts: { ...empty0 }, effect: { lost: [], gained: [], said: [], sentences: [] } });
+  const fail = (reason: string): NodeRemovalPlan => ({ ok: false, reason, mode, removed, tree: [], counts: { ...empty0 }, effect: { moves: [], lost: [], gained: [], said: [], sentences: [] } });
   if (!here) return fail('این بخش وجود ندارد.');
   const target = input.transferTo ?? defaultTransferTarget(nodes, id);
   // a branch with content needs somewhere to put notes, Thoughts, files, and knowledge (move), or raw material and files (archive).
@@ -96,7 +101,16 @@ export function nodeRemovalPlan(input: {
 
   // — what reaches whom, before and after (approved, live knowledge only) —
   const truthBefore = objects.filter((o) => o.status === 'Confirmed' && !o.sample);
-  const truthAfter = truthBefore.filter((o) => !(mode === 'archive' && inBranch.has(o.nodeId))).map((o) => (mode === 'move' && o.nodeId === id && target ? { ...o, nodeId: target } : o));
+  // the effect goes where the content goes (§۱۹۵). What is archived with its section keeps its own: it is history, and comes back with it
+  const gone = new Set(removed), goesTo = mode === 'move' && (needsPlace || objects.some((o) => o.nodeId === id)) ? target : undefined;
+  const moves = objects.filter((o) => !(mode === 'archive' && inBranch.has(o.nodeId))).flatMap((o) => { const to = effectAfterRemoval(o, gone, goesTo); return to ? [{ id: o.id, to }] : []; });
+  const effectOf = new Map(moves.map((m) => [m.id, m.to]));
+  const truthAfter = truthBefore.filter((o) => !(mode === 'archive' && inBranch.has(o.nodeId))).map((o) => {
+    const effectNodeIds = effectOf.get(o.id), moved = mode === 'move' && o.nodeId === id && !!target;
+    return effectNodeIds || moved ? { ...o, ...(moved ? { nodeId: target } : {}), ...(effectNodeIds ? { effectNodeIds } : {}) } : o;
+  });
+  const hers = objects.filter((o) => isLive(o) && reachOf(o) !== 'global' && effectOf.has(o.id));
+  const nowhere = hers.filter((o) => !effectOf.get(o.id)!.length);
   const lostBy = new Map<string, { object: ContextObject; nodes: string[] }>();
   const gainBy = new Map<string, { object: ContextObject; nodes: string[] }>();
   for (const n of after) {
@@ -107,14 +121,15 @@ export function nodeRemovalPlan(input: {
   }
   const lost = [...lostBy.values()], gained = [...gainBy.values()];
   const said: Said[] = [
-    ...lost.map((l): Said => [`${kindWord(l.object.type)} «${l.object.title}» دیگر به `, { names: l.nodes }, ` نمی‌رسد${mode === 'archive' && inBranch.has(l.object.nodeId) ? ' (بایگانی می‌شود)' : ''}.`]),
+    ...nowhere.map((o): Said => [`${kindWord(o.type)} «${o.title}» می‌ماند، ولی دیگر در هیچ بخشی اثر ندارد.`]),
+    ...lost.filter((l) => !nowhere.some((o) => o.id === l.object.id)).map((l): Said => [`${kindWord(l.object.type)} «${l.object.title}» دیگر به `, { names: l.nodes }, ` نمی‌رسد${mode === 'archive' && inBranch.has(l.object.nodeId) ? ' (بایگانی می‌شود)' : ''}.`]),
     ...gained.map((g): Said => [`${kindWord(g.object.type)} «${g.object.title}» حالا به `, { names: g.nodes }, ' هم می‌رسد.']),
   ];
   const sentences = said.map(saidText);
   return {
     ok: true, mode, ...(target ? { target } : {}), removed, tree: preview,
     counts: { ...direct, archived: archivedCount, branchNodes: branch.length, ...(mode === 'archive' ? { objects: branchObjects.length, notes: notesFiles.notes, thoughts: notesFiles.thoughts, files: notesFiles.files } : {}) },
-    effect: { lost, gained, said, sentences },
+    effect: { moves, ...(goesTo && hers.length ? { moved: `دامنهٔ اثر ${formatNumber(hers.length)} مورد از «${here.label}» به «${label(goesTo)}» می‌رود.` } : {}), lost, gained, said, sentences },
   };
 }
 

@@ -11,6 +11,7 @@ import { VERDICT_FA } from '../../core/metricsText';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import type { NuqtaState } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
+import type { TrackedField } from '../../core/changeLog';
 import { REACH_WORD, kindWord } from '../../core/kinds';
 import { joinNames, listNames } from '../../core/said';
 
@@ -19,8 +20,8 @@ import { joinNames, listNames } from '../../core/said';
 const FIELD_FA: Record<string, string> = {
   type: 'نوع', title: 'عنوان', content: 'متن', nodeId: 'بخش', slotKey: 'جایگاه', status: 'وضعیت', dependsOn: 'وابسته به',
   supersededById: 'جایگزین', supersedes: 'جایگزین‌کنندهٔ', overrides: 'در بخش خودش کنار می‌گذارد', overridesWaiting: 'با تأیید، در بخش خودش کنار می‌گذارد', reach: 'کجا به کار برود', validUntil: 'اعتبار تا',
-  assumption: 'فرض', reviewBy: 'بازبینی فرض در', record: 'روند تصمیم', facets: 'برچسب‌ها', examples: 'مثال‌ها', verdict: 'داوری', observedOn: 'تاریخ مشاهده', alsoIn: 'بخش‌های دیگر',
-};
+  assumption: 'فرض', reviewBy: 'بازبینی فرض در', record: 'روند تصمیم', facets: 'برچسب‌ها', examples: 'مثال‌ها', verdict: 'داوری', observedOn: 'تاریخ مشاهده', alsoIn: 'بخش‌های دیگر', effectNodeIds: 'در کدام بخش اثر دارد',
+} satisfies Record<Exclude<TrackedField, 'provenance'>, string> & Record<string, string>;
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const TEXT_FIELDS = new Set(['title', 'content']);
 /** a record, never said: it is no act of hers and claims who wrote the text (§۱۶۴) */
@@ -30,6 +31,7 @@ interface Lookups { titleOf?: (id: string) => string; nodeLabel?: (id: string) =
 
 /** a short human value for a non-text field */
 function shown(field: string, v: unknown, l: Lookups): string {
+  if (field === 'effectNodeIds') return !Array.isArray(v) ? 'همان بخش نگهداری' : v.length ? listNames(ids(v).map((id) => l.nodeLabel?.(id) ?? DELETED_SECTION)) : 'هیچ بخشی';
   if (v === null || v === undefined || v === '') return 'خالی';
   if (field === 'type') return kindWord(String(v));
   if (field === 'status') return STATUS_META[v as keyof typeof STATUS_META]?.label ?? String(v);

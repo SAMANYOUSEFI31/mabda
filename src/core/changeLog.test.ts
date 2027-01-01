@@ -32,6 +32,13 @@ test('content change vs. status/move/review for the review baseline', () => {
   assert.equal(isBaselineChange({ kind: 'edited', after: { nodeId: 'b' } }), false);
 });
 
+test('an effect that only went along with a removed section (§۱۹۵) is no look at the item and no new words; one chosen by hand is', () => {
+  const along = { kind: 'edited' as const, fromVersion: 2, toVersion: 2, before: { nodeId: 'a', effectNodeIds: ['a'] }, after: { nodeId: 'b', effectNodeIds: ['b'] } };
+  assert.deepEqual([isContentChange(along), isBaselineChange(along)], [false, false], 'a review the item waits for is not closed by it');
+  const chosen = { ...along, toVersion: 3, before: { effectNodeIds: ['a'] }, after: { effectNodeIds: ['b'] } };
+  assert.deepEqual([isContentChange(chosen), isBaselineChange(chosen)], [true, true]);
+});
+
 test('moving only the review date («هنوز زود است») is not a content change; changing what the record says is', () => {
   const rec = (o: Record<string, unknown>) => o;
   assert.equal(isContentChange({ kind: 'edited', before: { record: rec({ value: 5, reviewOn: '2026-01-01' }) }, after: { record: rec({ value: 5, reviewOn: '2026-02-01' }) } } as never), false);

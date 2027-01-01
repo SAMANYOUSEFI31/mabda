@@ -50,6 +50,12 @@ export const LINKS: Link[] = [
   { table: 'contradiction_judgments', column: 'b_id', to: ['context_objects', 'thoughts'] },
 ];
 
+/** a cell that holds a list of sections (JSON). No name says so, so a new one is added here by hand */
+export const LIST_LINKS: Array<{ table: string; column: string; /** the row is left out, and why */ unless?: { sql: string; why: string } }> = [
+  { table: 'context_objects', column: 'also_in' },
+  { table: 'context_objects', column: 'effect_nodes', unless: { sql: "t.status IN ('Archived', 'Superseded')", why: 'archived with its section, it keeps where it applied; on every way back it gets one that stands (objectRow.ts)' } },
+];
+
 /** `…_id` columns that are not a link to a record that must be there, and why */
 export const NOT_LINKS: Record<string, string> = {
   'activity_events.session_id': 'a visit, not a record',
@@ -70,6 +76,16 @@ export function deadLinks(db: SqlDatabase): string[] {
   for (const l of LINKS) {
     const nowhere = l.to.map((t) => `NOT EXISTS (SELECT 1 FROM ${t} n WHERE n.id = t.${l.column} AND n.workspace_id = t.workspace_id AND n.user_id = t.user_id)`).join(' AND ');
     const n = Number((db.prepare(`SELECT COUNT(*) AS n FROM ${l.table} t WHERE t.${l.column} IS NOT NULL AND t.${l.column} <> ''${l.when ? ` AND ${l.when}` : ''}${l.unless ? ` AND NOT (${l.unless.sql.replace(/^(t\.\w+)/, "COALESCE($1, '')")})` : ''} AND ${nowhere}`).get() as { n: number }).n);
+    if (n) out.push(`${l.table}.${l.column}: ${n}`);
+  }
+  // read here and not in the query: the two engines open a JSON list each in its own way
+  const key = (r: { user_id: string; workspace_id: string }, id: string) => JSON.stringify([r.user_id, r.workspace_id, id]);
+  let sections: Set<string> | undefined;
+  for (const l of LIST_LINKS) {
+    const rows = db.prepare(`SELECT t.user_id, t.workspace_id, t.${l.column} AS ids FROM ${l.table} t WHERE t.${l.column} IS NOT NULL AND t.${l.column} <> '[]'${l.unless ? ` AND NOT (${l.unless.sql})` : ''}`).all() as Array<{ user_id: string; workspace_id: string; ids: string }>;
+    if (!rows.length) continue;
+    sections ??= new Set((db.prepare('SELECT user_id, workspace_id, id FROM tree_nodes').all() as Array<{ user_id: string; workspace_id: string; id: string }>).map((r) => key(r, r.id)));
+    const n = rows.filter((r) => (JSON.parse(r.ids) as string[]).some((id) => !sections!.has(key(r, id)))).length;
     if (n) out.push(`${l.table}.${l.column}: ${n}`);
   }
   return out;

@@ -4712,6 +4712,28 @@ try {
       } finally { await fetch(`${BASE}/api/workspaces/${B.id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: B.name }) }); }
     });
 
+    await guard('§۱۹۵ · a section removed: the window says beforehand where the effect goes, that is what happens, and «واگرد» brings it back', async () => {
+      for (const width of [1280, 390]) {
+        const section = async (label, parentId) => (await api('POST', '/nodes', { label: `${label} ${width}`, ...(parentId ? { parentId } : {}) })).node;
+        const parent = await section('پیش از حذف'), gone = await section('رفتنی', parent.id), other = await section('جای دیگر'), empty = await section('خالی', parent.id);
+        const at = (n) => ({ reach: 'position', effectNodeIds: [n.id] });
+        const own = await fact(`نگهداری در رفتنی ${width}`, 'الف', { nodeId: gone.id, ...at(gone) }), far = await fact(`نگهداری در جای دیگر ${width}`, 'ب', { nodeId: other.id, ...at(gone) }), lone = await fact(`فقط در خالی ${width}`, 'پ', { nodeId: other.id, ...at(empty) });
+        const effects = (st) => [own, far].map((o) => st.objects.find((x) => x.id === o.id).effectNodeIds.join());
+        await inSpace(width, async (page) => {
+          const box = page.getByTestId('node-delete'), ask = async (n) => { await page.getByRole('button', { name: `کارهای بخش ${n.label}` }).first().click(); await page.getByRole('menuitem', { name: 'حذف' }).click(); await box.waitFor(); };
+          await nav(page, 'مبنا'); await radio(page, 'ساختار');
+          await ask(empty); assert.match(await box.innerText(), /موردهایی از جای دیگر در آن اثر دارند/); assert.ok((await box.innerText()).includes(`«${lone.title}» می‌ماند، ولی دیگر در هیچ بخشی اثر ندارد.`)); await page.keyboard.press('Escape'); await box.waitFor({ state: 'detached' });
+          await ask(gone); assert.equal(await page.getByTestId('node-delete-moved').innerText(), `دامنهٔ اثر ۲ مورد از «${gone.label}» به «${parent.label}» می‌رود.`);
+          for (const o of [own, far]) assert.ok((await page.getByTestId('node-delete-effect').innerText()).includes(o.title), `${width}: «${o.title}» is not named`);
+          assert.ok(await sideways(page) <= 0);
+          await page.getByRole('button', { name: 'حذف و بردن محتوا' }).click(); await box.waitFor({ state: 'detached' });
+          await becomes(`${width}: the effect did not go where the content went`, (st) => effects(st).every((e) => e === parent.id));
+          await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click();
+          await becomes(`${width}: «واگرد» did not bring the effect back`, (st) => effects(st).every((e) => e === gone.id));
+        });
+      }
+    });
+
     await guard('record · the whole way: Home, a section, an item, its edit, back to the same list, «افزودن» there, and the output that rests on it', async () => {
       const at = (await api('POST', '/nodes', { label: 'مسیر کامل' })).node;
       for (const width of [1280, 390]) {

@@ -51,7 +51,7 @@ export function governedBelow(o: ContextObject, objects: ContextObject[], nodes:
 function altersReach(c: ContextChange): boolean {
   if (c.kind === 'superseded') return true;
   if (c.kind !== 'edited') return false;
-  return isContentChange(c) || (!!c.after && ('reach' in c.after || 'nodeId' in c.after));
+  return isContentChange(c) || (!!c.after && ('reach' in c.after || 'nodeId' in c.after || 'effectNodeIds' in c.after));
 }
 
 export function buildInheritNotices(input: {
