@@ -44,6 +44,8 @@ export interface PageFilter extends TruthFilter {
 }
 /** one more choice on top of what is on. Another section starts with its sub-sections */
 export const narrowed = (f: PageFilter, more: PageFilter): PageFilter => ({ ...f, ...('nodeId' in more ? { own: undefined } : {}), ...more });
+/** nothing is left out of the list. «بی‌بخش» ('') is a choice like any section */
+export const isWhole = (f: PageFilter): boolean => Object.values(f).every((v) => v === undefined || v === false || (Array.isArray(v) && v.length === 0));
 /** a section that is gone narrows nothing: the list is whole, not empty under a name that cannot be read */
 export const livingFilter = (f: PageFilter, nodes: readonly TreeNode[]): PageFilter => (f.nodeId && !nodes.some((n) => n.id === f.nodeId) ? narrowed(f, { nodeId: undefined }) : f);
 

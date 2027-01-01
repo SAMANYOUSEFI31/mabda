@@ -1688,7 +1688,8 @@ try {
         await page.locator('main li[data-knowledge]').first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کار در نشست' }).click(); await page.getByTestId('session-page').waitFor();
         await kept('thinking', 'فکر:', kinds);
         // the same page opened again from the bar is another visit: whole, and the first one is still under it as it was left
-        await toSection(); await nav(page, 'فکر'); assert.equal(await words('thinking'), '', 'a press on «فکر» opened it narrowed');
+        await page.evaluate(() => scrollTo(0, 300)); await toSection(); await nav(page, 'فکر'); assert.equal(await words('thinking'), '', 'a press on «فکر» opened it narrowed');
+        assert.equal(await page.evaluate(() => scrollY), 0, 'the whole list opened at a line of the narrowed one');
         await page.goBack(); await title('محصول و خدمت'); await kept('thinking', 'فکر:', kinds);
 
         await nav(page, 'مبنا'); await page.getByTestId('truth-filter-button').click(); await page.getByLabel('کدام برچسب؟').selectOption({ index: 1 }); await close(); await on('truth').waitFor(); const label = await words('truth');
