@@ -2445,7 +2445,7 @@ try {
 
   step('§۱۳۱ and §۱۹۴ · a page ends with its own small drawing: seen only by going there, clear of everything, and never in the way of a finger');
   for (const [width, height] of [[390, 844], [1280, 900]]) await guard(`the end of a page at ${width}`, async () => {
-    const { ctx, page } = await open(width, height);
+    const { ctx, page } = await open(width, height), opened = page.viewportSize(); // in Safari's engine wider than `width`, for its bar (see `open`)
     try {
       await sample(page);
       const end = page.locator('main .mb-page-end .mb-figure'), played = new Set();
@@ -2489,14 +2489,14 @@ try {
       // it says «that is all of it»: a list with something left out has none, however long
       await nav(page, 'فکر'); await radio(page, 'فهرست');
       await page.getByTestId('thinking-filter-button').click(); await page.getByRole('group', { name: 'کدام نوع فکر؟' }).getByRole('checkbox').first().evaluate((e) => e.click()); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
-      await page.setViewportSize({ width, height: 90 }); await settled(page);
+      await page.setViewportSize({ ...opened, height: 90 }); await settled(page);
       assert.ok(await page.evaluate(() => document.querySelector('.mb-page').offsetHeight >= 2 * document.documentElement.clientHeight), 'the narrowed list is not long enough to say anything');
       assert.equal(await end.count(), 0, 'a narrowed list ends as if it were all of it');
       await page.getByTestId('thinking-active-filters').getByRole('button').first().evaluate((e) => e.click()); await end.waitFor({ state: 'attached' });
       // a section's own page holds a part of each place, with no filter to say so
-      await page.setViewportSize({ width, height }); await nav(page, 'خانه');
+      await page.setViewportSize(opened); await nav(page, 'خانه');
       await page.getByTestId(width < 768 ? 'home-sections' : 'section-tree').getByRole('button', { name: 'محصول و خدمت', exact: true }).click(); await page.getByTestId('section-page').waitFor();
-      await page.setViewportSize({ width, height: 90 });
+      await page.setViewportSize({ ...opened, height: 90 });
       for (const view of ['یادداشت', 'فکر', 'مبنا', 'خروجی']) {
         await radio(page, view);
         assert.ok(await page.evaluate(() => document.querySelector('.mb-page').offsetHeight > document.documentElement.clientHeight), `${view}: the page of a section is not long enough to say anything`);
