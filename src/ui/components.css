@@ -50,6 +50,10 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-door{transform-box:view-box;transform-origin:9px 21px}
 [data-ink] .mb-door{animation:mb-door var(--duration-slow) var(--ease-standard)}
 @keyframes mb-door{40%{scale:calc(1 - .7 * var(--motion-amp)) 1}}
+/* «یادداشت»: the sheet's corner is flat, then folds over its own crease, the 45° line between the two ends of the cut */
+.mb-fold{transform-box:view-box;transform-origin:6.5px 17.5px;rotate:45deg;transform:rotate(-45deg)}
+[data-ink] .mb-fold{animation:mb-fold var(--duration-slow) var(--ease-standard)}
+@keyframes mb-fold{from{scale:1 calc(1 - 2 * var(--motion-amp))}}
 .mb-turn{opacity:0;transform-box:view-box;transform-origin:12px 12px}
 [data-ink] .mb-turn{animation:mb-turn var(--duration-slow) var(--ease-standard)}
 @keyframes mb-turn{0%{opacity:var(--motion-amp);scale:1 1}80%{opacity:var(--motion-amp)}100%{opacity:0;scale:-1 1}}
@@ -244,7 +248,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 }
 @container mb-frame (min-width: 54rem){ .mb-empty--figure{column-gap:var(--space-16)} }
 
-/* the tailpiece of a long page (figures.md «پایان صفحهٔ بلند»): the same drawing in the middle under the last item, the way a book closes
+/* the tailpiece of a page (figures.md «پایان صفحه»): the same drawing in the middle under the last item, the way a book closes
  * a chapter. On a phone as large as in an empty place (smaller, it is neither recognised nor taken); on a wide page it stops at .6, or it would outweigh her last item */
 .mb-page-end:empty{display:none}
   .mb-page-end:not(:empty){--scale:clamp(var(--figure-size-min),7.5cqi,calc(var(--figure-size-max) * .6));--ink:1.4;display:flex;justify-content:center;padding-block:var(--space-12) var(--space-4)}
@@ -256,12 +260,13 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
  * The markup is the resting frame; figureHand.ts moves the bodies in it and holds still while the page is inert. */
 .mb-figure{display:block;flex:none;inline-size:calc(var(--w) * var(--scale,var(--figure-size-max)) / 100);block-size:calc(var(--h) * var(--scale,var(--figure-size-max)) / 100);overflow:visible;color:var(--nuqta-truth);stroke-linecap:round;stroke-linejoin:round;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 @media (hover:hover){.mb-figure[data-over]{cursor:grab}.mb-figure[data-held]{cursor:grabbing}}
-.mb-figure :is(.is-solid,.is-line,.is-fine,.is-hair,.is-rule,.is-ink){fill:none;stroke:currentColor;stroke-width:calc(1.6 * var(--ink,1))}
+.mb-figure :is(.is-solid,.is-line,.is-fine,.is-hair,.is-rule,.is-ink,.is-lead){fill:none;stroke:currentColor;stroke-width:calc(1.6 * var(--ink,1))}
 .mb-figure .is-solid{fill:var(--surface-page)}
 .mb-figure .is-fine{stroke-width:calc(1.1 * var(--ink,1));opacity:.75}
 .mb-figure .is-hair{stroke-width:.7;opacity:.6;display:var(--hair,none)} /* an engraver's detail: only where the picture is large enough for it */
 .mb-figure .is-rule{stroke-width:calc(1.2 * var(--ink,1));opacity:.32}
 .mb-figure .is-ink{stroke-width:3}
+.mb-figure .is-lead{stroke-width:2.4;stroke:var(--nuqta-pending)} /* what a pencil writes is still a thought, so it has the colour of a thought's dot */
 .mb-figure .is-ink-fill{fill:currentColor}
 .mb-figure .is-basis{color:var(--nuqta-brand)}
 .mb-figure [data-mark=dot]{transform-box:view-box;transform-origin:6px 6px}

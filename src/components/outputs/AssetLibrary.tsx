@@ -221,7 +221,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           ))}
         </div>
       )}
-      <PageEnd figure="outputs" whole={!chips.length && !narrowed} />
+      <PageEnd figure="outputs" whole={!within && !chips.length && !narrowed} />
     </div>
   );
 };

@@ -12,7 +12,7 @@ import { firstWords } from '../../core/noteRecord';
 import { isPendingNote } from '../../core/pendingNote';
 import { requestAdd } from '../../core/addRequest';
 import { labelOf } from '../../core/nodeTree';
-import { Badge, Button, Card, EmptyState, Icon, cx, formatJalaliDate, formatNumber, useLeaving } from '../../ui';
+import { Badge, Button, Card, EmptyState, Icon, PageEnd, cx, formatJalaliDate, formatNumber, useLeaving } from '../../ui';
 import { Facts } from '../shared/Facts';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { NoteReader } from './NoteReader';
@@ -82,7 +82,7 @@ export const NotesView: React.FC<Props> = ({ notes, files, onOpenFiles, nodes, o
       )}
       {!onWhole && <ActiveFilters chips={nodeId !== undefined ? [{ id: 'node', label: nodeId ? scopeWords(nodes, nodeId, own) : 'بی‌بخش', onRemove: clear }] : []} onClear={clear} testId="notes" />}
       {all.length === 0 && nodeId === undefined
-        ? <EmptyState title="یادداشتی این‌جا نیست" description="صورت‌جلسه، یک پیام یا هر متنی که می‌خواهی همان‌طور که هست بماند." action={<Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'note' })}>افزودن یادداشت</Button>} />
+        ? <EmptyState figure="notes" title="یادداشتی این‌جا نیست" description="صورت‌جلسه، یک پیام یا هر متنی که می‌خواهی همان‌طور که هست بماند." action={<Button variant="secondary" iconStart="Plus" onClick={() => requestAdd({ kind: 'note' })}>افزودن یادداشت</Button>} />
         : <section className="flex flex-col gap-stack-sm" aria-label={kept.length ? 'یادداشت‌ها و فایل‌ها' : 'یادداشت‌ها'}>
             <div className="flex min-h-control-sm items-center"><h2 className="title-3 text-text-default">{counts}</h2></div>
             <div><Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ جایی فرستاده نمی‌شود</Badge></div>
@@ -114,6 +114,7 @@ export const NotesView: React.FC<Props> = ({ notes, files, onOpenFiles, nodes, o
               </span>
             )} />}
           </section>}
+      <PageEnd figure="notes" whole={nodeId === undefined && !ahead} />
       {read && <NoteReader key={read.id} note={read} onClose={() => setReading(null)} acts={acts} nodes={nodes} thoughts={thoughts} objects={objects} onOpenObject={onOpenObject} />}
     </div>
   );
