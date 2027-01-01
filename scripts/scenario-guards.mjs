@@ -77,7 +77,7 @@ const open = async (width, height) => {
   await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await ctx.addInitScript(noteEvents);
   const page = await ctx.newPage(); lastPage = page;
-  // an async question here would pass at once, whatever its answer (see `toEnd`): it is refused where it is written
+  // an async question here would pass at once, whatever its answer (see `scrollTo`): it is refused where it is written
   const until = page.waitForFunction.bind(page); page.waitForFunction = (fn, ...rest) => { assert.notEqual(fn?.constructor?.name, 'AsyncFunction', 'waitForFunction does not wait for an async function'); return until(fn, ...rest); };
   const close = ctx.close.bind(ctx); ctx.close = async () => { lastScene = await Promise.race([page.evaluate(sceneOf).catch(() => ''), new Promise((r) => setTimeout(r, 2000, ''))]); await close(); };
   // some guards read the space's address from the page's own requests; the browser keeps 250 of them, fewer than a dev page's modules
@@ -165,8 +165,23 @@ const radio = async (page, name) => {
 /** «منتظر تو» of Home (§۱۸۱): the things of one kind, wherever they stand in the queue; `whole` opens the rest, so every one is on the page */
 const asked = (page, group) => page.locator(`[data-wait-item^="${group}:"]`);
 const whole = async (page) => { await page.getByTestId('waiting-queue').waitFor(); const b = page.locator('[data-wait-rest] button').first(); if (await b.count() && (await b.getAttribute('aria-expanded')) === 'false') { await b.click(); await page.waitForFunction(() => document.querySelector('[data-wait-rest] button')?.getAttribute('aria-expanded') === 'true'); await settled(page); } };
-/** scroll and wait until the page is really there (a pinned header or a lazy section can move it) */
-const scrollTo = async (page, y) => { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForFunction((v) => Math.abs(scrollY - Math.min(v, document.scrollingElement.scrollHeight - innerHeight)) < 2, y); await settled(page); };
+/**
+ * Scroll, and wait until the page is there and stays. One jump is not enough: a page still being built is shorter than it will be, so the jump
+ * stops early and the place moves on without it; and Safari's engine can put the page back where its own smooth scroll had left it, about 100ms
+ * after the jump. The loop is here and not in waitForFunction: that takes the promise of an async question for a yes, and never asks again.
+ */
+const scrollTo = async (page, y) => {
+  let at;
+  for (const until = Date.now() + 10000; Date.now() < until;) {
+    at = await page.evaluate(async (v) => {
+      const now = () => [Math.round(scrollY), document.scrollingElement.scrollHeight].join(' of ');
+      window.scrollTo({ top: v, behavior: 'instant' }); const was = now(); await new Promise((r) => setTimeout(r, 150));
+      return { now: now(), there: now() === was && Math.abs(scrollY - Math.min(v, document.scrollingElement.scrollHeight - innerHeight)) < 2 };
+    }, y);
+    if (at.there) return settled(page);
+  }
+  assert.fail(`the page does not reach ${y}, or does not stay there: ${at.now}`);
+};
 const box = (page, sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, right: r.right }; });
 
 try {
@@ -2434,12 +2449,6 @@ try {
     try {
       await sample(page);
       const end = page.locator('main .mb-page-end .mb-figure'), played = new Set();
-      // Safari's engine can put the page back where its own smooth scroll (the tab pressed again) had left it, about 100ms after this jump: there means there, and still.
-      // The loop is here and not in waitForFunction: that takes the promise of an async question for a yes, and never asks again.
-      const toEnd = async () => {
-        for (const until = Date.now() + 5000; Date.now() < until;) if (await page.evaluate(async () => { scrollTo({ top: 1e7, behavior: 'instant' }); const at = () => { const r = document.querySelector('.mb-page-end .mb-figure').getBoundingClientRect(); return [document.documentElement.scrollHeight, Math.round(r.top), r.bottom <= innerHeight].join(); }; const was = at(); await new Promise((r) => setTimeout(r, 150)); return at() === was && was.endsWith('true'); })) return;
-        assert.fail('the end of the page is not reached, or does not stay');
-      };
       for (const [name, view] of [['خانه'], ['فکر', 'فهرست'], ['یادداشت'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
         await nav(page, name); if (view) await radio(page, view); await page.waitForTimeout(700); // `radio` waits for the view itself: on a slow machine 700ms was still the view before it
         const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); const p = document.querySelector('.mb-page'); return p.getBoundingClientRect().top + scrollY + p.offsetHeight - parseFloat(getComputedStyle(p).paddingBottom) - (e?.offsetHeight ?? 0) >= document.documentElement.clientHeight; });
@@ -2447,7 +2456,7 @@ try {
         if (!(await end.count())) continue;
         assert.ok(await end.evaluate((f) => f.getBoundingClientRect().top > innerHeight), `${name}: it is seen without going there`);
         assert.equal(await end.getAttribute('data-play'), played.has(name) ? 'rest' : 'wait', `${name}: it plays once, and not before she is there`);
-        await toEnd();
+        await scrollTo(page, 1e7);
         if (!played.has(name)) await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'run', null, { timeout: 3000 });
         played.add(name);
         await end.evaluate((f, n) => {
@@ -2461,7 +2470,7 @@ try {
         const body = end.locator('[data-body]').last();
         const poses = () => end.evaluate((f) => [...f.querySelectorAll('[data-body]')].map((b) => b.getAttribute('transform') ?? b.style.transform).join());
         const middle = async () => { const r = await body.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-        await toEnd(); const was = await poses(); let at = await middle();
+        await scrollTo(page, 1e7); const was = await poses(); let at = await middle();
         if (width > 768) {
           await page.mouse.move(at.x, at.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(at.x + 4 * i, at.y + 40 * i / 6); await settled(page); } // as slow as a hand: a frame between two moves
           assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.up(); await page.mouse.move(2, 2);
@@ -2473,7 +2482,7 @@ try {
           const top = await page.evaluate(() => scrollY); await swipe(0, 120);
           if (!SAFARI) await page.waitForFunction((t) => scrollY < t - 40, top, { timeout: 3000 });
           assert.equal(await poses(), was, `${name}: a finger that scrolls moved it`);
-          await toEnd(); at = await middle();
+          await scrollTo(page, 1e7); at = await middle();
           await swipe(0, 0); await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play !== 'rest', null, { timeout: 3000 });
         }
       }
