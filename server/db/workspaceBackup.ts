@@ -22,6 +22,7 @@ import { LIMITS } from '../../src/core/limits.ts';
 import { formatNumber } from '../../src/ui/format.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { ASSUMPTIONS_MOVED_AT, moveAssumptionsToThinking } from './assumptionMove.ts';
+import { EFFECT_FOLLOWS_AT, moveDeadEffects } from './deadEffect.ts';
 
 export const BACKUP_FORMAT = 'mabda.workspace-backup';
 export const BACKUP_VERSION = 1;
@@ -196,6 +197,8 @@ export function restoreWorkspace(repo: Repo, userId: string, raw: unknown, now: 
     if (typeof b.weeklyReview === 'string') repo.db.prepare('INSERT INTO kv (user_id, key, value) VALUES (?, ?, ?)').run(userId, `weekly_review:${wsId}`, b.weeklyReview);
     // a backup from before assumptions moved to «فکر» (migration 34) brings them as Facts: they move the same way, never back into «مبنا»
     if ((b.schemaVersion ?? 0) < ASSUMPTIONS_MOVED_AT) moveAssumptionsToThinking(repo.db, { userId, workspaceId: wsId });
+    // and one from before the effect followed a removed section (migration 46) has it put right the same way
+    if ((b.schemaVersion ?? 0) < EFFECT_FOLLOWS_AT) moveDeadEffects(repo.db, { userId, workspaceId: wsId });
   });
   return repo.getWorkspace(userId, wsId)!;
 }

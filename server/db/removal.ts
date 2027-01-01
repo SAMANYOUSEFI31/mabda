@@ -11,6 +11,8 @@ import { broughtBack, sectionGone } from '../../src/core/changeLog.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
 import { builtFrom } from '../../src/core/outputTaken.ts';
+import { effectPlacesOf } from '../../src/core/effectiveContext.ts';
+import { sameLabels } from '../../src/core/labels.ts';
 import { untieFromOutput } from './outputTie.ts';
 import { changeObject } from './objectRow.ts';
 import { restoreTarget } from './restoreTarget.ts';
@@ -248,6 +250,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
           let changed = false;
           if (p.objects && id in p.objects) { delete p.objects[id]; changed = true; }
           if (p.archived && id in p.archived) { delete p.archived[id]; changed = true; }
+          for (const at of [p.alsoIn, p.effect]) if (at && id in at) { delete at[id]; changed = true; }
           if (changed) repo.db.prepare('UPDATE removal_batches SET payload = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(p), rb.id, w, u);
         } catch { /* unreadable legacy batch */ }
       }
@@ -367,6 +370,8 @@ interface NodeBatch {
   samples: Array<Record<string, unknown>>;
   /** «بخش‌های دیگر» (§۸۷): items that were also in a removed section → the sections they were also in before; older batches lack it */
   alsoIn?: Record<string, string[]>;
+  /** items whose effect went along with the removed sections (§۱۹۵): the sections they applied in, and those the removal left; older batches got it from migration 46 */
+  effect?: Record<string, { was: string[]; now: string[] }>;
 }
 
 export function planNodeRemoval(repo: Repo, s: Scope, id: string, o: { mode?: RemovalMode; transferTo?: string }): NodeRemovalPlan {
@@ -391,16 +396,24 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
   const objects = repo.listObjects(s), notes = repo.listNotes(s), thoughts = repo.listThoughts(s, { includeResolved: true }), files = repo.listFiles(s);
   const ownNodes = mode === 'archive' ? branch : new Set([id]);
   return repo.db.transaction(() => {
-    // «بخش‌های دیگر» (decisions §۸۷): a removed section is no longer one of an item's other places. Never silent (a Change on the item)
-    // and never moved to the target (that would be a claim she did not make); «برگرداندن» brings it back
-    const gone = mode === 'archive' ? branch : new Set([id]);
-    for (const x of objects.filter((x) => x.alsoIn?.some((p) => gone.has(p)))) {
-      batch.alsoIn = { ...batch.alsoIn, [x.id]: x.alsoIn! };
-      const left = x.alsoIn!.filter((p) => !gone.has(p));
-      changeObject(repo, s, x.id, { alsoIn: left.length ? left : null }, { fromVersion: x.version, toVersion: x.version, kind: 'edited', meta: { actor: 'user', reason: `بخش «${here.label}» حذف شد` }, before: { alsoIn: x.alsoIn }, after: { alsoIn: left } });
+    // what pointed at the removed sections from elsewhere. «بخش‌های دیگر» (decisions §۸۷): a removed section is no longer one of an item's
+    // other places, and never moved to the target (that would be a claim she did not make). Its effect goes as the plan said (§۱۹۵).
+    // Never silent (one Change on the item says both); «برگرداندن» brings both back
+    const effectOf = new Map(plan.effect.moves.map((m) => [m.id, m.to]));
+    const all = [...objects, ...repo.listSampleObjects(s)];
+    for (const x of all) {
+      const effect = effectOf.get(x.id), along = mode === 'move' && x.nodeId === id;
+      if (effect) batch.effect = { ...batch.effect, [x.id]: { was: effectPlacesOf(x), now: effect } };
+      if (along) continue; // its own section goes: the safe delete below says home and effect in one line
+      const left = x.alsoIn?.some((p) => branch.has(p)) ? x.alsoIn.filter((p) => !branch.has(p)) : undefined;
+      if (left) batch.alsoIn = { ...batch.alsoIn, [x.id]: x.alsoIn! };
+      if (!left && !effect) continue;
+      const before = { ...(left ? { alsoIn: x.alsoIn } : {}), ...(effect ? { effectNodeIds: effectPlacesOf(x) } : {}) };
+      const after = { ...(left ? { alsoIn: left } : {}), ...(effect ? { effectNodeIds: effect } : {}) };
+      changeObject(repo, s, x.id, { ...after, ...(left ? { alsoIn: left.length ? left : null } : {}) }, x.sample ? { quiet: 'an example, not her knowledge' } : { fromVersion: x.version, toVersion: x.version, kind: 'edited', meta: { actor: 'user', reason: sectionGone(here.label, mode === 'archive') }, before, after });
     }
     if (mode === 'move') {
-      for (const x of objects.filter((x) => x.nodeId === id)) batch.objects[x.id] = id;
+      for (const x of all.filter((x) => x.nodeId === id)) batch.objects[x.id] = id; // an example too: it is never left in a section that is gone
       for (const x of notes.filter((x) => x.nodeId === id)) batch.notes[x.id] = id;
       for (const x of thoughts.filter((x) => x.nodeId === id)) batch.thoughts[x.id] = id;
       for (const x of files.filter((x) => x.nodeId === id)) batch.files[x.id] = id;
@@ -466,11 +479,7 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
       for (const [id, nodeId] of Object.entries(map)) if (repo.db.prepare(`UPDATE ${table} SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ? AND node_id = ?`).run(nodeId, id, s.workspaceId, s.userId, b.target).changes) moved.push(id);
       return moved;
     };
-    // what moves back is written down like any other move: knowledge gets its Change, a thought its «moved» event
-    for (const [id, to] of Object.entries(b.mode === 'move' && b.target ? b.objects : {})) {
-      const o = repo.getObjectAny(s, id);
-      if (o && o.nodeId === b.target) changeObject(repo, s, id, { nodeId: to }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: broughtBack(row.label) }, before: { nodeId: b.target }, after: { nodeId: to } });
-    }
+    // what moves back is written down like any other move: a thought gets its «moved» event, knowledge its Change (below)
     back('notes', b.notes);
     for (const [id, to] of Object.entries(b.target ? b.thoughts ?? {} : {})) if (repo.getThought(s, id)?.nodeId === b.target) repo.carryThoughts(s, [id], to, broughtBack(row.label));
     back('files', b.files);
@@ -487,14 +496,22 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
       repo.updateObject(s, oid, { status: r.status }, { actor: 'user', reason: r.slotTaken ? 'حذف بخش برگردانده شد؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'حذف بخش برگردانده شد' });
     }
     for (const smp of b.samples) repo.createSample(s, smp as never);
-    // «بخش‌های دیگر» comes back for the sections that are back; a place she added since stays, her home is never an «also»
+    // knowledge: its home, «بخش‌های دیگر» and effect, in one Change. Each only as far as it is still what the removal left: a place she
+    // added or an effect she chose since stays, and her home is never an «also»
     const live = new Set(repo.listNodes(s).map((n) => n.id));
-    for (const [oid, before] of Object.entries(b.alsoIn ?? {})) {
+    const homes = b.mode === 'move' && b.target ? b.objects : {};
+    for (const oid of new Set([...Object.keys(homes), ...Object.keys(b.alsoIn ?? {}), ...Object.keys(b.effect ?? {})])) {
       const cur = repo.getObjectAny(s, oid);
       if (!cur) continue;
-      const next = [...new Set([...(cur.alsoIn ?? []), ...before])].filter((p) => p !== cur.nodeId && live.has(p));
-      if (next.length === (cur.alsoIn ?? []).length) continue;
-      changeObject(repo, s, oid, { alsoIn: next }, { fromVersion: cur.version, toVersion: cur.version, kind: 'edited', meta: { actor: 'user', reason: broughtBack(row.label) }, before: { alsoIn: cur.alsoIn ?? [] }, after: { alsoIn: next } });
+      const nodeId = homes[oid] && cur.nodeId === b.target ? homes[oid] : undefined;
+      const also = b.alsoIn?.[oid] && [...new Set([...(cur.alsoIn ?? []), ...b.alsoIn[oid]])].filter((p) => p !== (nodeId ?? cur.nodeId) && live.has(p));
+      const alsoIn = also && also.length !== (cur.alsoIn ?? []).length ? also : undefined;
+      const effect = b.effect?.[oid];
+      const effectNodeIds = effect && sameLabels(effectPlacesOf(cur), effect.now) ? effect.was : undefined;
+      const set = { ...(nodeId ? { nodeId } : {}), ...(alsoIn ? { alsoIn } : {}), ...(effectNodeIds ? { effectNodeIds } : {}) };
+      if (!Object.keys(set).length) continue;
+      const before = { ...(nodeId ? { nodeId: cur.nodeId } : {}), ...(alsoIn ? { alsoIn: cur.alsoIn ?? [] } : {}), ...(effectNodeIds ? { effectNodeIds: effectPlacesOf(cur) } : {}) };
+      changeObject(repo, s, oid, set, cur.sample ? { quiet: 'an example, not her knowledge' } : { fromVersion: cur.version, toVersion: cur.version, kind: 'edited', meta: { actor: 'user', reason: broughtBack(row.label) }, before, after: set });
     }
     repo.recordChange(s, { objectId: `node:${b.rootId}`, fromVersion: 0, toVersion: 0, kind: 'node_restored', meta: { actor: 'user', reason: broughtBack(row.label) } });
     repo.db.prepare('UPDATE removal_batches SET undone_at = ? WHERE id = ? AND user_id = ?').run(now(), batchId, s.userId);

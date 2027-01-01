@@ -654,7 +654,7 @@ export const thoughtsMethods = {
    *              (assumptions.ts → nextLookDays), counted from today
    * A raw assumption can be reviewed too (a fact she just checked needs no working stage first).
    */
-  reviewAssumption(this: Repo, s: Scope, id: string, input: { verdict: 'right' | 'wrong' | 'later'; note?: string; reviewBy?: string; title?: string }): { thought: Thought; object?: ContextObject } {
+  reviewAssumption(this: Repo, s: Scope, id: string, input: { verdict: 'right' | 'wrong' | 'later'; note?: string; /** where the fact is kept, asked only of an assumption that has no section */ nodeId?: string; reviewBy?: string; title?: string }): { thought: Thought; object?: ContextObject } {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     // «هنوز زود است» is an answer about any thought whose day came; right or wrong is asked of an assumption only
@@ -674,10 +674,12 @@ export const thoughtsMethods = {
         return { thought: this.getThought(s, id)! };
       }
       if (input.verdict !== 'right') throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');
+      const nodeId = cur.nodeId || input.nodeId;
+      if (!nodeId) throw new RepoError('invalid', 'این فرض بخشی ندارد؛ اول بگو در کدام بخش به مبنا برود.');
       const title = (input.title?.trim() || guessTitle(cur.text)).slice(0, 200);
       const content = note ? `${cur.text}\n\nشاهد: ${note}` : cur.text;
       const object = this.createObject(s, {
-        type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId: cur.nodeId, ...(cur.facets ? { facets: cur.facets } : {}),
+        type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId, ...(cur.facets ? { facets: cur.facets } : {}),
         source: { kind: 'user', thoughtId: id, quote: cur.text, reason: 'از فرض آمد: بازبینی شد و درست بود', at },
       }, { actor: 'user', reason: note ? `بازبینی فرض: درست بود (شاهد: ${note.slice(0, 120)})` : 'بازبینی فرض: درست بود' }, { reviewedAssumption: true });
       changeThought(this.db, s, id, { status: 'resolved', resolvedObjectId: object.id, workingSince: cur.workingSince ?? at, updatedAt: at }, { event: 'confirmed', before: note || null, after: object.id });

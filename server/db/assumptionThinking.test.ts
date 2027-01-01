@@ -152,6 +152,16 @@ test('Context Replay: an output that carried a working assumption is «قدیم�
 
 // ── the review, three ways ─────────────────────────────────────────────────────────────────────────────────────────
 
+test('«درست بود» of an assumption with no section asks where: nothing is stored without it, and it never lands in the first one by itself (§۱۹۰)', () => {
+  const { repo, s } = fresh();
+  const w = working(repo, s, 'همسایه‌ها شنبه‌ها خرید می‌کنند', undefined, '');
+  const before = repo.listObjects(s).length;
+  assert.throws(() => repo.reviewAssumption(s, w.id, { verdict: 'right' }), /در کدام بخش/);
+  assert.deepEqual([repo.getThought(s, w.id)!.status, repo.listObjects(s).length], ['open', before]);
+  const r = repo.reviewAssumption(s, w.id, { verdict: 'right', nodeId: 'offer' });
+  assert.deepEqual([r.object!.nodeId, r.object!.status, r.thought.status], ['offer', 'Confirmed', 'resolved']);
+});
+
 test('«درست بود»: a fact in the same section, Confirmed by her review, with her evidence and «از فرض آمد»; the thought is resolved to it', () => {
   const { repo, s } = fresh();
   const w = working(repo, s, 'بیشتر مشتری‌ها بعد از سه ماه تمدید می‌کنند', '2026-12-01', 'offer');

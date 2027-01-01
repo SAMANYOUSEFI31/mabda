@@ -7,6 +7,7 @@ import { forStoring, withVersion } from '../../src/core/outputText.ts';
 import { inBranch, outputPlace } from '../../src/core/outputPlace.ts';
 import { scopeEffect } from '../../src/core/scopeMove.ts';
 import { thoughtItem } from '../../src/core/thinkingMarkers.ts';
+import { renderAiRequest } from './aiRequests.ts';
 import { openDatabase } from './database.ts';
 import { Repo } from './repo.ts';
 import { purgeObject } from './removal.ts';
@@ -132,4 +133,30 @@ test('output replay reads only the authorized version held in storage; permanent
   assert.ok(!JSON.stringify(versions).includes(p.id));
   assert.equal(forStoring(withVersion(current, versions[0]), current, versions).removedSources, 1);
   assert.equal(forStoring({ ...current, removedSources: 9 }, current).removedSources, undefined, 'a client cannot claim a deletion');
+});
+
+test('the text she copies for another tool rests on the effect, not on where an item is kept: a move of storage changes none of it, a change of effect does', (t) => {
+  const { repo, s, sales, retail, ops } = setup(t);
+  const rule = repo.createObject(s, { type: 'Constraint', status: 'Confirmed', provenance: 'User Input', title: 'بدون تخفیف', content: 'هیچ تخفیفی نمی‌دهیم.', nodeId: sales, reach: 'position', effectNodeIds: [sales] });
+  const old = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'هزینهٔ ارسال', content: 'ارسال چهل هزار تومان است.', nodeId: sales });
+  const text = (id: string) => renderAiRequest(repo, s, { kind: 'decision', request: 'برنامهٔ ماه بعد', scopeNodeIds: [id] }, new Date('2026-02-01T00:00:00Z')).markdown.replace(/id="[^"]*"/g, '');
+  const says = (id: string) => [rule, old].map((o) => text(id).includes(o.content));
+  const before = [sales, retail, ops].map(says);
+  assert.deepEqual(before, [[true, true], [true, true], [false, false]]);
+  for (const o of [rule, old]) repo.updateObject(s, o.id, { nodeId: ops });
+  assert.deepEqual([sales, retail, ops].map(says), before, 'kept elsewhere, the same words go in the same requests');
+  for (const o of [rule, old]) repo.updateObject(s, o.id, { reach: 'position', effectNodeIds: [ops] });
+  assert.deepEqual([sales, retail, ops].map(says), [[false, false], [false, false], [true, true]]);
+});
+
+test('an item from before effect was its own choice keeps its meaning through an edit, a read and a backup; an effect in several branches is not lost by an edit of something else', (t) => {
+  const { db, repo, s, sales, retail, ops } = setup(t);
+  const make = (title: string, extra: object) => repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content: title, nodeId: sales, ...extra } as never).id;
+  const old = make('قدیمی', {}), many = make('چندشاخه', { reach: 'position', effectNodeIds: [retail, ops] });
+  const labels = (r: Repo, scope: typeof s) => { const nodes = r.listNodes(scope), all = r.listObjects(scope); return Object.fromEntries(all.map((o) => [o.title, [o.effectNodeIds === undefined, nodes.filter((n) => effectiveObjects(n.id, all, nodes, [], at).some((x) => x.id === o.id)).map((n) => n.label).sort()]])); };
+  const before = labels(repo, s);
+  assert.deepEqual(before, { قدیمی: [true, ['خرده‌فروشی', 'فروش']], چندشاخه: [false, ['خرده‌فروشی', 'عملیات']] });
+  for (const id of [old, many]) { repo.updateObject(s, id, { content: 'متن تازه' }); repo.updateObject(s, id, { facets: ['برچسب'] }); }
+  assert.deepEqual(labels(new Repo(db), s), before);
+  assert.deepEqual(labels(repo, { ...s, workspaceId: restoreWorkspace(repo, s.userId, exportWorkspace(repo, s)).id }), before);
 });

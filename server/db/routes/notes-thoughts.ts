@@ -105,7 +105,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   on('POST /workspaces/:wid/thoughts/:id/review', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     if (!['right', 'wrong', 'later'].includes(String(b.verdict))) throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');
-    const r = repo.reviewAssumption(s, req.params.id, { verdict: b.verdict as 'right' | 'wrong' | 'later', ...(typeof b.note === 'string' ? { note: b.note } : {}), ...(typeof b.reviewBy === 'string' ? { reviewBy: b.reviewBy } : {}) });
+    const r = repo.reviewAssumption(s, req.params.id, { verdict: b.verdict as 'right' | 'wrong' | 'later', ...(typeof b.note === 'string' ? { note: b.note } : {}), ...(typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : {}), ...(typeof b.reviewBy === 'string' ? { reviewBy: b.reviewBy } : {}) });
     res.json({ ...r, state: () => ({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), changes: repo.listChanges(s), stale: repo.computeStale(s) }) });
   }));
   on('GET /workspaces/:wid/thoughts/:id/history', wrap((req, res) => {

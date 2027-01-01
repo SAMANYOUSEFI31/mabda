@@ -13,6 +13,7 @@ const OWNER: Record<string, string> = { context_objects: 'server/db/objectRow.ts
 const ALLOWED: Record<string, { tables: string[]; why: string }> = {
   'server/db/migrations.ts': { tables: ['context_objects', 'thoughts', 'context_changes'], why: 'changes the shape of old data, on columns of its own time' },
   'server/db/assumptionMove.ts': { tables: ['thoughts', 'thought_events'], why: 'part of a migration: it carries an old history over, with its own days and names' },
+  'server/db/deadEffect.ts': { tables: ['context_objects', 'context_changes'], why: 'part of a migration: it puts right what an older removal left behind, and says so on the item' },
   'server/db/removal.ts': { tables: ['thought_events', 'context_changes'], why: 'a permanent delete takes the erased words and ids out of what was already written' },
   'server/db/purgeCopies.ts': { tables: ['context_changes'], why: 'the same, for the copies she ticked' },
 };

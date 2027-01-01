@@ -52,28 +52,30 @@ export function AppView(p: AppScope) {
   if (p.boot.status !== 'ready' || !p.currentWorkspace || !p.data) return <BootScreen {...p} />;
   const ready: ReadyScope = { ...p, data: p.data, currentWorkspace: p.currentWorkspace };
 
+  // patterns.md §5: while another space is coming, the page she was on stays (still, not dimmed, not clickable); a failure shows in its place
+  const switching = ready.data.workspace.id !== ready.currentWorkspaceId;
+  // what it still shows is the first space's, so it goes by that one's name
+  const on: ReadyScope = switching ? { ...ready, currentWorkspace: ready.data.workspace } : ready;
   const page = (
     <>
-      {ready.reading && <ReadingPage {...ready} scope={ready.reading} />}
+      {on.reading && <ReadingPage {...on} scope={on.reading} />}
       {/* the page she came from waits as she left it (its filter, its open rows), without its effects */}
-      <Activity mode={ready.reading ? 'hidden' : 'visible'}>
+      <Activity mode={on.reading ? 'hidden' : 'visible'}>
       {/* a page that breaks leaves the way to the others (and an open form beside it) as they were */}
-      <FaultBoundary place="page" resetKey={`${ready.activeTab}|${ready.sectionPlace?.nodeId ?? ready.sessionPlace ?? ''}|${ready.data.workspace.id}`}>
-      {ready.activeTab === 'home' && <HomePage {...ready} />}
-      {ready.activeTab === 'context' && <KnowledgePage {...ready} />}
-      {ready.activeTab === 'notes' && <NotesPage {...ready} />}
-      {ready.sectionPlace && <SectionPage {...ready} place={ready.sectionPlace} />}
-      {ready.sessionPlace && <SessionPage key={ready.sessionPlace} {...ready} thoughtId={ready.sessionPlace} />}
-      {ready.activeTab === 'thinking' && <ThinkingPage {...ready} />}
-      {ready.activeTab === 'workstreams' && managedEnabled && <WorkstreamsPage {...ready} />}
-      {(ready.activeTab === 'assets' || (ready.activeTab === 'workstreams' && !managedEnabled)) && <AssetsPage {...ready} />}
-      {ready.activeTab === 'ledger' && <LedgerPage {...ready} />}
+      <FaultBoundary place="page" resetKey={`${on.activeTab}|${on.sectionPlace?.nodeId ?? on.sessionPlace ?? ''}|${on.data.workspace.id}`}>
+      {on.activeTab === 'home' && <HomePage {...on} />}
+      {on.activeTab === 'context' && <KnowledgePage {...on} />}
+      {on.activeTab === 'notes' && <NotesPage {...on} />}
+      {on.sectionPlace && <SectionPage {...on} place={on.sectionPlace} />}
+      {on.sessionPlace && <SessionPage key={on.sessionPlace} {...on} thoughtId={on.sessionPlace} />}
+      {on.activeTab === 'thinking' && <ThinkingPage {...on} />}
+      {on.activeTab === 'workstreams' && managedEnabled && <WorkstreamsPage {...on} />}
+      {(on.activeTab === 'assets' || (on.activeTab === 'workstreams' && !managedEnabled)) && <AssetsPage {...on} />}
+      {on.activeTab === 'ledger' && <LedgerPage {...on} />}
       </FaultBoundary>
       </Activity>
     </>
   );
-  // patterns.md §5: while another space is coming, the page she was on stays (still, not dimmed, not clickable); a failure shows in its place
-  const switching = ready.data.workspace.id !== ready.currentWorkspaceId;
   return (
     <AppShell {...ready} dialogs={<AppDialogs {...ready} />} onOwnSpace={sampleFirst && p.liveWorkspaces.every((w) => w.isDemo) ? () => setSampleFirst(false) : undefined}>
       {p.loadError ? (

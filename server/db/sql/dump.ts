@@ -16,6 +16,7 @@ import zlib from 'node:zlib';
 import { currentVersion } from '../migrations.ts';
 import type { SqlDatabase } from './types.ts';
 import { ASSUMPTIONS_MOVED_AT, moveAssumptionsToThinking } from '../assumptionMove.ts';
+import { EFFECT_FOLLOWS_AT, moveDeadEffects } from '../deadEffect.ts';
 
 export interface DumpHeader { format: string; schemaVersion: number; engine?: string; counts?: Record<string, number> }
 
@@ -133,6 +134,7 @@ export function loadRows(db: SqlDatabase, rows: Iterable<{ t: string; r: Record<
     if (bad) throw new Error(bad); // everything above is undone
     // a copy from before assumptions moved to «فکر» (migration 34) brings them as Facts: move them the same way
     if (sourceVersion < ASSUMPTIONS_MOVED_AT && known.has('thoughts') && known.get('thoughts')!.has('working_since')) moveAssumptionsToThinking(db);
+    if (sourceVersion < EFFECT_FOLLOWS_AT && known.get('context_objects')?.has('effect_nodes')) moveDeadEffects(db);
     also?.();
   })();
   return { rows: n };

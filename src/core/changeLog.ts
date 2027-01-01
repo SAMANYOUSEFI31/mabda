@@ -47,9 +47,16 @@ export const recordSays = (r: unknown): string => { if (!r || typeof r !== 'obje
 const onlyReviewDate = (c: { before?: Record<string, unknown>; after?: Record<string, unknown> }): boolean =>
   !!c.after && Object.keys(c.after).every((f) => f === 'record' || !CONTENT_FIELDS.includes(f as TrackedField)) && 'record' in c.after && recordSays(c.before?.record) === recordSays(c.after.record);
 
+/**
+ * The effect went along with a removed section (§۱۹۵): nobody weighed the item, so this neither counts as a look at it (that would hide a
+ * review it waits for) nor as new words for what rests on it. An edit of the effect by hand is a new version; this one never is.
+ */
+const effectFollowed = (c: Pick<ContextChange, 'after'> & Partial<Pick<ContextChange, 'fromVersion' | 'toVersion'>>): boolean =>
+  !!c.after && 'effectNodeIds' in c.after && c.toVersion !== undefined && c.toVersion === c.fromVersion && !CONTENT_FIELDS.some((f) => f !== 'effectNodeIds' && f in c.after!);
+
 /** a change that altered what the object SAYS (not just where it lives or its status) */
-export function isContentChange(c: Pick<ContextChange, 'kind' | 'after'> & { before?: ContextChange['before'] }): boolean {
-  if (c.kind === 'edited' && onlyReviewDate(c as { before?: Record<string, unknown>; after?: Record<string, unknown> })) return false;
+export function isContentChange(c: Pick<ContextChange, 'kind' | 'after'> & Partial<Pick<ContextChange, 'before' | 'fromVersion' | 'toVersion'>>): boolean {
+  if (c.kind === 'edited' && (onlyReviewDate(c as { before?: Record<string, unknown>; after?: Record<string, unknown> }) || effectFollowed(c))) return false;
   if (c.kind === 'superseded' || c.kind === 'archived') return true;
   if (c.kind === 'contradiction_resolved') return (c.after as { status?: string } | undefined)?.status === 'Superseded' || !!c.after && CONTENT_FIELDS.some((f) => f in c.after!);
   if (c.kind === 'edited') return !!c.after && CONTENT_FIELDS.some((f) => f in c.after!);
@@ -57,7 +64,7 @@ export function isContentChange(c: Pick<ContextChange, 'kind' | 'after'> & { bef
 }
 
 /** changes that count as «this object was looked at / written by someone» for the review baseline (linking its dependencies counts: the user just looked at it) */
-export function isBaselineChange(c: Pick<ContextChange, 'kind' | 'after'>): boolean {
+export function isBaselineChange(c: Parameters<typeof isContentChange>[0]): boolean {
   return c.kind === 'created' || c.kind === 'imported' || c.kind === 'proposal_accepted' || c.kind === 'review_accepted' || (c.kind === 'edited' && (isContentChange(c) || (!!c.after && 'dependsOn' in c.after)));
 }
 

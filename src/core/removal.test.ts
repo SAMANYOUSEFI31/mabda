@@ -81,6 +81,36 @@ test('archive: the whole branch goes, its knowledge is ARCHIVED (counted), a glo
   assert.equal(plan('B', { mode: 'archive', notes: [{ nodeId: 'D' }] as Note[] }).target, 'A', 'by default the notes go to the parent');
 });
 
+test('the effect goes where the content goes (§۱۹۵): the plan names every item it changes, kept anywhere, and never one it does not', () => {
+  const objects = [
+    o('old', 'B'), o('own', 'B', { effectNodeIds: ['B'] }), o('far', 'S', { reach: 'position', effectNodeIds: ['B'] }), o('two', 'S', { effectNodeIds: ['B', 'S'] }),
+    o('both', 'S', { effectNodeIds: ['S', 'B', 'R2'] }), o('deep', 'S', { effectNodeIds: ['C'] }), o('also', 'R2', { alsoIn: ['B'] }), o('red', 'B', { type: 'Constraint' }), o('was', 'S', { status: 'Archived', effectNodeIds: ['B'] }),
+  ];
+  const pl = plan('B', { objects, transferTo: 'S' });
+  assert.deepEqual(Object.fromEntries(pl.effect.moves.map((m) => [m.id, m.to])), { old: ['S'], own: ['S'], far: ['S'], two: ['S'], both: ['S', 'R2'], also: ['R2', 'S'], red: ['S'], was: ['S'] });
+  assert.equal(pl.effect.moved, 'دامنهٔ اثر ۶ مورد از «بخش-B» به «بخش-S» می‌رود.', 'a red line that applies everywhere and an archived item are not counted');
+  assert.ok(pl.effect.gained.some((g) => g.object.id === 'far' && g.nodes.includes('بخش-S')));
+  assert.deepEqual(pl.effect.lost, [], 'what stood under B still has it');
+  assert.equal(plan('B', { objects: [o('deep', 'S', { effectNodeIds: ['C'] })] }).effect.moved, undefined);
+});
+
+test('with nowhere to go the effect only leaves the section: never up to the parent, and an item left applying nowhere is named before', () => {
+  const far = o('far', 'S', { type: 'Constraint', reach: 'position', effectNodeIds: ['D'], title: 'بدون تخفیف' }), two = o('two', 'S', { effectNodeIds: ['D', 'S'] });
+  const line = 'خط قرمز «بدون تخفیف» می‌ماند، ولی دیگر در هیچ بخشی اثر ندارد.';
+  const empty = plan('D', { objects: [far, two] });
+  assert.deepEqual([empty.effect.moves, empty.effect.moved, empty.effect.sentences], [[{ id: 'far', to: [] }, { id: 'two', to: ['S'] }], undefined, [line]]);
+  const inside = o('in', 'D', { effectNodeIds: ['D', 'S'] });
+  const archive = plan('C', { mode: 'archive', objects: [far, two, inside] });
+  assert.deepEqual(archive.effect.moves.map((m) => m.id), ['far', 'two'], 'what is archived with its section keeps its effect as history');
+  assert.ok(archive.effect.sentences.includes(line));
+});
+
+test('an exception goes with its effect: the rule it sets aside in the new section is said before', () => {
+  const rule = o('rule', 'R', { type: 'Constraint', title: 'بدون تخفیف' }), by = o('by', 'R2', { type: 'Decision', reach: 'position', effectNodeIds: ['B'] });
+  const pl = plan('B', { objects: [rule, by], relationships: [{ id: 'r', sourceId: 'by', targetId: 'rule', type: 'overrides', createdAt: '' }], transferTo: 'S' });
+  assert.ok(pl.effect.sentences.includes('خط قرمز «بدون تخفیف» دیگر به «بخش-S» نمی‌رسد.'));
+});
+
 test('normalizeForMatch / needlesOf / scrubLines: a card number is found however it was typed (Persian digits, spaces), and only the lines that say it are removed', () => {
   assert.equal(normalizeForMatch('۴۰۰۱ ۱۲۳۴  ۵۶۷۸ ۹۰۱۲'), '4001 1234 5678 9012');
   const card = o('c', 'A', { title: 'شمارهٔ کارت', content: 'شمارهٔ کارت من ۶۰۳۷-۹۹۷۱-۲۳۴۵-۶۷۸۹ است.\nخط بی‌خطر دیگر' });

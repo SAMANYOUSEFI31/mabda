@@ -8,6 +8,7 @@ import { ACTS } from '../../core/itemActions';
 import type { ContextObject, TreeNode } from '../../types';
 import { convertedTo } from '../../core/thinkingMarkers';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
+import { asksFirst } from '../../core/noteDraft';
 import { promotionTypesForThought } from '../../core/thoughts';
 import { needsAnswer } from '../../core/answering';
 import { aboutTargets, stripAbout } from '../../core/thoughtAbout';
@@ -109,7 +110,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
               {!done && onOptions && it.kind === 'open_decision' && (it.id || it.noteId) && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{acts.optionCount(it) ? `گزینه‌ها (${formatNumber(acts.optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {/* work she has begun is in sight; beginning it is in «⋯» (§۱۸۰) */}
               {!done && it.id && it.session && <Button size="sm" variant="secondary" iconStart={ACTS.session.icon} onClick={() => acts.onSession(it.id!)}>{ACTS.session.label}</Button>}
-              {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
+              {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} nodes={acts.nodes} onCreateSection={acts.onCreateSection} handlers={assumption} inline={inlineReview} />}
               {/* an assumption reaches «مبنا» only by its review («درست بود», §۵۸): it has no promotion types */}
               {/* a question or an open decision goes by its answer: the button opens the form, where the kind is chosen too (§۱۷۲) */}
               {!done && needsAnswer(it.kind) && it.id && <Button size="sm" variant="secondary" iconStart={ACTS.toBasis.icon} aria-haspopup="dialog" onClick={() => void run(it, promotionTypesForThought(it.kind)[0])}>{ACTS.toBasis.label}</Button>}
@@ -120,7 +121,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
                   trigger={<Button size="sm" variant="secondary" iconStart={ACTS.toBasis.icon} loading={busy === it.key}>{ACTS.toBasis.label}</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
                     // her pick IS the confirmation (decisions §۶۴), so where it lands is said, not assumed: the thought's section
-                    label: type === 'Observation' ? 'مشاهده…' : `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
+                    label: asksFirst(type, it) ? `${kindWord(type)}…` : `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
                     icon: typeMeta(type).icon,
                     onSelect: () => void run(it, type),
                   }))}

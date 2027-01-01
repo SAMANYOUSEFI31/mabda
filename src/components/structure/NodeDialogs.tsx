@@ -211,7 +211,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     >
       <div className="flex flex-col gap-stack-md" data-testid="node-delete">
         {empty ? (
-          <p className="body text-text-default">این بخش خالی است؛ حذفش روی چیزی اثر ندارد.</p>
+          <p className="body text-text-default">{plan.effect.said.length ? 'چیزی در این بخش نیست، ولی موردهایی از جای دیگر در آن اثر دارند.' : 'این بخش خالی است؛ حذفش روی چیزی اثر ندارد.'}</p>
         ) : (
           <>
             {hasBranch || content.objects > 0 || content.thoughts > 0 ? (
@@ -227,6 +227,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
               />
             ) : <Alert intent="info" title={`${parts} در این بخش هست`}>همه به «{dest || 'جای دیگر'}» می‌روند و برای هر مورد در تاریخچه می‌ماند چرا و کجا رفت.</Alert>}
             {(plan.counts.notes + plan.counts.thoughts + plan.counts.files > 0 || !archiveMode) && (chosen || nodes.length > 1) ? <NodePickerField label={archiveMode ? 'یادداشت‌ها، فکرها و فایل‌ها کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={chosen} onChange={setTarget} disabledIds={new Set(subtreeIds(nodes, node.id))} disabledReason="همین بخش یا زیرش" /> : null}
+            {plan.effect.moved && <p className="body-sm text-text-subtle" data-testid="node-delete-moved">{plan.effect.moved}</p>}
           </>
         )}
         {plan.ok && plan.tree.length > 1 && (

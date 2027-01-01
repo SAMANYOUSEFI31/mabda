@@ -64,6 +64,16 @@ export function overrideProblem(by: ContextObject | undefined, target: ContextOb
 /** every section an item stands in: its one home first, then «بخش‌های دیگر» (decisions §۸۷). Never a copy: the same id */
 export const placesOf = (o: Pick<ContextObject, 'nodeId' | 'alsoIn'>): string[] => [o.nodeId, ...(o.alsoIn ?? []).filter((x) => x !== o.nodeId)].filter(Boolean);
 export const effectPlacesOf = (o: Pick<ContextObject, 'nodeId' | 'alsoIn' | 'effectNodeIds'>): string[] => o.effectNodeIds ?? placesOf(o);
+/**
+ * The effect of an item after sections are removed (§۱۹۵), or undefined when it did not point at any of them. It goes where their content
+ * goes (`to`), in the same place of the list; with no such place it only leaves them. It never climbs to a parent by itself: that would
+ * widen a rule nobody widened. An empty list is «applies in no section», which the removal says before it is done.
+ */
+export function effectAfterRemoval(o: Pick<ContextObject, 'nodeId' | 'alsoIn' | 'effectNodeIds'>, gone: ReadonlySet<string>, to?: string): string[] | undefined {
+  const was = effectPlacesOf(o);
+  if (!was.some((p) => gone.has(p))) return undefined;
+  return [...new Set(was.flatMap((p) => (!gone.has(p) ? [p] : to ? [to] : [])))];
+}
 export const proposalHasScope = (o: Pick<ContextObject, 'nodeId' | 'reach' | 'effectNodeIds'>): boolean =>
   o.reach === 'global' || (o.effectNodeIds === undefined ? !!o.nodeId : o.reach === 'position' && o.effectNodeIds.length > 0);
 
