@@ -2356,14 +2356,15 @@ try {
       await nav(page, 'مبنا');
       for (const v of ['نمای کلی', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
       assert.equal(await page.getByText('با این فیلترها چیزی نیست').count(), 0);
-      await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.ok(await fig.isVisible(), 'outputs: no figure'); await clear('خروجی‌ها'); await nav(page, 'فکر');
+      await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.ok(await fig.isVisible(), 'outputs: no figure'); await clear('خروجی‌ها');
+      await nav(page, 'یادداشت'); await page.getByText('یادداشتی این‌جا نیست').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'notes'); await clear('یادداشت'); await nav(page, 'فکر');
       await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
       assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.ok(!(await moves()));
     } finally { await ctx.close(); }
   });
 
-  step('§۱۰۳ and §۱۰۸ · one place for the figure on every page, a size that follows the room; in the hand it stays under the hand');
-  for (const width of [390, 768, 1280]) await guard(`living figure at ${width}: one place on the four pages; in the hand, under the hand, and never a jump`, async () => {
+  step('§۱۰۳, §۱۰۸ and §۱۹۴ · one place for the figure on every page, a size that follows the room; in the hand it stays under the hand');
+  for (const width of [390, 768, 1280]) await guard(`living figure at ${width}: one place on the five pages; in the hand, under the hand, no wall on the paper, and never a jump`, async () => {
     const { ctx, page } = await open(width);
     try {
       await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
@@ -2371,7 +2372,7 @@ try {
       await page.getByRole('dialog').waitFor({ state: 'detached' });
       const fig = page.locator('main .mb-figure'), at = [];
       const rest = () => page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 9000 });
-      const instrument = { خانه: 'pen', فکر: 'last', مبنا: 'compass', 'خروجی‌ها': 'square' };
+      const instrument = { خانه: 'pencil', یادداشت: 'front', فکر: 'last', مبنا: 'compass', 'خروجی‌ها': 'square' };
       for (const [name, part] of Object.entries(instrument)) {
         await nav(page, name); if (name === 'مبنا') await radio(page, 'جدول');
         await page.locator(`main .mb-figure [data-body=${part}]`).waitFor();
@@ -2385,27 +2386,41 @@ try {
           return { name: f.dataset.figure, line: Math.round(w.top - t.top), words: Math.round(t.width), gone: w.width === 0, side: w.right <= t.left };
         }));
         await rest();
-        // taken anywhere, it stays under the hand; let go, it stays where it stops; a tap brings it back without a jump
-        const grab = { pen: [170, 130], last: [215, 150], compass: [84, -53], square: [130, 173] }[part], way = { pen: [30, 20], last: [-30, -25], compass: [-120, -60], square: [0, -70] }[part];
+        // taken anywhere, it stays under the hand; let go, it stays where it stops (a note, hung from its clip, comes back as it was); a tap brings it back without a jump
+        const grab = { pencil: [170, 130], front: [120, 150], last: [180, 120], compass: [84, -53], square: [130, 173] }[part], way = { pencil: [30, 20], front: [-20, -3], last: [-30, -25], compass: [-120, -60], square: [0, -70] }[part];
         const place = (x, y) => fig.evaluate((f, [x, y]) => { const q = new DOMPoint(x, y).matrixTransform(f.getScreenCTM()); return [q.x, q.y]; }, [x, y]);
         const [x0, y0] = await place(...grab), [x1, y1] = await place(grab[0] + way[0], grab[1] + way[1]);
         await page.mouse.move(x0, y0); await page.mouse.down();
         await page.evaluate(([p, x, y]) => {
           const e = window.__body = document.querySelector(`main [data-body=${p}]`), own = window.__own = new DOMPoint(x, y).matrixTransform(e.getScreenCTM().inverse()), seen = window.__seen = [];
-          const go = (now) => { const q = own.matrixTransform(e.getScreenCTM()); seen.push([now, q.x, q.y]); window.__frame = requestAnimationFrame(go); }; go(performance.now());
+          const arc = document.querySelector('main [data-arc]');
+          const go = (now) => { const q = own.matrixTransform(e.getScreenCTM()); seen.push([now, q.x, q.y, arc?.getAttribute('d') ? arc.getTotalLength() : 0]); window.__frame = requestAnimationFrame(go); }; go(performance.now());
         }, [part, x0, y0]);
         const where = () => page.evaluate(() => { const q = window.__own.matrixTransform(window.__body.getScreenCTM()); return [q.x, q.y]; });
-        const pivot = await place(0, 0);
+        const fixed = { compass: [0, 0], front: [146, 34] }[part], pivot = await place(...(fixed ?? [0, 0]));
         for (let i = 1; i <= 24; i++) {
           const x = x0 + (x1 - x0) * i / 24, y = y0 + (y1 - y0) * i / 24; await page.mouse.move(x, y); await page.waitForTimeout(16);
-          if (i % 6 === 0) { await page.waitForTimeout(40); await settled(page); const [qx, qy] = await where(); // the compass keeps its fixed point, so it is under the hand by its direction
-            const off = part === 'compass' ? Math.abs(Math.sin(Math.atan2(qy - pivot[1], qx - pivot[0]) - Math.atan2(y - pivot[1], x - pivot[0]))) * 90 : Math.hypot(qx - x, qy - y);
+          if (i % 6 === 0) { await page.waitForTimeout(40); await settled(page); const [qx, qy] = await where(); // what turns about a fixed point is under the hand by its direction
+            const off = fixed ? Math.abs(Math.sin(Math.atan2(qy - pivot[1], qx - pivot[0]) - Math.atan2(y - pivot[1], x - pivot[0]))) * 90 : Math.hypot(qx - x, qy - y);
             assert.ok(off < 3, `${name}: ${Math.round(off)}px away from the hand`); }
         }
-        await page.waitForTimeout(150); await page.mouse.up(); await rest(); const left = await where(); assert.ok(Math.hypot(left[0] - x0, left[1] - y0) > 15, `${name}: it springs back when let go`);
+        await page.waitForTimeout(150); await page.mouse.up(); await rest(); const left = await where(), stays = Math.hypot(left[0] - x0, left[1] - y0);
+        if (part === 'front') assert.ok(stays < 2, 'یادداشت: a kept sheet does not hang as it was'); else assert.ok(stays > 15, `${name}: it springs back when let go`);
+        const before = await page.evaluate(() => window.__seen.length);
         await page.mouse.move(...left); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(100); await rest();
         const back = await where(); assert.ok(Math.hypot(back[0] - x0, back[1] - y0) < 2, `${name}: a tap does not bring it back`);
         const jump = await page.evaluate(() => { cancelAnimationFrame(window.__frame); const s = window.__seen; return Math.max(...s.slice(1).map((q, i) => Math.hypot(q[1] - s[i][1], q[2] - s[i][2]) / Math.max(1, (q[0] - s[i][0]) / 16.7))); });
+        // what was drawn is taken up by the instrument going back over it; it does not vanish
+        if (part === 'compass') {
+          const arcs = (await page.evaluate((from) => window.__seen.slice(from), before)).map((q) => q[3]), most = Math.max(...arcs), kept = arcs.slice(0, arcs.indexOf(Math.min(...arcs)) + 1);
+          assert.ok(kept.filter((a) => a > most * 0.05 && a < most * 0.95).length >= 6, `the arc vanishes: ${kept.map(Math.round).join(' ')}`);
+        }
+        // there is no wall on the paper: the pencil writes on the sheet farthest from it
+        if (name === 'فکر') {
+          const [[ax, ay], ...to] = await Promise.all([[180, 178], [250, 84], [290, 120], [262, 150]].map((q) => place(...q))); // held by its middle, its tip is 60 and 32 away
+          await page.mouse.move(ax, ay); await page.mouse.down(); for (const q of to) { await page.mouse.move(...q, { steps: 8 }); await page.waitForTimeout(40); } await page.mouse.up(); await rest();
+          assert.ok(await page.locator('main [data-body=first] [data-trail][d]').count(), 'the pencil does not reach the sheet beside it');
+        }
         const wide = (await fig.boundingBox()).width; assert.ok(jump < wide * 0.12, `${name}: it jumps ${Math.round(jump)}px in a frame`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: it widens the page`);
       }
@@ -2413,7 +2428,7 @@ try {
     } finally { await ctx.close(); }
   });
 
-  step('§۱۳۱ · a long page ends with its own small drawing: seen only by going there, clear of everything, and never in the way of a finger');
+  step('§۱۳۱ and §۱۹۴ · a page ends with its own small drawing: seen only by going there, clear of everything, and never in the way of a finger');
   for (const [width, height] of [[390, 844], [1280, 900]]) await guard(`the end of a page at ${width}`, async () => {
     const { ctx, page } = await open(width, height);
     try {
@@ -2427,7 +2442,7 @@ try {
       };
       for (const [name, view] of [['خانه'], ['فکر', 'فهرست'], ['یادداشت'], ['فکر', 'بوم'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['مبنا', 'نمای کلی'], ['خروجی‌ها']]) {
         await nav(page, name); if (view) await radio(page, view); await page.waitForTimeout(700); // `radio` waits for the view itself: on a slow machine 700ms was still the view before it
-        const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
+        const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); const p = document.querySelector('.mb-page'); return p.getBoundingClientRect().top + scrollY + p.offsetHeight - parseFloat(getComputedStyle(p).paddingBottom) - (e?.offsetHeight ?? 0) >= document.documentElement.clientHeight; });
         assert.equal(await end.count(), !['خانه', 'بوم', 'نمای کلی'].includes(view ?? name) && long ? 1 : 0, `${name}: long = ${long}`);
         if (!(await end.count())) continue;
         assert.ok(await end.evaluate((f) => f.getBoundingClientRect().top > innerHeight), `${name}: it is seen without going there`);
@@ -2448,8 +2463,8 @@ try {
         const middle = async () => { const r = await body.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
         await toEnd(); const was = await poses(); let at = await middle();
         if (width > 768) {
-          await page.mouse.move(at.x, at.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(at.x + 4 * i, at.y + 40 * i / 6); await settled(page); } await page.mouse.up(); // as slow as a hand: a frame between two moves
-          await settled(page); assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.move(2, 2);
+          await page.mouse.move(at.x, at.y); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(at.x + 4 * i, at.y + 40 * i / 6); await settled(page); } // as slow as a hand: a frame between two moves
+          assert.notEqual(await poses(), was, `${name}: it looks like the one in an empty place and does not answer`); await page.mouse.up(); await page.mouse.move(2, 2);
         } else {
           const send = await finger(ctx, page);
           const swipe = async (dx, dy) => {
