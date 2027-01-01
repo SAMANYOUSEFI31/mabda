@@ -4462,7 +4462,8 @@ try {
         const dialog = page.getByRole('dialog', { name: 'فکر', exact: true });
         const readAndClose = async (list) => {
           const result = list.getByRole('option').filter({ hasText: text });
-          await result.getByText(/بسته/).waitFor();
+          await result.waitFor();
+          assert.match(await result.innerText(), /بسته/);
           await result.click();
           await reader.getByText(text, { exact: true }).waitFor();
           assert.equal(await reader.getAttribute('data-thought-id'), closed.id);
