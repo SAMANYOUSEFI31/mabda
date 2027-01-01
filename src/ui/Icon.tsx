@@ -8,7 +8,7 @@ import {
   TrendingUp, Target, Send, RefreshCw, Eye, Lock, Layers, Table2,
   History, Wallet, Undo2, Clock, FolderTree, Link2, Archive, CircleDot,
   ZoomIn, ZoomOut, Maximize, Workflow,
-  StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map as MapIcon, Filter, SlidersHorizontal, Fullscreen, PictureInPicture2, CornerDownLeft,
+  Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map as MapIcon, Filter, SlidersHorizontal, Fullscreen, PictureInPicture2, CornerDownLeft,
   SunMoon, RotateCcw, Compass, Gauge, ChevronsUpDown, Circle, Signpost, Binoculars,
   // one icon, one meaning (docs/current/design/system/iconography.md «یک آیکن، یک معنا»)
   CircleDashed, FlaskConical, Replace, GitCompareArrows, Combine, Library,
@@ -47,6 +47,12 @@ const InkBookOpen = createLucideIcon('book-open', [
   ['path', { d: 'M12 7v14', key: '1akyts' }],
   ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z', key: 'ruj8y' }],
   ['path', { d: 'M12 7a4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3', key: 'mb-leaf', className: 'mb-turn' }],
+]);
+// «یادداشت»: a square slip whose corner turns up at the left foot, where a Persian page ends and is turned. lucide folds the top right corner,
+// as a document does, and at true size that was «خروجی‌ها» again. Becoming the current place, the corner lies flat and then folds over
+const InkNote = createLucideIcon('note', [
+  ['path', { d: 'M10 21h9a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9z', key: 's' }],
+  ['path', { d: 'M3 14h5a2 2 0 0 1 2 2v5', key: 'f', className: 'mb-fold' }],
 ]);
 const InkCheck = createLucideIcon('check', [['path', { d: 'M20 6 9 17l-5-5', key: '1gmf2c', ...ink }]]);
 const InkCircleCheck = createLucideIcon('circle-check', [
@@ -125,7 +131,7 @@ const ICONS = {
   Shield, BookOpen: InkBookOpen, TrendingUp, Target, Package: InkOutput, Send, RefreshCw, Eye, Lock,
   Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks: ListChecksRtl, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,
-  CircleHelp: CircleHelpFa, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, SlidersHorizontal, Fullscreen, PictureInPicture2, CornerDownLeft,
+  CircleHelp: CircleHelpFa, StickyNote: InkNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, SlidersHorizontal, Fullscreen, PictureInPicture2, CornerDownLeft,
   SunMoon, FolderInput, PackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown, Circle, Signpost, Binoculars,
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionFa, BookUp, Replace, GitCompareArrows, Combine, ListTree: ListTreeRtl, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, SubSection: SubSectionRtl, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, SearchCheck,

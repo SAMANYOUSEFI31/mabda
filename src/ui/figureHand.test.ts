@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ACTS, Figure, type FigureName } from './Figure.tsx';
+import { ACTS, Figure, VIEW, type FigureName } from './Figure.tsx';
 import { readFileSync } from 'node:fs';
-import { DESK, LIFE, STIRS, actAt, arcPath, milliseconds, touched, trail, turnOf, yielding, type Pose } from './figureHand.ts';
+import { DESK, LEAF, LIFE, STIRS, actAt, arcPath, milliseconds, touched, trail, turnOf, yielding, type Pose } from './figureHand.ts';
 
 const names = Object.keys(DESK) as FigureName[];
 const still = (name: FigureName): Record<string, Pose> => Object.fromEntries(DESK[name].map((b) => [b.id, { x: 0, y: 0, r: 0 }]));
@@ -26,10 +26,11 @@ test('the act ends on the drawing itself, and goes there without a leap', () => 
   }
 });
 
-test('the hand takes what it touches: the card on top, an instrument by any part of it, and nothing where the paper is empty', () => {
+test('the hand takes what it touches: the sheet on top, an instrument by any part of it, and nothing where the paper is empty', () => {
   assert.equal(touched(DESK.thinking, still('thinking'), { x: 60, y: 80 }, 0)?.id, 'mid');
   assert.equal(touched(DESK.thinking, still('thinking'), { x: 230, y: 60 }, 0)?.id, 'first');
-  assert.equal(touched(DESK.thinking, still('thinking'), { x: 200, y: 197 }, 0)?.id, 'pencil');
+  assert.equal(touched(DESK.thinking, still('thinking'), { x: 200, y: 189 }, 0)?.id, 'pencil');
+  assert.equal(touched(DESK.start, still('start'), { x: 170, y: 130 }, 0)?.id, 'pencil'); assert.equal(touched(DESK.notes, still('notes'), { x: 146, y: 130 }, 0)?.id, 'front');
   for (const p of [{ x: 40, y: -26 }, { x: 113, y: -71 }, { x: 64, y: 45 }]) assert.equal(touched(DESK.basis, still('basis'), p, 0)?.id, 'compass');
   assert.equal(touched(DESK.basis, still('basis'), { x: -60, y: 20 }, 10), undefined);
   assert.equal(touched(DESK.basis, { compass: { x: 0, y: 0, r: 180 } }, { x: -113, y: 71 }, 0)?.id, 'compass', 'where it is now, not where it was');
@@ -42,7 +43,14 @@ test('the compass turns by exactly the angle of the hand, all the way round, and
   for (let x = -30; x < 30; x += 2) assert.ok(Math.abs(turnOf({ x, y: 1 }, { x: x + 2, y: 1 })) < 12, `${x}`);
 });
 
-test('a card pulled at its corner turns until its middle is behind the hand; pulled by its middle it does not turn', () => {
+test('there is no wall on the paper: every point a pencil can write on is inside the drawing, where a hand may take it', () => {
+  const inside = (name: FigureName, x: number, y: number) => { const v = VIEW[name]; return x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h; };
+  for (const b of DESK.thinking) if (b.way === 'free') for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) assert.ok(inside('thinking', b.about.x + x * (LEAF.w - 8), b.about.y + y * (LEAF.h - 8)), b.id);
+  // off its desk a thing comes back; so the desk itself is inside the paper, or it would never rest
+  for (const name of names) for (const b of DESK[name]) if (b.way === 'held' || b.way === 'free') { const [x1, y1, x2, y2] = b.room; assert.ok(inside(name, b.about.x + x1, b.about.y + y1) && inside(name, b.about.x + x2, b.about.y + y2), `${name} ${b.id}`); }
+});
+
+test('a sheet pulled at its corner turns until its middle is behind the hand; pulled by its middle it does not turn', () => {
   assert.equal(trail({ x: 0, y: 0 }, { x: 5, y: 3 }), 0);
   let arm = { x: 0, y: -40 }; for (let i = 0; i < 400; i++) { const r = trail(arm, { x: 3, y: 0 }) * Math.PI / 180; arm = { x: arm.x * Math.cos(r) - arm.y * Math.sin(r), y: arm.x * Math.sin(r) + arm.y * Math.cos(r) }; }
   assert.ok(arm.x > 39, `the hand leads: ${JSON.stringify(arm)}`);

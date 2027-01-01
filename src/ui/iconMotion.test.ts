@@ -35,6 +35,18 @@ test('«فکر» raises its two dots, the small one first; the bubble itself sta
   assert.doesNotMatch(out, /mb-ink/);
 });
 
+test('«یادداشت» folds its corner over; the sheet itself stays', () => {
+  const out = html('StickyNote');
+  assert.equal(out.match(/class="mb-fold"/g)?.length, 1);
+  assert.doesNotMatch(out, /mb-ink/);
+});
+
+test('every destination moves one thing of its own when it becomes the current place', () => {
+  const icons = [...readFileSync('src/components/shell/destinations.ts', 'utf8').match(/PLACES = \{([^}]*)\}/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1] as IconName);
+  assert.equal(icons.length, 5);
+  for (const n of icons) assert.equal(new Set(html(n).match(/mb-(?:ink|door|rise|turn|fold)\b/g)).size, 1, n);
+});
+
 test('«خانه» swings its door', () => {
   assert.equal(html('House').match(/class="mb-door"/g)?.length, 1);
 });
