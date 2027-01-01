@@ -21,7 +21,7 @@ export type FigureName = 'start' | 'notes' | 'thinking' | 'basis' | 'outputs';
 /** the drawing's own box, close around its ink, so its edge lines up with the words; all are drawn to one scale */
 export const VIEW: Record<FigureName, { x: number; y: number; w: number; h: number }> = {
   start: { x: 50, y: 8, w: 204, h: 222 },
-  notes: { x: 44, y: -2, w: 204, h: 234 },
+  notes: { x: 58, y: -2, w: 177, h: 234 },
   thinking: { x: 34, y: 12, w: 232, h: 218 },
   basis: { x: -82, y: -104, w: 212, h: 188 },
   outputs: { x: 42, y: 10, w: 204, h: 218 },

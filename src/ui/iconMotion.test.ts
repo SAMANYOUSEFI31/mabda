@@ -38,6 +38,8 @@ test('«فکر» raises its two dots, the small one first; the bubble itself sta
 test('«یادداشت» folds its corner over; the sheet itself stays', () => {
   const out = html('StickyNote');
   assert.equal(out.match(/class="mb-fold"/g)?.length, 1);
+  // turned over its crease (across the 45° line), not slid along it
+  assert.match(readFileSync('src/ui/components.css', 'utf8'), /@keyframes mb-fold\{from\{scale:1 calc\(1 - 2 \* var\(--motion-amp\)\)\}\}/);
   assert.doesNotMatch(out, /mb-ink/);
 });
 

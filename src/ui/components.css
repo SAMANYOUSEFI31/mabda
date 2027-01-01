@@ -53,7 +53,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* «یادداشت»: the sheet's corner is flat, then folds over its own crease, the 45° line between the two ends of the cut */
 .mb-fold{transform-box:view-box;transform-origin:6.5px 17.5px;rotate:45deg;transform:rotate(-45deg)}
 [data-ink] .mb-fold{animation:mb-fold var(--duration-slow) var(--ease-standard)}
-@keyframes mb-fold{from{scale:calc(1 - 2 * var(--motion-amp)) 1}}
+@keyframes mb-fold{from{scale:1 calc(1 - 2 * var(--motion-amp))}}
 .mb-turn{opacity:0;transform-box:view-box;transform-origin:12px 12px}
 [data-ink] .mb-turn{animation:mb-turn var(--duration-slow) var(--ease-standard)}
 @keyframes mb-turn{0%{opacity:var(--motion-amp);scale:1 1}80%{opacity:var(--motion-amp)}100%{opacity:0;scale:-1 1}}
