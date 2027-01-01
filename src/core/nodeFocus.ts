@@ -1,11 +1,11 @@
 /**
  * «واردِ یک بخش شدن»: the numbers and the path of a focused section — like opening a folder, but with Mabda's inheritance.
- * The path (breadcrumb, abbreviated on a phone), a summary of each sub-section (knowledge · open thoughts · stale), and what reaches
- * the section FROM ABOVE (inherited and «همه‌جا», with where it came from). Pure; nothing here changes data.
+ * The path (breadcrumb, abbreviated on a phone), a summary of each sub-section (knowledge · open thoughts · stale), and what holds in
+ * the section but is registered ELSEWHERE, with where. Pure; nothing here changes data.
  */
 
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
-import { effectiveFor } from './effectiveContext';
+import { effectiveFor, inForce } from './effectiveContext';
 import type { EffectiveItem } from './effectiveContext';
 import { childrenOf, subtreeIds , labelOf } from './nodeTree';
 import { isActiveContext } from './contextStatus';
@@ -46,14 +46,14 @@ export function childSummaries(nodes: TreeNode[], objects: Pick<ContextObject, '
   });
 }
 
-export interface FromAbove { item: EffectiveItem; fromLabel: string }
+export interface FromElsewhere { item: EffectiveItem; fromLabel: string }
 
-/** what reaches a section from outside it (inherited from a parent, or «همه‌جا»): the strongest first, with the section it comes from */
-export function fromAbove(nodes: TreeNode[], objects: ContextObject[], relationships: ContextRelationship[], nodeId: string, now: Date | string | number): FromAbove[] {
-  const label = (id: string) => labelOf(nodes, id, '');
+/** what is in force in a section and registered somewhere else: above it, «همه‌جا», or in another branch whose effect was put here (§۱۹۰).
+ *  The strongest first, each with the section it is kept in */
+export function fromElsewhere(nodes: TreeNode[], objects: ContextObject[], relationships: ContextRelationship[], nodeId: string, now: Date | string | number): FromElsewhere[] {
   const weight = (o: ContextObject) => (o.type === 'Constraint' ? 0 : isChoice(o.type) ? 1 : 2);
-  return effectiveFor(nodeId, objects.filter((o) => o.status === 'Confirmed' && !o.sample), nodes, relationships, now)
-    .filter((i) => i.origin === 'inherited' || i.origin === 'global')
-    .map((item) => ({ item, fromLabel: label(item.fromNodeId) }))
+  return inForce(effectiveFor(nodeId, objects.filter((o) => !o.sample), nodes, relationships, now))
+    .filter((i) => i.fromNodeId !== nodeId)
+    .map((item) => ({ item, fromLabel: labelOf(nodes, item.fromNodeId, '') }))
     .sort((a, b) => weight(a.item.object) - weight(b.item.object) || a.item.object.title.localeCompare(b.item.object.title));
 }

@@ -5,8 +5,8 @@
  * shows. Pure.
  */
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, StoredFile, TreeNode } from '../types';
-import { fromAbove } from './nodeFocus';
-import type { FromAbove } from './nodeFocus';
+import { fromElsewhere } from './nodeFocus';
+import type { FromElsewhere } from './nodeFocus';
 import { inBranch, outputPlace } from './outputPlace';
 import { newestWritten } from './newestWritten';
 import { byTextAge } from './outputText';
@@ -18,7 +18,7 @@ export interface SectionSummary {
   /** «ثبت‌شده همین‌جا»: the settled items of the section (and its sub-sections unless `own`) */
   here: ContextObject[];
   /** «از جای دیگر هم این‌جا به کار می‌رود»: settled elsewhere, in force here */
-  elsewhere: FromAbove[];
+  elsewhere: FromElsewhere[];
   thoughts: NoteThinkingItem[];
   notes: Array<{ id: string; note?: Note; file?: StoredFile }>;
   outputs: GeneratedDeliverable[];
@@ -35,7 +35,7 @@ export function sectionSummary(
   const open = thinkingSpace({ objects: d.objects, notes: [], thoughts: d.thoughts, nodes: d.nodes, now }, { kinds: THOUGHT_SPACE_KINDS, nodeId, own });
   return {
     here,
-    elsewhere: fromAbove(d.nodes, d.objects, d.relationships, nodeId, now).filter((x) => !ids.has(x.item.object.id)),
+    elsewhere: fromElsewhere(d.nodes, d.objects, d.relationships, nodeId, now).filter((x) => !ids.has(x.item.object.id)),
     thoughts: newestWritten(open.thoughts),
     notes: newestWritten([
       ...notesInScope(d.notes, d.nodes, nodeId, own).map((note) => ({ id: note.id, createdAt: note.createdAt, note })),
