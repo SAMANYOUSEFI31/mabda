@@ -1700,6 +1700,13 @@ try {
       } finally { await ctx.close(); }
     }
   });
+  await guard('§۱۷۷ · the address of a section that is not in this space opens «خانه» and says so', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      await page.goto(`${BASE}/#node=gone`); await page.reload({ waitUntil: 'networkidle' });
+      await page.locator('.mb-toast').getByText('این بخش دیگر در این فضا نیست.').waitFor({ timeout: 5000 }); await page.getByText(/^خانه: /).waitFor();
+    } finally { await ctx.close(); }
+  });
   await guard('§۱۸۳ · a page only looked at is not work left undone; an empty search has the main sections and the last places', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);

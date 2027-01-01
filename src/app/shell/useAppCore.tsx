@@ -9,7 +9,7 @@ import type { AboutTarget } from '../../core/thoughtAbout';
 import type { FileQuotaInfo, WorkspaceState } from '../../types/state';
 import type { NodeDialogState } from '../../components/structure/NodeDialogs';
 import type { PackTarget } from '../../components/context/ContextPackDialog';
-import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, WorkstreamSpec } from '../../types';
+import { ContextObject, GeneratedDeliverable, ThoughtKind, TreeNode, Workspace, WorkstreamSpec } from '../../types';
 import { approvalsOf } from '../../core/versionHistory';
 import { dataApi, DataApiError, isNewerElsewhere, listenToKnown, listenToStored } from '../../services/dataApi';
 import type { AddAct, Together } from '../../services/dataApi';
@@ -344,15 +344,18 @@ export function useAppCore() {
   const workspaceContexts = data?.objects ?? [];
   const pageFilter = useMemo(() => livingFilter(asked, data?.nodes ?? []), [asked, data?.nodes]);
   useEffect(() => { const on = () => { if (docAnchor()) setContextViewMode('read'); }; window.addEventListener('popstate', on); return () => window.removeEventListener('popstate', on); }, []);
-  // the section she is in is gone (deleted, or an address of another space): the one it was under, or «خانه»
-  const above = useRef<string | undefined>(undefined);
+  // the section she is in is gone. Removed as she looked at it: the one it was under, or «خانه». Come to by an address or by back, after it was
+  // removed or from another space: «خانه», and it says why she is not where she asked to be
+  const lastSection = useRef<TreeNode | undefined>(undefined);
   useEffect(() => {
     if (!sectionPlace || data?.workspace.id !== currentWorkspaceId) return;
     const node = data.nodes.find((n) => n.id === sectionPlace.nodeId);
-    if (node) { above.current = node.parentId; return; }
-    const up = data.nodes.find((n) => n.id === above.current);
+    if (node) { lastSection.current = node; return; }
+    const was = lastSection.current?.id === sectionPlace.nodeId ? lastSection.current : undefined;
+    const up = was && data.nodes.find((n) => n.id === was.parentId);
+    if (!was) toast.show({ intent: 'info', message: 'این بخش دیگر در این فضا نیست.' });
     goPlace(up ? { tab: 'section', section: { nodeId: up.id, view: 'summary', own: false } } : { tab: 'home' }, { instead: true });
-  }, [sectionPlace, data, currentWorkspaceId, goPlace]);
+  }, [sectionPlace, data, currentWorkspaceId, goPlace, toast]);
   const placeKnown = !!sectionPlace && data?.workspace.id === currentWorkspaceId && data.nodes.some((n) => n.id === sectionPlace.nodeId);
   useEffect(() => { if (sectionPlace && placeKnown) remember({ kind: 'section', section: sectionPlace }); }, [sectionPlace, placeKnown, remember]);
   /** the thought she is at work on («نشست», §۱۸۰) */
