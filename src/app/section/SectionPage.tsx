@@ -33,16 +33,11 @@ import type { OutputsListProps } from '../outputs/OutputsList';
 import type { ReadyScope } from '../shared';
 import { NotesList } from '../thinking/NotesList';
 import type { NotesListProps } from '../thinking/NotesList';
-import { ThoughtsList, useThoughtFilter } from '../thinking/ThoughtsList';
+import { ThoughtsList } from '../thinking/ThoughtsList';
 import type { ThoughtsListProps } from '../thinking/ThoughtsList';
 
-type Lists = Omit<WaitingPanelProps, 'within'> & Omit<BasisTreeProps, 'branch' | 'showPast' | 'only'> & Omit<OutputsListProps, 'within'> & Omit<NotesListProps, 'within'> & Omit<ThoughtsListProps, 'within' | 'filter'>;
+type Lists = Omit<WaitingPanelProps, 'within'> & Omit<BasisTreeProps, 'branch' | 'showPast' | 'only'> & Omit<OutputsListProps, 'within'> & Omit<NotesListProps, 'within'> & Omit<ThoughtsListProps, 'within'>;
 export type SectionPageProps = Lists & Pick<ReadyScope, 'openSection'> & { place: SectionPlace };
-
-/** a filter of one list ends with it: its state is made here, so another list starts whole */
-function SectionThoughts(p: SectionPageProps) {
-  return <ThoughtsList {...p} within={p.place} filter={useThoughtFilter(p)} />;
-}
 
 function Summary(p: SectionPageProps) {
   const { place, data, nodes, workspaceContexts, thinking, myNotes, deliverables, reviewIdSet, openSection, openContext, openThought, openNotes, openThinkingSpace, setActiveTab, setFilesOpen, setFocusAsset, setEffectAside, setEffectNodeId } = p;
@@ -82,7 +77,7 @@ export function SectionPage(p: SectionPageProps) {
   const lists: Record<SectionView, () => React.ReactNode> = {
     summary: () => <Summary {...p} />,
     notes: () => <NotesList {...p} within={place} />,
-    thoughts: () => <SectionThoughts {...p} />,
+    thoughts: () => <ThoughtsList {...p} within={place} />,
     basis: () => <BasisTree {...p} branch={{ nodeId, own, page: true }} />,
     outputs: () => <OutputsList {...p} within={place} />,
   };

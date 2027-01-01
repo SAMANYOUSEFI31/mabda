@@ -64,6 +64,9 @@ interface Props {
   /** the closed thoughts are shown in the place of the open ones */
   closedOpen: boolean;
   onClosedOpenChange: (open: boolean) => void;
+  /** only the ones whose review day has come (§۱۰۹, §۱۲۴): it narrows the list, it is not a kind */
+  dueOnly: boolean;
+  onDueOnlyChange: (on: boolean) => void;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
   /** what the «⋯» of a thought does (useThoughtMenu.tsx) */
   acts: ThoughtActs;
@@ -106,8 +109,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const labelNames = useMemo(() => labelsOf((p.thoughts ?? []).filter((t) => t.status !== 'resolved')), [p.thoughts]);
   const pool = useMemo(() => (label ? p.thoughts?.filter((t) => hasLabel(t, label)) : p.thoughts), [p.thoughts, label]);
   const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: pool, nodes: p.nodes, relationships: p.relationships }, { kinds: kinds.length ? kinds : THOUGHT_SPACE_KINDS, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, pool, p.nodes, p.relationships, kinds, p.nodeId, p.own]);
-  // what of the list needs her: a thought whose review day has come (§۱۰۹, §۱۲۴). It narrows the list, it is not a kind
-  const [dueOnly, setDueOnly] = useState(false);
+  const { dueOnly, onDueOnlyChange: setDueOnly } = p;
   const due = useMemo(() => view.thoughts.filter(dueTest()), [view.thoughts]);
   const closed = useMemo(() => closedThoughts({ thoughts: pool, objects: p.objects, nodes: p.nodes }, { nodeId: p.nodeId, own: p.own, kinds }), [kinds, pool, p.objects, p.nodes, p.nodeId, p.own]);
   // the open ones and the closed ones are two lists in one place (§۱۲۵): a press on the other's name goes there, and the same filters hold in both

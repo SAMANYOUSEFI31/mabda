@@ -41,7 +41,7 @@ export function AssetsPage(p: AssetsPageProps) {
         title="خروجی‌ها" context={currentWorkspace.name}
         info={{ term: 'خروجی‌ها', text: 'هرچه از مبنایت ساختی این‌جا می‌ماند؛ اگر موردی که در آن هست عوض شود، خبرت می‌کند.' }}
         moreLabel="بیشتر دربارهٔ خروجی‌ها"
-        // the list's «فیلترها (n)», the same control in the same place as «فکر» (AssetLibrary puts it here: its state is the list's)
+        // the list's «فیلترها (n)», the same control in the same place as «فکر» (AssetLibrary puts it here)
         tools={<span id="outputs-filter-slot" className="contents" />}
         actions={[
           // the page's two main steps, with their words at every width (PageHead: a row of their own on a phone); the answer's way

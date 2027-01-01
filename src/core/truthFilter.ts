@@ -13,6 +13,8 @@ import { flatten, subtreeIds } from './nodeTree';
 import { addLabel, hasLabel, labelsOf } from './labels';
 
 export interface TruthFilter { type?: ContextType; state?: ContextState; label?: string }
+/** all three off, named one by one so it also clears them on top of a wider filter (place.ts `narrowed`) */
+export const NO_TRUTH_FILTER: TruthFilter = { type: undefined, state: undefined, label: undefined };
 type Item = Pick<ContextObject, 'id' | 'type' | 'status' | 'reviewMark' | 'nodeId' | 'facets' | 'alsoIn'>;
 
 export const inTruthFilter = (o: Item, f: TruthFilter, reviews?: Reviews): boolean =>

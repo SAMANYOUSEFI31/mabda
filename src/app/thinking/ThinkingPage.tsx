@@ -10,19 +10,17 @@ import { Button, PageHead, SegmentedControl } from '../../ui';
 import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition';
 import type { ReadyScope } from '../shared';
 import { canvasWaiting, openThoughts, spaceCounter } from '../../core/thinkingSpace';
-import { ThoughtsList, useThoughtFilter } from './ThoughtsList';
+import { ThoughtsList } from './ThoughtsList';
 import type { ThoughtsListProps } from './ThoughtsList';
 import { formatNumber } from '../../ui/format';
 
 const THINKING_ORDER = ['list', 'canvas'] as const;
 
-export type ThinkingPageProps = Omit<ThoughtsListProps, 'within' | 'filter'> & Pick<ReadyScope, 'landing' | 'setLanding' | 'upkeep' | 'contradictions' | 'vf' | 'openReviews' | 'openStale' | 'renderCanvas' | 'setThinkingView' | 'thinkingView' | 'openWaiting'>;
+export type ThinkingPageProps = Omit<ThoughtsListProps, 'within'> & Pick<ReadyScope, 'upkeep' | 'contradictions' | 'vf' | 'openReviews' | 'openStale' | 'renderCanvas' | 'setThinkingView' | 'thinkingView' | 'openWaiting'>;
 
 export function ThinkingPage(p: ThinkingPageProps) {
-  const { landing, setLanding, upkeep, contradictions, vf, currentWorkspace, data, openReviews, openStale, nodes, renderCanvas, setThinkingView, thinking, thinkingView, workspaceContexts, openWaiting } = p;
+  const { upkeep, contradictions, vf, currentWorkspace, data, openReviews, openStale, nodes, renderCanvas, setThinkingView, thinking, thinkingView, workspaceContexts, openWaiting } = p;
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
-  // held here, not in the list, so a look at the board and back keeps it
-  const filter = useThoughtFilter({ landing, setLanding });
   const canvas = thinkingView === 'canvas';
   // the number is the whole space's: it says where things are before a press
   const open = useMemo(() => openThoughts({ thoughts: thinking, notes: data.notes, objects: workspaceContexts }).length, [thinking, data.notes, workspaceContexts]);
@@ -40,7 +38,7 @@ export function ThinkingPage(p: ThinkingPageProps) {
           <div className="mb-page-frame"><PageHead
             title="فکر" context={currentWorkspace.name}
             info={{ term: 'فکر', text: 'هرچه هنوز باید تکلیفش روشن شود: ایده، سؤال، فرض و تصمیم باز. فقط با تأیید خودت به مبنا می‌رود.' }}
-            // the list's «فیلترها (n)» (ThinkingSpace puts it here: its state is the list's); the canvas has its own tools
+            // the list's «فیلترها (n)» (ThinkingSpace puts it here); the canvas has its own tools
             tools={!canvas ? <span id="thinking-filter-slot" className="contents" /> : toWaiting}
             // adding a thought is the top bar's «افزودن» (and the phone's): one way for one thing (patterns.md §۳)
             views={<SegmentedControl
@@ -53,7 +51,7 @@ export function ThinkingPage(p: ThinkingPageProps) {
           /></div>
           {/* keyed: a new view comes in from its side (taste-review.md «تعویض نما»), built in a transition */}
           <div key={thinkingView} className={viewEnterClass} data-axis={axis}>
-            {canvas ? renderCanvas('thinking') : <div className="mb-page-frame"><ThoughtsList {...p} filter={filter} /></div>}
+            {canvas ? renderCanvas('thinking') : <div className="mb-page-frame"><ThoughtsList {...p} /></div>}
           </div>
         </div>
   );

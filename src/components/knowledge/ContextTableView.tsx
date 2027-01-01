@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { startTransition, useMemo, useState } from 'react';
 import type { Contradiction, ContextObject, ContextRelationship, TreeNode } from '../../types';
 import { persianFold } from '../../core/persianFold';
 import { markdownGlance } from '../../core/markdownPlain';
@@ -35,6 +35,9 @@ interface ContextTableViewProps {
   empty: React.ReactNode;
   /** the page's filters are on: an empty table is theirs, with the way out */
   onClearFilters?: () => void;
+  /** the words she looks for: the page keeps them, as it keeps its filters */
+  search?: string;
+  onSearch: (words: string | undefined) => void;
   /** labels or moves several at once (decisions §۱۱۳) */
   relationships: ContextRelationship[];
   onArrange: Arrange;
@@ -46,8 +49,10 @@ type Row = Record<string, unknown> & ContextObject;
 /** an example is not hers yet, and what was replaced or archived is history: neither is arranged */
 const canArrange = (o: ContextObject) => !o.sample && isActiveContext(o);
 
-export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, relationships, onArrange, knownLabels, onCreateSection }) => {
-  const [search, setSearch] = useState('');
+export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, search: kept = '', onSearch, onClearFilters, relationships, onArrange, knownLabels, onCreateSection }) => {
+  const [search, type] = useState(kept);
+  // the field answers the key at once; the page hears of it right after
+  const setSearch = (words: string) => { type(words); startTransition(() => onSearch(words || undefined)); };
   const partners = useMemo(() => conflictPartners(known, conflicts), [known, conflicts]);
   // the same folding as every other search (ي/ك, digits, half-space, case): «۲۰» finds «20», «كتاب» finds «کتاب»; its labels too
   const q = persianFold(search.trim());

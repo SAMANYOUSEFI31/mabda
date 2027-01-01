@@ -282,7 +282,7 @@ export function NodePlaceChip({ nodes, value, onChange, extra = [], label = 'ک�
 }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
-  const current = shown ?? extra.find((o) => o.value === value)?.label ?? (labelOf(nodes, value) || 'بدون بخش');
+  const current = shown ?? extra.find((o) => o.value === value)?.label ?? (labelOf(nodes, value) || 'بی‌بخش');
   return (
     <span className="self-start">
       <Button ref={btn} type="button" size="sm" variant="ghost" iconStart="FolderTree" personal aria-haspopup="dialog" aria-expanded={open} aria-label={prefix ? `${prefix}${current}، ${label}` : `${label}، ${current}`} onClick={() => setOpen((o) => !o)}>{`${prefix}${current}`}</Button>

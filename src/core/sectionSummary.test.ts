@@ -20,6 +20,21 @@ test('what is registered here and what only applies here are two lists, and no i
   assert.deepEqual(s.elsewhere.map((x) => [x.item.object.id, x.fromLabel]), [['red', 'بازار'], ['up', 'کسب‌وکار']]);
 });
 
+test('an item kept in one branch that applies in another is found there, named by where it is kept, and stays the same record (§۱۹۰)', () => {
+  const kept = item('shift', 'm', { reach: 'position', effectNodeIds: ['s'] });
+  const at = (nodeId: string, own = false) => sectionSummary({ ...d, objects: [kept] }, { nodeId, own }, T);
+  assert.deepEqual(at('s').elsewhere.map((x) => [x.item.object, x.fromLabel]), [[kept, 'بازار']]);
+  assert.deepEqual(at('s1').elsewhere.map((x) => [x.item.object, x.fromLabel]), [[kept, 'بازار']], 'the sub-section inherits it, and it is still kept in «بازار»');
+  assert.deepEqual([ids(at('m').here), at('m').elsewhere], [['shift'], []], 'kept here, though it applies elsewhere');
+  assert.deepEqual(at('biz', true).elsewhere, [], 'it does not reach up');
+});
+
+test('an item of a sub-section that applies to the section itself is from elsewhere only when the sub-sections are out', () => {
+  const one = { ...d, objects: [item('low', 's1', { reach: 'position', effectNodeIds: ['s'] })] };
+  assert.deepEqual([ids(sectionSummary(one, { nodeId: 's', own: false }, T).here), sectionSummary(one, { nodeId: 's', own: false }, T).elsewhere], [['low'], []]);
+  assert.deepEqual(sectionSummary(one, { nodeId: 's', own: true }, T).elsewhere.map((x) => x.fromLabel), ['تهران']);
+});
+
 test('«فقط X» leaves the sub-sections out of every list', () => {
   const s = sectionSummary(d, { nodeId: 's', own: true }, T);
   assert.deepEqual(ids(s.here), ['mine']);

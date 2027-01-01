@@ -8,6 +8,7 @@ import type { TreeNode } from '../types';
 import type { WaitingGroup } from './homeActions';
 import { labelOf } from './nodeTree';
 import type { SpaceKind } from './thinkingSpace';
+import type { TruthFilter } from './truthFilter';
 
 export const SECTION_VIEWS = ['summary', 'notes', 'thoughts', 'basis', 'outputs'] as const;
 export type SectionView = (typeof SECTION_VIEWS)[number];
@@ -16,8 +17,35 @@ export interface SectionPlace { nodeId: string; view: SectionView; own: boolean 
 /** a main destination, a section's page, or the work on one thought («نشست», §۱۸۰: `session` = the thought's id) */
 export type Place = { tab: string; section?: undefined; session?: undefined } | { tab: 'section'; section: SectionPlace; session?: undefined } | { tab: 'session'; session: string; section?: undefined };
 
-/** what a link asks the page it opens for, once: the kinds of thought it counted, the closed ones, one note, one group of «منتظر تو» */
-export interface Landing { kinds?: SpaceKind[]; closed?: boolean; noteId?: string; group?: WaitingGroup }
+/** what a link asks the page it opens for, once: one note, one group of «منتظر تو» */
+export interface Landing { noteId?: string; group?: WaitingGroup }
+
+/**
+ * What the list on the screen is narrowed to, by hand: ONE value for whichever list it is (§۱۷۶, §۱۹۳). It belongs to the visit, not to the
+ * list: another page starts whole, and the browser's back brings the page with what it was left at. So a list keeps no filter of its own;
+ * one that did was forgotten on the way back.
+ */
+export interface PageFilter extends TruthFilter {
+  /** the section: '' = «بی‌بخش», none = every section */
+  nodeId?: string;
+  own?: boolean;
+  /** «فکر»: none = every kind */
+  kinds?: SpaceKind[];
+  /** «فکر»: the closed ones, in the place of the open ones */
+  closed?: boolean;
+  /** «مبنا»: what was replaced stands in the tree too */
+  past?: boolean;
+  /** «مبنا › جدول»: the words looked for */
+  search?: string;
+  /** «خروجی‌ها»: a value of outputPlace.outputFilters */
+  place?: string;
+  /** only what asks for a look (AttentionFilter) */
+  asks?: boolean;
+}
+/** one more choice on top of what is on. Another section starts with its sub-sections */
+export const narrowed = (f: PageFilter, more: PageFilter): PageFilter => ({ ...f, ...('nodeId' in more ? { own: undefined } : {}), ...more });
+/** a section that is gone narrows nothing: the list is whole, not empty under a name that cannot be read */
+export const livingFilter = (f: PageFilter, nodes: readonly TreeNode[]): PageFilter => (f.nodeId && !nodes.some((n) => n.id === f.nodeId) ? narrowed(f, { nodeId: undefined }) : f);
 
 export const SECTION_VIEW_FA: Record<SectionView, string> = { summary: 'خلاصه', notes: 'یادداشت', thoughts: 'فکر', basis: 'مبنا', outputs: 'خروجی' };
 
@@ -57,8 +85,9 @@ export function sectionTitle(nodes: TreeNode[], s: SectionPlace): string {
   return `${OF[s.view]} ${s.own && hasSubs(nodes, s.nodeId) ? `خود ${name}` : scopeWords(nodes, s.nodeId)}`;
 }
 
-/** one step of the history: what the entry holds, and what lies right under it (`over`), so a step back is taken only to where it leads */
-export interface Entry { tab?: string; section?: SectionPlace; session?: string; over?: 'home' | 'summary'; mbOverlay?: boolean }
+/** one step of the history: what the entry holds, and what lies right under it (`over`), so a step back is taken only to where it leads.
+ *  `visit`: this time on the page, so back finds how THIS one was left and not the last time the same page was open */
+export interface Entry { tab?: string; section?: SectionPlace; session?: string; over?: 'home' | 'summary'; mbOverlay?: boolean; visit?: string }
 export type Step = { how: 'push' | 'replace'; entry: Entry } | { how: 'back' };
 
 /**

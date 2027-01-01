@@ -1671,6 +1671,44 @@ try {
       } finally { await ctx.close(); }
     }
   });
+  await guard('§۱۹۳ · back brings a list as it was left, filter and all, from a session and from another page; a press on a destination starts whole', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page);
+        const on = (of) => page.getByTestId(`${of}-active-filters`); const words = async (of) => (await on(of).count() ? (await on(of).innerText()).replace(/\s+/g, ' ').trim() : '');
+        const title = (t) => page.waitForFunction((t) => (document.querySelector('main h1')?.textContent ?? '').trim().startsWith(t), t, { timeout: 5000 });
+        const close = async () => { if (width < 768) await page.getByRole('button', { name: /^نمایش/ }).click(); else await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
+        const toSection = async () => { await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('محصول و خدمت'); await page.getByRole('group', { name: 'بخش‌ها' }).getByRole('option').first().click(); await title('محصول و خدمت'); };
+        const kept = async (of, t, was) => { await page.goBack(); await title(t); await on(of).waitFor({ timeout: 5000 }).catch(() => assert.fail(`«${t}» came back whole at ${width}: «${was}» is gone`)); assert.equal(await words(of), was); };
+
+        await nav(page, 'فکر'); await page.getByTestId('thinking-filter-button').click();
+        await page.getByRole('group', { name: 'کدام نوع فکر؟' }).getByRole('checkbox').first().evaluate((e) => e.click()); await close(); await on('thinking').waitFor(); const kinds = await words('thinking');
+        await toSection(); await kept('thinking', 'فکر:', kinds);
+        await page.locator('main li[data-knowledge]').first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کار در نشست' }).click(); await page.getByTestId('session-page').waitFor();
+        await kept('thinking', 'فکر:', kinds);
+        // the same page opened again from the bar is another visit: whole, and the first one is still under it as it was left
+        await toSection(); await nav(page, 'فکر'); assert.equal(await words('thinking'), '', 'a press on «فکر» opened it narrowed');
+        await page.goBack(); await title('محصول و خدمت'); await kept('thinking', 'فکر:', kinds);
+
+        await nav(page, 'مبنا'); await page.getByTestId('truth-filter-button').click(); await page.getByLabel('کدام برچسب؟').selectOption({ index: 1 }); await close(); await on('truth').waitFor(); const label = await words('truth');
+        await toSection(); await kept('truth', 'مبنا:', label);
+        await radio(page, 'جدول'); await page.getByRole('region', { name: 'جدول مبنا' }).getByLabel('جستجو').fill('قیمت'); await settled(page);
+        await toSection(); await page.goBack(); await title('مبنا:'); assert.equal(await page.getByRole('region', { name: 'جدول مبنا' }).getByLabel('جستجو').inputValue(), 'قیمت', 'the words looked for in the table are gone');
+        await radio(page, 'ساختار');
+        for (const name of ['فکر', 'مبنا']) { await nav(page, name); assert.equal(await words(name === 'فکر' ? 'thinking' : 'truth'), ''); }
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۷۷ · the address of a section that is not in this space opens «خانه» and says so', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      const says = async (at) => { await at.locator('.mb-toast').getByText('این بخش دیگر در این فضا نیست.').waitFor(); await at.getByText(/^خانه: /).waitFor(); assert.equal(new URL(at.url()).hash, '', 'the address still names the section'); };
+      // typed in the page that is open, and opened by itself. Not a refresh after the first: by then the address is «خانه»'s own, and there is nothing to say
+      await page.evaluate(() => { location.hash = '#node=gone'; }); await says(page);
+      const fresh = await ctx.newPage(); await fresh.goto(`${BASE}/#node=gone`); await says(fresh);
+    } finally { await ctx.close(); }
+  });
   await guard('§۱۸۳ · a page only looked at is not work left undone; an empty search has the main sections and the last places', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
@@ -4344,6 +4382,20 @@ try {
           return !!d && !d.archivedAt && Array.isArray(d.nodeIds) && d.nodeIds.length === 0;
         });
       });
+    });
+
+    await guard('record · §۱۹۰ · an item kept in one branch that applies in another is found in the section it applies in, named by where it is kept', async () => {
+      const at = (await api('POST', '/nodes', { label: 'انبار' })).node, to = (await api('POST', '/nodes', { label: 'پشتیبانی' })).node;
+      const kept = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', nodeId: at.id, title: 'ساعت تحویل کالا', content: 'تا پنج عصر', reach: 'position', effectNodeIds: [to.id] })).object;
+      for (const width of [1280, 390]) await inSpace(width, async (page) => {
+        await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill(to.label); await page.getByRole('group', { name: 'بخش‌ها' }).getByRole('option').first().click(); await page.getByTestId('section-page').waitFor();
+        const from = page.getByTestId('summary-elsewhere'); const row = from.locator('li').filter({ hasText: kept.title }); await row.getByText('ثبت‌شده در «انبار»').waitFor({ timeout: 5000 });
+        assert.equal(await page.getByTestId('summary-here').count(), 0, 'it stands among what is registered here');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+        await from.getByRole('button', { name: /^همهٔ/ }).click(); const why = page.getByRole('dialog'); await why.getByText('از «انبار».').waitFor(); assert.equal(await why.getByText('ثبت‌شده در همین بخش.').count(), 0, '«همه» calls it registered here');
+        await page.keyboard.press('Escape'); await why.waitFor({ state: 'detached' }); await row.getByRole('button').click(); await page.getByRole('dialog').getByText('محل نگهداری: «انبار»').waitFor();
+      });
+      const now = (await state()).objects.filter((o) => o.title === kept.title); assert.deepEqual(now.map((o) => [o.id, o.nodeId, o.effectNodeIds]), [[kept.id, at.id, [to.id]]], 'looking at it changed it, or made a second one');
     });
 
     await guard('record · converting a plain note keeps the same id, and a thought with a session is refused', async () => {

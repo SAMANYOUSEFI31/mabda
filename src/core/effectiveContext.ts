@@ -21,7 +21,8 @@ export type Origin = 'own' | 'inherited' | 'global' | 'overridden' | 'expired';
 export interface EffectiveItem {
   object: ContextObject;
   origin: Origin;
-  /** the node the object lives in */
+  /** the section it is REGISTERED in (§۱۹۰), never the one its effect was put on: `origin` says how it reaches here, this says where it is
+   *  kept. With more than one place (§۸۷), the nearest on the way up. The same as the node asked about only when it is registered there */
   fromNodeId: string;
   /** origin = 'overridden': the object that switched it off */
   overriddenBy?: string;
@@ -77,6 +78,8 @@ export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: Tr
   const killedBy = new Map<string, string>();
   for (const { by, target } of overrides) if (!killedBy.has(target.id)) killedBy.set(target.id, by.id);
   const rank = (i: EffectiveItem) => (i.origin === 'own' ? 0 : i.origin === 'inherited' ? 1 : i.origin === 'global' ? 2 : 3);
+  /** the nearest section it reaches this node from: the order of the list, not a place to name */
+  const near = new Map<string, number>();
   const out: EffectiveItem[] = [];
   for (const o of objects) {
     if (!isActiveContext(o) || (o.status === 'Proposed' && (!o.nodeId || !proposalHasScope(o)))) continue;
@@ -86,12 +89,14 @@ export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: Tr
     const here = at !== undefined;
     if (!here && reachOf(o) !== 'global') continue;
     const base: Origin = at === nodeId ? 'own' : here ? 'inherited' : 'global';
-    const item: EffectiveItem = { object: o, origin: base, fromNodeId: at ?? o.nodeId };
+    const places = placesOf(o);
+    const item: EffectiveItem = { object: o, origin: base, fromNodeId: chain.find((p) => places.includes(p)) ?? o.nodeId };
+    near.set(o.id, chain.indexOf(at ?? o.nodeId));
     if (isExpired(o, now)) item.origin = 'expired';
     else if (killedBy.has(o.id) && at !== nodeId) { item.origin = 'overridden'; item.overriddenBy = killedBy.get(o.id); }
     out.push(item);
   }
-  return out.sort((a, b) => rank(a) - rank(b) || chain.indexOf(a.fromNodeId) - chain.indexOf(b.fromNodeId) || a.object.createdAt.localeCompare(b.object.createdAt) || a.object.id.localeCompare(b.object.id));
+  return out.sort((a, b) => rank(a) - rank(b) || near.get(a.object.id)! - near.get(b.object.id)! || a.object.createdAt.localeCompare(b.object.createdAt) || a.object.id.localeCompare(b.object.id));
 }
 
 export const inForce = (items: EffectiveItem[]): EffectiveItem[] => items.filter((i) => i.object.status === 'Confirmed' && IN_FORCE.has(i.origin));
