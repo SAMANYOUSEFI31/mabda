@@ -158,6 +158,8 @@ export const objectsMethods = {
     this.assertWorkspace(s);
     if (input.source?.kind === 'mcp') throw new RepoError('invalid', 'این نوع منشأ فقط برای خواندن داده‌های تاریخی پشتیبانی می‌شود.');
     noAssumption(input);
+    // «بی‌بخش» is no section of hers to fill in: what is confirmed needs one she chose (§۱۹۰). Only a caller that names none gets the first
+    if (input.nodeId === '' && input.status !== 'Proposed') throw new RepoError('invalid', 'بخش نگهداری را انتخاب کن.');
     if (input.nodeId || input.status !== 'Proposed') input = { ...input, nodeId: this.placeNode(s, input.nodeId) };
     else input = { ...input, nodeId: '', effectNodeIds: input.effectNodeIds ?? [] };
     if (input.effectNodeIds !== undefined) {

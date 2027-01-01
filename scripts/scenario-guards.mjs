@@ -148,6 +148,12 @@ const pickSection = async (page, name) => {
   if (await search.count()) await search.fill(name);
   await page.getByRole('treeitem', { name: new RegExp(name) }).first().click();
 };
+/** the form of «مبنا» on words that have no section asks for one (§۱۹۰); where it already has one, this does nothing */
+const givePlace = async (page) => {
+  const chip = page.locator('#context-place button');
+  if (!(await chip.innerText()).includes('بی‌بخش')) return;
+  await chip.click(); const tree = page.getByRole('tree', { name: 'کجا برود؟' }); await tree.getByRole('treeitem').first().click(); await tree.waitFor({ state: 'detached' });
+};
 const addNote = async (page, text) => {
   await page.getByRole('button', { name: 'افزودن', exact: true }).first().click(); const d = page.getByRole('dialog'), kind = kindOf(d);
   await d.getByRole('radio', { name: 'یادداشت', exact: true }).waitFor(); if (!(await kind.on('یادداشت'))) await kind.pick('یادداشت');
@@ -1819,7 +1825,7 @@ try {
         for (const k of ['واقعیت', 'مشاهده', 'تصمیم', 'اصل', 'خط قرمز']) assert.equal(await kinds.getByText(k, { exact: true }).count(), 1, k);
         await kinds.getByText('خط قرمز', { exact: true }).click();
         assert.match(await page.getByTestId('reach-sentence').innerText(), /همه/, 'a red line starts where every new one does');
-        await kinds.getByText('واقعیت', { exact: true }).click();
+        await kinds.getByText('واقعیت', { exact: true }).click(); await givePlace(page);
         await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
         await note.getByRole('button', { name: 'در مبنا' }).waitFor();
         // the news of that second window stands above the first one's footer, never on its buttons (overlays.md «پیام گذرا»)
@@ -2001,6 +2007,8 @@ try {
       const form = page.getByRole('dialog');
       await form.getByText('کی؟', { exact: true }).waitFor();
       assert.equal(await page.locator('#context-content').inputValue(), 'دیروز دیدم در پارکینگ شکسته است');
+      // it was written on Home, in no section: none is filled in for her, and the press says what is missing
+      await page.locator('.mb-dialog__foot .mb-btn--primary').last().click(); await form.getByRole('alert').getByText('بخشش را انتخاب کن.').waitFor(); await givePlace(page);
       await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
       await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).waitFor();
       assert.equal(await act.count(), 0, 'the thought is closed');
@@ -2033,7 +2041,7 @@ try {
       assert.equal(await page.locator('#context-content').inputValue(), text);
       await page.keyboard.press('Escape'); await page.locator('#context-content').waitFor({ state: 'detached' });
       assert.deepEqual(await now(), [text, []], 'closed without saving');
-      await toForm();
+      await toForm(); await givePlace(page);
       await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
       const undo = page.locator('.mb-toast').getByRole('button', { name: 'واگرد' });
       await undo.waitFor({ timeout: 5000 });
@@ -2834,7 +2842,7 @@ try {
         assert.equal(await kinds.getByRole('radio', { checked: true }).count(), 0, 'no kind is assumed');
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن به مبنا' }).click();
         await page.getByText('نوعش را انتخاب کن.').waitFor();
-        await kinds.getByRole('radio', { name: 'تصمیم' }).click();
+        await kinds.getByRole('radio', { name: 'تصمیم' }).click(); await givePlace(page);
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن به مبنا' }).click();
         await page.getByRole('dialog').waitFor({ state: 'detached' });
         const after = await state();
@@ -4712,6 +4720,24 @@ try {
       } finally { await fetch(`${BASE}/api/workspaces/${B.id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: B.name }) }); }
     });
 
+    await guard('record · «به مبنا» on a thought with no section asks for one: nothing is stored without it, and it lands where she said', async () => {
+      for (const width of [390, 1280]) {
+        const words = `تخفیف تلفنی نداریم ${width}`, to = (await api('POST', '/nodes', { label: `مقصد مبنا ${width}` })).node;
+        const made = (st) => st.objects.find((o) => o.content === words);
+        await api('POST', '/notes', { nodeId: '', content: `[فکر] ${words}` });
+        await inSpace(width, async (page) => {
+          await nav(page, 'فکر'); const row = page.locator('main [data-knowledge]').filter({ hasText: words }).first();
+          await row.getByRole('button', { name: 'به مبنا', exact: true }).click(); await page.getByRole('menuitem', { name: 'خط قرمز…' }).click();
+          const form = page.getByRole('dialog'), save = page.locator('.mb-dialog__foot .mb-btn--primary').last(); await form.waitFor();
+          assert.equal(await page.locator('#context-content').inputValue(), words); assert.match(await page.locator('#context-place').innerText(), /بی‌بخش/);
+          await save.click(); await form.getByRole('alert').getByText('بخشش را انتخاب کن.').waitFor(); assert.equal(made(await state()), undefined, `${width}: it was stored with no section said`);
+          await page.locator('#context-place button').click(); await pickSection(page, to.label); await save.click(); await form.waitFor({ state: 'detached' });
+          await becomes(`${width}: it did not land where she said`, (st) => made(st)?.status === 'Confirmed' && made(st).type === 'Constraint' && made(st).nodeId === to.id);
+          await row.waitFor({ state: 'detached' });
+        });
+      }
+    });
+
     await guard('§۱۹۵ · a section removed: the window says beforehand where the effect goes, that is what happens, and «واگرد» brings it back', async () => {
       for (const width of [1280, 390]) {
         const section = async (label, parentId) => (await api('POST', '/nodes', { label: `${label} ${width}`, ...(parentId ? { parentId } : {}) })).node;
@@ -4742,7 +4768,10 @@ try {
         await api('PUT', `/deliverables/${out.id}`, out);
         await inSpace(width, async (page) => {
           const main = page.locator('main'), says = (t) => page.waitForFunction((t) => (document.querySelector('main h1')?.textContent ?? '').trim().startsWith(t), t);
-          await page.getByTestId(width < 768 ? 'home-sections' : 'section-tree').getByRole('button', { name: at.label, exact: true }).click(); await page.getByTestId('section-page').waitFor();
+          // Home on a phone names the first six; the rest are one press away, in «همهٔ بخش‌ها»
+          if (width < 768) { await page.getByTestId('home-sections').getByRole('button', { name: /^همهٔ بخش‌ها/ }).click(); await pickSection(page, at.label); }
+          else await page.getByTestId('section-tree').getByRole('button', { name: at.label, exact: true }).click();
+          await page.getByTestId('section-page').waitFor();
           await radio(page, 'مبنا'); await says(`مبنای ${at.label}`); const where = page.url();
           await main.getByText(item.title).first().click(); await page.getByTestId('record-read').waitFor();
           assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), 'TEXTAREA', `${width}: reading raised the keyboard`);

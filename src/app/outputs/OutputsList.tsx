@@ -8,7 +8,7 @@
 
 import { useMemo, useState } from 'react';
 import { requestAdd } from '../../core/addRequest';
-import { defaultNodeId, placeOf } from '../../core/nodeTree';
+import { placeOf } from '../../core/nodeTree';
 import type { SectionPlace } from '../../core/place';
 import { basisRefs } from '../../core/outputBasis';
 import { ReadyRequestList } from '../../components/outputs/ReadyRequests';
@@ -51,10 +51,10 @@ export function OutputsList({ within, openReading, openVersions, currentWorkspac
     if (ok) toast.show({ intent: 'success', message: used.length ? `به ${formatNumber(used.length)} مورد وصل شد.` : 'به موردی وصل نیست.' });
     return ok;
   };
-  /** the form of «مبنا» with the picked pieces; it opens on the section the output belongs to, when it is exactly one */
+  /** the form of «مبنا» with the picked pieces; it opens on the section the output belongs to, when it is exactly one, and else asks for it */
   const toForm = (d: GeneratedDeliverable, picked: ReadonlySet<number>) => {
     const place = outputPlace(d, withThoughts, nodes);
-    const nodeId = place.kind === 'sections' && place.nodeIds.length === 1 ? place.nodeIds[0] : defaultNodeId(nodes);
+    const nodeId = place.kind === 'sections' && place.nodeIds.length === 1 ? place.nodeIds[0] : '';
     setTaking(null);
     openContext(draftOfParts(d, partsOf(d.content), picked, nodeId), nodeId);
   };

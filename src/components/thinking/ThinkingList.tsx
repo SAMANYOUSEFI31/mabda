@@ -8,6 +8,7 @@ import { ACTS } from '../../core/itemActions';
 import type { ContextObject, TreeNode } from '../../types';
 import { convertedTo } from '../../core/thinkingMarkers';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
+import { asksFirst } from '../../core/noteDraft';
 import { promotionTypesForThought } from '../../core/thoughts';
 import { needsAnswer } from '../../core/answering';
 import { aboutTargets, stripAbout } from '../../core/thoughtAbout';
@@ -120,7 +121,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
                   trigger={<Button size="sm" variant="secondary" iconStart={ACTS.toBasis.icon} loading={busy === it.key}>{ACTS.toBasis.label}</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
                     // her pick IS the confirmation (decisions §۶۴), so where it lands is said, not assumed: the thought's section
-                    label: type === 'Observation' ? 'مشاهده…' : `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
+                    label: asksFirst(type, it) ? `${kindWord(type)}…` : `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
                     icon: typeMeta(type).icon,
                     onSelect: () => void run(it, type),
                   }))}

@@ -318,6 +318,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   /** taken out of an output, with nothing that says its kind: no chip is on, and saving asks for one (§۱۱۶) */
   const [kindOpen, setKindOpen] = useState(!!object && !object.id && (kindUnsaid(object.source) || (asked?.kind === 'question' && !object.content)));
   const [kindError, setKindError] = useState(false);
+  const [placeError, setPlaceError] = useState(false);
   const setType = (t: ContextType) => { setTypeOf(t); setKindOpen(false); setKindError(false); };
   // «افزودن» with the kind switch makes a proposal. The basis form itself («افزودن به مبنا») records confirmed knowledge.
   const captured = !!draft && !object?.id && switchable;
@@ -456,6 +457,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     const finalTitle = title.trim() || guessTitle(body);
     if (!body.trim()) { setContentError('اول متن را بنویس.'); logUi('validation_error', { form: 'truth', field: 'content' }); document.getElementById('context-content')?.focus(); return; }
     if (kindOpen) { setKindError(true); logUi('validation_error', { form: 'truth', field: 'kind' }); document.querySelector<HTMLElement>('#context-kind [role=radio]')?.focus(); return; }
+    if (!nodeId && status !== 'Proposed') { setPlaceError(true); logUi('validation_error', { form: 'truth', field: 'place' }); document.querySelector<HTMLElement>('#context-place button')?.focus(); return; }
     if (type === 'Decision' && !recordDraftOk(record)) { logUi('validation_error', { form: 'truth', field: 'expectation' }); setRecordOpen(true); return; }
     if (canMonitor && !monitorDraftOk(monitor)) { logUi('validation_error', { form: 'truth', field: 'monitor' }); setMoreOpen(true); return; }
 
@@ -575,7 +577,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {!isEditing && (
               // where it goes and «باز بماند» sit by the button they change, in the same place in every kind of «افزودن» (§۱۸۹)
               <div className="mb-dialog__foot-row flex flex-wrap items-center justify-between gap-inline-sm">
-                <AddPlace nodes={nodes} value={nodeId} none={captured ? 'بی‌بخش' : undefined} onChange={(v) => { setNodeId(v); change({ nodeId: v, nodePicked: true }); }} onCreate={onCreateSection} />
+                <span id="context-place" className="flex flex-wrap items-center gap-inline-xs">
+                  <AddPlace nodes={nodes} value={nodeId} none={captured ? 'بی‌بخش' : undefined} onChange={(v) => { setNodeId(v); setPlaceError(false); change({ nodeId: v, nodePicked: true }); }} onCreate={onCreateSection} />
+                  {placeError && <span role="alert" className="body-sm text-text-danger">بخشش را انتخاب کن.</span>}
+                </span>
                 {draft && onAgain && <span className="flex flex-wrap items-center gap-inline-sm"><span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} /></span>}
               </div>
             )}
@@ -847,7 +852,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {reachShown && (
           <div className="flex flex-col gap-stack-xs">
             {!isEditing && hasReachChoice(type) && <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: REACH_WORD.global }, { id: 'position', label: REACH_WORD.position }]} />}
-            <p className="body-sm text-text-default" data-testid="reach-sentence">{object?.status === 'Proposed' && !proposalHasScope(object) ? 'هنوز نگفتی کجا اعمال شود.' : <SaidText said={reachSaid(isEditing && object ? object : { nodeId, type, reach: hasReachChoice(type) ? reach : object?.reach }, nodes, setAsideIn.map((b) => effectPlacesOf(b)[0] ?? b.nodeId))} />}</p>
+            <p className="body-sm text-text-default" data-testid="reach-sentence">{object?.status === 'Proposed' && !proposalHasScope(object) ? 'هنوز نگفتی کجا اعمال شود.' : !nodeId && !(hasReachChoice(type) && reach === 'global') ? 'بخشش را که انتخاب کنی، همان‌جا و در زیربخش‌هایش به کار می‌رود.' : <SaidText said={reachSaid(isEditing && object ? object : { nodeId, type, reach: hasReachChoice(type) ? reach : object?.reach }, nodes, setAsideIn.map((b) => effectPlacesOf(b)[0] ?? b.nodeId))} />}</p>
             {asideControl}
           </div>
         )}

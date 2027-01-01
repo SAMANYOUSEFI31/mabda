@@ -12,7 +12,7 @@ import { JUDGE_SETTLE_MS, baselineOf, changedSince, pairsAfterChange } from '../
 import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';
 import { askConfirm, formatNumber } from '../../ui';
-import { observationOfNote } from '../../core/noteDraft';
+import { asksFirst, observationOfNote } from '../../core/noteDraft';
 import { outputsUsing } from '../../core/acceptance';
 import { livingRelations } from '../../core/openDecisions';
 import { restsOn } from '../../core/relationPlan';
@@ -96,9 +96,8 @@ export function useBoards(p: AppCoreScope & SearchScope & UsageCountersScope) {
     return true;
   };
   const handleNoteToKnowledge = async (id: string, type: ContextType) => {
-    // an observation's day is hers to say: the form opens, filled in (§۹۸)
-    const note = type === 'Observation' ? (data?.notes ?? []).find((n) => n.id === id) : undefined;
-    if (note) { openContext(observationOfNote(note), note.nodeId); return; }
+    const note = (data?.notes ?? []).find((n) => n.id === id);
+    if (note && asksFirst(type, note)) { openContext({ ...observationOfNote(note), type }, note.nodeId); return; }
     const r = await attempt(() => dataApi.freeNoteToKnowledge(wid, id, type));
     if (!r) return;
     // her own act on one note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
