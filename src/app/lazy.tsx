@@ -49,7 +49,11 @@ export function warmChunks(): void {
   if (typeof window === 'undefined') return;
   const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
   if (nav.connection?.saveData) return;
-  const idle = (f: () => void) => { const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }; if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 3000 }); else window.setTimeout(f, 1200); };
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  // Safari cannot say that it is idle: the first screen gets its time once, then the chunks follow one another with a breath between them.
+  // The whole wait before each of them left the last views of an iPhone without their code for a quarter of a minute
+  let wait = 1200;
+  const idle = (f: () => void) => { if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 3000 }); else { window.setTimeout(f, wait); wait = 50; } };
   const queue = [...warm, warmMarkdown];
   const next = () => { const f = queue.shift(); if (f) idle(() => { void f().then(next); }); };
   next();

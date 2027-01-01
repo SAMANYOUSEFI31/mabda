@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { TreeNode } from '../types';
-import { SECTION_VIEWS, livingFilter, narrowed, sectionHash, sectionOfHash, sectionTitle, sessionHash, sessionOfHash, stepTo } from './place';
+import { SECTION_VIEWS, isWhole, livingFilter, narrowed, sectionHash, sectionOfHash, sectionTitle, sessionHash, sessionOfHash, stepTo } from './place';
 import type { Entry, Place } from './place';
 
 const nodes = [{ id: 'biz', label: 'کسب‌وکار' }, { id: 's', label: 'فروش', parentId: 'biz' }, { id: 's1', label: 'تهران', parentId: 's' }, { id: 'm', label: 'بازار', parentId: 'biz' }] as TreeNode[];
@@ -88,4 +88,9 @@ test('one value holds what a list is narrowed to: a choice adds to the others, a
 test('a filter brought back after its section was removed leaves the list whole, with the other choices; «بی‌بخش» is no section to lose', () => {
   assert.deepEqual(livingFilter({ nodeId: 'gone', own: true, label: 'بهار' }, nodes), { nodeId: undefined, own: undefined, label: 'بهار' });
   for (const nodeId of ['s', '', undefined]) { const f = { nodeId, label: 'بهار' }; assert.equal(livingFilter(f, nodes), f); }
+});
+
+test('a list is whole when nothing narrows it: a choice taken off leaves no trace, and «بی‌بخش» is a choice', () => {
+  for (const f of [{}, { kinds: [], label: undefined, closed: false }, narrowed({ label: 'بهار' }, { label: undefined })]) assert.equal(isWhole(f), true);
+  for (const f of [{ nodeId: '' }, { kinds: ['idea' as const] }, { closed: true }, { search: 'قیمت' }, { asks: true }]) assert.equal(isWhole(f), false, JSON.stringify(f));
 });

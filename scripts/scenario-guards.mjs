@@ -1113,6 +1113,7 @@ try {
       for (const v of ['بوم', 'فهرست']) assert.equal(await watch(v), 0, `«${v}»: frames with a placeholder or a blank page`);
     });
     await guard('[390] a page she comes back to from the bar opens where she left it; pressing the page she is on takes her to its top', async () => {
+      await nav(page, 'فکر'); // wherever the guard before this one ended
       // a place well inside the page, whatever its length (§۸۳ made «فکر» shorter: the decisions are on Home)
       const at = await page.evaluate(() => Math.min(900, Math.floor((document.documentElement.scrollHeight - innerHeight) * 0.7)));
       assert.ok(at > 200, `«فکر» in the sample is too short to scroll (${at})`);
@@ -1703,7 +1704,8 @@ try {
         await page.locator('main li[data-knowledge]').first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کار در نشست' }).click(); await page.getByTestId('session-page').waitFor();
         await kept('thinking', 'فکر:', kinds);
         // the same page opened again from the bar is another visit: whole, and the first one is still under it as it was left
-        await toSection(); await nav(page, 'فکر'); assert.equal(await words('thinking'), '', 'a press on «فکر» opened it narrowed');
+        await page.evaluate(() => scrollTo(0, 300)); await toSection(); await nav(page, 'فکر'); assert.equal(await words('thinking'), '', 'a press on «فکر» opened it narrowed');
+        assert.equal(await page.evaluate(() => scrollY), 0, 'the whole list opened at a line of the narrowed one');
         await page.goBack(); await title('محصول و خدمت'); await kept('thinking', 'فکر:', kinds);
 
         await nav(page, 'مبنا'); await page.getByTestId('truth-filter-button').click(); await page.getByLabel('کدام برچسب؟').selectOption({ index: 1 }); await close(); await on('truth').waitFor(); const label = await words('truth');

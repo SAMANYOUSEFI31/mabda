@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReadScope } from '../../core/readTogether';
-import { narrowed, pageOf, samePlace, sectionHash, sectionOfHash, sessionHash, sessionOfHash, stepTo } from '../../core/place';
+import { isWhole, narrowed, pageOf, samePlace, sectionHash, sectionOfHash, sessionHash, sessionOfHash, stepTo } from '../../core/place';
 import type { Entry, PageFilter, Place, SectionPlace } from '../../core/place';
 import { pageHistory } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
@@ -91,7 +91,9 @@ export function usePlace(currentWorkspaceId: string) {
     });
     goingTo.current = to;
     const back = entered ? leftAt.current.get(here(entered)) : undefined;
-    if (turning) scrollTarget.current = opts?.restore ? (back ?? leftAt.current.get(here(pageOf(to))))?.y ?? 0 : 0;
+    // a press brings the page whole: the line she was on is there only if it was whole when she left it
+    const last = leftAt.current.get(here(pageOf(to)));
+    if (turning) scrollTarget.current = opts?.restore ? (back ?? (last && isWhole(last.filter) ? last : undefined))?.y ?? 0 : 0;
     // a filter belongs to the visit it was chosen in: nothing is carried to the next page, and back finds it there
     switchPage(() => { setPlace(to); if (turning) setPageFilter(back?.filter ?? opts?.filter ?? {}); });
   }, [narrow]);
